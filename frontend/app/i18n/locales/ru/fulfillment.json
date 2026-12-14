@@ -31,7 +31,8 @@
     "moreSessions": "Другие сессии",
     "playTogether": "Совместная игра",
     "viewAssignment": "Открыть назначение",
-    "loadError": "Не удалось загрузить ваши сессии."
+    "loadError": "Не удалось загрузить ваши сессии.",
+    "viewAssignmentRef": "Открыть задание {{ref}}"
   },
   "coordination": {
     "sharedChatAndProof": "Общий чат и подтверждения",
@@ -83,7 +84,17 @@
     "payProposed": "предложено · проверьте в разделе «Заработок»",
     "reportedProgressPercent": "Указанный прогресс: {{percent}}",
     "agreedNetRich": "Согласовано: <amount/> чистыми",
-    "proposedNetRich": "Предложено: <amount/> чистыми"
+    "proposedNetRich": "Предложено: <amount/> чистыми",
+    "columnAssignment": "Задание",
+    "columnService": "Услуга",
+    "columnMode": "Формат",
+    "columnStatus": "Статус",
+    "columnProgress": "Прогресс",
+    "columnPay": "Оплата",
+    "clearSearchOrStatus": "Очистите поиск или выберите другой статус.",
+    "clearFilters": "Сбросить фильтры",
+    "noAssignedWorkYet": "Назначенной работы пока нет.",
+    "keepAvailabilityCurrent": "Поддерживайте доступность в актуальном состоянии."
   },
   "handoff": {
     "yourGameID": "Ваш ID в игре",
@@ -146,7 +157,18 @@
     "thisPerson": "этот сотрудник",
     "stayWith": "Остаться с {{name}}",
     "zoneRich": "Часовой пояс календаря: <zone>{{zone}}</zone>.",
-    "loadingCalendar": "Загрузка вашего календаря…"
+    "loadingCalendar": "Загрузка вашего календаря…",
+    "yourStaffCalendar": "Ваш рабочий календарь",
+    "role": "Роль",
+    "staffRole": "Роль сотрудника",
+    "noStaffInRole": "Нет сотрудников с этой ролью",
+    "switchCalendar": "Переключить календарь",
+    "staffReferenceLabel": "Код сотрудника:",
+    "calendar": "Календарь",
+    "removeWindowNamed": "Удалить окно {{window}}",
+    "loadingStaffCalendar": "Загрузка календаря…",
+    "loadError": "Не удалось загрузить календарь.",
+    "loadingStaff": "Загрузка сотрудников…"
   },
   "bookings": {
     "aProposalReservesNothingUntilStaffConfirms": "Предложение не резервирует время до подтверждения сотрудником. Перенос отменяет старую сессию и сохраняет её историю. Здесь нет сборов или изменения цены.",
@@ -190,7 +212,12 @@
     "workRequirements": "Работа может начаться после сохранения нужных данных игрока и подтверждения актуальной сессии.",
     "referenceRich": "Код сессии: <reference>{{id}}</reference>",
     "replacementRich": "Замена сессии <reference>{{id}}</reference>.",
-    "proposalAuthority": "Предложение не резервирует время до подтверждения сотрудником. Перенос отменяет старую сессию и сохраняет историю. Здесь нет сборов или изменения цены. Продолжите через существующую форму доступного времени и предложения замены."
+    "proposalAuthority": "Предложение не резервирует время до подтверждения сотрудником. Перенос отменяет старую сессию и сохраняет историю. Здесь нет сборов или изменения цены. Продолжите через существующую форму доступного времени и предложения замены.",
+    "columnSession": "Сессия",
+    "columnTime": "Время",
+    "columnState": "Состояние",
+    "columnActions": "Действия",
+    "rowHistory": "История"
   },
   "workSummary": {
     "reportedProgress": "Заявленный прогресс",
@@ -242,7 +269,18 @@
     "refreshOrders": "Не удалось обновить назначенные вам заказы.",
     "loadPay": "Не удалось загрузить вашу оплату.",
     "loadingToday": "Загрузка раздела «Сегодня»…",
-    "nextSessionAndPay": "Следующая сессия и оплата"
+    "nextSessionAndPay": "Следующая сессия и оплата",
+    "assignment": "Задание",
+    "openEarnings": "Открыть заработок",
+    "today": "Сегодня",
+    "emptyHint": "Поддерживайте доступность в актуальном состоянии, чтобы сотрудники могли назначать вам работу.",
+    "openOrderRef": "Открыть заказ {{ref}}",
+    "inFocus": "Ваша работа — в фокусе.",
+    "focusWorkLabel": "01 · Назначенная работа",
+    "focusWork": "Продолжите с того места, где остановились",
+    "focusScheduleLabel": "02 · Ваше расписание",
+    "focusSchedule": "Освободите время для хорошей работы",
+    "focusSite": "Перейти на сайт PLAYORA"
   },
   "actions": {
     "booster": "Бустер",
@@ -498,9 +536,27 @@
   "removeWindow": {
     "confirm": "Удалить это окно? Уже подтверждённые сессии сохранятся.",
     "keep": "Оставить",
-    "remove": "Удалить"
+    "remove": "Удалить",
+    "title": "Удалить это окно?"
   },
   "workPresentation": {
     "boost": "Буст"
+  },
+  "proOrder": {
+    "breadcrumb": "Навигационная цепочка",
+    "assignmentRef": "Задание {{ref}}",
+    "assignedOrder": "Назначенный заказ",
+    "game": "Игра",
+    "payAccepted": "Оплата принята",
+    "supportCaseClosed": "Обращение в поддержку закрыто",
+    "playerInformationSaved": "Данные игрока сохранены",
+    "gameAccessReceived": "Доступ к игре получен",
+    "sessionConfirmed": "Сессия подтверждена",
+    "agreedNetShare": "согласовано чистыми, за долю этого задания",
+    "declinedNetShare": "отклонено, за долю этого задания",
+    "proposedNetShare": "предложено чистыми, за долю этого задания",
+    "stepWaiting": "Ожидает начала",
+    "stepAwaitingApproval": "Ожидает подтверждения",
+    "steps": "Этапы"
   }
 }

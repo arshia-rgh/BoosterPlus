@@ -6,13 +6,11 @@
     "loadingAttemptHistory": "جارٍ تحميل سجل المحاولات…",
     "noRecordedAttemptsThisTaskMayPredate": "لا توجد محاولات مسجلة. قد تكون هذه المهمة أقدم من ميزة التسجيل أو لم تُنفذ بعد.",
     "olderAttempts": "محاولات أقدم",
-    "newestAttempts": "أحدث المحاولات"
+    "newestAttempts": "أحدث المحاولات",
+    "couldNotLoad": "تعذّر علينا تحميل سجل المحاولات."
   },
   "jobs": {
-    "investigateTheFailureFirstAnotherAttemptMay": "تحقق من سبب الفشل أولًا. قد تؤدي محاولة أخرى إلى إعادة إرسال بريد بعد نتيجة تسليم غير مؤكدة؛ تتحقق آلية المعالجة من الأهلية الحالية والمراجع المنتهية. إذا احتاج الإجراء إلى تحقق جديد، يتيح لك مربع حوار إتمامه دون مغادرة المهمة.",
-    "auditedTaskRecovery": "موثّق: استعادة المهمة",
     "reasonForRetry": "سبب إعادة المحاولة",
-    "describeTheInvestigationAndWhyAnotherAttempt": "صف التحقيق ولماذا تلائم الحالة محاولة أخرى. لا تدرج بيانات دخول أو محتوى رسائل خاصة.",
     "queueAnotherAttempt": "إضافة محاولة أخرى إلى الطابور",
     "taskReference": "مرجع المهمة",
     "created": "أُنشئ",
@@ -24,9 +22,18 @@
     "backgroundTasks": "المهام الخلفية",
     "refreshBackgroundTasks": "تحديث المهام الخلفية",
     "taskPages": "صفحات المهام",
-    "thatTaskIsNotOnThisPage": "هذه المهمة ليست في الصفحة الحالية. اخترها مجددًا من القائمة."
+    "thatTaskIsNotOnThisPage": "هذه المهمة ليست في الصفحة الحالية. اخترها مجددًا من القائمة.",
+    "investigateFailureFirst": "افحص سبب الفشل أولًا. قد تؤدي محاولة أخرى إلى إعادة إرسال بريد إلكتروني بعد نتيجة تسليم غير واضحة؛ ويتحقق المعالج من الأهلية الحالية والمراجع المنتهية.",
+    "retryReasonHelp": "صِف ما فحصته ولماذا تناسب محاولة أخرى. لا تُدرج بيانات اعتماد أو رسائل خاصة.",
+    "queuing": "جارٍ الإضافة إلى قائمة الانتظار…",
+    "anotherAttemptQueued": "أُضيفت محاولة أخرى إلى قائمة الانتظار، وسُجّل استرداد المهمة في سجل التدقيق.",
+    "scheduledAndRunningCannotBeRetried": "لا يمكن إعادة محاولة المهام المجدولة أو قيد التشغيل يدويًا.",
+    "loadingBackgroundTasks": "جارٍ تحميل المهام الخلفية…",
+    "taskHeading": "المهمة <id>{{id}}</id>",
+    "taskLink": "مهمة {{kind}} <id>{{id}}</id>"
   },
   "overview": {
+    "reviewRequest": "مراجعة الطلب",
     "operationsOverview": "نظرة عامة على العمليات",
     "loadingOperations": "جارٍ تحميل العمليات…",
     "noActivityInTheMonitoredQueuesAt": "لا يوجد نشاط في الطوابير المراقبة عند هذا التحديث.",
@@ -53,7 +60,20 @@
     "tasksNeedAttention_many": "{{count, number}} مهمة خلفية تحتاج إلى متابعة",
     "queues": "قوائم الانتظار",
     "figureTitle": "{{label}}: {{count}}. {{sub}}.",
-    "figureTitleWithAge": "{{label}}: {{count}}. {{sub}}، {{age}}."
+    "figureTitleWithAge": "{{label}}: {{count}}. {{sub}}، {{age}}.",
+    "couldNotLoad": "تعذّر علينا تحميل نظرة العمليات العامة.",
+    "inspectTaskState": "افحص حالة المهام دون عرض البيانات المحمولة أو الأسرار.",
+    "requestsCouldNotLoad": "تعذّر علينا تحميل الطلبات المطلوب مراجعتها.",
+    "loadingRequests": "جارٍ تحميل الطلبات…",
+    "order": "الطلب",
+    "customer": "العميل",
+    "product": "المنتج",
+    "waiting": "مدة الانتظار",
+    "nextStep": "الخطوة التالية",
+    "customerUnavailable": "العميل غير متاح",
+    "sessionLine": "{{label}} · الطلب {{reference}}",
+    "viewAssignment": "عرض الإسناد",
+    "heldAmount": "<money>{{amount}}</money> محجوز"
   },
   "copy": {
     "startedAwaitingOutcome": "بدأت؛ بانتظار النتيجة",
@@ -154,9 +174,7 @@
   },
   "messages": {
     "task": "المهمة {{id}}",
-    "automaticAttempts": "{{state}} · {{attempts}} من {{max}} محاولة تلقائية",
     "attemptsOf": "{{attempts}} من {{max}}",
-    "taskName": "مهمة {{kind}} {{id}}",
     "runAttempt": "التشغيل {{run}} · المحاولة {{attempt}}",
     "started": "بدأت <time/>",
     "finished": "انتهت <time/>",

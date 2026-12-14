@@ -6,13 +6,11 @@
     "loadingAttemptHistory": "試行履歴を読み込み中…",
     "noRecordedAttemptsThisTaskMayPredate": "記録された試行はありません。このタスクは記録機能より前に作成されたか、まだ実行されていない可能性があります。",
     "olderAttempts": "過去の試行",
-    "newestAttempts": "最新の試行"
+    "newestAttempts": "最新の試行",
+    "couldNotLoad": "試行履歴を読み込めませんでした。"
   },
   "jobs": {
-    "investigateTheFailureFirstAnotherAttemptMay": "まず失敗の原因を調べてください。配信結果が不明な場合は、再試行すると同じメールが再送されることがあります。処理時には、現在も配信条件を満たしているか、参照先の有効期限が切れていないかを確認します。再認証が必要な場合は、この画面のダイアログで確認できます。",
-    "auditedTaskRecovery": "監査付きタスク復旧",
     "reasonForRetry": "再試行の理由",
-    "describeTheInvestigationAndWhyAnotherAttempt": "調査内容と再試行が適切な理由を記載してください。認証情報や非公開メッセージの内容は含めないでください。",
     "queueAnotherAttempt": "再試行をキューに追加",
     "taskReference": "タスク参照",
     "created": "作成済み",
@@ -24,9 +22,18 @@
     "backgroundTasks": "バックグラウンドタスク",
     "refreshBackgroundTasks": "バックグラウンドタスクを更新",
     "taskPages": "タスクページ",
-    "thatTaskIsNotOnThisPage": "このタスクは現在のページにありません。一覧から再度選択してください。"
+    "thatTaskIsNotOnThisPage": "このタスクは現在のページにありません。一覧から再度選択してください。",
+    "investigateFailureFirst": "まず失敗の原因を調べてください。配信結果が不明確な場合、再試行でメールが再送されることがあります。処理側は現在の適格性と期限切れの参照を確認します。",
+    "retryReasonHelp": "調査内容と再試行が適切な理由を記入してください。認証情報や非公開のメッセージは含めないでください。",
+    "queuing": "キューに追加中…",
+    "anotherAttemptQueued": "再試行をキューに追加しました。タスク復旧を監査ログに記録しました。",
+    "scheduledAndRunningCannotBeRetried": "予定済みまたは実行中のタスクは手動で再試行できません。",
+    "loadingBackgroundTasks": "バックグラウンドタスクを読み込み中…",
+    "taskHeading": "タスク <id>{{id}}</id>",
+    "taskLink": "{{kind}} タスク <id>{{id}}</id>"
   },
   "overview": {
+    "reviewRequest": "依頼を確認",
     "operationsOverview": "運用概要",
     "loadingOperations": "運用状況を読み込み中…",
     "noActivityInTheMonitoredQueuesAt": "この更新時点では監視対象キューにアクティビティはありません。",
@@ -49,7 +56,20 @@
     "tasksNeedAttention_other": "{{count, number}}件のバックグラウンドタスクに対応が必要です",
     "queues": "キュー",
     "figureTitle": "{{label}}：{{count}}。{{sub}}。",
-    "figureTitleWithAge": "{{label}}：{{count}}。{{sub}}、{{age}}。"
+    "figureTitleWithAge": "{{label}}：{{count}}。{{sub}}、{{age}}。",
+    "couldNotLoad": "運用の概要を読み込めませんでした。",
+    "inspectTaskState": "ペイロードや秘密情報を見ずにタスクの状態を確認できます。",
+    "requestsCouldNotLoad": "確認待ちのリクエストを読み込めませんでした。",
+    "loadingRequests": "リクエストを読み込み中…",
+    "order": "注文",
+    "customer": "顧客",
+    "product": "商品",
+    "waiting": "待機時間",
+    "nextStep": "次のステップ",
+    "customerUnavailable": "顧客情報なし",
+    "sessionLine": "{{label}} · 注文 {{reference}}",
+    "viewAssignment": "割り当てを表示",
+    "heldAmount": "<money>{{amount}}</money> 保留中"
   },
   "copy": {
     "startedAwaitingOutcome": "開始済み・結果待ち",
@@ -150,9 +170,7 @@
   },
   "messages": {
     "task": "タスク {{id}}",
-    "automaticAttempts": "{{state}} · 自動試行 {{attempts}} / {{max}}回",
     "attemptsOf": "{{attempts}} / {{max}}",
-    "taskName": "{{kind}} タスク {{id}}",
     "runAttempt": "実行 {{run}} · 試行 {{attempt}}",
     "started": "開始 <time/>",
     "finished": "終了 <time/>",

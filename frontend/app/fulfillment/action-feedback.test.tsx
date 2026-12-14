@@ -9,6 +9,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router";
 import { APIError, post } from "../identity/api";
 import { ExecutionActions } from "./actions";
+// The booster's action review opens in a modal dialog.
+import "../../tests/dialog";
 import type { Blocker, Work } from "./model";
 
 vi.mock("../identity/api", async (original) => ({
@@ -16,6 +18,7 @@ vi.mock("../identity/api", async (original) => ({
   post: vi.fn(),
 }));
 afterEach(() => vi.resetAllMocks());
+
 const work: Work = {
   coordination_id: "conversation",
   coordination_shared: true,
@@ -127,7 +130,7 @@ it("announces success without stealing focus from another task", async () => {
   expect(other).toHaveFocus();
 });
 
-it("reviews completion inline without sending, retains the shared update on Back, and submits only the chosen action", async () => {
+it("reviews completion in a dialog without sending, retains the shared update on Close, and submits only the chosen action (card #567)", async () => {
   const { reload } = mount();
   const trigger = screen.getByRole("button", {
     name: "Submit completion for review",
@@ -136,7 +139,9 @@ it("reviews completion inline without sending, retains the shared update on Back
   expect(
     screen.getByRole("heading", { name: "Review completion request" }),
   ).toHaveFocus();
-  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("dialog", { name: "Review completion request" }),
+  ).toBeVisible();
   expect(
     screen.getByRole("region", { name: "Review completion request" }),
   ).toHaveTextContent("Reached the next milestone");
@@ -169,6 +174,20 @@ it("reviews completion inline without sending, retains the shared update on Back
   expect(
     screen.queryByRole("button", { name: "Confirm approval" }),
   ).not.toBeInTheDocument();
+});
+
+it("asks for the shared update before the Pro review dialog opens (card #567)", () => {
+  render(<ExecutionActions work={work} admin={false} reload={vi.fn()} />);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Submit completion for review" }),
+  );
+  // The note field stays reachable: no modal opens over it.
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(screen.getByLabelText("Customer-visible update")).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  expect(post).not.toHaveBeenCalled();
 });
 
 it("invalidates an open review on a new work revision while preserving the note", () => {

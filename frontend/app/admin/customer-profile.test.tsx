@@ -1,6 +1,12 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import { I18nProvider } from "../i18n/provider";
 import { createFormatters } from "../i18n/format";
 import en from "../i18n/locales/en/admin.json";
@@ -115,6 +121,26 @@ const responses: Record<string, unknown> = {
   },
   [`/admin/submissions?customer=${id}`]: { items: [], next: "" },
 };
+const nativeShowModal = Object.getOwnPropertyDescriptor(
+  HTMLDialogElement.prototype,
+  "showModal",
+);
+beforeAll(() => {
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.open = true;
+    },
+  });
+});
+afterAll(() => {
+  if (nativeShowModal)
+    Object.defineProperty(
+      HTMLDialogElement.prototype,
+      "showModal",
+      nativeShowModal,
+    );
+});
 afterEach(() => vi.unstubAllGlobals());
 function section(name: string): HTMLElement {
   const found = screen
@@ -126,7 +152,12 @@ function section(name: string): HTMLElement {
 const href = (input: RequestInfo | URL) =>
   input instanceof Request ? input.url : input.toString();
 
-function show(locale: "en" | "ar", catalog: typeof en, customer = id) {
+function show(
+  locale: "en" | "ar",
+  catalog: typeof en,
+  customer = id,
+  search = "",
+) {
   const fetcher = vi.fn((input: RequestInfo | URL) => {
     const url = new URL(href(input), "http://local.test");
     const path = url.pathname.replace(/^\/api\/v1/, "");
@@ -143,7 +174,7 @@ function show(locale: "en" | "ar", catalog: typeof en, customer = id) {
   vi.stubGlobal("fetch", fetcher);
   render(
     <I18nProvider locale={locale} resources={{ [locale]: { admin: catalog } }}>
-      <MemoryRouter initialEntries={[`/admin/customers/${customer}`]}>
+      <MemoryRouter initialEntries={[`/admin/customers/${customer}${search}`]}>
         <Routes>
           <Route
             path="/admin/customers/:id"
@@ -164,20 +195,21 @@ function show(locale: "en" | "ar", catalog: typeof en, customer = id) {
 it("shows one customer's account, wallet from the ledger, orders and conversations", async () => {
   const fetcher = show("en", en);
   const money = createFormatters("en").formatMoney;
+  // Card #573: the identity row names the customer (h2 under the page h1).
   expect(
-    await screen.findByRole("heading", { level: 1, name: "Sample Buyer" }),
+    await screen.findByRole("heading", { level: 2, name: "Sample Buyer" }),
   ).toBeVisible();
-  expect(await screen.findByText("Email code and Google")).toBeVisible();
-  expect(screen.getByText("Suspended")).toBeVisible();
-  expect(
-    await screen.findByText(/1 session · last active/),
-  ).toBeInTheDocument();
-  // The wallet figures are the inspected balance, which the ledger ends on.
-  const wallet = section("Wallet");
-  await within(wallet).findByText("Available cash");
-  const facts = wallet.querySelector(".admin-record-facts")?.textContent;
-  expect(facts).toContain(money("3766", "USD"));
-  expect(facts).toContain(money("500", "USD"));
+  const account = section("Account");
+  const facts = account.querySelector(".staff-facts") as HTMLElement;
+  expect(facts).toHaveTextContent("Email code · Google");
+  for (const pill of screen.getAllByText("Suspended"))
+    expect(pill.closest("[data-tone]")).toHaveAttribute("data-tone", "problem");
+  // The signed-in session count comes from the sessions read.
+  await waitFor(() => {
+    expect(
+      within(facts).getByText("Signed-in sessions").nextElementSibling,
+    ).toHaveTextContent(/^1$/);
+  });
   const orders = section("Orders");
   // As the orders list, the link is the reference; the product is its column.
   expect(
@@ -188,12 +220,14 @@ it("shows one customer's account, wallet from the ledger, orders and conversatio
   );
   expect(within(orders).getByText("86 Diamonds")).toBeVisible();
   expect(within(orders).getByText(money("1234", "USD"))).toBeVisible();
-  // Tones match the staff queues: a thread waiting on the customer is not
-  // amber, a completed order is done.
+  // The AdmCustomer board draws finished work neutral (designer round 1).
   expect(
-    within(orders).getByText("Completed").closest("[data-tone]"),
-  ).toHaveAttribute("data-tone", "done");
-  // More than one page: the full, paginated list is one link away.
+    // Only the admin catalog is loaded here, so the state word is the key's.
+    within(orders)
+      .getByText(/^completed$/i)
+      .closest("[data-tone]"),
+  ).toHaveAttribute("data-tone", "closed");
+  // The full, paginated list is one link away.
   expect(
     within(orders).getByRole("link", { name: "All orders from this customer" }),
   ).toHaveAttribute("href", `/admin/orders?customer=${id}`);
@@ -201,32 +235,77 @@ it("shows one customer's account, wallet from the ledger, orders and conversatio
   expect(
     await within(threads).findByRole("link", { name: "Question about ranks" }),
   ).toHaveAttribute("href", "/admin/support/c1");
-  const jump = screen.getByRole("navigation", { name: "Profile sections" });
+  const tabs = screen.getByRole("navigation", { name: "Profile sections" });
+  expect(within(tabs).getByRole("link", { name: "Account" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
   expect(
-    within(jump).getByRole("link", { name: "Conversations" }),
-  ).toHaveAttribute("href", "#profile-conversations");
-  // No submissions: the section is left out.
+    within(tabs).getByRole("link", { name: "Conversations" }),
+  ).toHaveAttribute("href", `/admin/customers/${id}?section=conversations`);
+  // The wallet is its own tab: the figures are the inspected balance, which
+  // the ledger ends on.
+  fireEvent.click(within(tabs).getByRole("link", { name: "Wallet" }));
+  await screen.findByText("Available cash");
+  expect(within(tabs).getByRole("link", { name: "Wallet" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  const kpis = document.querySelector(".staff-kpis")?.textContent;
+  expect(kpis).toContain(money("3766", "USD"));
+  expect(kpis).toContain(money("500", "USD"));
+  // Not frozen: no Finance-review warning.
   expect(
-    screen.queryByRole("heading", { name: "Accounts offered for sale" }),
+    screen.queryByText("Spending and withdrawals paused for Finance review."),
   ).toBeNull();
+  // No submissions: the offered tab says so (card #573 empty state).
+  fireEvent.click(
+    within(tabs).getByRole("link", { name: "Accounts offered for sale" }),
+  );
+  expect(
+    await screen.findByRole("heading", { name: "No accounts offered" }),
+  ).toBeVisible();
   const paths = fetcher.mock.calls.map((call) => href(call[0]));
   expect(paths.every((path) => !path.includes("/grants"))).toBe(true);
 });
 
-it("renders the profile in Arabic with Arabic labels and formatted money", async () => {
-  show("ar", ar);
+it("manages the customer's access in place from the account card (card #573)", async () => {
+  show("en", en);
+  const account = await screen.findByRole("region", { name: "Account" });
+  const manage = within(account).getByRole("link", {
+    name: "Manage access and sessions",
+  });
+  expect(manage).toHaveAttribute("href", `/admin/customers/${id}?access=${id}`);
+  fireEvent.click(manage);
+  const dialog = await screen.findByRole("dialog", { name: "Manage access" });
+  expect(dialog).toHaveTextContent(`Sample Buyer · ${id}`);
+  // The sessions list is read when the dialog opens.
+  expect(await within(dialog).findByText(/^Signed in /)).toBeVisible();
+  // A suspended customer is offered Restore, not Suspend.
   expect(
-    await screen.findByRole("heading", {
-      level: 2,
-      name: ar.customerProfile.account,
-    }),
+    within(dialog).getByRole("button", { name: "Restore account" }),
   ).toBeVisible();
-  const wallet = section(ar.customerProfile.wallet);
-  await within(wallet).findByText(ar.customerProfile.availableCash);
-  expect(wallet.querySelector(".admin-record-facts")?.textContent).toContain(
+  expect(
+    within(dialog).queryByRole("button", { name: "Suspend account" }),
+  ).toBeNull();
+});
+
+it("renders the profile in Arabic with Arabic labels and formatted money", async () => {
+  show("ar", ar, id, "?section=wallet");
+  const tabs = await screen.findByRole("navigation", {
+    name: ar.customerProfile.sections,
+  });
+  expect(
+    within(tabs).getByRole("link", { name: ar.customerProfile.account }),
+  ).toBeVisible();
+  expect(
+    within(tabs).getByRole("link", { name: ar.customerProfile.wallet }),
+  ).toHaveAttribute("aria-current", "page");
+  await screen.findByText(ar.customerProfile.availableCash);
+  expect(document.querySelector(".staff-kpis")?.textContent).toContain(
     createFormatters("ar").formatMoney("3766", "USD"),
   );
-  expect(screen.getByText(ar.customerProfile.backToCustomers)).toBeVisible();
+  expect(screen.getAllByText(ar.customerProfile.suspended)[0]).toBeVisible();
 });
 
 it("shows only the not-found notice for an id that is not a customer", async () => {

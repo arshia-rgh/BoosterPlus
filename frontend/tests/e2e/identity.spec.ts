@@ -11,22 +11,35 @@ import {
   signOut,
 } from "./identity-fixtures";
 
-/** An admin directory: the table's region from 1280, its card list below (R-089, card #555). */
-function directory(page: Page, name: string) {
+/** One row of an admin table captioned `name` (card #573): a table from 1280, label/value cards below. */
+function directoryRow(page: Page, name: string, text: string) {
   return page
-    .getByRole("region", { name, exact: true })
-    .or(page.getByRole("list", { name, exact: true }));
+    .locator("table.staff-t")
+    .filter({ has: page.locator("caption", { hasText: name }) })
+    .locator("tbody tr")
+    .filter({ hasText: text });
 }
 
-/** R-004: an active account shows no status; only Suspended or Profile erased do. */
+/** Card #573: an active account shows the Active pill, never Suspended or Erased profile. */
 async function expectActiveRow(page: Page, name: string, target: string) {
-  const dir = directory(page, name);
-  const row = dir
-    .getByRole("row")
-    .or(dir.getByRole("listitem"))
-    .filter({ hasText: target });
+  const row = directoryRow(page, name, target);
   await expect(row).toBeVisible();
-  await expect(row.getByText(/^(Suspended|Profile erased)$/)).toHaveCount(0);
+  await expect(row.getByText("Active", { exact: true })).toBeVisible();
+  await expect(row.getByText(/^(Suspended|Erased profile)$/)).toHaveCount(0);
+}
+
+/** The overview (card #573): its "Operations overview" h2 under the "Overview" h1. */
+async function expectOverview(page: Page) {
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Overview", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", {
+      level: 2,
+      name: "Operations overview",
+      exact: true,
+    }),
+  ).toBeVisible();
 }
 
 test("email signup, profile, sessions, MFA enrollment and logout", async ({
@@ -36,7 +49,7 @@ test("email signup, profile, sessions, MFA enrollment and logout", async ({
   const email = "signup-" + randomUUID() + "@example.test";
   await signIn(page, request, email);
   await expect(
-    page.getByRole("heading", { name: "Your wallet", level: 2 }),
+    page.getByRole("heading", { name: "Your account", level: 1 }),
   ).toBeVisible();
   // Round 31: a brand-new customer's storefront header shows the signed-in
   // controls (wallet chip and account menu), never "Sign in".
@@ -68,7 +81,7 @@ test("email signup, profile, sessions, MFA enrollment and logout", async ({
   }
   await page.goto("/account");
   await expect(
-    page.getByRole("heading", { name: "Your wallet", level: 2 }),
+    page.getByRole("heading", { name: "Your account", level: 1 }),
   ).toBeVisible();
   await accountDestination(page, "Profile");
   await expect(
@@ -181,46 +194,40 @@ for (const role of ["booster", "administrator", "owner"] as const) {
         page.getByRole("heading", { name: "Today", level: 1 }),
       ).toBeVisible();
       await expect(
-        // The booster home's rail heading is "Next session" (copy review).
-        page.getByRole("heading", { name: "Next session", level: 2 }),
-      ).toBeVisible();
-      await expect(
-        page.getByRole("region", { name: "Next confirmed session" }),
+        // Card #567 (board ProToday): the next session shares a card with pay.
+        page.getByRole("heading", { name: "Next session and pay", level: 2 }),
       ).toBeVisible();
       await expect(
         page.getByRole("link", { name: "All orders", exact: true }),
       ).toHaveAttribute("href", "/booster/orders");
     } else {
-      // The overview's h1 is "Overview"; its region keeps the name
-      // "Operations overview".
+      await expectOverview(page);
+      // The warning's title counts the failed tasks (R-083).
       await expect(
-        page.getByRole("heading", { level: 1, name: "Overview", exact: true }),
-      ).toBeVisible();
-      await expect(
-        page.getByRole("region", { name: "Operations overview", exact: true }),
-      ).toBeVisible();
-      // The alert heading counts the failed tasks (R-083).
-      await expect(
-        page.getByRole("heading", {
-          name: /^(1 background task needs|\d+ background tasks need) attention$/,
-        }),
+        page.getByText(
+          /^(1 background task needs|\d+ background tasks need) attention$/,
+        ),
       ).toBeVisible();
       await page.screenshot({
         path: `.cache/operations-${info.project.name}-${role}.png`,
         fullPage: true,
       });
       await page.goto("/admin/team/staff");
+      // The search applies on Enter (card #573 filter row).
       await page
         .getByLabel("Search email, display name or full user ID")
         .fill(email);
-      await page.getByRole("button", { name: "Search", exact: true }).click();
-      // Staff have no record page: the row's one link opens their access.
-      await directory(page, "Staff").getByRole("link").first().click();
+      await page
+        .getByLabel("Search email, display name or full user ID")
+        .press("Enter");
+      await expect(page).toHaveURL(/[?&]search=/);
+      // Staff have no record page: the row's Manage access opens their access.
+      await directoryRow(page, "Staff directory", email)
+        .getByRole("link", { name: `Manage access for ${email}`, exact: true })
+        .click();
       await expect(
-        page
-          .getByRole("dialog")
-          .getByRole("heading", { name: email, exact: true }),
-      ).toBeVisible();
+        page.getByRole("dialog", { name: "Manage access", exact: true }),
+      ).toContainText(email);
       if (role === "owner") {
         // R-088: access changes are made from 768. On the mobile project the
         // owner's edits run at 768 × 1024 and the phone size returns after.
@@ -232,70 +239,85 @@ for (const role of ["booster", "administrator", "owner"] as const) {
         await page
           .getByLabel("Search email, display name or full user ID")
           .fill(target);
-        await page.getByRole("button", { name: "Search", exact: true }).click();
-        // A customer's row opens their profile (#527). From 1024 access is
-        // in the row menu; below it a card has one link (G6), so access is
-        // the profile's "Manage access and sessions".
+        await page
+          .getByLabel("Search email, display name or full user ID")
+          .press("Enter");
+        await expect(page).toHaveURL(/[?&]search=/);
+        // A customer's row opens their profile (#527) and has its own
+        // "Manage access" link; the mobile run takes the profile's
+        // "Manage access and sessions" so both entry points stay covered.
+        const customerRow = directoryRow(page, "Customer directory", target);
         if (info.project.name === "mobile") {
-          await directory(page, "Customers")
-            .getByRole("listitem")
-            .filter({ hasText: target })
-            .getByRole("link")
-            .click();
+          await customerRow.locator("a.staff-name").click();
           await expect(page).toHaveURL(/\/admin\/customers\/[0-9a-f-]{36}$/);
           await page
             .getByRole("link", { name: "Manage access and sessions" })
             .click();
         } else {
-          await page
-            .getByRole("region", { name: "Customers", exact: true })
-            .getByRole("button", { name: /^Actions for / })
-            .first()
-            .click();
-          await page
-            .getByRole("link", { name: "Manage access", exact: true })
+          await customerRow
+            .getByRole("link", { name: /^Manage access for / })
             .click();
         }
-        const card = page.getByRole("dialog").filter({
-          has: page.getByRole("heading", { name: target, exact: true }),
+        const card = page.getByRole("dialog", {
+          name: "Manage access",
+          exact: true,
         });
-        // The dialog first, so the absence below is checked inside it.
-        await expect(card).toContainText("customer account");
+        // The dialog first, so the absence below is checked inside it: a
+        // customer's access has no role control.
+        await expect(card).toContainText(target);
         await expect(
           card.getByRole("combobox", { name: "Role", exact: true }),
         ).toHaveCount(0);
+        await expect(
+          card.getByRole("button", {
+            name: "Revoke all active sessions",
+            exact: true,
+          }),
+        ).toBeVisible();
         await page.goto(
           "/admin/team/boosters?search=" + encodeURIComponent(target),
         );
-        await page.getByText("Add staff access", { exact: true }).click();
         await page
-          .getByLabel("Staff email address", { exact: true })
-          .fill(target);
-        await page
-          .getByLabel("Display name (optional)", { exact: true })
-          .fill("Independent booster");
-        const invitation = page.getByRole("region", {
-          name: "Create staff access",
+          .getByRole("link", { name: "Add staff access", exact: true })
+          .click();
+        const invitation = page.getByRole("dialog", {
+          name: "Add a staff account",
           exact: true,
         });
         await invitation
-          .getByRole("combobox", { name: "Workspace", exact: true })
-          .selectOption("booster");
+          .getByLabel("Staff email address", { exact: true })
+          .fill(target);
+        await invitation
+          .getByLabel("Display name (optional)", { exact: true })
+          .fill("Independent booster");
+        // Opened from Boosters, the booster workspace is preselected.
+        await expect(
+          invitation
+            .getByRole("group", { name: "Workspace", exact: true })
+            .getByRole("button", { name: "Booster workspace", exact: true }),
+        ).toHaveAttribute("aria-pressed", "true");
+        const response = page.waitForResponse(
+          (response) =>
+            response.url().endsWith("/api/v1/admin/staff/invitations") &&
+            response.request().method() === "POST",
+        );
+        // The kept confirmation, then the submit (card #573 engineer review).
         await invitation
           .getByRole("checkbox", {
             name: "Create this independent staff account",
             exact: true,
           })
           .check();
-        const response = page.waitForResponse(
-          (response) =>
-            response.url().endsWith("/api/v1/admin/staff/invitations") &&
-            response.request().method() === "POST",
-        );
         await invitation
           .getByRole("button", { name: "Create staff access", exact: true })
           .click();
         const createdResponse = await response;
+        expect(createdResponse.request().postDataJSON()).toEqual({
+          email: target,
+          portal: "booster",
+          role: "booster",
+          display_name: "Independent booster",
+        });
         expect(createdResponse.status()).toBe(201);
         const created = z
           .object({
@@ -307,26 +329,33 @@ for (const role of ["booster", "administrator", "owner"] as const) {
           .parse(await createdResponse.json());
         expect(created.id).not.toBe(fixture(info.project.name, "target_id"));
         await expect(
-          page.getByText(
+          invitation.getByText(
             "Staff access created. No invitation email was sent.",
             { exact: true },
           ),
         ).toBeVisible();
-        await expectActiveRow(page, "Boosters", target);
+        await invitation
+          .getByRole("button", { name: "Close", exact: true })
+          .last()
+          .click();
+        await expect(invitation).toHaveCount(0);
+        await expectActiveRow(page, "Booster directory", target);
         await page.goto(
           "/admin/customers?search=" + encodeURIComponent(target),
         );
-        await expectActiveRow(page, "Customers", target);
+        await expectActiveRow(page, "Customer directory", target);
         // The audit review lives on Overview (owner view), not in the
         // directories.
         await page.goto("/admin?view=audit");
         await page.getByLabel("Exact target ID").fill(created.id);
         await page.getByRole("button", { name: "Filter audit" }).click();
+        await expect(page).toHaveURL(
+          new RegExp(`[?&]target=${created.id}(&|$)`),
+        );
         await expect(
-          page
-            .locator(".audit-list li")
-            .filter({ hasText: created.id })
-            .getByText("staff.invited"),
+          directoryRow(page, "Audit", created.id).getByText("staff.invited", {
+            exact: true,
+          }),
         ).toBeVisible();
         if (phone) await page.setViewportSize(phone);
       }
@@ -335,7 +364,10 @@ for (const role of ["booster", "administrator", "owner"] as const) {
       // The staff access record opened above is a modal; close it first.
       const access = page.getByRole("dialog");
       if (await access.isVisible())
-        await access.getByRole("button", { name: /^Close Access/ }).click();
+        await access
+          .getByRole("button", { name: "Close", exact: true })
+          .first()
+          .click();
       const navigation = page.getByRole("navigation", {
         name: "Admin navigation",
         exact: true,
@@ -391,14 +423,7 @@ for (const role of ["booster", "administrator", "owner"] as const) {
         page.getByRole("button", { name: "Continue with email" }),
       ).toBeVisible();
       await page.goto("/admin");
-      // The overview's h1 is "Overview"; its region keeps the name
-      // "Operations overview".
-      await expect(
-        page.getByRole("heading", { level: 1, name: "Overview", exact: true }),
-      ).toBeVisible();
-      await expect(
-        page.getByRole("region", { name: "Operations overview", exact: true }),
-      ).toBeVisible();
+      await expectOverview(page);
     }
     if (role === "owner") {
       // Real cookie coexistence in one browser: a new customer sign-in must not
@@ -409,7 +434,7 @@ for (const role of ["booster", "administrator", "owner"] as const) {
         `portal-coexist-${info.project.name}-${String(Date.now())}@example.test`,
       );
       await expect(
-        page.getByRole("heading", { name: "Your wallet", level: 2 }),
+        page.getByRole("heading", { name: "Your account", level: 1 }),
       ).toBeVisible();
       expect((await page.request.get("/api/v1/me/overview")).status()).toBe(
         200,
@@ -432,14 +457,7 @@ for (const role of ["booster", "administrator", "owner"] as const) {
         200,
       );
       await page.goto("/admin");
-      // The overview's h1 is "Overview"; its region keeps the name
-      // "Operations overview".
-      await expect(
-        page.getByRole("heading", { level: 1, name: "Overview", exact: true }),
-      ).toBeVisible();
-      await expect(
-        page.getByRole("region", { name: "Operations overview", exact: true }),
-      ).toBeVisible();
+      await expectOverview(page);
     }
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     expect(

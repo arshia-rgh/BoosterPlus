@@ -875,10 +875,7 @@ function PortalIdentity({
                       </section>
                     ) : view === "overview" ? (
                       <Suspense fallback={null}>
-                        <AccountOverview
-                          key={`${portal}:${shown.user.id}`}
-                          user={shown.user.id}
-                        />
+                        <AccountOverview key={`${portal}:${shown.user.id}`} />
                       </Suspense>
                     ) : (
                       <>

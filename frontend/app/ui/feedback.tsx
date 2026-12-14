@@ -42,6 +42,7 @@ export function PanelState({
   kind = "loading",
   icon = "package",
   children,
+  headingRef,
 }: {
   title: string;
   description: string;
@@ -49,6 +50,8 @@ export function PanelState({
   /** The empty state's icon. */
   icon?: IconName;
   children?: ReactNode;
+  /** A page that moves focus here (after removing its last item) passes one. */
+  headingRef?: Ref<HTMLHeadingElement> | undefined;
 }) {
   return (
     <section className="ui-panel-state" data-kind={kind}>
@@ -60,7 +63,9 @@ export function PanelState({
         </span>
       )}
       <div className="ui-state-body">
-        <h2>{title}</h2>
+        <h2 ref={headingRef} tabIndex={headingRef ? -1 : undefined}>
+          {title}
+        </h2>
         <Feedback kind={kind === "error" ? "error" : "status"}>
           {description}
         </Feedback>

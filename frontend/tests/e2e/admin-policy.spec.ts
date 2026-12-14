@@ -247,7 +247,7 @@ test("@global-policy owner publishes content and retention, customer exports dat
       "privacy-" + randomUUID() + "@example.test",
     );
     await expect(
-      customer.getByRole("heading", { name: "Your wallet", level: 2 }),
+      customer.getByRole("heading", { name: "Your account", level: 1 }),
     ).toBeVisible();
     await customer.goto("/privacy");
     await expect(

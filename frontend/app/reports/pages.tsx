@@ -7,9 +7,15 @@ import {
   requireText,
   rejectInvalidFields,
 } from "../ui/action-fields";
+import { Note } from "../ui/note";
+import { Icon } from "../ui/icon";
+import { CardHead, PageLead, Pill } from "../admin/staff-page";
+import { GameTag } from "../ui/primitives/surfaces";
 import { TableRegion } from "../ui/primitives";
+import { formatDate } from "../ui/format";
+import { serviceLabel } from "../fulfillment/work-presentation";
 import { useState, type SubmitEvent } from "react";
-import { Action, ErrorNotice, Select, Text } from "../catalog/controls";
+import { ErrorNotice, Select, Text } from "../catalog/controls";
 import { APIError, post } from "../identity/api";
 import {
   downloadReport,
@@ -18,6 +24,18 @@ import {
   type Query,
   type Report,
 } from "./model";
+import "./pages.css";
+
+const orderPreviewColumns = [
+  "id",
+  "game",
+  "service",
+  "state",
+  "created_at",
+  "updated_at",
+];
+const sentence = (text: string) =>
+  text.charAt(0).toLocaleUpperCase() + text.slice(1);
 /** "needs_information" → "Needs information" (impeccable, round 9). */
 export function statusLabel(value: string) {
   const words = value.replaceAll("_", " ");
@@ -70,8 +88,18 @@ const filters = new Map<Query["kind"], readonly string[]>(
     ],
   }) as [Query["kind"], readonly string[]][],
 );
+// The Report select's order (canvas AdmReports).
+const kinds = [
+  "orders",
+  "receipts",
+  "refunds",
+  "payouts",
+  "catalog",
+  "staff",
+  "audits",
+] as const;
 export default function Reports() {
-  const { t, locale, formatNumber, formatDate } = useI18n("reports");
+  const { t, locale, formatNumber } = useI18n("reports");
   const [kind, setKind] = useState<Query["kind"]>("orders"),
     [from, setFrom] = useState(""),
     [to, setTo] = useState(""),
@@ -79,7 +107,7 @@ export default function Reports() {
     [search, setSearch] = useState(""),
     [preview, setPreview] = useState<Report | null>(null),
     [reason, setReason] = useState(""),
-    [busy, setBusy] = useState(false),
+    [busy, setBusy] = useState<"" | "preview" | "download">(""),
     [error, setError] = useState<unknown>(null),
     [message, setMessage] = useState("");
 
@@ -117,7 +145,7 @@ export default function Reports() {
     setMessage("");
   }
   async function load(query: Query) {
-    setBusy(true);
+    setBusy("preview");
     setError(null);
     setMessage("");
     setPreview(null);
@@ -157,7 +185,7 @@ export default function Reports() {
     } catch (cause) {
       setError(cause);
     } finally {
-      setBusy(false);
+      setBusy("");
     }
   }
   function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -173,7 +201,7 @@ export default function Reports() {
   }
   async function download() {
     if (!preview) return;
-    setBusy(true);
+    setBusy("download");
     setError(null);
     setMessage("");
     try {
@@ -190,225 +218,203 @@ export default function Reports() {
         setPreview(null);
       setError(cause);
     } finally {
-      setBusy(false);
+      setBusy("");
     }
   }
+  const filterHelp = t("pages.filtersHelp", {
+    defaultValue:
+      "Dates are UTC: From is included, Until is not. Search matches a name, alias, action or exact record ID.",
+  });
+  const columns = preview?.columns ?? [];
+  // The preview shows the board's columns for orders (canvas AdmReports);
+  // every column stays in the exact JSON download.
+  const board = preview?.kind === "orders" ? orderPreviewColumns : null;
+  const shown = columns
+    .map((column, index) => ({ column, index }))
+    .filter(({ column }) => !board || board.includes(column.key))
+    .sort((a, b) =>
+      board ? board.indexOf(a.column.key) - board.indexOf(b.column.key) : 0,
+    );
+  const slugAt = columns.findIndex((column) => column.key === "slug");
   return (
-    <ActionFields error={error} busy={busy}>
-      <section>
-        <p>
+    <ActionFields error={error} busy={busy !== ""}>
+      <div className="staff-page">
+        <PageLead>
           {t("pages.previewAndDownloadUpTo100Records", {
             defaultValue: "Preview and download up to 100 records per page.",
           })}
-        </p>
+        </PageLead>
         <Disclosure
           summary={t("reports:copy.howReportTotalsWork", {
             defaultValue: "How report totals work",
           })}
         >
-          <p>
+          <p className="staff-small staff-muted">
             {t("pages.financialReportsShowWalletAmountsInUSD", {
               defaultValue:
                 "Financial reports show wallet amounts in USD and historical crypto quantities by asset and network, and distinguish confirmed evidence from pending obligations. Each report states its date and recognition basis; no exchange conversion or revenue total is inferred.",
             })}
           </p>
-          <p>
-            {t("pages.auditReportsAreRestrictedToTheOwner", {
-              defaultValue: "Audit reports are restricted to the owner.",
-            })}
-          </p>
         </Disclosure>
-        <form className="report-form" onSubmit={submit} noValidate>
-          <fieldset disabled={busy}>
-            <legend>
-              {t("pages.reportFilters", { defaultValue: "Report filters" })}
-            </legend>
-            <Select
-              name="kind"
-              label={t("pages.report", { defaultValue: "Report" })}
-              selectedValueContext
-              value={kind}
-              change={(value) => {
-                const parsed = (
-                  [
-                    "orders",
-                    "catalog",
-                    "staff",
-                    "audits",
-                    "receipts",
-                    "refunds",
-                    "payouts",
-                  ] as const
-                ).find((item) => item === value);
-                if (parsed)
-                  edit(() => {
-                    setKind(parsed);
-                    setState("");
-                  });
-              }}
-              options={[
-                [
-                  "orders",
-                  t("reports:copy.orders", { defaultValue: "Orders" }),
-                ],
-                [
-                  "receipts",
-                  t("reports:copy.paymentReceipts", {
-                    defaultValue: "Payment receipts",
-                  }),
-                ],
-                [
-                  "refunds",
-                  t("reports:copy.refundObligations", {
-                    defaultValue: "Refund obligations",
-                  }),
-                ],
-                [
-                  "payouts",
-                  t("reports:copy.sellerPayouts", {
-                    defaultValue: "Seller payouts",
-                  }),
-                ],
-                [
-                  "catalog",
-                  t("reports:copy.catalog", { defaultValue: "Catalog" }),
-                ],
-                ["staff", t("reports:copy.staff", { defaultValue: "Staff" })],
-                [
-                  "audits",
-                  t("reports:copy.auditEventsOwner", {
-                    defaultValue: "Audit events (owner)",
-                  }),
-                ],
-              ]}
-            />
-            <Text
-              name="from"
-              label={t("pages.from", { defaultValue: "From" })}
-              type="date"
-              value={from}
-              change={(value) => {
-                edit(() => {
-                  setFrom(value);
-                });
-              }}
-            />
-            <Text
-              name="to"
-              label={t("pages.until", { defaultValue: "Until" })}
-              type="date"
-              value={to}
-              change={(value) => {
-                edit(() => {
-                  setTo(value);
-                });
-              }}
-            />
-            <Select
-              name="state"
-              label={t("pages.status", { defaultValue: "Status" })}
-              value={state}
-              change={(value) => {
-                edit(() => {
-                  setState(value);
-                });
-              }}
-              options={[
-                ["", t("reports:copy.all", { defaultValue: "All" })],
-                ...(filters.get(kind) ?? []).map(
-                  (value) =>
-                    [value, statusLabel(reportState(value, t))] as [
-                      string,
-                      string,
-                    ],
-                ),
-              ]}
-            />
-            <Text
-              name="search"
-              label={t("pages.search", { defaultValue: "Search" })}
-              value={search}
-              change={(value) => {
-                edit(() => {
-                  setSearch(value);
-                });
-              }}
-            />
-            <p className="report-form-help">
-              {t("pages.filtersHelp", {
+        <section className="ui-card" aria-labelledby="report-filters">
+          <CardHead
+            id="report-filters"
+            title={t("pages.reportFilters", { defaultValue: "Report filters" })}
+          />
+          <form className="report-form" onSubmit={submit} noValidate>
+            <fieldset className="report-fields" disabled={busy !== ""}>
+              <div className="report-grid">
+                <div className="report-kind">
+                  <Select
+                    name="kind"
+                    label={t("pages.report", { defaultValue: "Report" })}
+                    selectedValueContext
+                    value={kind}
+                    change={(value) => {
+                      const parsed = kinds.find((item) => item === value);
+                      if (parsed)
+                        edit(() => {
+                          setKind(parsed);
+                          setState("");
+                        });
+                    }}
+                    options={kinds.map((value) => [value, reportKind(value)])}
+                  />
+                  <span className="report-owner staff-small staff-subtle">
+                    <Pill tone="closed">
+                      {t("reports:copy.owner", { defaultValue: "Owner" })}
+                    </Pill>
+                    <span>
+                      {t("pages.auditReportsAreRestrictedToTheOwner", {
+                        defaultValue:
+                          "Audit reports are restricted to the owner.",
+                      })}
+                    </span>
+                  </span>
+                </div>
+                <Text
+                  name="from"
+                  label={t("pages.from", { defaultValue: "From" })}
+                  type="date"
+                  value={from}
+                  change={(value) => {
+                    edit(() => {
+                      setFrom(value);
+                    });
+                  }}
+                />
+                <Text
+                  name="to"
+                  label={t("pages.until", { defaultValue: "Until" })}
+                  type="date"
+                  value={to}
+                  change={(value) => {
+                    edit(() => {
+                      setTo(value);
+                    });
+                  }}
+                />
+                <Select
+                  name="state"
+                  label={t("pages.status", { defaultValue: "Status" })}
+                  value={state}
+                  change={(value) => {
+                    edit(() => {
+                      setState(value);
+                    });
+                  }}
+                  options={[
+                    ["", t("reports:copy.all", { defaultValue: "All" })],
+                    ...(filters.get(kind) ?? []).map(
+                      (value) =>
+                        [value, statusLabel(reportState(value, t))] as [
+                          string,
+                          string,
+                        ],
+                    ),
+                  ]}
+                />
+              </div>
+              <div className="report-search">
+                <Text
+                  name="search"
+                  label={t("pages.search", { defaultValue: "Search" })}
+                  value={search}
+                  change={(value) => {
+                    edit(() => {
+                      setSearch(value);
+                    });
+                  }}
+                />
+                {/* The page has no header action: previewing is its primary. */}
+                <button type="submit" className="btn" data-variant="primary">
+                  {t("pages.apply", { defaultValue: "Apply" })}
+                </button>
+              </div>
+              <p className="staff-small staff-subtle">{filterHelp}</p>
+            </fieldset>
+          </form>
+        </section>
+        <ErrorNotice error={error} />
+        {busy === "preview" ? (
+          <p className="staff-panel-line report-loading" role="status">
+            <Icon name="hourglass-medium" />
+            <span>
+              {t("pages.preparingReport", {
+                defaultValue: "Preparing report…",
+              })}
+            </span>
+          </p>
+        ) : !preview ? (
+          // Round 9 (taste note 2): say what Apply will produce.
+          !error && (
+            <p className="staff-panel-line">
+              {t("pages.chooseAReportThenApply", {
                 defaultValue:
-                  "Dates are UTC: From is included, Until is not. Search matches a name, alias, action or exact record ID.",
+                  "Choose a report and its filters, then Apply to preview up to 100 records.",
               })}
             </p>
-            {/* The page has no header action: previewing is its primary. */}
-            <button type="submit" className="btn" data-variant="primary">
-              {t("pages.apply", { defaultValue: "Apply" })}
-            </button>
-          </fieldset>
-        </form>
-        <ErrorNotice error={error} />
-        {busy && (
-          <p role="status">
-            {t("pages.preparingReport", { defaultValue: "Preparing report…" })}
-          </p>
-        )}
-        {/* Round 9 (taste note 2): say what Apply will produce. */}
-        {!preview && !busy && !message && !error && (
-          <p className="report-empty">
-            {t("pages.chooseAReportThenApply", {
-              defaultValue:
-                "Choose a report and its filters, then Apply to preview up to 100 records.",
-            })}
-          </p>
-        )}
-        {message && (
-          <p role="status">
-            {t("reports:messages.downloaded", {
-              defaultValue:
-                "Report page downloaded. Audit reference: {{audit}}",
-              audit: message,
-            })}
-          </p>
-        )}
-        {preview && (
-          <>
-            <h2 className="report-preview-title">
-              {t("reports:messages.previewCount", {
+          )
+        ) : (
+          <section className="ui-card" aria-labelledby="report-preview">
+            <CardHead
+              id="report-preview"
+              title={t("reports:messages.previewCount", {
                 defaultValue: "Preview: {{countLabel}} records",
                 count: preview.count,
                 countLabel: formatNumber(preview.count),
                 defaultValue_one: "Preview: {{countLabel}} record",
               })}
-            </h2>
-            <p>{reportLabel(preview.basis, t)}</p>
-            <p>
+            />
+            <p className="staff-small staff-subtle">
+              {reportLabel(preview.basis, t)}{" "}
               {t("reports:messages.generated", {
                 defaultValue:
                   "Generated at {{time}}. Text is preserved exactly in the JSON download.",
-                time:
-                  locale === "en"
-                    ? preview.observed_at
-                    : formatDate(preview.observed_at, {
-                        dateStyle: "medium",
-                        timeStyle: "long",
-                        timeZone: "UTC",
-                      }),
+                time: t("admin:governance.utcTime", {
+                  defaultValue: "{{time}} UTC",
+                  time: formatDate(preview.observed_at, {
+                    style: "date-time",
+                    timeZone: "UTC",
+                    locale,
+                  }),
+                }),
               })}
             </p>
             {preview.count === 0 ? (
-              <p>
+              <p className="staff-panel-line">
                 {t("pages.noRecordsMatchTheseFilters", {
                   defaultValue: "No records match these filters.",
                 })}
               </p>
             ) : (
               <TableRegion
-                className="report-scroll"
+                className="staff-table-wrap"
                 label={t("pages.operationalReportTable", {
                   defaultValue: "Operational report table",
                 })}
               >
-                <table>
+                <table className="staff-t">
                   <caption>
                     {t("reports:messages.caption", {
                       defaultValue: "{{kind}} report page",
@@ -417,7 +423,7 @@ export default function Reports() {
                   </caption>
                   <thead>
                     <tr>
-                      {preview.columns.map((column) => (
+                      {shown.map(({ column }) => (
                         <th key={column.key} scope="col">
                           {reportLabel(column.label, t)}
                         </th>
@@ -427,22 +433,87 @@ export default function Reports() {
                   <tbody>
                     {preview.rows.map((row, index) => (
                       <tr key={row[0] ?? String(index)}>
-                        {row.map((cell, i) => (
-                          <td key={preview.columns.at(i)?.key ?? String(i)}>
-                            {reportCell(
-                              cell,
-                              preview.columns.at(i)?.key ?? "",
-                              t,
-                              locale,
-                            )}
-                          </td>
-                        ))}
+                        {shown.map(({ column, index: i }) => {
+                          const key = column.key;
+                          const cell = row.at(i) ?? "";
+                          const text = reportCell(cell, key, t, locale);
+                          return (
+                            <td
+                              key={key || String(i)}
+                              data-label={reportLabel(column.label, t)}
+                            >
+                              {i === 0 ? (
+                                <span className="staff-mono">{text}</span>
+                              ) : (key === "state" || key === "status") &&
+                                cell ? (
+                                <Pill tone="closed">
+                                  {sentence(reportState(cell, t))}
+                                </Pill>
+                              ) : key === "game" && slugAt >= 0 ? (
+                                <GameTag game={row.at(slugAt) ?? ""}>
+                                  {text}
+                                </GameTag>
+                              ) : key === "service" && cell ? (
+                                serviceLabel(cell, t)
+                              ) : key === "created_at" ||
+                                key === "updated_at" ? (
+                                <span className="staff-small staff-subtle staff-num">
+                                  {formatDate(cell, {
+                                    style: "date-time",
+                                    timeZone: "UTC",
+                                    locale,
+                                  }) || text}
+                                </span>
+                              ) : (
+                                text
+                              )}
+                            </td>
+                          );
+                        })}
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </TableRegion>
             )}
+            {(preview.query.after || preview.next) && (
+              <nav
+                className="staff-pager"
+                aria-label={t("pages.reportPages", {
+                  defaultValue: "Report pages",
+                })}
+              >
+                <button
+                  type="button"
+                  className="btn"
+                  data-variant="secondary"
+                  data-size="sm"
+                  disabled={busy !== "" || !preview.query.after}
+                  onClick={() => void load({ ...preview.query, after: "" })}
+                >
+                  <Icon name="arrow-left" size="sm" directional />
+                  {t("pages.firstReportPage", {
+                    defaultValue: "First report page",
+                  })}
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  data-variant="secondary"
+                  data-size="sm"
+                  disabled={busy !== "" || !preview.next}
+                  onClick={() =>
+                    void load({ ...preview.query, after: preview.next })
+                  }
+                >
+                  {t("pages.nextReportPage", {
+                    defaultValue: "Next report page",
+                  })}
+                  <Icon name="arrow-right" size="sm" directional />
+                </button>
+              </nav>
+            )}
+            <hr className="report-rule" />
             <Text
               name="reason"
               label={t("pages.reasonForExport", {
@@ -452,7 +523,7 @@ export default function Reports() {
               change={setReason}
               multiline
             />
-            <p>
+            <p className="staff-small staff-subtle">
               {t(
                 "pages.downloadingRequiresRecentAuthenticatorOrEmailVerification",
                 {
@@ -461,36 +532,38 @@ export default function Reports() {
                 },
               )}
             </p>
-            <Action disabled={busy} onClick={() => void download()}>
-              {t("pages.downloadThisPageJson", {
-                defaultValue: "Download this page (.json)",
-              })}
-            </Action>
-            {preview.next && (
-              <Action
-                disabled={busy}
-                onClick={() =>
-                  void load({ ...preview.query, after: preview.next })
-                }
-              >
-                {t("pages.nextReportPage", {
-                  defaultValue: "Next report page",
+            {message ? (
+              <Note>
+                {t("reports:messages.downloaded", {
+                  defaultValue:
+                    "Report page downloaded. Audit reference: {{audit}}",
+                  audit: message,
                 })}
-              </Action>
-            )}
-            {preview.query.after && (
-              <Action
-                disabled={busy}
-                onClick={() => void load({ ...preview.query, after: "" })}
+              </Note>
+            ) : (
+              <button
+                type="button"
+                className="btn report-download"
+                data-variant="primary"
+                disabled={busy !== ""}
+                aria-busy={busy === "download" || undefined}
+                onClick={() => void download()}
               >
-                {t("pages.firstReportPage", {
-                  defaultValue: "First report page",
-                })}
-              </Action>
+                {busy === "download" ? (
+                  t("pages.preparing", { defaultValue: "Preparing…" })
+                ) : (
+                  <>
+                    <Icon name="tray-arrow-down" size="sm" />
+                    {t("pages.downloadThisPageJson", {
+                      defaultValue: "Download this page (.json)",
+                    })}
+                  </>
+                )}
+              </button>
             )}
-          </>
+          </section>
         )}
-      </section>
+      </div>
     </ActionFields>
   );
 }

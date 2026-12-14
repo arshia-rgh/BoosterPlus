@@ -1,0 +1,624 @@
+/* Pro work and calendar pages (card #567): ProToday, ProOrders, ProOrder,
+   ProCalendar and AdmCalendar, built from their canvas boards. Cards, notes,
+   pills and buttons are the shared components; this sheet lays them out. */
+@layer features {
+  /* The page gap spaces the header; its own margin would double it. The
+     shell's header rule (workspace.css) is 0,3,0, so this matches it and
+     wins by coming later. */
+  :is(.workspace-experience, .admin-app) .page-heading.work-head {
+    margin-block-end: 0;
+  }
+  /* The page gap spaces a region error too; its own margin would add 16 px. */
+  .work-page > .ui-region-error {
+    margin-block: 0;
+  }
+  /* A portal slot for header actions lays them out as the header's own. */
+  .work-head-slot {
+    display: contents;
+  }
+  /* A skeleton chip the size of the pill it holds the place of. */
+  .work-slot-hold {
+    display: inline-flex;
+    border-radius: var(--radius-pill);
+    background: var(--surface-3);
+  }
+  .work-slot-hold > * {
+    visibility: hidden;
+  }
+  /* Pills and buttons keep their own heights beside each other. */
+  .work-head .page-heading-actions {
+    align-items: center;
+  }
+  /* ProOrder: the meta row sits 12 px under the title, the status note
+     under it, then the tabs 24 px below (board ProOrder). */
+  .pro-order .record-heading {
+    margin-block-start: calc(var(--space-3) * -1);
+    padding-block-end: 0;
+    border-block-end: 0;
+  }
+  .pro-order :where(.record-shell) > .ui-note {
+    margin-block: var(--space-4) var(--space-6);
+  }
+  /* The legacy layer's button font outranks the primitive's geometry in
+     base (controls.css); these rebuilt pages restore it (#567 review). */
+  .work-page .btn {
+    padding-block: 0;
+    font: 500 var(--fs-control) / 1.2 var(--font-sans);
+  }
+  .work-page .btn[data-size="sm"] {
+    min-block-size: var(--control-h-sm);
+    font-size: var(--fs-small);
+  }
+  /* The page header: the lead sits 6 px under the h1. */
+  .work-head .work-lead {
+    margin: 6px 0 0;
+    color: var(--text-muted);
+  }
+  .work-crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-end: 10px;
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .work-crumbs a {
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+  .work-crumbs a:hover {
+    color: var(--action-hover);
+  }
+
+  /* Main column and side column, three fifths beside two fifths. */
+  .work-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-inline-size: 0;
+  }
+  .work-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: start;
+  }
+  .work-grid[data-layout="calendar"] {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  }
+  .work-col {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-inline-size: 0;
+  }
+  .work-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+  .work-card-head > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .work-card-head :is(h2, h3) {
+    margin: 0;
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .work-card-head p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+
+  /* The Pro session history card: a card title, not a page heading. */
+  .session-records.ui-card > h2 {
+    margin: 0;
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  /* Board ProOrder proportions, with Time widened for real time ranges
+     (board 18/28/14/40; at 28 % they wrapped to five lines). */
+  @media (min-width: 768px) {
+    .session-records.ui-card table {
+      table-layout: fixed;
+    }
+    .session-records :where(th):nth-child(1) {
+      inline-size: 16%;
+    }
+    .session-records :where(th):nth-child(2) {
+      inline-size: 36%;
+    }
+    .session-records :where(th):nth-child(3) {
+      inline-size: 14%;
+    }
+  }
+  /* A table row's actions, at the row's end (board ProOrder). */
+  .work-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2) var(--space-3);
+  }
+  /* Rows inside a card: a hairline above each, the words, then the end. */
+  .work-rows {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .work-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px var(--space-4);
+    padding-block: 14px;
+    border-block-start: 1px solid var(--line);
+  }
+  .work-row-text {
+    display: flex;
+    flex: 1 1 240px;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .work-row-text > * {
+    margin: 0;
+  }
+  .work-row-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .work-row-end {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .work-row-title {
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .work-muted {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .work-subtle {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+
+  /* Facts: label over value, two to a row. */
+  .work-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px var(--space-4);
+    margin: 0;
+  }
+  .work-facts > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .work-facts dt {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .work-facts dd {
+    margin: 0;
+  }
+  .work-figure {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .work-figure .money {
+    font-size: var(--fs-title);
+  }
+
+  /* A jade text link with its arrow. */
+  .work-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-start;
+    color: var(--action);
+    font-size: var(--fs-small);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .work-link:hover {
+    color: var(--action-hover);
+  }
+  .work-link .ui-icon {
+    inline-size: 18px;
+    block-size: 18px;
+  }
+  .ui-card > .list-pill {
+    align-self: flex-start;
+  }
+
+  /* "Your work, in focus.": three linked tiles. */
+  .work-focus {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .work-focus > h2 {
+    margin: 0;
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .work-focus-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+  .work-tile {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--text);
+    text-decoration: none;
+    transition: box-shadow var(--dur-fast) var(--ease-out);
+  }
+  .work-tile:hover {
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+  }
+  .work-tile strong {
+    font-weight: 500;
+  }
+
+  /* ProOrders: the queue, its inline filters and table. */
+  .work-queue {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+  .work-queue > h2 {
+    margin: 0;
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .work-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+  }
+  .work-filter-search {
+    flex: 1 1 280px;
+  }
+  .work-filter-state {
+    flex: 0 1 300px;
+  }
+  .work-ref {
+    color: var(--action);
+    font-family: var(--font-mono);
+    font-size: var(--fs-small);
+  }
+  .work-ref:hover {
+    color: var(--action-hover);
+  }
+  .work-cell {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .work-small {
+    font-size: var(--fs-small);
+  }
+  .work-pager {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+  @media (min-width: 1280px) {
+    .work-table table {
+      min-inline-size: 720px;
+    }
+    /* Column widths are hints under automatic layout; fixed makes them hold. */
+    .work-queue table {
+      table-layout: fixed;
+    }
+    /* Held widths: words wrap inside their cell instead of spilling out
+       (#567 review); an amount stays on one line. */
+    .work-queue :where(td) {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    /* The pay notes beside the amount wrap; the amount itself stays whole. */
+    .work-queue :where(td) > :not(.money) {
+      white-space: normal;
+    }
+    .work-queue .money {
+      white-space: nowrap;
+    }
+    /* An 8-character reference needs little; Service and Progress carry
+       words (#567 review: they wrapped to three lines). */
+    .work-queue :where(th):nth-child(1) {
+      inline-size: 11%;
+    }
+    .work-queue :where(th):nth-child(2) {
+      inline-size: 24%;
+    }
+    .work-queue :where(th):nth-child(3) {
+      inline-size: 13%;
+    }
+    .work-queue :where(th):nth-child(4) {
+      inline-size: 17%;
+    }
+    .work-queue :where(th):nth-child(5) {
+      inline-size: 18%;
+    }
+    .work-queue :where(th):nth-child(6) {
+      inline-size: 17%;
+    }
+  }
+
+  /* ProOrder: meta row, facts, checklist, step track and plain fieldsets. */
+  .work-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin: 0;
+  }
+  .work-fact-wide {
+    grid-column: 1 / -1;
+  }
+  .work-checklist {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--fs-small);
+  }
+  .work-checklist li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+  }
+  .work-checklist li > p {
+    flex-basis: 100%;
+    order: 1;
+    margin: 0;
+  }
+  .work-button-sm {
+    min-block-size: var(--control-h-sm);
+    padding-inline: var(--space-3);
+    font-size: var(--fs-small);
+  }
+  :is(.work-progress-form, .work-plain) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  /* The flex gap alone spaces fields: legacy field and paragraph margins
+     stacked on it (#567 review: 36-50 px gaps). */
+  :is(.work-progress-form, .work-plain)
+    > :is(.catalog-label, .catalog-input, .ui-field, p) {
+    margin-block: 0;
+  }
+  .work-steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .work-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-subtle);
+    font-size: var(--fs-control);
+  }
+  .work-step-dot {
+    display: grid;
+    place-items: center;
+    inline-size: 28px;
+    block-size: 28px;
+    border-radius: var(--radius-pill);
+    box-shadow: inset 0 0 0 1px var(--line-control);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+  }
+  .work-step[data-state="done"] {
+    color: var(--text-muted);
+  }
+  .work-step[data-state="done"] .work-step-dot {
+    color: var(--action);
+    box-shadow: inset 0 0 0 1px var(--action);
+  }
+  .work-step[data-state="on"] {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .work-step[data-state="on"] .work-step-dot {
+    background: var(--action);
+    box-shadow: none;
+    color: var(--on-action);
+  }
+  .work-step-sep {
+    inline-size: 32px;
+    block-size: 1px;
+    background: var(--line-strong);
+  }
+
+  .pro-order .work-summary,
+  .pro-order .work-summary p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .pro-order .fulfillment-update > fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .pro-order .fulfillment-update :where(input[type="number"]) {
+    max-inline-size: 240px;
+  }
+
+  .work-note-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+
+  /* ProCalendar and AdmCalendar. */
+  .work-switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-block: var(--space-3);
+    border-block-end: 1px solid var(--line);
+    font-weight: 500;
+  }
+  .work-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .work-saved {
+    color: var(--action);
+    font-size: var(--fs-small);
+  }
+  .work-staff-picker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .work-staff-picker .work-filter-state {
+    flex-basis: 320px;
+  }
+  .work-staff-picker .catalog-label {
+    margin: 0;
+  }
+  .work-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+  .work-label {
+    font-size: var(--fs-control);
+    font-weight: 500;
+  }
+  .work-selected {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+  }
+  .work-icon-button {
+    inline-size: var(--control-h-md);
+    padding: 0;
+  }
+
+  .work-editor {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .work-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3) var(--space-4);
+  }
+  .work-narrow {
+    max-inline-size: 280px;
+  }
+
+  .work-table :is(.session-time-range, .session-time-context) {
+    margin: 0;
+  }
+  .work-table .session-time-context {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+
+  @media not (min-width: 768px) {
+    /* Phone: the steps stack on a short vertical rail; a sideways
+       connector would point at nothing (#567 review). */
+    .work-steps {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-1);
+    }
+    .work-step-sep {
+      inline-size: 1px;
+      block-size: 12px;
+      margin-inline-start: 14px;
+    }
+    /* Phone: the progress form keeps the card's edge; the shared phone
+       fieldset inset would push it 8 px in (#567 review). */
+    .work-progress-form fieldset {
+      padding-inline: 0;
+    }
+    /* Phone: a row's pill always sits under its words, never beside
+       some and under others (#567 review). */
+    .work-row {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .work-row-text {
+      flex-basis: auto;
+    }
+    /* Phone: search and status each take the full row (#567 review). */
+    .work-filter-state {
+      flex-basis: 100%;
+    }
+    .work-grid,
+    .work-grid[data-layout="calendar"],
+    .work-facts,
+    .work-pair,
+    .work-focus-tiles {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

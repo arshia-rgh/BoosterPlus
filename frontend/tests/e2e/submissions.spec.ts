@@ -89,7 +89,7 @@ test("seller drafts, clarification and review stay private and create no commerc
     const seller = await context.newPage();
     await signIn(seller, request, fixture(info.project.name, "seller"));
     await expect(
-      seller.getByRole("heading", { name: "Your wallet", level: 2 }),
+      seller.getByRole("heading", { name: "Your account", level: 1 }),
     ).toBeVisible();
     await seller.goto("/sell");
     await accessible(seller);
@@ -343,7 +343,7 @@ test("seller drafts, clarification and review stay private and create no commerc
         fixture(info.project.name, "sellerother"),
       );
       await expect(
-        stranger.getByRole("heading", { name: "Your wallet", level: 2 }),
+        stranger.getByRole("heading", { name: "Your account", level: 1 }),
       ).toBeVisible();
       expect(
         (await stranger.request.get(`/api/v1/submissions/${id}`)).status(),

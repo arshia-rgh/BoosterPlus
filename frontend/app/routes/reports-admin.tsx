@@ -18,6 +18,7 @@ export default function Page() {
     <Identity
       title={t("reportsAdmin.reports", { defaultValue: "Reports" })}
       capability="admin"
+      afterSlot
     >
       <Reports />
     </Identity>

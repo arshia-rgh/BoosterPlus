@@ -1,5 +1,6 @@
 {
   "pages": {
+    "operationalReportTable": "運用レポート表",
     "previewAndDownloadUpTo100Records": "1ページにつき最大100件をプレビューしてダウンロードできます。",
     "financialReportsShowWalletAmountsInUSD": "財務レポートはウォレット金額をUSDで、過去の暗号資産数量を資産・ネットワーク別に表示し、確認済みの証拠と未処理の債務を区別します。各レポートに日付と認識の基準を明記し、為替換算や収益合計の推定は行いません。",
     "auditReportsAreRestrictedToTheOwner": "監査レポートはオーナーのみ利用できます。",
@@ -7,7 +8,6 @@
     "report": "レポート",
     "preparingReport": "レポートを準備中…",
     "noRecordsMatchTheseFilters": "この条件に一致する記録はありません。",
-    "operationalReportTable": "運用レポート表",
     "reasonForExport": "エクスポートの理由",
     "downloadingRequiresRecentAuthenticatorOrEmailVerification": "ダウンロードには認証アプリまたはメールによる直近の確認が必要です。記録が変更された場合は、ダウンロード前にプレビューを更新してください。",
     "downloadThisPageJson": "このページをダウンロード（.json）",
@@ -19,7 +19,9 @@
     "search": "検索",
     "apply": "適用",
     "filtersHelp": "日付は UTC です。開始日は含まれ、終了日は含まれません。検索では名前、別名、操作、または完全一致のレコード ID を照合します。",
-    "chooseAReportThenApply": "レポートとフィルターを選び、「適用」を押すと最大 100 件のレコードをプレビューできます。"
+    "chooseAReportThenApply": "レポートとフィルターを選び、「適用」を押すと最大 100 件のレコードをプレビューできます。",
+    "reportPages": "レポートのページ",
+    "preparing": "準備中…"
   },
   "copy": {
     "accountCreatedUTC": "アカウント作成日時（UTC）",
@@ -73,12 +75,8 @@
     "chooseAnEndDateAfterTheStart": "開始日より後の終了日を選択してください。",
     "howReportTotalsWork": "レポート合計の仕組み",
     "orders": "注文",
-    "paymentReceipts": "支払い領収記録",
-    "refundObligations": "返金債務",
-    "sellerPayouts": "出品者への支払い",
     "catalog": "カタログ",
     "staff": "スタッフ",
-    "auditEventsOwner": "監査イベント（オーナー）",
     "all": "すべて",
     "yes": "はい",
     "no": "いいえ",

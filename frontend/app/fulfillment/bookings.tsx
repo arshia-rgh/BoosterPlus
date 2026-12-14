@@ -4,7 +4,10 @@ import { Trans } from "react-i18next";
 import { createTranslator, type Translator } from "../i18n/runtime";
 import { useI18n } from "../i18n/provider";
 import { separator } from "../ui/separators";
-import { pillText } from "../ui/list-rows";
+import { ListPill, pillText } from "../ui/list-rows";
+import { TableRegion } from "../ui/primitives";
+import "../ui/data-table.css";
+import "./pro-work.css";
 import { orderSectionPath } from "../orders/presentation";
 import { PhoneEditNote } from "../ui/editor-lock";
 import { FieldValidation, ValidationSummary } from "../ui/form-validation";
@@ -12,7 +15,7 @@ import { LocalTime as LocalTimeText } from "../ui/local-time";
 import { useActionValidation } from "../ui/action-validation";
 import { windowIssues, noteIssues, validZone } from "./validation";
 import { Link, useLocation, type Location } from "../portal-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { WorkspaceDialog } from "../ui/detail-dialog";
 import { useRecordDraft } from "../ui/record-drafts";
 import { calendarRange } from "./calendar-range";
@@ -547,6 +550,73 @@ export default function Bookings({
       )}
     </>
   );
+  const sessionHistory = (
+    value: Booking,
+    summary: ReactNode = t("fulfillment:copy.sessionHistory", {
+      defaultValue: "Session history",
+    }),
+  ) => (
+    <Disclosure summary={summary}>
+      <ol>
+        {value.history.map((event) => (
+          <li key={event.version}>
+            {pillText(bookingStateLabel(event.state, t))}
+            {separator}
+            <bdi dir="auto">
+              {eventNote("booking", event.state, event.note, t, locale)}
+            </bdi>
+            {separator}
+            <LocalTimeText value={event.created_at} />
+          </li>
+        ))}
+      </ol>
+    </Disclosure>
+  );
+  const sessionReview = (value: Booking, compact = false) => {
+    const actions = availableActions(value);
+    return (
+      <>
+        {[...actions.values()].some(Boolean) && (
+          <button
+            type="button"
+            className={compact ? "btn" : "button secondary"}
+            data-variant={compact ? "secondary" : undefined}
+            data-size={compact ? "sm" : undefined}
+            disabled={controlsDisabled}
+            aria-label={t("fulfillment:sentences.reviewSession", {
+              defaultValue: "Review {{value}} session: {{time}}",
+              value: bookingStateLabel(value.state, t),
+              time: calendarRange(
+                value.starts_at,
+                value.ends_at,
+                value.timezone,
+                locale,
+              ),
+            })}
+            onClick={(event) => {
+              trigger.current = event.currentTarget;
+              setReviewID(value.id);
+              setReviewOpen(true);
+              setActionReview(null);
+              setError(null);
+              validation.clear();
+            }}
+          >
+            {t("bookings.reviewSession", {
+              defaultValue: "Review session",
+            })}
+          </button>
+        )}
+        {!!notes.get(value.id) && (
+          <p className="session-draft-note">
+            {t("bookings.unsentActionReasonRetainedForThisSession", {
+              defaultValue: "Unsent action reason retained for this session.",
+            })}
+          </p>
+        )}
+      </>
+    );
+  };
   const selectedActions = selected ? availableActions(selected) : null;
   const currentAction =
     selected &&
@@ -628,14 +698,28 @@ export default function Bookings({
       }),
     ],
   ]);
+  const SessionsHeading = audience === "booster" ? "h2" : "h3";
   return (
-    <section className="catalog-section session-records">
-      <h3 ref={heading} tabIndex={-1}>
-        {t("bookings.playTogetherSessions", {
-          defaultValue: "Play-together sessions",
-        })}
-      </h3>
-      <p>
+    <section
+      className={
+        audience === "booster"
+          ? "ui-card session-records"
+          : "catalog-section session-records"
+      }
+    >
+      {/* The Pro Sessions tab has no other h2 (card #567). */}
+      <SessionsHeading ref={heading} tabIndex={-1}>
+        {audience === "booster"
+          ? t("fulfillment:copy.sessionHistory", {
+              defaultValue: "Session history",
+            })
+          : t("bookings.playTogetherSessions", {
+              defaultValue: "Play-together sessions",
+            })}
+      </SessionsHeading>
+      <p
+        className={audience === "booster" ? "work-muted work-small" : undefined}
+      >
         {audience === "account"
           ? t("fulfillment:copy.proposeATimeThenWaitForStaffConfirmation", {
               defaultValue: "Propose a time, then wait for staff confirmation.",
@@ -667,92 +751,139 @@ export default function Bookings({
           })}
         </p>
       )}
-      <fieldset disabled={controlsDisabled}>
-        <legend>
+      <fieldset
+        disabled={controlsDisabled}
+        className={audience === "booster" ? "work-plain" : undefined}
+      >
+        <legend className={audience === "booster" ? "sr-only" : undefined}>
           {t("bookings.sessionRecords", { defaultValue: "Session records" })}
         </legend>
         {!resource.error &&
-          resource.data?.items.map((value) => {
-            const actions = availableActions(value);
-            return (
-              <article
-                className="catalog-section session-record"
-                key={value.id}
-              >
-                <h4>{pillText(bookingStateLabel(value.state, t))}</h4>
-                {times(value)}
-                {value.previous_id && (
-                  <p>
-                    {t("bookings.replacementForAnEarlierSession", {
-                      defaultValue: "Replacement for an earlier session.",
-                    })}
-                  </p>
-                )}
-                <Disclosure
-                  summary={t("fulfillment:copy.sessionHistory", {
-                    defaultValue: "Session history",
-                  })}
+          (audience === "booster"
+            ? // Card #567 (board ProOrder): the booster's session history table.
+              !!resource.data?.items.length && (
+                <div
+                  className="data-table work-table"
+                  data-density="comfortable"
                 >
-                  <ol>
-                    {value.history.map((event) => (
-                      <li key={event.version}>
-                        {pillText(bookingStateLabel(event.state, t))}
-                        {separator}
-                        <bdi dir="auto">
-                          {eventNote(
-                            "booking",
-                            event.state,
-                            event.note,
-                            t,
-                            locale,
-                          )}
-                        </bdi>
-                        {separator}
-                        <LocalTimeText value={event.created_at} />
-                      </li>
-                    ))}
-                  </ol>
-                </Disclosure>
-                {[...actions.values()].some(Boolean) && (
-                  <button
-                    type="button"
-                    className="button secondary"
-                    disabled={controlsDisabled}
-                    aria-label={t("fulfillment:sentences.reviewSession", {
-                      defaultValue: "Review {{value}} session: {{time}}",
-                      value: bookingStateLabel(value.state, t),
-                      time: calendarRange(
-                        value.starts_at,
-                        value.ends_at,
-                        value.timezone,
-                        locale,
-                      ),
+                  <TableRegion
+                    label={t("fulfillment:copy.sessionHistory", {
+                      defaultValue: "Session history",
                     })}
-                    onClick={(event) => {
-                      trigger.current = event.currentTarget;
-                      setReviewID(value.id);
-                      setReviewOpen(true);
-                      setActionReview(null);
-                      setError(null);
-                      validation.clear();
-                    }}
+                    className="data-table-region"
                   >
-                    {t("bookings.reviewSession", {
-                      defaultValue: "Review session",
-                    })}
-                  </button>
-                )}
-                {!!notes.get(value.id) && (
-                  <p className="session-draft-note">
-                    {t("bookings.unsentActionReasonRetainedForThisSession", {
-                      defaultValue:
-                        "Unsent action reason retained for this session.",
-                    })}
-                  </p>
-                )}
-              </article>
-            );
-          })}
+                    <table>
+                      <thead>
+                        <tr>
+                          <th scope="col" data-primary>
+                            {t("bookings.columnSession", {
+                              defaultValue: "Session",
+                            })}
+                          </th>
+                          <th scope="col">
+                            {t("bookings.columnTime", { defaultValue: "Time" })}
+                          </th>
+                          <th scope="col">
+                            {t("bookings.columnState", {
+                              defaultValue: "State",
+                            })}
+                          </th>
+                          <th scope="col">
+                            <span className="sr-only">
+                              {t("bookings.columnActions", {
+                                defaultValue: "Actions",
+                              })}
+                            </span>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {resource.data.items.map((value) => (
+                          <tr key={value.id}>
+                            <td data-primary>
+                              <span className="mono">
+                                {value.id.slice(0, 8)}
+                              </span>
+                            </td>
+                            <td
+                              data-label={t("bookings.columnTime", {
+                                defaultValue: "Time",
+                              })}
+                            >
+                              <span className="work-cell">
+                                {times(value)}
+                                {value.previous_id && (
+                                  <span className="work-muted work-small">
+                                    {t(
+                                      "bookings.replacementForAnEarlierSession",
+                                      {
+                                        defaultValue:
+                                          "Replacement for an earlier session.",
+                                      },
+                                    )}
+                                  </span>
+                                )}
+                              </span>
+                            </td>
+                            <td
+                              data-label={t("bookings.columnState", {
+                                defaultValue: "State",
+                              })}
+                            >
+                              <ListPill
+                                tone={
+                                  value.state === "confirmed"
+                                    ? "done"
+                                    : "closed"
+                                }
+                              >
+                                {pillText(bookingStateLabel(value.state, t))}
+                              </ListPill>
+                            </td>
+                            {/* Board ProOrder: no label over the row's actions. */}
+                            <td data-label="">
+                              <span className="work-row-actions">
+                                {sessionReview(value, true)}
+                                {sessionHistory(
+                                  value,
+                                  // Each row's name carries its session ref.
+                                  <>
+                                    {t("bookings.rowHistory", {
+                                      defaultValue: "History",
+                                    })}
+                                    <span className="sr-only">
+                                      {" "}
+                                      {value.id.slice(0, 8)}
+                                    </span>
+                                  </>,
+                                )}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </TableRegion>
+                </div>
+              )
+            : resource.data?.items.map((value) => (
+                <article
+                  className="catalog-section session-record"
+                  key={value.id}
+                >
+                  <h4>{pillText(bookingStateLabel(value.state, t))}</h4>
+                  {times(value)}
+                  {value.previous_id && (
+                    <p>
+                      {t("bookings.replacementForAnEarlierSession", {
+                        defaultValue: "Replacement for an earlier session.",
+                      })}
+                    </p>
+                  )}
+                  {sessionHistory(value)}
+                  {sessionReview(value)}
+                </article>
+              )))}
         {resource.data?.items.length === 0 && (
           <p>
             {t("bookings.noSessionsProposed", {

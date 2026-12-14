@@ -64,7 +64,7 @@ export async function availabilityJourney(
   await subscribe.click();
   await expect(buyer.getByText("Availability alerts enabled.")).toBeVisible();
   await buyer.goto("/availability");
-  await expect(buyer.getByText("Email alerts on")).toBeVisible();
+  await expect(buyer.getByText("Emails on", { exact: true })).toBeVisible();
   expect((await new AxeBuilder({ page: buyer }).analyze()).violations).toEqual(
     [],
   );
@@ -169,59 +169,84 @@ export async function availabilityJourney(
     await anonymous.close();
   }
   await buyer.reload();
-  await expect(buyer.getByText("Email alerts off")).toBeVisible();
-  await buyer
-    .getByLabel(/Email me when this variant becomes available again/)
-    .check();
+  await expect(
+    buyer.getByText("Emails stopped", { exact: true }),
+  ).toBeVisible();
+  // Card #565 (Alerts board): Reactivate opens the consent step; the
+  // confirm stays pressable and names a missing tick on the box (§6.9).
   await buyer.getByRole("button", { name: /Reactivate emails for/ }).click();
-  await expect(buyer.getByText("Email alerts on")).toBeVisible();
+  const consent = buyer.getByLabel(
+    /Email me when this variant becomes available again/,
+  );
+  await expect(consent).toBeFocused();
+  await buyer
+    .getByRole("button", { name: "Turn emails back on", exact: true })
+    .click();
+  await expect(buyer.getByText("Tick this box to continue.")).toBeVisible();
+  await expect(consent).toHaveAttribute("aria-invalid", "true");
+  await consent.check();
+  await buyer
+    .getByRole("button", { name: "Turn emails back on", exact: true })
+    .click();
+  await expect(buyer.getByText("Emails on", { exact: true })).toBeVisible();
   const customer = sessionSchema.parse(
     await (await buyer.request.get(authURL(buyer, "session"))).json(),
   );
   await admin.goto(
     `/admin/alerts?customer=${encodeURIComponent(customer.user?.id ?? "")}&state=active`,
   );
-  // R-091, card #555: below 1280 the directory is a list of cards (the
-  // table is hidden), so a run narrower than 1280 reads the cards.
-  const table = (admin.viewportSize()?.width ?? 1280) >= 1280;
-  const subscriptions = table
-    ? admin.getByRole("region", { name: "Availability subscriptions" })
-    : admin.getByRole("list", { name: "Availability subscriptions" });
-  if (table)
+  // Card #573: one captioned table; from 1280 a table with column heads,
+  // below it label/value cards. Staff act from 768 (R-088).
+  const phone = admin.viewportSize();
+  if (phone && phone.width < 768)
+    await admin.setViewportSize({ width: 768, height: 1024 });
+  const subscriptions = admin.getByRole("table", {
+    name: "Availability subscriptions",
+  });
+  await expect(subscriptions).toBeVisible();
+  if ((admin.viewportSize()?.width ?? 1280) >= 1280)
     await expect(
       subscriptions.getByRole("columnheader", { name: "Latest delivery" }),
     ).toBeVisible();
-  else await expect(subscriptions).toBeVisible();
   await secondaryCapture(admin, "alert-consent", device);
-  // The row is one link to the subscription's record view (04 §14.1 A).
-  await subscriptions.getByRole("link").first().click();
-  const record = admin.getByRole("dialog");
-  await expect(record.getByText("Consent version")).toBeVisible();
-  await record
-    .getByLabel("Stop future deliveries for this subscription")
-    .check();
-  await record
-    .getByRole("button", { name: "Suppress availability emails", exact: true })
+  // Each active row has its own "Suppress emails…" behind a confirmation.
+  await subscriptions
+    .getByRole("button", { name: /^Suppress emails for / })
+    .first()
     .click();
+  const record = admin.getByRole("dialog", {
+    name: "Suppress availability emails",
+  });
+  await expect(record.getByText("Latest delivery")).toBeVisible();
+  const suppressed = admin.waitForResponse(
+    (response) =>
+      /\/api\/v1\/admin\/availability\/[^/]+\/suppress$/.test(
+        new URL(response.url()).pathname,
+      ) && response.request().method() === "POST",
+  );
+  await record
+    .getByRole("button", {
+      name: "Stop future deliveries for this subscription",
+      exact: true,
+    })
+    .click();
+  expect((await suppressed).ok()).toBe(true);
   await expect(admin.getByRole("dialog")).toHaveCount(0);
   await expect(
     admin.getByText(/^Future deliveries stopped for /),
   ).toBeVisible();
   await expect(admin.getByText("No matching subscriptions")).toBeVisible();
-  // LISTS232 ListFilters: the status filter is in the "Filter this list"
-  // dialog; statuses read as words (round 11, J3: "Suppressed").
-  await admin.getByRole("button", { name: /^Filters/ }).click();
-  const filters = admin.getByRole("dialog", { name: "Filter this list" });
-  await filters
+  // The filter row (card #573): the status select applies on change;
+  // statuses read as words (round 11, J3: "Suppressed").
+  await admin
+    .getByRole("search", { name: "Filter this list" })
     .getByRole("combobox", { name: "Status", exact: true })
     .selectOption("suppressed");
-  await filters
-    .getByRole("button", { name: "Apply filters", exact: true })
-    .click();
   await expect(
     subscriptions.getByText("Suppressed", { exact: true }),
   ).toBeVisible();
   await secondaryCapture(admin, "alert-suppressed", device);
+  if (phone && phone.width < 768) await admin.setViewportSize(phone);
   await buyer.screenshot({
     path: `test-results/availability-management-${device}.png`,
     fullPage: true,

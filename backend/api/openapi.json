@@ -36978,6 +36978,7 @@
         "required": [
           "order_id",
           "game",
+          "game_slug",
           "service",
           "state",
           "mode",
@@ -37003,6 +37004,10 @@
           },
           "game": {
             "type": "string"
+          },
+          "game_slug": {
+            "type": "string",
+            "description": "The order's game key (for example mobile-legends), for the game's colour mark."
           },
           "service": {
             "type": "string"
@@ -38969,6 +38974,10 @@
           "at": {
             "type": "string",
             "format": "date-time"
+          },
+          "person": {
+            "type": "string",
+            "description": "A session's assigned staff member by staff alias (or display name); omitted when none."
           }
         },
         "required": ["label", "state", "href", "at"]
@@ -41655,7 +41664,7 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["id", "subject", "unread"],
+              "required": ["id", "subject", "unread", "updated_at"],
               "properties": {
                 "id": {
                   "type": "string"
@@ -41666,6 +41675,10 @@
                 "unread": {
                   "type": "integer",
                   "minimum": 1
+                },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time"
                 }
               }
             }

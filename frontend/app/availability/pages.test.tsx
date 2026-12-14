@@ -9,6 +9,8 @@ import { parseLink } from "./model";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   post: vi.fn(),
+  // The catalog read behind rank art: rows render once it answers (or fails).
+  get: vi.fn(() => Promise.reject(new Error("offline"))),
 }));
 vi.mock("../orders/resource", () => ({ useResource: vi.fn() }));
 afterEach(() => {
@@ -71,7 +73,9 @@ it("fences unsubscribe with the observed version and retains current state on co
     </MemoryRouter>,
   );
   fireEvent.click(
-    screen.getByRole("button", { name: "Stop emails for Synthetic package" }),
+    await screen.findByRole("button", {
+      name: "Stop emails for Synthetic package",
+    }),
   );
   await screen.findByRole("alert");
   expect(post).toHaveBeenCalledWith(
@@ -85,7 +89,98 @@ it("fences unsubscribe with the observed version and retains current state on co
     expect.anything(),
   );
   expect(reload).not.toHaveBeenCalled();
-  expect(screen.getByText("Email alerts on")).toBeVisible();
+  expect(screen.getByText("Emails on")).toBeVisible();
+});
+function alerts(overrides: Record<string, unknown>[]) {
+  const reload = vi.fn();
+  vi.mocked(useResource).mockReturnValue({
+    data: {
+      subscriptions: overrides.map((item, index) => ({
+        id: `subscription-${String(index)}`,
+        version: 2,
+        state: "active",
+        slug: "game",
+        package: "pack",
+        variant: "basic",
+        label: "Game / Synthetic package / Basic",
+        available: false,
+        updated_at: "2026-09-10T00:00:00Z",
+        ...item,
+      })),
+      next: "",
+    },
+    loading: false,
+    error: null,
+    reload,
+  });
+  render(
+    <MemoryRouter>
+      <Subscriptions />
+    </MemoryRouter>,
+  );
+  return reload;
+}
+it("reactivates only after the consent box is ticked, naming the box when it isn't (§6.9)", async () => {
+  vi.mocked(post).mockResolvedValue({});
+  const reload = alerts([{ state: "unsubscribed" }]);
+  expect(await screen.findByText("Emails stopped")).toBeVisible();
+  expect(screen.getByText("Full")).toBeVisible();
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "Reactivate emails for Synthetic package · Basic",
+    }),
+  );
+  const box = screen.getByRole("checkbox");
+  await waitFor(() => expect(box).toHaveFocus());
+  // The confirm stays pressable; the missing tick is named on the box.
+  const confirm = screen.getByRole("button", { name: "Turn emails back on" });
+  expect(confirm).toBeEnabled();
+  fireEvent.click(confirm);
+  expect(await screen.findByText("Tick this box to continue.")).toBeVisible();
+  expect(box).toHaveAttribute("aria-invalid", "true");
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.click(box);
+  fireEvent.click(confirm);
+  await waitFor(() => {
+    expect(reload).toHaveBeenCalledOnce();
+  });
+  expect(post).toHaveBeenCalledWith(
+    "/availability/subscription-0",
+    {
+      version: 2,
+      active: true,
+      accept: true,
+      consent_version: "availability-v1",
+    },
+    expect.anything(),
+  );
+  expect(screen.queryByRole("checkbox")).toBeNull();
+});
+it("points to an open package and marks it available now", async () => {
+  alerts([{ available: true }, { state: "suppressed" }]);
+  expect(
+    screen.getByText(
+      "Places are available now. Check the offer before you order.",
+    ),
+  ).toBeVisible();
+  expect(screen.getByRole("link", { name: "View package" })).toHaveAttribute(
+    "href",
+    "/games/game/packages/pack?variant=basic",
+  );
+  expect(await screen.findByText("Available now")).toHaveAttribute(
+    "data-tone",
+    "done",
+  );
+  expect(screen.getByText("Emails paused")).toBeVisible();
+});
+it("offers games when there are no alerts", () => {
+  alerts([]);
+  expect(screen.getByRole("heading", { name: "No alerts yet." })).toBeVisible();
+  expect(screen.getByRole("link", { name: "Explore games" })).toHaveAttribute(
+    "href",
+    "/games",
+  );
+  expect(screen.queryByText("View package")).toBeNull();
 });
 it("rejects malformed unsubscribe capabilities and never accepts query-string tokens", () => {
   expect(parseLink("?id=x&token=y")).toBeNull();
@@ -163,4 +258,94 @@ it("retries a failed unsubscribe inspection without exposing or replacing the fr
     expect.anything(),
   );
   expect(window.location.search).toBe("");
+});
+it("returns focus to Reactivate when the consent step is cancelled", async () => {
+  alerts([{ state: "unsubscribed" }]);
+  const reactivate = await screen.findByRole("button", {
+    name: "Reactivate emails for Synthetic package · Basic",
+  });
+  fireEvent.click(reactivate);
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", {
+        name: "Reactivate emails for Synthetic package · Basic",
+      }),
+    ).toHaveFocus(),
+  );
+  expect(screen.queryByRole("checkbox")).toBeNull();
+});
+it("points View package only at a package alert, never an account alert", async () => {
+  alerts([
+    {
+      available: true,
+      label: "Account / Mythic",
+      account: {
+        listing_id: "listing",
+        region: "eu",
+        rank: "mythic",
+        currency: "USD",
+        max_amount_minor: 5000,
+      },
+    },
+  ]);
+  expect(await screen.findByText("Available now")).toBeVisible();
+  expect(screen.queryByRole("link", { name: "View package" })).toBeNull();
+});
+it("keeps keyboard focus on the alert's row after a change re-keys it (WCAG 2.4.3)", async () => {
+  vi.mocked(post).mockResolvedValue({});
+  const subscription = {
+    id: "subscription-0",
+    version: 2,
+    state: "active",
+    slug: "game",
+    package: "pack",
+    variant: "basic",
+    label: "Game / Synthetic package / Basic",
+    available: false,
+    updated_at: "2026-09-10T00:00:00Z",
+  };
+  const answer = (item: typeof subscription) => ({
+    data: { subscriptions: [item], next: "" },
+    loading: false,
+    error: null,
+    reload,
+  });
+  const reload = vi.fn(() => {
+    vi.mocked(useResource).mockReturnValue(
+      answer({ ...subscription, version: 3, state: "unsubscribed" }),
+    );
+  });
+  vi.mocked(useResource).mockReturnValue(answer(subscription));
+  const view = render(
+    <MemoryRouter>
+      <Subscriptions />
+    </MemoryRouter>,
+  );
+  const stop = await screen.findByRole("button", {
+    name: "Stop emails for Synthetic package · Basic",
+  });
+  stop.focus();
+  fireEvent.click(stop);
+  await waitFor(() => {
+    expect(reload).toHaveBeenCalledOnce();
+  });
+  view.rerender(
+    <MemoryRouter>
+      <Subscriptions />
+    </MemoryRouter>,
+  );
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", {
+        name: "Reactivate emails for Synthetic package · Basic",
+      }),
+    ).toHaveFocus(),
+  );
+});
+it("names an alert once when the catalog can't answer and the variant repeats its pack", async () => {
+  alerts([{ label: "Game / Epic II to Mythic / Epic II to Mythic" }]);
+  expect(
+    await screen.findByRole("link", { name: "Epic II to Mythic" }),
+  ).toBeVisible();
 });

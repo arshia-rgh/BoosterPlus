@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { APIError, post } from "../identity/api";
@@ -23,7 +24,7 @@ vi.mock("./agenda", async () => {
       useEffect(() => {
         onSettled?.();
       }, [onSettled]);
-      return null;
+      return <p>Agenda stand-in</p>;
     },
   };
 });
@@ -47,7 +48,6 @@ function setup() {
     reload,
   });
   render(<BoosterCalendar />);
-  fireEvent.click(screen.getByText("Profile settings"));
   return reload;
 }
 it("guides invalid calendar timezone and tags without losing the draft", async () => {
@@ -150,12 +150,7 @@ it.each([false, true])(
     );
     const view = render(component());
     if (admin)
-      fireEvent.change(screen.getByLabelText("Staff calendar to manage"), {
-        target: { value: "staff" },
-      });
-    fireEvent.click(
-      screen.getByText(admin ? "Edit profile" : "Profile settings"),
-    );
+      fireEvent.click(screen.getByRole("button", { name: "Switch calendar" }));
     vi.mocked(post).mockResolvedValue(data.profile);
     const save = screen.getByRole("button", { name: "Save calendar profile" });
     save.focus();
@@ -167,12 +162,12 @@ it.each([false, true])(
     data.profile.version = 2;
     loading = false;
     view.rerender(component());
-    const result = screen.getByRole("region", {
+    const result = screen.getByRole("group", {
       name: "Calendar profile result",
     });
     await waitFor(() => expect(result).toHaveFocus());
-    // R-013: the calendar has no standing Refresh; any other control that
-    // survives the rerender serves as the focus probe.
+    // Any control outside the calendar that survives the rerender serves
+    // as the focus probe.
     const refresh = screen.getByRole("button", {
       name: "Outside calendar",
     });
@@ -231,18 +226,25 @@ it.each([false, true])(
   },
 );
 
-it("puts published windows before closed setup and retains an unsaved profile through collapse", () => {
+it("shows published availability, Add availability and the profile together (card #567)", () => {
   setup();
-  const zone = screen.getByLabelText("Calendar time zone (IANA)");
-  fireEvent.change(zone, { target: { value: "Asia/Tehran" } });
-  fireEvent.click(screen.getByText("Profile settings"));
-  expect(zone).not.toBeVisible();
-  expect(screen.getByText("Published availability")).toBeVisible();
-  fireEvent.click(screen.getByText("Profile settings"));
-  expect(zone).toHaveValue("Asia/Tehran");
+  const headings = screen
+    .getAllByRole("heading", { level: 2 })
+    .map((heading) => heading.textContent);
+  expect(headings).toEqual([
+    "Published availability",
+    "Add availability",
+    "Staffing profile",
+  ]);
+  expect(screen.getByLabelText("Calendar time zone (IANA)")).toBeVisible();
+  expect(screen.getByLabelText("Window start")).toBeVisible();
+  expect(
+    screen.getByRole("switch", { name: "Accept new session bookings" }),
+  ).not.toBeChecked();
+  expect(screen.getByText("Bookings paused")).toBeVisible();
   expect(post).not.toHaveBeenCalled();
 });
-it("keeps profile failures exposed and prevents collapsing a pending save", async () => {
+it("keeps profile failures exposed after a pending save", async () => {
   setup();
   let rejectSave: (error: unknown) => void = () => {};
   vi.mocked(post).mockReturnValueOnce(
@@ -253,20 +255,20 @@ it("keeps profile failures exposed and prevents collapsing a pending save", asyn
   fireEvent.click(
     screen.getByRole("button", { name: "Save calendar profile" }),
   );
-  const summary = screen.getByText("Profile settings");
-  fireEvent.click(summary);
-  expect(screen.getByLabelText("Calendar time zone (IANA)")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Saving…" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
   await act(async () => {
     rejectSave(new Error("Synthetic failure"));
     await Promise.resolve();
   });
-  await screen.findByText("The service is unavailable. Please try again.");
-  fireEvent.click(summary);
   expect(
-    screen.getByText("The service is unavailable. Please try again."),
+    await screen.findByText("The service is unavailable. Please try again."),
   ).toBeVisible();
+  expect(screen.getByLabelText("Calendar time zone (IANA)")).toBeVisible();
 });
-it("retains availability dates when closed and reveals invalid review fields", async () => {
+it("focuses the missing end of a new availability window", async () => {
   vi.mocked(useResource).mockReturnValue({
     data: {
       profile: {
@@ -284,19 +286,13 @@ it("retains availability dates when closed and reveals invalid review fields", a
     reload: vi.fn(),
   });
   render(<BoosterCalendar />);
-  const start = screen.getByLabelText("Window start date");
-  expect(start).not.toBeVisible();
-  fireEvent.click(screen.getByText("Add availability"));
-  fireEvent.change(start, { target: { value: "2026-11-05" } });
-  fireEvent.click(screen.getByText("Add availability"));
-  fireEvent.click(screen.getByText("Add availability"));
-  expect(start).toHaveValue("2026-11-05");
+  const start = screen.getByLabelText("Window start");
+  fireEvent.change(start, { target: { value: "2026-11-05T10:00" } });
   fireEvent.click(screen.getByRole("button", { name: "Review dates" }));
   await waitFor(() =>
-    expect(screen.getByLabelText("Window start time")).toHaveFocus(),
+    expect(screen.getByLabelText("Window end")).toHaveFocus(),
   );
-  fireEvent.click(screen.getByText("Add availability"));
-  expect(screen.getByLabelText("Window start time")).toBeVisible();
+  expect(start).toHaveValue("2026-11-05T10:00");
   expect(post).not.toHaveBeenCalled();
 });
 
@@ -309,7 +305,7 @@ function managedCalendar() {
     region_tags: ["global"],
   };
   const reload = vi.fn();
-  const resourceState: { error: unknown; loading: boolean } = {
+  const resourceState: { error: unknown; loading: boolean; empty?: boolean } = {
     error: null,
     loading: false,
   };
@@ -334,6 +330,7 @@ function managedCalendar() {
             staff: [
               { id: "staff-one", alias: "First booster", role: "booster" },
               { id: "staff-two", alias: "Second booster", role: "booster" },
+              { id: "staff-ops", alias: "Boosting team", role: "admin" },
             ],
           },
           error: null,
@@ -341,64 +338,141 @@ function managedCalendar() {
           reload: vi.fn(),
         }
       : {
-          data: resourceState.error ? null : data,
+          data: resourceState.error || resourceState.empty ? null : data,
           error: resourceState.error,
           loading: resourceState.loading,
           reload,
         },
   );
   const view = render(<AdminCalendar />);
-  const selector = screen.getByLabelText("Staff calendar to manage");
+  const selector = screen.getByLabelText("Choose staff");
   fireEvent.change(selector, { target: { value: "staff-one" } });
+  fireEvent.click(switchButton());
   return { selector, reload, profile, view, resourceState };
 }
-it("shows selected-person availability first and guards a collapsed unsaved profile from transfer", () => {
+const switchButton = () =>
+  screen.getByRole("button", { name: "Switch calendar" });
+/** The staff member whose calendar is open. */
+const current = () =>
+  screen.getByText("Selected staff member").nextElementSibling?.textContent;
+/** Choose another person and ask to switch (card #567, board AdmCalendar). */
+function choose(selector: HTMLElement, value: string) {
+  fireEvent.change(selector, { target: { value } });
+  if (!(switchButton() as HTMLButtonElement).disabled)
+    fireEvent.click(switchButton());
+}
+it("guards an unsaved selected-person profile from a calendar switch", () => {
   const { selector } = managedCalendar();
-  expect(screen.getByRole("button", { name: "Remove window" })).toBeVisible();
-  expect(screen.getByLabelText("Calendar time zone (IANA)")).not.toBeVisible();
-  expect(screen.getByLabelText("Window start date")).not.toBeVisible();
-  fireEvent.click(screen.getByText("Edit profile"));
+  expect(current()).toBe("First booster");
+  expect(screen.getByRole("button", { name: /^Remove window/ })).toBeVisible();
   fireEvent.change(screen.getByLabelText("Calendar time zone (IANA)"), {
     target: { value: "Asia/Tehran" },
   });
-  fireEvent.click(screen.getByText("Edit profile"));
-  fireEvent.change(selector, { target: { value: "staff-two" } });
+  choose(selector, "staff-two");
   const dialog = screen.getByRole("dialog", { name: "Switch staff calendar?" });
   expect(dialog).toHaveTextContent("First booster");
   expect(dialog).toHaveTextContent("Second booster");
-  expect(selector).toHaveValue("staff-one");
+  expect(current()).toBe("First booster");
   fireEvent.click(
     screen.getByRole("button", { name: "Stay with First booster" }),
   );
-  expect(selector).toHaveFocus();
-  fireEvent.click(screen.getByText("Edit profile"));
+  expect(switchButton()).toHaveFocus();
   expect(screen.getByLabelText("Calendar time zone (IANA)")).toHaveValue(
     "Asia/Tehran",
   );
-  fireEvent.change(selector, { target: { value: "staff-two" } });
+  fireEvent.click(switchButton());
   fireEvent.click(
     screen.getByRole("button", { name: "Discard changes and switch" }),
   );
-  expect(selector).toHaveValue("staff-two");
-  fireEvent.click(screen.getByText("Edit profile"));
+  expect(current()).toBe("Second booster");
   expect(screen.getByLabelText("Calendar time zone (IANA)")).toHaveValue("UTC");
   expect(post).not.toHaveBeenCalled();
 });
 
+it("filters the staff list by the roles that have staff", () => {
+  const { selector } = managedCalendar();
+  const roles = screen.getByRole("group", { name: "Staff role" });
+  expect(
+    within(roles)
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+  ).toEqual(["booster", "admin"]);
+  // Repeated aliases stay apart by their short id.
+  expect(selector).toHaveTextContent("First booster · staff-on");
+  fireEvent.click(within(roles).getByRole("button", { name: "admin" }));
+  expect(selector).toHaveValue("staff-ops");
+  expect(selector).toHaveTextContent("Boosting team · staff-op");
+  fireEvent.click(within(roles).getByRole("button", { name: "booster" }));
+  expect(selector).toHaveValue("staff-one");
+});
+
+it("opens the person the picker shows on the first visit, and a role change never swaps it (card #567)", () => {
+  managedCalendar();
+  // managedCalendar switched to staff-one, the first booster; it was open already.
+  expect(current()).toBe("First booster");
+  fireEvent.change(screen.getByLabelText("Calendar time zone (IANA)"), {
+    target: { value: "Asia/Tehran" },
+  });
+  const roles = screen.getByRole("group", { name: "Staff role" });
+  fireEvent.click(within(roles).getByRole("button", { name: "admin" }));
+  expect(current()).toBe("First booster");
+  expect(screen.getByLabelText("Calendar time zone (IANA)")).toHaveValue(
+    "Asia/Tehran",
+  );
+});
+
+it.each([
+  [
+    "drops the open person",
+    { staff: [{ id: "staff-two", alias: "Second booster", role: "booster" }] },
+  ],
+  ["fails", null],
+])(
+  "keeps the open calendar and its draft when a staff reload %s (card #567)",
+  (_, staffData) => {
+    const { view } = managedCalendar();
+    const zone = screen.getByLabelText("Calendar time zone (IANA)");
+    fireEvent.change(zone, { target: { value: "Asia/Tehran" } });
+    const original = vi.mocked(useResource).getMockImplementation();
+    if (!original) throw new Error("managedCalendar sets the mock");
+    vi.mocked(useResource).mockImplementation((path, schema) =>
+      path === "/admin/fulfillment/staff"
+        ? {
+            data: staffData,
+            error: staffData ? null : new Error("Synthetic staff failure"),
+            loading: false,
+            reload: vi.fn(),
+          }
+        : original(path, schema),
+    );
+    view.rerender(<AdminCalendar />);
+    expect(screen.getByLabelText("Calendar time zone (IANA)")).toBe(zone);
+    expect(zone).toHaveValue("Asia/Tehran");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  },
+);
+
+it("announces the first read of a switched-to calendar (card #567)", () => {
+  const { selector, resourceState } = managedCalendar();
+  resourceState.empty = true;
+  resourceState.loading = true;
+  fireEvent.change(selector, { target: { value: "staff-two" } });
+  fireEvent.click(switchButton());
+  expect(screen.getByText("Loading the calendar…")).toBeInTheDocument();
+});
+
 it("keeps an unsent selected-person editor mounted through a newer profile refresh", () => {
   const { profile, view } = managedCalendar();
-  fireEvent.click(screen.getByText("Edit profile"));
   const zone = screen.getByLabelText("Calendar time zone (IANA)");
   fireEvent.change(zone, { target: { value: "Asia/Tehran" } });
-  fireEvent.click(screen.getByText("Add availability"));
-  const date = screen.getByLabelText("Window start date");
-  fireEvent.change(date, { target: { value: "2099-01-01" } });
+  const date = screen.getByLabelText("Window start");
+  fireEvent.change(date, { target: { value: "2099-01-01T10:00" } });
   profile.version = 2;
   view.rerender(<AdminCalendar />);
   expect(screen.getByLabelText("Calendar time zone (IANA)")).toBe(zone);
   expect(zone).toHaveValue("Asia/Tehran");
-  expect(screen.getByLabelText("Window start date")).toBe(date);
-  expect(date).toHaveValue("2099-01-01");
+  expect(screen.getByLabelText("Window start")).toBe(date);
+  expect(date).toHaveValue("2099-01-01T10:00");
 });
 
 it("locks person changes during save and keeps a failed profile draft available", async () => {
@@ -409,7 +483,6 @@ it("locks person changes during save and keeps a failed profile draft available"
       rejectSave = reject;
     }),
   );
-  fireEvent.click(screen.getByText("Edit profile"));
   fireEvent.change(screen.getByLabelText("Calendar time zone (IANA)"), {
     target: { value: "Asia/Tehran" },
   });
@@ -417,8 +490,8 @@ it("locks person changes during save and keeps a failed profile draft available"
     screen.getByRole("button", { name: "Save calendar profile" }),
   );
   expect(selector).toBeDisabled();
-  fireEvent.change(selector, { target: { value: "staff-two" } });
-  expect(selector).toHaveValue("staff-one");
+  expect(switchButton()).toBeDisabled();
+  expect(current()).toBe("First booster");
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   await act(async () => {
     rejectSave(new Error("Synthetic failure"));
@@ -431,7 +504,7 @@ it("locks person changes during save and keeps a failed profile draft available"
   expect(screen.getByLabelText("Calendar time zone (IANA)")).toHaveValue(
     "Asia/Tehran",
   );
-  fireEvent.change(selector, { target: { value: "staff-two" } });
+  choose(selector, "staff-two");
   expect(
     screen.getByRole("dialog", { name: "Switch staff calendar?" }),
   ).toBeVisible();
@@ -445,26 +518,20 @@ it("keeps an uncertain date publication on the same person with its exact retry 
   vi.mocked(post)
     .mockRejectedValueOnce(unavailable)
     .mockResolvedValueOnce({ windows: [] });
-  fireEvent.click(screen.getByText("Add availability"));
-  for (const [label, value] of [
-    ["Window start date", "2099-01-01"],
-    ["Window end date", "2099-01-01"],
-    ["Window start time", "10:00"],
-    ["Window end time", "11:00"],
-  ]) {
-    if (!label) throw new Error("Missing test field");
-    fireEvent.change(screen.getByLabelText(label), { target: { value } });
-  }
+  fireEvent.change(screen.getByLabelText("Window start"), {
+    target: { value: "2099-01-01T10:00" },
+  });
+  fireEvent.change(screen.getByLabelText("Window end"), {
+    target: { value: "2099-01-01T11:00" },
+  });
   fireEvent.click(screen.getByRole("button", { name: "Review dates" }));
-  fireEvent.click(screen.getByText("Add availability"));
-  fireEvent.change(selector, { target: { value: "staff-two" } });
+  choose(selector, "staff-two");
   expect(
     screen.getByRole("dialog", { name: "Switch staff calendar?" }),
   ).toBeVisible();
   fireEvent.click(
     screen.getByRole("button", { name: "Stay with First booster" }),
   );
-  fireEvent.click(screen.getByText("Add availability"));
   expect(screen.getByLabelText("Date 1 start date")).toHaveValue("2099-01-01");
   fireEvent.click(
     screen.getByRole("button", { name: "Publish reviewed availability" }),
@@ -474,17 +541,17 @@ it("keeps an uncertain date publication on the same person with its exact retry 
   // effect; wait for that report before checking every guarded control.
   await waitFor(() => {
     expect(
-      screen.getByRole("button", { name: "Remove window" }),
+      screen.getByRole("button", { name: /^Remove window/ }),
     ).toBeDisabled();
   });
   expect(selector).toBeDisabled();
   expect(
     screen.getByRole("button", { name: "Refresh calendar" }),
   ).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Remove window" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: /^Remove window/ })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Back to dates" })).toBeDisabled();
-  fireEvent.change(selector, { target: { value: "staff-two" } });
-  expect(selector).toHaveValue("staff-one");
+  expect(switchButton()).toBeDisabled();
+  expect(current()).toBe("First booster");
   resourceState.error = new Error("Synthetic calendar refresh failure");
   view.rerender(<AdminCalendar />);
   expect(
@@ -511,21 +578,20 @@ it("keeps an uncertain date publication on the same person with its exact retry 
   await waitFor(() => {
     expect(selector).toBeEnabled();
   });
-  fireEvent.change(selector, { target: { value: "staff-two" } });
+  choose(selector, "staff-two");
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  expect(selector).toHaveValue("staff-two");
+  expect(current()).toBe("Second booster");
 });
 
 it("retains unsent dates if the selected profile becomes paused, without allowing new publication", () => {
   const { profile, view } = managedCalendar();
-  fireEvent.click(screen.getByText("Add availability"));
-  const date = screen.getByLabelText("Window start date");
-  fireEvent.change(date, { target: { value: "2099-01-01" } });
+  const date = screen.getByLabelText("Window start");
+  fireEvent.change(date, { target: { value: "2099-01-01T10:00" } });
   profile.enabled = false;
   profile.version = 2;
   view.rerender(<AdminCalendar />);
-  expect(screen.getByLabelText("Window start date")).toBe(date);
-  expect(date).toHaveValue("2099-01-01");
+  expect(screen.getByLabelText("Window start")).toBe(date);
+  expect(date).toHaveValue("2099-01-01T10:00");
   expect(date).toBeDisabled();
   expect(screen.getByRole("button", { name: "Review dates" })).toBeDisabled();
   expect(screen.getByText(/Your unsent dates are retained/)).toBeVisible();
@@ -534,22 +600,20 @@ it("retains unsent dates if the selected profile becomes paused, without allowin
 
 it("retains selected-person profile and date drafts through a failed read, then clears them on denied access", () => {
   const { view, resourceState, selector } = managedCalendar();
-  fireEvent.click(screen.getByText("Edit profile"));
   fireEvent.change(screen.getByLabelText("Calendar time zone (IANA)"), {
     target: { value: "Asia/Tehran" },
   });
-  fireEvent.click(screen.getByText("Add availability"));
-  fireEvent.change(screen.getByLabelText("Window start date"), {
-    target: { value: "2099-01-01" },
+  fireEvent.change(screen.getByLabelText("Window start"), {
+    target: { value: "2099-01-01T10:00" },
   });
   const zone = screen.getByLabelText("Calendar time zone (IANA)");
-  const date = screen.getByLabelText("Window start date");
+  const date = screen.getByLabelText("Window start");
   resourceState.error = new Error("Synthetic read failure");
   view.rerender(<AdminCalendar />);
   expect(zone).toBeDisabled();
   expect(date).toBeDisabled();
   expect(zone).toHaveValue("Asia/Tehran");
-  expect(date).toHaveValue("2099-01-01");
+  expect(date).toHaveValue("2099-01-01T10:00");
   expect(
     screen.getByRole("button", { name: "Refresh calendar" }),
   ).toBeEnabled();
@@ -559,7 +623,7 @@ it("retains selected-person profile and date drafts through a failed read, then 
   resourceState.error = null;
   view.rerender(<AdminCalendar />);
   expect(screen.getByLabelText("Calendar time zone (IANA)")).toBe(zone);
-  expect(screen.getByLabelText("Window start date")).toBe(date);
+  expect(screen.getByLabelText("Window start")).toBe(date);
   expect(date).toBeEnabled();
   resourceState.error = Object.assign(new APIError("Not permitted"), {
     status: 403,
@@ -568,30 +632,35 @@ it("retains selected-person profile and date drafts through a failed read, then 
   expect(
     screen.queryByLabelText("Calendar time zone (IANA)"),
   ).not.toBeInTheDocument();
-  expect(screen.queryByLabelText("Window start date")).not.toBeInTheDocument();
-  fireEvent.change(selector, { target: { value: "staff-two" } });
+  expect(screen.queryByLabelText("Window start")).not.toBeInTheDocument();
+  choose(selector, "staff-two");
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  expect(selector).toHaveValue("staff-two");
+  expect(current()).toBe("Second booster");
   expect(post).not.toHaveBeenCalled();
 });
-it("asks before removing a window, and Escape keeps it (R-095)", async () => {
+it("asks before removing a window in a dialog, and Escape or Keep keeps it (card #567)", async () => {
   managedCalendar();
   vi.mocked(post).mockResolvedValue({});
-  const trigger = screen.getByRole("button", { name: "Remove window" });
+  const trigger = screen.getByRole("button", {
+    name: /^Remove window .*2099/,
+  });
   fireEvent.click(trigger);
-  const prompt = screen.getByRole("alertdialog", {
-    name: "Remove this window? Sessions already confirmed stay.",
+  const prompt = screen.getByRole("dialog", { name: "Remove this window?" });
+  expect(prompt).toHaveTextContent(
+    "Remove this window? Sessions already confirmed stay.",
+  );
+  expect(
+    screen.getByRole("heading", { name: "Remove this window?" }),
+  ).toHaveFocus();
+  fireEvent(prompt, new Event("cancel", { cancelable: true }));
+  await waitFor(() => {
+    expect(trigger).toHaveFocus();
   });
-  expect(screen.getByRole("button", { name: "Keep" })).toHaveFocus();
-  fireEvent.keyDown(screen.getByRole("button", { name: "Keep" }), {
-    key: "Escape",
-  });
-  expect(prompt).not.toBeInTheDocument();
-  expect(trigger).toHaveFocus();
+  expect(prompt).not.toHaveAttribute("open");
   expect(post).not.toHaveBeenCalled();
   fireEvent.click(trigger);
   fireEvent.click(screen.getByRole("button", { name: "Keep" }));
-  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
   expect(post).not.toHaveBeenCalled();
   fireEvent.click(trigger);
   fireEvent.click(screen.getByRole("button", { name: "Remove" }));
@@ -602,4 +671,113 @@ it("asks before removing a window, and Escape keeps it (R-095)", async () => {
       expect.anything(),
     );
   });
+});
+
+it("shows a failed calendar read once, with Try again, instead of a stuck skeleton (card #567)", () => {
+  const reload = vi.fn();
+  vi.mocked(useResource).mockReturnValue({
+    data: null,
+    error: new Error("Synthetic calendar read failure"),
+    loading: false,
+    reload,
+  });
+  render(<BoosterCalendar />);
+  expect(screen.queryByText("Loading your calendar…")).not.toBeInTheDocument();
+  expect(
+    screen.getAllByRole("heading", { level: 1, name: "Your staff calendar" }),
+  ).toHaveLength(1);
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "We couldn’t load the calendar.",
+  );
+  // The sessions that need an answer still show beside the error.
+  expect(screen.getByText("Agenda stand-in")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(reload).toHaveBeenCalled();
+});
+
+it("keeps focus on the one page heading while the calendar settles (card #567)", () => {
+  const loaded = {
+    profile: {
+      version: 1,
+      timezone: "UTC",
+      enabled: false,
+      game_tags: ["mlbb"],
+      region_tags: ["global"],
+    },
+    windows: [],
+    next: "",
+  };
+  vi.mocked(useResource).mockReturnValue({
+    data: null,
+    loading: true,
+    error: null,
+    reload: vi.fn(),
+  });
+  const view = render(<BoosterCalendar />);
+  const heading = screen.getByRole("heading", {
+    level: 1,
+    name: "Your staff calendar",
+  });
+  heading.focus();
+  // A disabled placeholder holds the actions row while loading.
+  expect(
+    screen.getByRole("button", { name: "Refresh calendar" }),
+  ).toBeDisabled();
+  vi.mocked(useResource).mockReturnValue({
+    data: loaded,
+    loading: false,
+    error: null,
+    reload: vi.fn(),
+  });
+  view.rerender(<BoosterCalendar />);
+  expect(
+    screen.getByRole("button", { name: "Refresh calendar" }),
+  ).toBeEnabled();
+  expect(
+    screen.getAllByRole("heading", { level: 1, name: "Your staff calendar" }),
+  ).toEqual([heading]);
+  expect(heading).toHaveFocus();
+});
+
+it("holds one placeholder until the staff list and the first calendar answer (card #567)", () => {
+  const staff = {
+    data: null as null | {
+      staff: { id: string; alias: string; role: string }[];
+    },
+    loading: true,
+  };
+  const calendar = { data: null as unknown, loading: true };
+  vi.mocked(useResource).mockImplementation((path) =>
+    path === "/admin/fulfillment/staff"
+      ? { ...staff, error: null, reload: vi.fn() }
+      : { ...calendar, error: null, reload: vi.fn() },
+  );
+  const view = render(<AdminCalendar />);
+  const placeholder = () => screen.queryByText("Loading staff…");
+  expect(placeholder()).toBeInTheDocument();
+  expect(screen.queryByLabelText("Choose staff")).not.toBeInTheDocument();
+  staff.data = {
+    staff: [{ id: "staff-one", alias: "First booster", role: "booster" }],
+  };
+  staff.loading = false;
+  view.rerender(<AdminCalendar />);
+  // The staff list alone does not end the wait: the calendar is still loading.
+  expect(placeholder()).toBeInTheDocument();
+  expect(screen.queryByText("Selected staff member")).not.toBeVisible();
+  calendar.data = {
+    profile: {
+      version: 1,
+      timezone: "UTC",
+      enabled: true,
+      game_tags: [],
+      region_tags: [],
+    },
+    windows: [],
+    next: "",
+  };
+  calendar.loading = false;
+  view.rerender(<AdminCalendar />);
+  expect(placeholder()).not.toBeInTheDocument();
+  expect(screen.getByText("Selected staff member")).toBeVisible();
+  expect(screen.getByLabelText("Choose staff")).toBeVisible();
 });

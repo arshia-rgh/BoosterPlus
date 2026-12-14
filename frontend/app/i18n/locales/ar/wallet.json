@@ -70,7 +70,10 @@
     "refreshBalance": "تحديث الرصيد",
     "heldForWithdrawals": "<money>{{amount}}</money> محجوز للسحب",
     "upTo": "حتى <money>{{amount}}</money>",
-    "youCanWithdrawOnceYourCashIs": "يمكنك السحب عندما يتجاوز نقدك {{amount}}."
+    "youCanWithdrawOnceYourCashIs": "يمكنك السحب عندما يتجاوز نقدك {{amount}}.",
+    "wallet": "المحفظة",
+    "openWallet": "فتح المحفظة",
+    "heldForWithdrawalsLabel": "محجوز للسحب"
   },
   "requestDialog": {
     "close": "إغلاق",

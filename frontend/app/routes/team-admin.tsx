@@ -13,6 +13,7 @@ export default function Page() {
           : t("workspaceNavigation.staff", { defaultValue: "Staff" })
       }
       capability="admin"
+      afterSlot
     >
       <Directory audience={booster ? "booster" : "admin"} />
     </Identity>

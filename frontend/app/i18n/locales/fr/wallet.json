@@ -70,7 +70,10 @@
     "refreshBalance": "Actualiser le solde",
     "heldForWithdrawals": "<money>{{amount}}</money> réservés aux retraits",
     "upTo": "Jusqu’à <money>{{amount}}</money>",
-    "youCanWithdrawOnceYourCashIs": "Vous pouvez retirer lorsque vos fonds dépassent {{amount}}."
+    "youCanWithdrawOnceYourCashIs": "Vous pouvez retirer lorsque vos fonds dépassent {{amount}}.",
+    "wallet": "Portefeuille",
+    "openWallet": "Ouvrir le portefeuille",
+    "heldForWithdrawalsLabel": "Réservé aux retraits"
   },
   "requestDialog": {
     "close": "Fermer",

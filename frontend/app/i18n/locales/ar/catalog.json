@@ -533,7 +533,15 @@
     "weCouldnTLoadYourSavedItems": "تعذر تحميل عناصرك المحفوظة.",
     "noSavedOffers": "لا توجد عروض محفوظة بعد.",
     "unavailableNamed": "{{name}} · غير متاح حاليًا",
-    "removeNamed": "إزالة {{name}}"
+    "removeNamed": "إزالة {{name}}",
+    "kindAccounts": "الحسابات",
+    "kindGame": "لعبة",
+    "kindBoosting": "رفع التصنيف",
+    "gameAndKind": "{{game}} · {{kind}}",
+    "currentlyUnavailable": "غير متاح حاليًا",
+    "tapSaveOnAnyOffer": "اضغط «حفظ» على أي عرض لتحتفظ به هنا.",
+    "savedItemPages": "صفحات العناصر المحفوظة",
+    "weCouldnTRemoveThatItem": "تعذّر علينا إزالة هذا العنصر."
   },
   "serviceRows": {
     "line": {

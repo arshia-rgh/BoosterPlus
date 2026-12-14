@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
-import { command } from "../identity/api";
+import { APIError, command } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { AlertDirectory, MediaDirectory } from "./directories";
 
@@ -59,248 +59,310 @@ const file = {
   content_type: "image/png",
   created_at: "2026-11-01T10:00:00Z",
   expires_at: "2026-11-02T10:00:00Z",
-  purged_at: null,
+  purged_at: null as string | null,
 };
 
-it("lists media as table rows whose one link opens the file record in the URL", async () => {
+function media(files: (typeof file)[], extra = {}) {
   const reload = vi.fn();
   vi.mocked(useResource).mockReturnValue({
-    data: { files: [file], next: "" },
+    data: { files, next: "" },
     error: null,
     loading: false,
     reload,
+    ...extra,
   });
+  return reload;
+}
+
+it("lists media as table rows with the source record and confirms a removal in a dialog (canvas AdmMedia)", async () => {
+  const reload = media([file]);
   vi.mocked(command).mockResolvedValue(undefined);
   render(
     <MemoryRouter initialEntries={["/admin/media?state=queued"]}>
       <MediaDirectory />
-      <Query />
     </MemoryRouter>,
   );
-  const table = screen.getByRole("region", { name: "Media files" });
+  const table = screen.getByRole("table", { name: "Media files" });
   const row = within(table).getAllByRole("row")[1];
   if (!row) throw new Error("Missing media row");
-  // One link per row; the source order is in the row's actions menu.
-  expect(within(row).getAllByRole("link")).toHaveLength(1);
-  fireEvent.click(
-    within(row).getByRole("button", { name: "Actions for File aaaaaaaa" }),
-  );
+  expect(row).toHaveTextContent("aaaaaaaa");
+  expect(row).toHaveTextContent("image/png · 2,048 bytes");
+  expect(row).toHaveTextContent("Unattached upload");
   expect(
     within(row).getByRole("link", { name: "View source order" }),
   ).toHaveAttribute("href", "/admin/orders/order-1?section=request");
-  fireEvent.click(within(row).getByRole("link", { name: "File aaaaaaaa" }));
-  expect(screen.getByLabelText("Query")).toHaveTextContent(
-    `?state=queued&file=${file.id}`,
+  fireEvent.click(
+    within(row).getByRole("button", { name: "Remove upload aaaaaaaa" }),
   );
-  const dialog = await screen.findByRole("dialog", { name: "File aaaaaaaa" });
-  expect(
-    within(dialog).getByText("2,048 bytes", { exact: false }),
-  ).toBeVisible();
-  const remove = within(dialog).getByRole("button", {
+  const dialog = await screen.findByRole("dialog", {
     name: "Remove unattached upload",
   });
-  fireEvent.click(within(dialog).getByRole("checkbox"));
-  fireEvent.submit(remove.closest("form") ?? remove);
+  expect(within(dialog).getByText(file.id)).toBeVisible();
+  // Unbound, but still from an order: the dialog links it (as on main).
+  expect(
+    within(dialog).getByRole("link", { name: "View source order" }),
+  ).toHaveAttribute("href", "/admin/orders/order-1?section=request");
+  expect(
+    within(dialog).queryByText(
+      "This upload is not attached to a source record.",
+    ),
+  ).not.toBeInTheDocument();
+  fireEvent.click(
+    within(dialog).getByRole("button", {
+      name: "Revoke this unattached file and queue object cleanup",
+    }),
+  );
   await waitFor(() => {
     expect(command).toHaveBeenCalledWith(`/admin/media/${file.id}/remove`, {});
   });
   expect(reload).toHaveBeenCalled();
-  fireEvent.click(
-    within(dialog).getByRole("button", { name: "Close File aaaaaaaa" }),
-  );
-  expect(screen.getByLabelText("Query")).toHaveTextContent("?state=queued");
-  expect(screen.getByLabelText("Query")).not.toHaveTextContent("file=");
+  expect(
+    await screen.findByText("Action recorded for aaaaaaaa."),
+  ).toBeVisible();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
-it("says so when the URL names a file that is not on this page", () => {
-  vi.mocked(useResource).mockReturnValue({
-    data: { files: [], next: "" },
-    error: null,
-    loading: false,
-    reload: vi.fn(),
-  });
+it("says a removable upload with no source record is unattached (card #573)", async () => {
+  media([{ ...file, order_id: "" }]);
   render(
-    <MemoryRouter initialEntries={["/admin/media?file=missing-file"]}>
+    <MemoryRouter initialEntries={["/admin/media"]}>
       <MediaDirectory />
     </MemoryRouter>,
   );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Remove upload aaaaaaaa" }),
+  );
+  const dialog = await screen.findByRole("dialog", {
+    name: "Remove unattached upload",
+  });
   expect(
-    screen.getByText(/This file is not on the current page/),
-  ).toBeInTheDocument();
-  expect(screen.getByText("No matching media")).toBeInTheDocument();
+    within(dialog).getByText("This upload is not attached to a source record."),
+  ).toBeVisible();
+  expect(within(dialog).queryByRole("link")).not.toBeInTheDocument();
+});
+it("retries an exhausted scan only after its confirmation, and keeps a refusal in the dialog", async () => {
+  const reload = media([file]);
+  vi.mocked(command).mockRejectedValueOnce(
+    new APIError("A scan is still active."),
+  );
+  render(
+    <MemoryRouter initialEntries={["/admin/media"]}>
+      <MediaDirectory />
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Retry scan aaaaaaaa" }));
+  const dialog = await screen.findByRole("dialog", {
+    name: "Retry exhausted scan",
+  });
+  expect(command).not.toHaveBeenCalled();
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Retry exhausted scan" }),
+  );
+  expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+    "A scan is still active.",
+  );
+  expect(command).toHaveBeenCalledWith(`/admin/media/${file.id}/retry`, {});
+  expect(reload).not.toHaveBeenCalled();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
-it("suppresses an alert from its record view, then closes it and reports on the list", async () => {
-  const reload = vi.fn();
-  const subscription = {
-    subscription: {
-      id: "sub-1",
-      version: 3,
-      state: "active",
-      slug: "mlbb",
-      package: "pack",
-      variant: "v",
-      label: "Weekly pass, Global",
-      available: false,
-      updated_at: "2026-11-01T10:00:00Z",
+it("offers no media actions on bound evidence and shows the board's cleanup states", () => {
+  media([
+    { ...file, id: "bbbbbbbb-1", bound: true, state: "ready" },
+    {
+      ...file,
+      id: "cccccccc-1",
+      state: "deleted",
+      purged_at: "2026-11-03T10:00:00Z",
     },
-    user_id: "customer-1",
-    consent_version: "c1",
-    suppression_reason: "",
-    delivery_state: "sent",
-    last_sent_at: null,
-  };
+  ]);
+  render(
+    <MemoryRouter initialEntries={["/admin/media"]}>
+      <MediaDirectory />
+    </MemoryRouter>,
+  );
+  const [, bound, deleted] = screen.getAllByRole("row");
+  expect(bound).toHaveTextContent("Bound evidence");
+  expect(bound).toHaveTextContent("—");
+  expect(within(bound as HTMLElement).queryByRole("button")).toBeNull();
+  expect(deleted).toHaveTextContent("Object purge confirmed");
+  expect(within(deleted as HTMLElement).queryByRole("button")).toBeNull();
+});
+
+it("shows the loading, empty and error states of the media list", () => {
+  media([], { data: undefined, loading: true });
+  const view = render(
+    <MemoryRouter initialEntries={["/admin/media"]}>
+      <MediaDirectory />
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole("status")).toHaveTextContent("Loading media…");
+  media([]);
+  view.rerender(
+    <MemoryRouter initialEntries={["/admin/media"]}>
+      <MediaDirectory />
+    </MemoryRouter>,
+  );
+  expect(screen.getByText("No matching media")).toBeInTheDocument();
+  expect(
+    screen.getByText("Change the account or status filter."),
+  ).toBeInTheDocument();
+  const reload = media([], {
+    data: undefined,
+    error: new APIError("Service unavailable."),
+  });
+  view.rerender(
+    <MemoryRouter initialEntries={["/admin/media"]}>
+      <MediaDirectory />
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole("alert")).toHaveTextContent("Your filters are kept.");
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(reload).toHaveBeenCalled();
+});
+
+it("keeps filters in the URL and says when an account ID is incomplete", () => {
+  media([]);
+  render(
+    <MemoryRouter initialEntries={["/admin/media?customer=abc"]}>
+      <MediaDirectory />
+      <Query />
+    </MemoryRouter>,
+  );
+  expect(
+    screen.getByText(
+      "Enter a complete account ID, or leave it blank for all accounts.",
+    ),
+  ).toBeInTheDocument();
+  expect(useResource).toHaveBeenCalledWith("/admin/media?", expect.anything());
+  fireEvent.change(screen.getByLabelText("Status"), {
+    target: { value: "rejected" },
+  });
+  expect(screen.getByLabelText("Query")).toHaveTextContent(
+    "?customer=abc&state=rejected",
+  );
+});
+
+const subscription = (
+  id: string,
+  state = "active",
+  extra: Record<string, unknown> = {},
+) => ({
+  subscription: {
+    id,
+    version: 3,
+    state,
+    slug: "mlbb",
+    package: "pack",
+    variant: "v",
+    label: `Pass ${id}`,
+    available: false,
+    updated_at: "2026-11-01T10:00:00Z",
+  },
+  user_id: "5eed819a-a8d2-4736-81b1-06bfdc29d800",
+  consent_version: "c1",
+  suppression_reason: "",
+  delivery_state: "",
+  last_sent_at: null,
+  ...extra,
+});
+function alerts(rows: ReturnType<typeof subscription>[]) {
+  const reload = vi.fn();
   vi.mocked(useResource).mockReturnValue({
-    data: { subscriptions: [subscription], next: "" },
+    data: { subscriptions: rows, next: "" },
     error: null,
     loading: false,
     reload,
   });
+  return reload;
+}
+
+it("suppresses an alert after its confirmation dialog and reports it on the list (canvas AdmAlerts)", async () => {
+  const reload = alerts([
+    subscription("sub-1", "active", { delivery_state: "sent" }),
+    subscription("sub-2", "suppressed"),
+  ]);
   vi.mocked(command).mockResolvedValue(undefined);
   render(
-    <MemoryRouter initialEntries={["/admin/alerts?subscription=sub-1"]}>
+    <MemoryRouter initialEntries={["/admin/alerts"]}>
       <AlertDirectory />
-      <Query />
     </MemoryRouter>,
   );
-  const dialog = await screen.findByRole("dialog", {
-    name: "Weekly pass, Global",
-  });
+  // Only an active subscription can be suppressed.
+  expect(
+    screen.queryByRole("button", { name: "Suppress emails for Pass sub-2" }),
+  ).not.toBeInTheDocument();
   fireEvent.click(
-    within(dialog).getByLabelText(
-      "Stop future deliveries for this subscription",
-    ),
+    screen.getByRole("button", { name: "Suppress emails for Pass sub-1" }),
   );
-  const submit = within(dialog).getByRole("button", {
+  const dialog = await screen.findByRole("dialog", {
     name: "Suppress availability emails",
   });
-  fireEvent.submit(submit.closest("form") ?? submit);
+  expect(dialog).toHaveTextContent("Pass sub-1");
+  expect(dialog).toHaveTextContent("Active");
+  expect(command).not.toHaveBeenCalled();
+  fireEvent.click(
+    within(dialog).getByRole("button", {
+      name: "Stop future deliveries for this subscription",
+    }),
+  );
   await waitFor(() => {
     expect(command).toHaveBeenCalledWith("/admin/availability/sub-1/suppress", {
       version: 3,
     });
   });
   expect(reload).toHaveBeenCalled();
-  await waitFor(() => {
-    expect(screen.getByLabelText("Query")).toBeEmptyDOMElement();
-  });
   expect(
-    screen.getByText("Future deliveries stopped for Weekly pass, Global."),
-  ).toHaveAttribute("role", "status");
+    await screen.findByText("Future deliveries stopped for Pass sub-1."),
+  ).toBeVisible();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
-it("shows alerts as phone cards with the customer, never an ID fragment, and capitalised statuses (round 11, J3; card #150)", () => {
-  vi.mocked(useResource).mockReturnValue({
-    data: {
-      subscriptions: [
-        {
-          subscription: {
-            id: "sub-2",
-            version: 1,
-            state: "unsubscribed",
-            slug: "mlbb",
-            package: "pack",
-            variant: "v",
-            label: "Starlight pass",
-            available: true,
-            updated_at: "2026-11-01T10:00:00Z",
-          },
-          user_id: "5eed819a-a8d2-4736-81b1-06bfdc29d800",
-          consent_version: "c1",
-          suppression_reason: "",
-          delivery_state: "",
-          last_sent_at: null,
-        },
-      ],
-      next: "",
-    },
-    error: null,
-    loading: false,
-    reload: vi.fn(),
-  });
-  const { container } = render(
+it("names the customer as a profile link, says No name without one, and keeps the sent time together (round 13, M6; card #150)", () => {
+  alerts([
+    subscription("sub-a", "active", {
+      customer_name: "Maya Rahimi",
+      last_sent_at: "2026-11-08T16:03:00Z",
+    }),
+    subscription("sub-b", "unsubscribed"),
+  ]);
+  render(
     <MemoryRouter initialEntries={["/admin/alerts"]}>
       <AlertDirectory />
     </MemoryRouter>,
   );
-  const card = container.querySelector(".data-table-cards .data-table-card");
-  expect(card).not.toBeNull();
-  const text = card?.textContent ?? "";
-  expect(text).toContain("Starlight pass");
-  expect(text).toContain("Unsubscribed");
-  expect(text).not.toContain("unsubscribed");
-  // Card #150 (R-090): no ID fragment; the full ID stays in the tooltip.
-  const reference = card?.querySelector(".identity-ref-button");
-  expect(reference).toHaveTextContent(/^No name$/);
-  expect(text).not.toMatch(/[ \t\n]·/);
-});
-
-it("names the customer on alerts, with the reference kept for copy, and says No name without one (round 13, M6; card #150)", () => {
-  const row = (
-    id: string,
-    user: string,
-    customer_name?: string,
-    last_sent_at: string | null = null,
-  ) => ({
-    subscription: {
-      id,
-      version: 1,
-      state: "active",
-      slug: "mlbb",
-      package: "pack",
-      variant: "v",
-      label: `Pass ${id}`,
-      available: true,
-      updated_at: "2026-11-01T10:00:00Z",
-    },
-    user_id: user,
-    consent_version: "c1",
-    suppression_reason: "",
-    delivery_state: "",
-    last_sent_at,
-    ...(customer_name ? { customer_name } : {}),
-  });
-  vi.mocked(useResource).mockReturnValue({
-    data: {
-      subscriptions: [
-        row(
-          "sub-a",
-          "5eed819a-a8d2-4736-81b1-06bfdc29d800",
-          "Maya Rahimi",
-          "2026-11-08T16:03:00Z",
-        ),
-        row("sub-b", "7c0ffee0-a8d2-4736-81b1-06bfdc29d801"),
-      ],
-      next: "",
-    },
-    error: null,
-    loading: false,
-    reload: vi.fn(),
-  });
-  const { container } = render(
-    <MemoryRouter initialEntries={["/admin/alerts"]}>
-      <AlertDirectory />
-    </MemoryRouter>,
-  );
-  const [named, unnamed] = Array.from(
-    container.querySelectorAll(".data-table-cards .data-table-card"),
+  const [, named, unnamed] = screen.getAllByRole("row");
+  if (!named || !unnamed) throw new Error("Missing alert rows");
+  expect(
+    within(named).getByRole("link", { name: "Maya Rahimi" }),
+  ).toHaveAttribute(
+    "href",
+    "/admin/customers/5eed819a-a8d2-4736-81b1-06bfdc29d800",
   );
   // Card #150 (R-090): the name, or "No name", never an ID fragment.
-  expect(named?.querySelector(".identity-ref-button")).toHaveTextContent(
-    /^Maya Rahimi$/,
-  );
-  expect(unnamed?.querySelector(".identity-ref-button")).toHaveTextContent(
-    /^No name$/,
-  );
-  // The phone card may wrap after the separator. The whole timestamp stays together.
-  const sent = named?.querySelector("time");
+  expect(within(unnamed).getByRole("link", { name: "No name" })).toBeVisible();
+  expect(unnamed).not.toHaveTextContent("5eed819a");
+  expect(unnamed).toHaveTextContent("Unsubscribed");
+  expect(unnamed).not.toHaveTextContent("unsubscribed");
+  expect(unnamed).toHaveTextContent("Never sent");
+  const sent = named.querySelector("time");
   expect(sent?.textContent).toMatch(/\d/);
   expect(sent?.textContent).not.toMatch(/ /);
-  expect(sent?.parentElement?.textContent).toContain(
-    `· Last\u00a0sent\u00a0${sent?.textContent ?? ""}`,
+  expect(sent?.parentElement?.textContent).toBe(
+    `Last\u00a0sent\u00a0${sent?.textContent ?? ""}`,
   );
-  // The table (1024 and wider) names the customer too.
+});
+
+it("shows the empty state of the alerts list", () => {
+  alerts([]);
+  render(
+    <MemoryRouter initialEntries={["/admin/alerts"]}>
+      <AlertDirectory />
+    </MemoryRouter>,
+  );
+  expect(screen.getByText("No matching subscriptions")).toBeInTheDocument();
   expect(
-    container.querySelector(".data-table-region .identity-ref-button"),
-  ).toHaveTextContent(/^Maya Rahimi$/);
+    screen.getByText("Change the customer or status filter."),
+  ).toBeInTheDocument();
 });

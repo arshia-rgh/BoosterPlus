@@ -29,7 +29,22 @@
     "stopFor": "{{label}}のメールを停止",
     "reactivateFor": "{{label}}のメールを再開",
     "empty": "まだアラートはありません。<games>ゲームを見る</games>。",
-    "couldNotLoadYourAlerts": "アラートを読み込めませんでした。"
+    "couldNotLoadYourAlerts": "アラートを読み込めませんでした。",
+    "tickThisBoxToContinue": "続行するにはこのボックスにチェックを入れてください。",
+    "emailsOn": "メール通知オン",
+    "emailsPaused": "メール通知を一時停止中",
+    "emailsStopped": "メール通知オフ",
+    "availableNow": "受付中",
+    "full": "満席",
+    "stopEmails": "メール通知を停止",
+    "reactivateEmails": "メール通知を再開",
+    "turnEmailsBackOn": "メール通知をオンに戻す",
+    "cancel": "キャンセル",
+    "viewPackage": "パッケージを見る",
+    "noAlertsYet": "アラートはまだありません。",
+    "followAFullPackage": "満席のパッケージをフォローすると、再開時にメールでお知らせします。",
+    "exploreGames": "ゲームを見る",
+    "alertPages": "アラートのページ"
   },
   "unsubscribe": {
     "stopPackageAvailabilityEmails": "パッケージの受付再開メールを停止",

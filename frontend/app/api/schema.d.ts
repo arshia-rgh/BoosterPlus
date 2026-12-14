@@ -8875,6 +8875,8 @@ export interface components {
     FulfillmentView: {
       order_id: string;
       game: string;
+      /** @description The order's game key (for example mobile-legends), for the game's colour mark. */
+      game_slug: string;
       service: string;
       state: string;
       mode: string;
@@ -9467,6 +9469,8 @@ export interface components {
       href: string;
       /** Format: date-time */
       at: string;
+      /** @description A session's assigned staff member by staff alias (or display name); omitted when none. */
+      person?: string;
     };
     OperationalOverview: {
       /** Format: date-time */
@@ -10217,6 +10221,8 @@ export interface components {
         id: string;
         subject: string;
         unread: number;
+        /** Format: date-time */
+        updated_at: string;
       }[];
       progress: {
         order_id: string;

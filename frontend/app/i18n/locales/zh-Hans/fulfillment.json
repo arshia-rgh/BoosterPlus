@@ -31,7 +31,8 @@
     "moreSessions": "更多场次",
     "playTogether": "一起游戏",
     "viewAssignment": "查看任务",
-    "loadError": "无法加载您的场次。"
+    "loadError": "无法加载您的场次。",
+    "viewAssignmentRef": "查看任务 {{ref}}"
   },
   "coordination": {
     "sharedChatAndProof": "共享聊天与凭证",
@@ -83,7 +84,17 @@
     "payProposed": "已提议 · 请在“收益”中查看",
     "reportedProgressPercent": "已报告进度：{{percent}}",
     "agreedNetRich": "已约定净额 <amount/>",
-    "proposedNetRich": "提议净额 <amount/>"
+    "proposedNetRich": "提议净额 <amount/>",
+    "columnAssignment": "任务",
+    "columnService": "服务",
+    "columnMode": "方式",
+    "columnStatus": "状态",
+    "columnProgress": "进度",
+    "columnPay": "报酬",
+    "clearSearchOrStatus": "请清除搜索或选择其他状态。",
+    "clearFilters": "清除筛选",
+    "noAssignedWorkYet": "暂无已分配的工作。",
+    "keepAvailabilityCurrent": "请保持可用时间为最新。"
   },
   "handoff": {
     "yourGameID": "您的游戏 ID",
@@ -146,7 +157,18 @@
     "thisPerson": "此人",
     "stayWith": "保留 {{name}}",
     "zoneRich": "日历时区：<zone>{{zone}}</zone>。",
-    "loadingCalendar": "正在加载您的日历…"
+    "loadingCalendar": "正在加载您的日历…",
+    "yourStaffCalendar": "您的员工日历",
+    "role": "角色",
+    "staffRole": "员工角色",
+    "noStaffInRole": "没有该角色的员工",
+    "switchCalendar": "切换日历",
+    "staffReferenceLabel": "员工编号：",
+    "calendar": "日历",
+    "removeWindowNamed": "删除时段 {{window}}",
+    "loadingStaffCalendar": "正在加载日历…",
+    "loadError": "无法加载日历。",
+    "loadingStaff": "正在加载员工…"
   },
   "bookings": {
     "aProposalReservesNothingUntilStaffConfirms": "提议须经员工确认后才会预留时间。重新安排会取消原场次并保留其记录。此处不会收取费用或更改价格。",
@@ -190,7 +212,12 @@
     "workRequirements": "保存必需的玩家信息并确认当前场次后，即可开始工作。",
     "referenceRich": "场次编号：<reference>{{id}}</reference>",
     "replacementRich": "替换场次 <reference>{{id}}</reference>。",
-    "proposalAuthority": "提议须经员工确认后才会预留时间。重新安排会取消原场次并保留记录。此处不会收取费用或更改价格。请通过现有的可用时间及替换提议表单继续。"
+    "proposalAuthority": "提议须经员工确认后才会预留时间。重新安排会取消原场次并保留记录。此处不会收取费用或更改价格。请通过现有的可用时间及替换提议表单继续。",
+    "columnSession": "会话",
+    "columnTime": "时间",
+    "columnState": "状态",
+    "columnActions": "操作",
+    "rowHistory": "历史记录"
   },
   "workSummary": {
     "reportedProgress": "已报告进度",
@@ -231,7 +258,7 @@
     "allOrders": "所有订单",
     "loadingYourAssignedOrders": "正在加载分配给您的订单…",
     "keepYourAvailabilityCurrent": "及时更新您的可用时间",
-    "pay": "支付",
+    "pay": "报酬",
     "earnings": "收益",
     "loadingPay": "正在加载报酬…",
     "noneActive": "暂无进行中的任务。",
@@ -240,7 +267,18 @@
     "refreshOrders": "无法刷新分配给您的订单。",
     "loadPay": "无法加载您的报酬。",
     "loadingToday": "正在加载“今日”…",
-    "nextSessionAndPay": "下一个场次和报酬"
+    "nextSessionAndPay": "下一个场次和报酬",
+    "assignment": "任务",
+    "openEarnings": "打开收入",
+    "today": "今天",
+    "emptyHint": "请保持可用时间为最新，以便工作人员为你分配工作。",
+    "openOrderRef": "打开订单 {{ref}}",
+    "inFocus": "你的工作，一目了然。",
+    "focusWorkLabel": "01 · 已分配的工作",
+    "focusWork": "从上次中断处继续",
+    "focusScheduleLabel": "02 · 你的日程",
+    "focusSchedule": "为好的工作留出时间",
+    "focusSite": "访问 PLAYORA 网站"
   },
   "actions": {
     "booster": "代练",
@@ -496,9 +534,27 @@
   "removeWindow": {
     "confirm": "要移除此时段吗？已确认的场次会保留。",
     "keep": "保留",
-    "remove": "移除"
+    "remove": "移除",
+    "title": "删除此时段？"
   },
   "workPresentation": {
     "boost": "代练"
+  },
+  "proOrder": {
+    "breadcrumb": "面包屑导航",
+    "assignmentRef": "任务 {{ref}}",
+    "assignedOrder": "已分配的订单",
+    "game": "游戏",
+    "payAccepted": "报酬已接受",
+    "supportCaseClosed": "支持工单已关闭",
+    "playerInformationSaved": "玩家信息已保存",
+    "gameAccessReceived": "已收到游戏访问权限",
+    "sessionConfirmed": "会话已确认",
+    "agreedNetShare": "已商定净额，按本任务份额",
+    "declinedNetShare": "已拒绝，按本任务份额",
+    "proposedNetShare": "提议净额，按本任务份额",
+    "stepWaiting": "等待开始",
+    "stepAwaitingApproval": "等待批准",
+    "steps": "步骤"
   }
 }
