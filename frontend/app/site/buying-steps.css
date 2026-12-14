@@ -3,14 +3,14 @@
    orders/purchase-steps.css): 24 px numbered nodes joined by one hairline,
    not oversized numerals. */
 @layer features {
-  .home-steps {
+  .buying-steps {
     display: grid;
     max-inline-size: 40rem;
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .home-steps li {
+  .buying-steps li {
     position: relative;
     display: grid;
     grid-template-columns: 24px minmax(0, 1fr);
@@ -18,10 +18,10 @@
     row-gap: var(--space-1);
     padding-block-end: var(--space-6);
   }
-  .home-steps li:last-child {
+  .buying-steps li:last-child {
     padding-block-end: 0;
   }
-  .home-steps li:not(:last-child)::before {
+  .buying-steps li:not(:last-child)::before {
     content: "";
     position: absolute;
     inset-block: 32px var(--space-2);
@@ -29,15 +29,15 @@
     inline-size: 1px;
     background: var(--line-control);
   }
-  .home-steps li > :not(.home-step-number) {
+  .buying-steps li > :not(.buying-step-number) {
     grid-column: 2;
   }
-  .home-steps h3 {
+  .buying-steps h3 {
     margin: 0;
     font-size: var(--fs-h3);
     line-height: 24px;
   }
-  .home-step-number {
+  .buying-step-number {
     grid-row: span 2;
     display: inline-grid;
     place-items: center;
@@ -51,7 +51,7 @@
     line-height: 1;
     font-variant-numeric: tabular-nums;
   }
-  .home-steps p {
+  .buying-steps p {
     margin: 0;
     color: var(--text-muted);
   }

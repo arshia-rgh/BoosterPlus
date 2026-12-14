@@ -108,12 +108,12 @@ function show(promotions: unknown[]) {
 
 /** The meta line of each card ("3 remaining", "Ends in 2 days"). */
 function meta() {
-  return [...document.querySelectorAll(".home-offer-meta > *")].map(
+  return [...document.querySelectorAll(".featured-row-meta > *")].map(
     (item) => item.textContent,
   );
 }
 function endTime(text: string) {
-  const found = [...document.querySelectorAll(".home-offer-meta time")].find(
+  const found = [...document.querySelectorAll(".featured-row-meta time")].find(
     (item) => item.textContent === text,
   );
   if (!found) throw new Error(`No end time "${text}"`);
@@ -149,7 +149,7 @@ it("shows relative ends and remaining counts with mono figures, and the note onc
   ]);
   // Only the figures are in Geist Mono (the subset font).
   expect(
-    [...document.querySelectorAll(".home-offer-meta .mono")].map(
+    [...document.querySelectorAll(".featured-row-meta .mono")].map(
       (item) => item.textContent,
     ),
   ).toEqual(["3", "2", "4", "2"]);
@@ -171,7 +171,7 @@ it("shows relative ends and remaining counts with mono figures, and the note onc
   // Money-check hooks on each price (OA-1).
   expect(
     document.querySelectorAll(
-      ".home-offer-price[data-money-slot][data-money-card]",
+      ".featured-row-price[data-money-slot][data-money-card]",
     ),
   ).toHaveLength(2);
 });

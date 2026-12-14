@@ -141,9 +141,9 @@ for (const width of [320, 390, 1280]) {
     await isolate(page);
     await page.goto(`${origin}/games/mobile-legends`);
     const section = page.getByRole("region", { name: "Featured offers" });
-    const first = section.locator(".home-offer.plate-card").first();
+    const first = section.locator(".featured-row-card.plate-card").first();
     await expect(first).toContainText("Ends in 1 hour");
-    const meta = first.locator(".home-offer-meta");
+    const meta = first.locator(".featured-row-meta");
     await expect(meta).toContainText("3 remaining");
     await expect(first.locator("time")).toHaveAttribute(
       "title",
@@ -167,9 +167,9 @@ for (const width of [320, 390, 1280]) {
         return node ? getComputedStyle(node).color : null;
       };
       return {
-        price: color(".home-offer-price"),
-        remaining: color(".home-offer-meta"),
-        time: color(".home-offer-meta time"),
+        price: color(".featured-row-price"),
+        remaining: color(".featured-row-meta"),
+        time: color(".featured-row-meta time"),
         body: getComputedStyle(card).color,
       };
     });
@@ -216,7 +216,9 @@ test("reduced motion keeps featured cards still, without sheen, glow or lift", a
   await page.clock.install({ time: NOW });
   await isolate(page);
   await page.goto(`${origin}/games/mobile-legends`);
-  const first = page.locator(".featured-offers .home-offer.plate-card").first();
+  const first = page
+    .locator(".featured-offers .featured-row-card.plate-card")
+    .first();
   await expect(first).toContainText("3 remaining");
   for (const effect of await pseudoEffects(first))
     expect(effect).toEqual({ content: "none", animation: "none" });

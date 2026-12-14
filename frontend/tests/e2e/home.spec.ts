@@ -559,7 +559,7 @@ test("game discovery keeps the game shell through services, account browsing, re
       page.getByRole("heading", { level: 2, name: "Boosting highlights" }),
     ).toBeVisible();
     await expect(
-      page.locator(".featured-offers .home-offer-grid > li"),
+      page.locator(".featured-offers .featured-row-grid > li"),
     ).toHaveCount(boostOffers);
   } else {
     await expect(page.locator(".featured-offers")).toHaveCount(0);

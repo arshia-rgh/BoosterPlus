@@ -127,7 +127,7 @@ function AvailableGameDiscovery({
               {/* R-035: the shared featured row, as on home: whole-card
                   links, no badge, the note once under the row, mono
                   figures, and the money-check hooks on each price. */}
-              <ul className="home-offer-grid plate-grid">
+              <ul className="featured-row-grid plate-grid">
                 {offers.map((offer) => {
                   const news = offer.target === "news";
                   const query = new URLSearchParams();
@@ -149,26 +149,26 @@ function AvailableGameDiscovery({
                     : null;
                   return (
                     <li key={offer.key}>
-                      <article className="home-offer plate-card">
+                      <article className="featured-row-card plate-card">
                         <FeaturedPlate offer={offer} slug={release.slug} />
                         <h3>
                           <Link
                             preventScrollReset
-                            className="home-offer-link"
+                            className="featured-row-link"
                             to={target}
                           >
                             {offer.title}
                           </Link>
                         </h3>
                         {offer.description && (
-                          <p className="home-offer-detail">
+                          <p className="featured-row-detail">
                             {offer.description}
                           </p>
                         )}
                         {!news &&
                           (expiredPrice(offer) ? (
                             <p
-                              className="home-offer-price"
+                              className="featured-row-price"
                               data-money-slot
                               data-money-card
                               data-updating
@@ -179,7 +179,7 @@ function AvailableGameDiscovery({
                             </p>
                           ) : offer.discount ? (
                             <div
-                              className="home-offer-price"
+                              className="featured-row-price"
                               data-money-slot
                               data-money-card
                             >
@@ -196,7 +196,7 @@ function AvailableGameDiscovery({
                             </div>
                           ) : (
                             <p
-                              className="home-offer-price"
+                              className="featured-row-price"
                               data-money-slot
                               data-money-card
                             >
@@ -220,7 +220,7 @@ function AvailableGameDiscovery({
                             </p>
                           ))}
                         {((!news && offer.remaining != null) || left) && (
-                          <p className="home-offer-meta">
+                          <p className="featured-row-meta">
                             {!news && offer.remaining != null && (
                               <span>
                                 {monoFigures(
@@ -243,7 +243,7 @@ function AvailableGameDiscovery({
                           </p>
                         )}
                         {offer.coupon_code && (
-                          <p className="home-offer-detail">
+                          <p className="featured-row-detail">
                             <Trans
                               i18n={i18n}
                               t={t}
@@ -262,7 +262,7 @@ function AvailableGameDiscovery({
                 })}
               </ul>
               {offers.some((offer) => offer.target !== "news") && (
-                <p className="quiet home-offer-note">
+                <p className="quiet featured-row-note">
                   {t(
                     "gameDiscovery.notReservedPriceAndAvailabilityAreConfirmed",
                     {
