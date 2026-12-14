@@ -15,31 +15,27 @@ export const defaultHome: HomeContent = {
   contact_email: "",
   support_hours: "",
   featured: [],
+  // The canvas Main board's questions (card #559). The home page answers
+  // "Which games are open?" from the games' real states.
   faqs: [
     {
-      question: "How does custom boosting work?",
+      question: "How do I pay?",
       answer:
-        "Pick your game, then enter your current rank, your target and any options. The form shows an estimate. Our team reviews the request and sends a final quote, which you accept before you pay.",
+        "Top up your PLAYORA wallet in USD, then pay for any order from that balance.",
     },
     {
-      question: "Can I play alongside my booster?",
+      question: "How does my game sign-in stay safe?",
       answer:
-        "Both are possible: you can play together with your booster, or the booster can play on your account. Each service or package shows which modes it offers and what it needs.",
+        "You send it only through the protected form inside your order chat, never in a normal message.",
     },
     {
-      question: "How are fixed packages different?",
+      question: "Can I talk to my booster?",
       answer:
-        "A fixed package has a set scope and price, so there is no quote step. You pay before work starts.",
+        "Yes. Every order has its own chat, where you can ask questions and follow each session.",
     },
     {
-      question: "How will I follow my order?",
-      answer:
-        "Everything is in your account: order history, private messages, the agreed scope, status updates, scheduling and photo proof.",
-    },
-    {
-      question: "Can I sell a game account?",
-      answer:
-        "Yes. Send it to our team privately for review. Nothing is sold until you accept an offer that states the price, timing, fees and ownership terms.",
+      question: "Which games are open?",
+      answer: "Each game shows Not open yet until its services go on sale.",
     },
   ],
 };

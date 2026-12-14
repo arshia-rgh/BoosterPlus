@@ -1,6 +1,6 @@
-/* Home (DESIGN §7.4, §12; 04 §2). World register. The hero alone is at least
-   one screen tall at ≥ 1024 (§15.1 item 3); other sections take natural
-   height with --space-section between them. */
+/* Home (card #559): the canvas Main board at 1440, 768 and 390 (DESIGN
+   §7.4, §6.11, §10.3). World register. Phone first; 768 and 1024 widen it.
+   Section heights are natural; nothing is pinned or scroll-linked. */
 @layer features {
   .home-page {
     display: block;
@@ -8,1142 +8,1442 @@
   .home-page :is(h2, h3, p, ol, ul) {
     margin: 0;
   }
-
-  /* Hero (BT-05, R-032): the h1, a quiet row of service links (D4), then the
-     Rank Ladder across the full content width at every size, so its stops
-     keep D2's 84 px pitch. No picture, backdrop or entrance animation
-     (R-033): the h1 is the first paint. At least one screen tall from 1024
-     (DESIGN §15.1 item 3); other sections take natural height. */
-  .home-hero {
-    padding-block: var(--space-8) var(--space-4);
-    /* The plate's light pool and floor shadow never widen the page. */
-    overflow-x: clip;
-  }
-  .home-stage {
-    display: grid;
-    align-content: start;
-    gap: var(--space-5);
-    /* The plate (--z-under) stays above the page, under the hero's text. */
-    isolation: isolate;
-  }
-  /* --fs-h1 is 32 px at 390 and about 40 px at 768, so the h1 takes at most
-     three lines there (R-032); the display size starts at 1024. */
-  .display {
-    margin: 0;
-    font-size: var(--fs-h1);
-    font-weight: 560;
-    font-stretch: 118%;
-    line-height: 1.08;
-    letter-spacing: -0.035em;
-    text-wrap: balance;
-  }
-  /* D1 (27 November): at 320 px with 200% text the longest word is wider
-     than the content; let it break instead of widening the hero. */
-  .home-title {
-    max-inline-size: 20ch;
-    overflow-wrap: anywhere;
-  }
-  /* D4: four quiet text links, never jade-filled, never competing with
-     "Build this climb". */
-  .home-hero-links ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-5);
+  .home-page :is(ol, ul) {
     padding: 0;
     list-style: none;
   }
-  .home-hero-links a {
+  .home-page h2 {
+    font-size: var(--fs-h2);
+    font-weight: 560;
+    font-stretch: 106%;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .home-h3 {
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .home-muted {
+    color: var(--text-muted);
+  }
+  .home-subtle {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .home-small {
+    font-size: var(--fs-small);
+  }
+  .home-money {
+    color: var(--money);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  /* The shared price parts keep the card's champagne figure at body size;
+     the package's delivery estimate is a meta line, not money. */
+  .home-money :is(strong, .package-tile-prices, .ui-price-range) {
+    color: inherit;
+    font-size: inherit;
+  }
+  .home-offer-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-3);
+  }
+  .home-money .immersive-meta {
+    margin: 0;
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+    font-weight: 400;
+  }
+  .home-lead {
+    max-inline-size: 62ch;
+    color: var(--text-muted);
+    font-size: var(--fs-lead);
+    line-height: 1.55;
+  }
+  /* Standalone links keep a 44 px touch target on phones (DESIGN §4). */
+  .home-link {
     display: inline-flex;
     align-items: center;
     min-block-size: 44px;
-    color: var(--text-muted);
+    color: var(--action);
     text-decoration: underline;
-    text-decoration-color: var(--line-control);
-    text-underline-offset: 4px;
-    transition: color var(--dur-hover) var(--ease-out);
+    text-underline-offset: 3px;
   }
-  @media (hover: hover) {
-    .home-hero-links a:hover {
-      color: var(--text);
-    }
+  .home-link:hover {
+    color: var(--action-hover);
   }
-  .home-climb {
-    display: grid;
-    gap: var(--space-3);
-    margin-block-start: var(--space-4);
+  .home-nowrap {
+    white-space: nowrap;
   }
-  /* The greyed climb (#460): its fieldset has no box, so the ladder and
-     the actions are laid out as the live climb's. */
-  .home-climb > .tool-fieldset {
-    display: contents;
+  .home-section {
+    padding-block-start: 72px;
   }
-  /* Greyed, the ladder asks for nothing and shows no side as chosen. */
-  .home-climb-ladder .rank-ladder-message {
-    display: none;
+  .home-band {
+    border-block: 1px solid var(--line);
+    background: var(--surface-sunken);
   }
-  .home-climb-ladder .rank-ladder-mode-option:has(> :checked) {
-    background: none;
-    color: var(--text-muted);
+  /* A closed game has no services or offers: its two bands meet as one. */
+  .home-band + .home-band {
+    margin-block-start: 0;
+    border-block-start: 0;
   }
-  .home-climb-label {
-    color: var(--text-muted);
-    font-size: var(--fs-small);
+  .home-stack,
+  .home-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
   }
-  .home-hero-actions {
+  .home-head {
+    gap: var(--space-2);
+  }
+  .home-head-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-3) var(--space-6);
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
   }
-  .home-empty {
-    color: var(--text-muted);
+  .home-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
   }
-  @media (min-width: 1024px) {
-    /* Card #456 (O1(a)): start-aligned, so the key row and the h1's first
-       line sit at the same offsets for every game. */
-    .home-hero {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      align-content: start;
-      align-items: start;
-      min-block-size: calc(100svh - var(--header-h));
-      padding-block: var(--space-8);
-    }
-    .display {
-      font-size: var(--fs-display);
-      line-height: 1.02;
-      letter-spacing: -0.045em;
-    }
-    .home-title {
-      max-inline-size: 16ch;
-    }
-    /* Hero C (no steppers): the climb follows the links at the hero's own
-       gap, so "Build this climb" is in the first screen at 1024 × 768 and
-       1280 × 800. */
-    .home-climb {
-      margin-block-start: 0;
-    }
-    /* P-1: a 12-column hero. Columns 1-7: the h1, the state line, the
-       links, the tool and the actions; columns 8-12: the game's aperture
-       (MLBB: the focal pair). MLBB's row 2 is the full track with its
-       label and switch, as shipped. */
-    .home-stage {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      column-gap: var(--space-6);
-    }
-    :where(.home-stage, .home-tool) > * {
-      grid-column: 1 / span 7;
-    }
-    /* An in-hero aperture spans every row; the closing 1fr row takes its
-       extra height, so the text rows keep their own. */
-    .home-stage:has(> .home-tool > .home-aperture) {
-      grid-template-rows: repeat(5, auto) 1fr;
-    }
-    .home-hero .home-climb {
-      display: contents;
-    }
-    .home-climb .home-hero-actions {
-      grid-column: 1 / span 7;
-      grid-row: 3;
-    }
-    .home-hero .home-climb-label,
-    .home-hero .home-climb-ladder,
-    .home-hero .rank-ladder {
-      grid-column: 1 / -1;
-    }
-    /* The greyed climb (#460): the state line adds a row, so the actions
-       follow the links in order, the plate spans one row more and a
-       closing 1fr row takes its extra height, as for an aperture. Only a
-       greyed climb has a state line. */
-    .home-stage:has(> .home-state):has(.home-climb) {
-      grid-template-rows: repeat(4, auto) 1fr;
-    }
-    .home-stage:has(> .home-state) .home-hero-actions {
-      grid-row: auto;
-    }
-    .home-climb > .tool-fieldset > .home-climb-ladder {
-      order: 1;
-    }
-  }
-  @media (min-width: 1280px) {
-    .home-title {
-      max-inline-size: 14ch;
-    }
+  .home-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
   }
 
-  /* The focal pair (aria-hidden): the portal plate (owner, 5 December
-     2026; docs/redesign/review-2026-11-15/rank-float-2026-12-05). A thin
-     plate of dark glass floats in front of the page: the picture lies
-     behind its face, the two ranks hang in front of it and the climb
-     stroke rises from Now to Goal. The footprint (.home-pair) is never
-     transformed: 480 × 480 (360 at 1024, 208 at 768; below, 43vw between
-     144 and 188, so the h1 stays the largest paint on a phone),
-     Now a 128 px disc centred at (112, 368), Goal a 160 px disc at
-     (352, 128), as in hero-ladder.tsx. Each end is the ladder's endpoint
-     mark, enlarged: a --surface-2 disc with the ladder's ring, neutral for
-     Now and jade for Goal. No words. The pose and every light are plain
-     CSS, so the first paint is the finished object; the hook only writes
-     --px/--py (the pointer) and --nx/--ny (the nod). */
-  .home-pair {
-    --pair: min(188px, max(144px, 43vw));
-    --radius-plate: calc(var(--pair) * 0.0583);
-    /* Where the plate faces, -1…1. At rest it is turned only a little
-       toward the headline, 3° and 1.6° (owner, 5 December 2026: "it can be
-       crooked but a little not too much"); a pointer over the plate leans
-       it a little more or less (--px/--py, -1…1 across it). */
-    --px: 0;
-    --py: 0;
-    --fx: calc(-0.3 * var(--inline-direction) + var(--px) * 0.3);
-    --fy: calc(0.2 + var(--py) * 0.3);
-    --nx: 0;
-    --ny: 0;
-    --float-dur: var(--dur-value);
-    --z-now: calc(var(--pair) * 0.0583);
-    --z-goal: calc(var(--pair) * 0.1);
-    --depth: calc(var(--pair) * 0.0217);
-    --shade: color-mix(in srgb, var(--surface-sunken) 60%, transparent);
-    /* Under its siblings, inside the isolated .wrap. Here, not in
-       tokens.css: the shared sheet is at its byte limit. */
-    --z-under: -1;
-    position: relative;
-    z-index: var(--z-under);
-    order: 1;
-    align-self: center;
-    justify-self: center;
-    inline-size: var(--pair);
-    aspect-ratio: 1;
-    /* Room below for the floor shadow, above the next band. */
-    margin-block: var(--space-3) calc(var(--pair) * 0.15);
-    pointer-events: none;
+  /* Per-game colour (§3.5): the game's own marks and the glow behind its art. */
+  [data-game="mobile-legends"] {
+    --game-color: var(--game-mlbb);
+    --game-glow: var(--game-mlbb-glow);
   }
-  .home-pair[data-float="rest"] {
-    --float-dur: var(--dur-fill);
+  [data-game="dota-2"] {
+    --game-color: var(--game-dota);
+    --game-glow: var(--game-dota-glow);
   }
-  @media (min-width: 768px) {
-    /* The plate stands at the end of the actions row. */
-    .home-climb {
-      grid-template-columns: minmax(0, 1fr) auto;
-      column-gap: var(--space-6);
-    }
-    .home-climb > :is(.home-climb-label, .rank-ladder),
-    .home-climb > .tool-fieldset > .home-climb-ladder {
-      grid-column: 1 / -1;
-    }
-    .home-pair {
-      --pair: 208px;
-      margin-block-start: 0;
-    }
+  [data-game="league-of-legends"] {
+    --game-color: var(--game-lol);
+    --game-glow: var(--game-lol-glow);
   }
-  /* #480: a phone held sideways (430 px tall or less, 768 to 1023 wide):
-     the desktop order in two columns. The plate stands beside the h1, the
-     actions follow the h1 (and the state line), and the links, the label
-     and the ladder come after, so "Build this climb" is on the first
-     screen at 844 × 390 and 932 × 430. The h1 keeps its place. */
-  @media (min-width: 768px) and (not (min-width: 1024px)) and (max-height: 430px) {
-    /* Every game's h1 one step smaller, so a switch never changes it;
-       its first line stays where it is. */
-    .home-title {
-      font-size: var(--fs-h2);
-    }
-    .home-stage:has(.home-climb) {
-      grid-template-columns: minmax(0, 1fr) auto;
-      column-gap: var(--space-6);
-    }
-    .home-hero .home-climb {
-      display: contents;
-    }
-    .home-stage:has(.home-climb) > .home-hero-links,
-    .home-climb > :is(.home-climb-label, .rank-ladder),
-    .home-climb > .tool-fieldset > .home-climb-ladder {
-      order: 1;
-      grid-column: 1 / -1;
-    }
-    .home-climb .home-hero-actions {
-      align-self: start;
-    }
-    .home-stage:has(.home-climb) > .home-closed-actions {
-      grid-column: 1;
-    }
-    .home-pair {
-      grid-area: 1 / 2 / span 2;
-      align-self: start;
-      margin-block: 0;
-    }
-    .home-stage:has(> .home-state) .home-pair {
-      grid-row: 1 / span 3;
-    }
+  [data-game="valorant"] {
+    --game-color: var(--game-valorant);
+    --game-glow: var(--game-valorant-glow);
   }
-  /* From 1024 the plate stands beside the headline. The frame's size, shape
-     and place are the owner's (4 December 2026: "the position and size of
-     like the old one"). At 480 × 480 the picture can be the largest
-     contentful paint, as it was before. */
-  @media (min-width: 1024px) {
-    .home-pair {
-      --pair: 360px;
-      --radius-plate: var(--radius-portal);
-      grid-column: 8 / -1;
-      grid-row: 1 / span 3;
-      order: 0;
-      justify-self: end;
-      margin-block: 0;
-    }
-    /* Greyed (#460): down to the closing 1fr row. */
-    .home-stage:has(> .home-state) .home-pair {
-      grid-row: 1 / span 5;
-    }
+  [data-game="wild-rift"] {
+    --game-color: var(--game-wildrift);
+    --game-glow: var(--game-wildrift-glow);
   }
-  @media (min-width: 1280px) {
-    .home-pair {
-      --pair: 480px;
-    }
+  [data-game="world-of-warcraft"] {
+    --game-color: var(--game-wow);
+    --game-glow: var(--game-wow-glow);
   }
-  .home-pair :where([class^="home-float"], .home-pair-stroke) {
-    position: absolute;
-    inset: 0;
-  }
-  /* The ground behind the plate: a tonal pool of light and the plate's
-     shadow, both still. */
-  .home-float-pool {
-    inset: -26%;
+
+  /* ---- Hero: the game rail beside the portal ---- */
+  .home-hero {
     background: radial-gradient(
-      closest-side,
-      color-mix(in srgb, var(--surface-3) 90%, transparent),
-      color-mix(in srgb, var(--surface-3) 62%, transparent) 60%,
-      color-mix(in srgb, var(--surface-3) 22%, transparent) 82%,
-      transparent
+      900px 480px at 70% 0%,
+      var(--game-glow, transparent),
+      transparent 70%
     );
+    transition: background var(--dur-base) var(--ease-out);
   }
-  .home-float-shadow {
-    --ground: color-mix(in srgb, var(--surface-sunken) 92%, transparent);
-    inset: 6%;
-    border-radius: var(--radius-plate);
-    background: var(--ground);
-    box-shadow: 0 0 calc(var(--pair) * 0.12) calc(var(--pair) * 0.03)
-      var(--ground);
-    translate: calc(var(--pair) * -0.07 * var(--inline-direction))
-      calc(var(--pair) * 0.13);
+  .home-hero-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 28px;
+    padding-block: 28px 40px;
   }
-  .home-float-bob {
-    perspective: calc(var(--pair) * 2);
+  .home-rail {
+    display: flex;
+    flex: 1 1 100%;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
   }
-  /* The plate leans toward a pointer over it: 3° and 2.4° from rest. */
-  .home-float {
-    transform-style: preserve-3d;
-    transform: rotateX(calc((var(--fy) + var(--ny)) * -8deg))
-      rotateY(calc((var(--fx) + var(--nx) * var(--inline-direction)) * 10deg));
-    transition: transform var(--float-dur) var(--ease-out);
+  .home-rail-label {
+    padding-inline: var(--space-2);
   }
-  /* The plate's side: its back, 29 px behind its face, shows as a lit
-     sliver on the sides that face the viewer. Scaled by what the
-     perspective takes away. */
-  .home-float-edge {
-    border-radius: var(--radius-plate);
-    background: linear-gradient(
-      45deg,
-      var(--surface-sunken) 20%,
-      var(--line) 60%,
-      var(--line-control)
-    );
-    transform: translateZ(calc(var(--pair) * -0.06)) scale(1.03);
+  .home-rail ul {
+    display: flex;
+    gap: var(--space-1);
+    overflow-x: auto;
+    /* A focused item scrolls in with room for its whole ring. */
+    scroll-padding-inline: var(--space-2);
+    scrollbar-width: none;
   }
-  .home-pair-stroke {
-    inline-size: 100%;
-    block-size: 100%;
-    overflow: visible;
-    /* A ramp about the stroke's own middle: its Now end at the Now disc's
-       height, its Goal end at the Goal disc's. */
-    transform: translateZ(calc((var(--z-now) + var(--z-goal)) / 2))
-      translate(-2.9%, 2.9%) rotate3d(1, 1, 0, -5.84deg) translate(2.9%, -2.9%);
-    filter: drop-shadow(0 2px 3px var(--shade));
+  /* Inside the scrolling list, so the ring draws in, not clipped. */
+  .home-rail-item:focus-visible {
+    outline-offset: -2px;
   }
-  .home-pair-stroke line {
-    stroke: var(--action);
-    stroke-width: 2;
-    stroke-linecap: round;
-    vector-effect: non-scaling-stroke;
-    transition: stroke var(--dur-hover) var(--ease-out);
+  /* A game switch is loading: the old copy dims (no movement). */
+  .home-portal-copy {
+    transition: opacity var(--dur-base) var(--ease-out);
   }
-  .home-pair-stroke[data-invalid] line {
-    stroke: var(--warning);
-    stroke-dasharray: 6 6;
+  .home-hero[aria-busy] .home-portal-copy {
+    opacity: 0.6;
   }
-  /* The discs hang in front of the glass, scaled down by exactly what the
-     perspective adds, so at rest they are the approved sizes and the
-     emblem is never drawn above the sprite's own pixels. Lit from the
-     Goal corner. */
-  .home-pair-end {
-    position: absolute;
-    display: grid;
-    place-items: center;
-    aspect-ratio: 1;
-    border: 2px solid var(--text-subtle);
-    border-radius: 50%;
+  .home-rail li {
+    flex: none;
+    inline-size: 200px;
+  }
+  .home-rail-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2);
+    border-radius: var(--radius-md);
+    color: var(--text);
+    text-decoration: none;
+    transition: background var(--dur-base) var(--ease-out);
+  }
+  .home-rail-item:hover {
+    background: var(--surface-1);
+    color: var(--text);
+  }
+  .home-rail-item[aria-current="true"] {
     background: var(--surface-2);
-    box-shadow:
-      inset calc(-1px * var(--inline-direction)) 1px 0
-        color-mix(in srgb, var(--text) 14%, transparent),
-      inset calc(2px * var(--inline-direction)) -3px 8px
-        color-mix(in srgb, var(--surface-sunken) 55%, transparent);
-    transition: border-color var(--dur-hover) var(--ease-out);
   }
-  .home-pair-end[data-pair-end="now"] {
-    inset-block-start: 63.3333%;
-    inset-inline-start: 10%;
-    inline-size: 26.6667%;
-    transform: translateZ(var(--z-now)) scale(0.9708);
-  }
-  .home-pair-end[data-pair-end="goal"] {
-    inset-block-start: 10%;
-    inset-inline-start: 56.6667%;
-    inline-size: 33.3333%;
-    border-color: var(--action);
-    transform: translateZ(var(--z-goal)) scale(0.95);
-  }
-  .home-pair-end[data-invalid] {
-    border-color: var(--warning);
-  }
-  /* A preview is not a choice: its end's ring goes and the stroke turns
-     neutral until the stop is chosen (jade means chosen). */
-  [data-preview] .home-pair-stroke line {
-    stroke: var(--line-control);
-  }
-  .home-pair[data-preview="current"] [data-pair-end="now"],
-  .home-pair[data-preview="goal"] [data-pair-end="goal"] {
-    border-color: transparent;
-  }
-  .home-pair-box {
-    display: grid;
-    place-items: center;
-    inline-size: 80%;
-    aspect-ratio: 1;
-  }
-  .home-pair-box .rank-goal-emblem {
-    --emblem-size: 100%;
-  }
-  /* P-4: the plate's face is the portal: the corner radius and the §5.5
-     rim, broken by a gap at the top-right corner (a mask on the rim only;
-     the picture is never cut). Its children are flat inside it. */
-  .home-portal {
-    position: absolute;
-    inset: 0;
+  .home-rail-thumb {
+    flex: none;
+    inline-size: 64px;
+    block-size: 40px;
     overflow: hidden;
-    border-radius: var(--radius-plate);
-    background: var(--surface-2);
-    /* The lit chamfer along the top and end edges. */
-    box-shadow: calc(1px * var(--inline-direction)) -1px 0 0
-      color-mix(in srgb, var(--text) 34%, transparent);
+    border-radius: var(--radius-sm);
+    background:
+      radial-gradient(
+        60% 60% at 50% 45%,
+        var(--game-glow, transparent),
+        transparent 70%
+      ),
+      var(--surface-sunken);
   }
-  .home-portal > picture,
-  .home-portal img {
+  .home-rail-thumb img {
     display: block;
     inline-size: 100%;
     block-size: 100%;
-  }
-  /* The picture sits behind the glass: larger than the window and shifted
-     against the tilt (the RTL mirror stays in `scale`). */
-  .home-portal img {
     object-fit: cover;
-    transform: scale(1.08);
-    translate: calc(var(--fx) * -1 * var(--depth))
-      calc(var(--fy) * -1 * var(--depth));
-    transition: translate var(--float-dur) var(--ease-out);
   }
-  .home-portal[data-failed] > picture {
-    visibility: hidden;
+  /* Only the picture greys; the game's glow keeps its colour. */
+  .home-rail-item:not([data-open]) :where(.home-rail-thumb img),
+  .home-portal[data-closed] .home-portal-art {
+    filter: saturate(0.25) brightness(0.6);
   }
-  /* The discs' shadows on the picture, cast down and toward the start by
-     the Goal corner's light: still, so the discs slide over them as the
-     plate turns. */
-  .home-float-shade {
-    --cast: color-mix(in srgb, var(--surface-sunken) 80%, transparent);
+  .home-rail-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-inline-size: 0;
+  }
+  .home-rail-name {
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  .home-rail-state {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .home-rail-item[data-open] .home-rail-state {
+    color: var(--text-muted);
+  }
+  .home-rail-mark {
+    flex: none;
+    inline-size: 4px;
+    block-size: 28px;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    transition: background var(--dur-base) var(--ease-out);
+  }
+  .home-rail-item[aria-current="true"] .home-rail-mark {
+    background: var(--game-color);
+  }
+
+  .home-stage {
+    position: relative;
+    display: flex;
+    flex: 1 1 100%;
+  }
+  .home-portal {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-block-size: 560px;
+    overflow: hidden;
+    border-radius: var(--radius-portal);
+    /* Under the art, and alone where a game's art is not approved (#374). */
     background:
       radial-gradient(
-        circle calc(var(--pair) * 0.17) at 18.33% 83.67%,
-        var(--cast) 55%,
-        transparent
+        60% 60% at 50% 45%,
+        var(--game-glow, transparent),
+        transparent 70%
       ),
-      radial-gradient(
-        circle calc(var(--pair) * 0.21) at 66.33% 35.67%,
-        var(--cast) 55%,
-        transparent
-      );
-  }
-  /* The bare (greyed) plate has no discs, so no shadows of them (#460). */
-  .home-pair[data-bare] .home-float-shade {
-    display: none;
-  }
-  /* The picture is recessed: the lip's shadow along the top and end
-     edges, under the key light falling in at the Goal corner. */
-  .home-float-reveal {
-    border-radius: inherit;
-    background: linear-gradient(
-      225deg,
-      color-mix(in srgb, var(--text) 14%, transparent),
-      transparent 34%
-    );
-    box-shadow: inset calc(var(--pair) * -0.021) calc(var(--pair) * 0.021)
-      calc(var(--pair) * 0.06) calc(var(--pair) * -0.015)
-      color-mix(in srgb, var(--surface-sunken) 75%, transparent);
-  }
-  /* The key light's reflection on the glass: a band of sheen that slides
-     against the tilt and brightens as the plate faces the light. */
-  .home-float-glare {
-    inset: 0 -50%;
-    background: linear-gradient(
-      115deg,
-      transparent 38%,
-      color-mix(in srgb, var(--text) 11%, transparent) 46%,
-      color-mix(in srgb, var(--text) 28%, transparent) 50%,
-      color-mix(in srgb, var(--text) 11%, transparent) 54%,
-      transparent 62%
-    );
-    translate: calc((-1 * var(--inline-direction) - var(--fx) * 14) * 1%) 0;
-    opacity: calc(
-      0.85 + 0.15 * var(--fx) * var(--inline-direction) - 0.15 * var(--fy)
-    );
-    transition:
-      translate var(--float-dur) var(--ease-out),
-      opacity var(--float-dur) var(--ease-out);
-  }
-  /* One band of light that climbs from Now to Goal when a rank is chosen
-     (hero-ladder.tsx animates it); unseen otherwise. */
-  .home-float-sweep {
-    inset: -50%;
-    background: linear-gradient(
-      45deg,
-      transparent 45%,
-      color-mix(in srgb, var(--text) 16%, transparent) 48.5%,
-      color-mix(in srgb, var(--text) 42%, transparent) 50%,
-      color-mix(in srgb, var(--text) 16%, transparent) 51.5%,
-      transparent 55%
-    );
-    opacity: 0;
-  }
-  /* Right to left the plate's light comes from the other side: these
-     mirror with the picture, the stroke and the rim gap
-     (i18n/locale-scripts.css). */
-  :is(
-    .home-float-edge,
-    .home-float-shade,
-    .home-float-reveal,
-    .home-float-glare,
-    .home-float-sweep
-  ):dir(rtl) {
-    scale: -1 1;
+      var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px rgb(91 227 160 / 60%);
   }
   .home-portal::after {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    pointer-events: none;
     box-shadow: var(--rim-aperture);
-    mask: conic-gradient(
-      rgb(0 0 0) 0deg 42.3deg,
-      transparent 42.3deg 47.7deg,
-      rgb(0 0 0) 47.7deg
-    );
+    pointer-events: none;
   }
-  @media print {
-    .home-portal,
-    .home-pair [class^="home-float-"]:not(.home-float-bob) {
-      display: none;
-    }
-    .home-pair :is(.home-float, .home-pair-stroke, .home-pair-end) {
-      transform: none;
-    }
-  }
-  @media (forced-colors: active) {
-    .home-pair [class^="home-float-"]:not(.home-float-bob) {
-      display: none;
-    }
-    .home-pair :is(.home-float, .home-pair-stroke, .home-pair-end) {
-      transform: none;
-      box-shadow: none;
-      filter: none;
-    }
-    .home-portal {
-      border: 1px solid CanvasText;
-    }
-    .home-portal::after {
-      content: none;
-    }
-    .home-portal img {
-      forced-color-adjust: none;
-      transform: none;
-      translate: none;
-    }
-    .home-pair-stroke line {
-      stroke: CanvasText;
-    }
-    .home-pair-end {
-      border-color: CanvasText;
-    }
-  }
-
-  /* The game switcher (#373, card #456): one row of equal keys above the
-     h1, styled like the §6.5 tabs: the selected key is underlined in jade
-     and marked aria-current, never by colour alone. At 390 the row scrolls
-     with about 2.5 keys in view, keys snapping to its centre so a cut-off
-     neighbour shows that more keys lie that way. Not sticky. */
-  .home-keys {
-    margin-block-end: var(--space-5);
-  }
-  .home-keys ul {
-    display: flex;
-    inline-size: 100%;
-    gap: var(--space-2);
-    /* 2 px at the end: the last key's focus ring is never clipped by
-       sub-pixel scroll rounding (right to left). */
-    padding: 0;
-    padding-inline-end: 2px;
-    overflow-x: auto;
-    border-block-end: 1px solid var(--line);
-    list-style: none;
-    scroll-snap-type: x proximity;
-    scrollbar-width: none;
-  }
-  .home-keys li {
-    flex: none;
-    scroll-snap-align: center;
-  }
-  .home-keys a {
-    display: grid;
-    align-content: center;
-    min-inline-size: 9rem;
-    min-block-size: 44px;
-    margin-block-end: -1px;
-    padding: var(--space-2) var(--space-3);
-    border-block-end: 2px solid transparent;
-    color: var(--text-muted);
-    text-decoration: none;
-  }
-  .home-keys a[aria-current="true"] {
-    border-block-end-color: var(--action);
-    color: var(--text);
-  }
-  /* The scrolling row clips outside the keys: the ring is drawn inside. */
-  .home-keys a:focus-visible {
-    outline-offset: -2px;
-  }
-  .home-key-name {
-    font-weight: 560;
-    /* Sized to the name at the key's start edge, so an isolated Latin name
-       lines up with the state line in right to left too. */
-    justify-self: start;
-  }
-  .home-key-state {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    color: var(--text-muted);
-    font-size: var(--fs-small);
-  }
-  @media (hover: hover) {
-    :where(.home-keys) a:not([aria-current="true"]):hover {
-      border-block-end-color: var(--line-control);
-      color: var(--text);
-    }
-  }
-  @media (forced-colors: active) {
-    .home-keys a {
-      border-block-end-color: Canvas;
-    }
-    .home-keys a[aria-current="true"] {
-      border-block-end-color: Highlight;
-    }
-  }
-
-  /* The state line (card #456, O2): the word in --text, the sentence in
-     --text-muted, full contrast, never inside the greyed region. */
-  .home-state {
-    color: var(--text-muted);
-  }
-  .home-state-word {
-    display: inline-flex;
-    align-items: center;
-    vertical-align: top; /* the dot has no baseline: keep the word on the sentence's line */
-    gap: var(--space-2);
-    color: var(--text);
-    font-weight: 560;
-  }
-  .home-state-dot {
-    flex: none;
-    inline-size: var(--space-2);
-    block-size: var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--status-working);
-  }
-  @media (forced-colors: active) {
-    .home-state-dot {
-      border: 1px solid CanvasText;
-    }
-  }
-  .home-tool {
-    display: contents;
-  }
-  .home-closed-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-  }
-
-  /* The greyed hero tool (card #456, FINAL-r2 §2.1): a disabled fieldset,
-     each region .45 and grayscale (the §6.1 disabled value), no selection,
-     no price, no motion. */
-  .tool-fieldset {
-    min-inline-size: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  .tool-greyed {
-    opacity: 0.45;
-    filter: grayscale(1);
-  }
-  /* Nothing in a greyed tool can be picked: no hand cursor (#548). */
-  .tool-greyed :is(input, label, button, select, .dota-tile, .dota-pip) {
-    cursor: not-allowed;
-  }
-  .home-frame {
-    display: grid;
-    gap: var(--space-4);
-  }
-  .home-frame-services {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-5);
-    padding: 0;
-    list-style: none;
-  }
-  .home-frame-pair {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
-  }
-  /* Every rule that dims a disabled control a tool can hold is reset inside
-     a greyed region, so the region's .45 is applied once. Each selector is
-     the original plus .tool-greyed; the hidden hit-target inputs keep 0. */
-  /* stylelint-disable selector-max-specificity -- each reset must outrank its original (FINAL-r2 §2.1). */
-  .tool-greyed :is(button:disabled, .button:disabled, select:disabled),
-  .tool-greyed .ui-button.ui-button:disabled,
-  .tool-greyed .number-stepper-button:disabled,
-  .tool-greyed
-    input:is([type="checkbox"], [type="radio"]):disabled:not(
-      .choice-card > input,
-      .rank-ladder-mode-option > input,
-      .rank-sheet-cell > input
-    ),
-  .tool-greyed .dialog-close:disabled,
-  .tool-greyed
-    .rank-ladder[data-disabled]
-    :is(.rank-ladder-stop, .rank-ladder-mode-option),
-  .tool-greyed .rank-ladder-division .number-stepper-button[aria-disabled],
-  .tool-greyed .choice-card:has(> input:disabled),
-  .tool-greyed :is(.btn:disabled, .btn[aria-disabled="true"]),
-  .tool-greyed .catalog-choice-options label:has(:disabled) {
-    opacity: 1;
-  }
-  /* stylelint-enable selector-max-specificity */
-  @media (forced-colors: active) {
-    .tool-greyed,
-    .tool-greyed * {
-      border-color: GrayText;
-      color: GrayText;
-    }
-  }
-
-  /* Apertures (card #456): each game's own proportion. Real art carries
-     the jade rim; without approved art the typographic face (round-1
-     FINAL §2.6): the name, live text, one line, never mirrored. */
-  .home-aperture {
-    /* Capped at their size in a 480 px box, so a wide aperture's face never
-       outweighs the h1. */
-    --fs-face-short: min(18cqi, 5.4rem);
-    --fs-face-medium: min(12cqi, 3.6rem);
-    --fs-face-long: min(8cqi, 2.4rem);
-    position: relative;
-    inline-size: min(100%, 360px);
-    margin-inline: auto;
-    overflow: hidden;
-    border-radius: var(--radius-aperture);
-    background: var(--surface-2);
-    aspect-ratio: 1;
-    container-type: inline-size;
-  }
-  .home-aperture[data-shape="portrait-4x5"] {
-    inline-size: min(100%, 420px);
-    aspect-ratio: 4 / 5;
-  }
-  .home-aperture[data-shape="wide-16x9"] {
-    inline-size: min(100%, 640px);
-    aspect-ratio: 16 / 9;
-  }
-  .home-aperture[data-shape="band-3x1"] {
-    inline-size: 100%;
-    aspect-ratio: 3 / 1;
-  }
-  .home-aperture[data-shape="tall-9x16"] {
-    inline-size: 200px;
-    aspect-ratio: 9 / 16;
-  }
-  .home-aperture[data-shape="cinema-21x9"] {
-    inline-size: min(100%, 640px);
-    aspect-ratio: 21 / 9;
-  }
-  .home-aperture[data-art]::after {
+  .home-portal-art {
     position: absolute;
     inset: 0;
-    border-radius: inherit;
-    box-shadow: var(--rim-aperture);
-    content: "";
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  .home-portal-layer {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+  /* Game switch: the new art fades in over the old, or the old fades out
+     over the glow. The motion tokens make it instant under reduced motion,
+     and it always ends, which removes the old art. */
+  .home-portal-layer[data-enter] {
+    animation: home-fade var(--dur-world) var(--ease-out) both;
+  }
+  .home-portal-layer[data-leave] {
+    animation: home-fade var(--dur-world) var(--ease-out) reverse both;
+  }
+  .home-shade-start,
+  .home-shade {
+    position: absolute;
+    inset: 0;
     pointer-events: none;
   }
-  .home-aperture img {
+  .home-shade-start {
+    background:
+      linear-gradient(
+        var(--inline-start-fade),
+        rgb(6 17 13 / 96%) 0%,
+        rgb(6 17 13 / 70%) 40%,
+        rgb(6 17 13 / 0%) 75%
+      ),
+      var(--home-dim, transparent);
+  }
+  /* Below 768 the board dims the whole picture too, under the long copy. */
+  .home-shade {
+    background:
+      linear-gradient(180deg, rgb(6 17 13 / 0%) 35%, rgb(6 17 13 / 92%) 100%),
+      rgb(3 10 7 / 50%);
+  }
+  /* No picture, nothing to dim: the glow shows at full strength. */
+  .home-portal:not(:has(.home-portal-art)) .home-shade {
+    display: none;
+  }
+  .home-pause {
+    min-block-size: 44px;
+    position: absolute;
+    inset-block-start: 20px;
+    inset-inline-end: 20px;
+    z-index: var(--z-raised);
+    border-radius: var(--radius-pill);
+  }
+  .home-pause svg {
+    fill: currentcolor;
+  }
+  .home-pause[data-still] {
+    visibility: hidden;
+  }
+  .home-portal-copy {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    /* The board's 640 px copy column, 40 px in from the portal's edges. */
+    max-inline-size: calc(640px + 2 * 40px);
+    padding: 40px;
+  }
+  .home-hero-state {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--fs-small);
+  }
+  .home-game-square {
+    inline-size: 10px;
+    block-size: 10px;
+    border-radius: var(--radius-xs);
+    background: var(--game-color);
+  }
+  .home-display {
+    font-size: var(--fs-display);
+    font-weight: 560;
+    font-stretch: 118%;
+    line-height: 1.02;
+    letter-spacing: -0.045em;
+    overflow-wrap: break-word;
+  }
+  .home-portal .ui-note {
+    align-self: flex-start;
+  }
+
+  /* §10.3: the drift (24 s) and the float (7 s), with the Pause. The
+     tilt and the light follow the pointer only while the hero moves. */
+  .home-portal-art {
+    animation: home-drift var(--dur-ambient) ease-in-out infinite alternate;
+    animation-play-state: var(--home-play, running);
+  }
+  .home-portal {
+    /* The board's 7 s float, a 24th-to-7 share of the ambient drift. */
+    animation: home-float calc(var(--dur-ambient) * 7 / 24) ease-in-out infinite
+      alternate;
+    animation-play-state: var(--home-play, running);
+    transform: var(
+      --home-tilt,
+      perspective(2600px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))
+    );
+    transition:
+      transform var(--dur-base) var(--ease-out),
+      box-shadow var(--dur-base) var(--ease-out);
+  }
+  .home-portal::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-raised);
+    border-radius: inherit;
+    background: radial-gradient(
+      circle at var(--mx, 50%) var(--my, 0%),
+      rgb(255 255 255 / 16%),
+      rgb(255 255 255 / 0%) 45%
+    );
+    opacity: 0;
+    transition: opacity var(--dur-base) var(--ease-out);
+    pointer-events: none;
+  }
+  .home-portal:hover::before {
+    opacity: var(--home-light, 1);
+  }
+  .home-hero[data-paused] {
+    --home-play: paused;
+    --home-tilt: none;
+    --home-light: 0;
+  }
+  /* Still: the OS setting, the account's Reduce motion and "Animated
+     scenes: Off" hold the first frame. */
+  :where(.home-hero[data-still]) :is(.home-portal, .home-portal-art) {
+    animation: none;
+  }
+  .home-hero[data-still] {
+    --home-tilt: none;
+    --home-light: 0;
+  }
+  @keyframes home-drift {
+    from {
+      transform: scale(1.04) translate(0, 0);
+    }
+    to {
+      transform: scale(1.12) translate(-2%, -1.5%);
+    }
+  }
+  @keyframes home-float {
+    from {
+      translate: 0 3px;
+    }
+    to {
+      translate: 0 -5px;
+    }
+  }
+  @keyframes home-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* ---- See a climb before you build it ---- */
+  .home-climb {
+    margin-block-start: 0;
+  }
+  .home-climb-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    padding-block: 64px;
+  }
+  .home-climb-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: var(--space-6);
+  }
+  .home-ladder {
+    flex: 3 1 100%;
+    gap: var(--space-5);
+  }
+  .home-ladder-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+  /* On a phone the Goal hint wraps and the Now hint does not; a line of its
+     own for both keeps the tiles still when the mode changes. */
+  .home-ladder-head > .home-subtle {
+    flex-basis: 100%;
+  }
+  .home-ladder-tiles {
+    --n: 10;
+
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+    min-inline-size: 0;
+    margin: 0;
+    padding: var(--space-3) 0 0;
+    border: 0;
+  }
+  .home-ladder-ramp,
+  .home-ladder-span {
+    display: none;
+  }
+  .home-rank {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    /* A little under the board's 10 px, so "Grandmaster" fits a 390 tile whole. */
+    column-gap: 8px;
+    row-gap: 2px;
+    padding: 6px 9px;
+    border-radius: var(--radius-lg);
+    background: var(--rank-tint-1);
+    font-size: var(--fs-small);
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      transform var(--dur-base) var(--ease-out),
+      box-shadow var(--dur-base) var(--ease-out),
+      opacity var(--dur-base) var(--ease-out);
+  }
+  .home-rank[data-tier="2"] {
+    background: var(--rank-tint-2);
+  }
+  .home-rank[data-tier="3"] {
+    background: var(--rank-tint-3);
+  }
+  .home-rank[data-tier="4"] {
+    background: var(--rank-tint-4);
+  }
+  .home-rank[data-tier="5"] {
+    background: var(--rank-tint-5);
+  }
+  .home-rank[data-tier="6"] {
+    background: var(--rank-tint-6);
+  }
+  .home-rank .rank-goal-emblem {
+    flex: none;
+    grid-row: span 2;
+    inline-size: 42px;
+    block-size: 42px;
+  }
+  /* A long single word ("Grandmaster" in a 10-column ladder) hyphenates
+     where the browser can, and otherwise breaks rather than clips. */
+  /* F-12: a rank name never splits inside a word; two-word names wrap
+     between their words. */
+  .home-rank-name {
+    max-inline-size: 100%;
+    font-size: var(--fs-micro);
+    line-height: 1.25;
+    text-align: start;
+  }
+  /* A long one-word name ("Grandmaster") keeps whole on one line, a little
+     tighter (F-12); --fs-micro is already the smallest size. */
+  .home-rank-name[data-long] {
+    max-inline-size: none;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+  .home-rank:not(:has(.home-rank-tag)) .home-rank-name {
+    grid-row: span 2;
+  }
+  .home-rank-tag {
+    grid-column: 2;
+    padding: 1px 7px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-sunken);
+    color: var(--action);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+  }
+  .home-rank[data-mark="now"] .home-rank-tag {
+    color: var(--rank-1);
+  }
+  .home-rank[data-mark="span"] {
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+  }
+  .home-rank[data-mark="now"] {
+    box-shadow:
+      inset 0 0 0 2px var(--rank-1),
+      0 12px 30px -14px var(--rank-1);
+  }
+  .home-rank[data-mark="goal"] {
+    box-shadow:
+      inset 0 0 0 2px var(--action),
+      0 12px 30px -14px var(--action);
+  }
+  .home-rank[data-off] {
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
+  /* The current rank stays readable while choosing a goal. */
+  .home-rank[data-mark="now"] {
+    opacity: 1;
+  }
+  .home-ladder-tiles:disabled .home-rank {
+    opacity: 0.38;
+  }
+  .home-rank:not([data-off]):hover {
+    transform: translateY(-3px);
+  }
+  .home-rank:has(input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .home-summary {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+  .home-summary-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .home-summary-end {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .home-summary-value {
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .home-summary-end[data-goal] .home-summary-value {
+    color: var(--action);
+  }
+  .home-summary-end > .home-muted {
+    font-size: var(--fs-small);
+  }
+  .home-summary-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    padding-block-start: var(--space-3);
+    border-block-start: 1px solid var(--line);
+  }
+
+  /* ---- What PLAYORA does ---- */
+  .home-service {
+    gap: 0;
+    block-size: 100%;
+    padding: 0;
+    overflow: hidden;
+    color: var(--text);
+    text-decoration: none;
+    transition:
+      transform var(--dur-base) var(--ease-out),
+      box-shadow var(--dur-base) var(--ease-out);
+  }
+  .home-service:hover {
+    color: var(--text);
+    transform: translateY(-4px);
+    box-shadow:
+      0 22px 44px -24px rgb(91 227 160 / 50%),
+      inset 0 0 0 1px var(--line-strong);
+  }
+  .home-service:active {
+    transform: scale(0.98);
+  }
+  .home-service-art {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 10;
+  }
+  .home-service-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      rgb(6 17 13 / 0%) 35%,
+      rgb(6 17 13 / 92%) 100%
+    );
+  }
+  .home-art {
+    position: absolute;
+    inset: 0;
     display: block;
     inline-size: 100%;
     block-size: 100%;
     object-fit: cover;
   }
-  /* Wild Rift's camera (card #464): a picture taller than its 9:16 window
-     pans up with the chosen tier; a 9:16 picture fills it and never moves. */
-  .home-aperture[data-shape="tall-9x16"] img {
-    object-position: 50% calc(100% - var(--wr-climb, 0) * 100%);
-    transition: object-position var(--dur-fill) var(--ease-out);
-  }
-  .home-aperture[data-failed] img {
-    visibility: hidden;
-  }
-  /* A static 1 px edge, never the jade rim: the face reads as an object,
-     not as a picture that failed to load. */
-  .home-aperture[data-face] {
-    display: grid;
-    place-items: center;
-    border: 1px solid var(--line);
-  }
-  /* stylelint-disable playora/token-values -- the face's three sizes scale with its box (DESIGN §5.5, card #456); home.css, not the full shared sheet. */
-  .home-aperture[data-face] span {
-    color: var(--text-muted);
-    font-size: var(--fs-face-long);
-    font-weight: 560;
-    font-stretch: 118%;
-    letter-spacing: -0.045em;
-    white-space: nowrap;
-  }
-  .home-aperture[data-face="short"] span {
-    font-size: var(--fs-face-short);
-  }
-  .home-aperture[data-face="medium"] span {
-    font-size: var(--fs-face-medium);
-  }
-  /* stylelint-enable playora/token-values */
-  /* O12: the picture after the hero, in the hero's band. */
-  .home-after-hero {
-    padding-block-end: var(--space-12);
-  }
-  @media (min-width: 1024px) {
-    .home-tool > .home-aperture {
-      grid-column: 8 / -1;
-      grid-row: 1 / -1;
-      justify-self: end;
-      inline-size: min(100%, 480px);
-      margin-inline: 0;
-    }
-    .home-tool > .home-aperture[data-shape="portrait-4x5"] {
-      inline-size: min(100%, 420px);
-    }
-    .home-tool > .home-aperture[data-shape="tall-9x16"] {
-      grid-column: 10 / -1;
-      inline-size: 100%;
-    }
-    .home-tool > .home-aperture[data-shape="cinema-21x9"] {
-      inline-size: 100%;
-    }
-    .home-tool > .home-aperture[data-shape="band-3x1"] {
-      grid-column: 1 / -1;
-      grid-row: auto;
-      justify-self: stretch;
-      inline-size: 100%;
-    }
-    .home-after-hero .home-aperture {
-      margin-inline: 0;
-      inline-size: calc((100% + var(--space-6)) * 8 / 12 - var(--space-6));
-    }
-    .home-after-hero {
-      padding-block-end: var(--space-24);
-    }
-  }
-  @media (forced-colors: active) {
-    .home-aperture {
-      border: 1px solid CanvasText;
-    }
-    .home-aperture[data-face] span {
-      color: CanvasText;
-    }
-  }
-
-  /* Sections (P-6): after the hero, full-bleed bands alternate sunken and
-     canvas, starting sunken. They are counted from what renders, so an
-     absent section recomputes the order; the last band (the closing band,
-     card #384) is always canvas, so the footer's top rule reads. */
-  .home-section {
-    padding-block: var(--space-12);
-  }
-  /* Card #456: only sections count, so the after-hero picture does not. */
-  :where(.home-page) > .home-section:nth-child(odd of .home-section) {
-    background: var(--surface-sunken);
-  }
-  .home-page > .home-section:last-child {
-    background: var(--canvas);
-  }
-  /* Card #384: where the closing band falls on a sunken turn, the band
-     before it is canvas too; a hairline keeps the two apart. */
-  :where(.home-page) > .home-closing-band:nth-child(odd of .home-section) {
-    border-block-start: 1px solid var(--line);
-  }
-  @media (min-width: 768px) {
-    .home-section {
-      padding-block: var(--space-16);
-    }
-  }
-  @media (min-width: 1024px) {
-    .home-section {
-      padding-block: var(--space-24);
-    }
-  }
-  @media (forced-colors: active) {
-    .home-page > .home-section {
-      border-block-start: 1px solid CanvasText;
-    }
-  }
-  @media print {
-    .home-page > .home-section {
-      background: none;
-    }
-  }
-  .home-section h2 {
-    margin-block-end: var(--space-8);
-  }
-  .home-section-head {
+  .home-service-body {
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-3);
-    margin-block-end: var(--space-8);
-  }
-  .home-section-head h2 {
-    margin: 0;
-  }
-
-  .home-payment {
-    display: grid;
+    flex-direction: column;
     gap: var(--space-2);
-    margin-block-start: var(--space-6);
-    padding: var(--card-pad);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    background: var(--surface-1);
+    padding: var(--space-5);
   }
-  .home-payment-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-6);
+  .home-service-body .home-muted {
+    font-size: var(--fs-control);
   }
-  /* Card #384: the three published promises, at the top of the panel. */
-  .home-promises {
-    display: grid;
-    gap: var(--space-4);
-    margin: 0 0 var(--space-4);
-    padding: 0 0 var(--space-4);
-    border-block-end: 1px solid var(--line);
-    list-style: none;
-  }
-  .home-promises p {
-    margin: var(--space-1) 0 0;
-    color: var(--text-muted);
-  }
-  /* Each promise title heads its sentence; the payment note under the rule
-     reads at the sentences' weight. */
-  .home-promises .standalone-link {
-    font-weight: 600;
-  }
-  .home-promises ~ p:not(.home-payment-links) {
-    color: var(--text-muted);
-  }
-  @media (min-width: 1024px) {
-    .home-buying {
-      display: grid;
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      column-gap: var(--space-6);
-      align-items: start;
-    }
-    .home-buying > h2 {
-      grid-column: 1 / -1;
-    }
-    .home-buying > .home-steps {
-      grid-column: 1 / span 6;
-    }
-    .home-buying > .home-payment {
-      grid-column: 7 / span 6;
-      margin-block-start: 0;
-    }
-    /* Opened up beside the taller panel. */
-    .home-buying > .home-steps li {
-      padding-block-end: var(--space-10);
-    }
+  /* The arrow follows the last word when the label wraps. */
+  .home-service-cta {
+    margin-block-start: var(--space-1);
+    color: var(--action);
+    font-size: var(--fs-control);
+    font-weight: 500;
   }
 
-  /* Card #384: catalog cards carry the price in champagne, as every other
-     price card does (DESIGN §6.8); never animated. */
-  /* The money slot keeps the card's rhythm between price and meta. */
-  .home-offer-money {
+  /* ---- Featured offers (no lift: they show prices, §10.2) ---- */
+  .home-offers {
     display: grid;
-    gap: var(--space-3);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
-  .home-offer :is(.package-tile-prices, .shop-published-price) {
+  .home-offer {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+    transition: box-shadow var(--dur-base) var(--ease-out);
+  }
+  .home-offer:hover {
+    box-shadow:
+      0 22px 44px -24px rgb(91 227 160 / 50%),
+      inset 0 0 0 1px var(--line-strong);
+  }
+  .home-offer-media {
+    position: relative;
     display: grid;
+    aspect-ratio: 1;
+    padding: var(--space-3);
+    background:
+      radial-gradient(
+        60% 60% at 50% 45%,
+        var(--game-glow, transparent),
+        transparent 70%
+      ),
+      var(--surface-sunken);
+  }
+  .home-offer-media > :first-child {
+    inline-size: 100%;
+    block-size: 100%;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  /* A plate of middle width (four across at 1024) gets 48 px emblems, a
+     tighter row and a body-size label that may wrap. The plate sizes its rank pair from its own width, so a long pair
+     ("Grandmaster V → Mythical Glory") fits the narrow cards too. */
+  .home-offer-media {
+    container-type: inline-size;
+  }
+  .home-offer-media .tile-plate-body {
+    max-inline-size: 100%;
+  }
+  .home-offer-media .plate-ranks {
     gap: var(--space-1);
   }
-  .home-offer :is(.package-tile-prices, .shop-published-price) strong {
-    color: var(--money);
-    font-size: var(--fs-h3);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
+  .home-offer-media .plate-ranks .rank-goal-emblem {
+    --emblem-size: clamp(32px, 26cqi, 64px);
   }
-  /* Owner, 8 December 2026: phones show the first two price cards, curated
-     or catalog (the same slot). */
-  @media (width < 768px) {
-    .home-prices-grid > li:nth-child(n + 3) {
-      display: none;
+  .home-offer-media .plate-ranks-label {
+    font-size: var(--fs-small);
+    text-align: center;
+  }
+  .home-offer-media .plate-account {
+    gap: var(--space-2);
+  }
+  .home-offer-media .plate-account .rank-goal-emblem {
+    --emblem-size: 48px;
+  }
+  .home-offer-media :is(.tile-plate-numeral, .tile-plate-name) {
+    font-size: var(--fs-h3);
+  }
+  /* A wide plate (four across at 1440, two across at 768) gets the large
+     emblem and label, sized by the plate rather than the viewport. */
+  @container (min-width: 17rem) {
+    .home-offer-media .plate-ranks {
+      gap: var(--space-3);
+    }
+    .home-offer-media .plate-ranks-label {
+      font-size: var(--fs-h3);
+    }
+    .home-offer-media .plate-account {
+      gap: var(--space-4);
+    }
+    .home-offer-media .plate-account .rank-goal-emblem {
+      --emblem-size: 64px;
+    }
+    .home-offer-media :is(.tile-plate-numeral, .tile-plate-name) {
+      font-size: var(--fs-h2);
     }
   }
-  .home-offer :is(.immersive-meta, .shop-published-price small) {
-    margin: 0;
-    color: var(--text-muted);
-    font-size: var(--fs-small);
+  /* A small plate drops the rank pair's words (the card's title says
+     them) and stacks the account's count under its emblem. */
+  @container (max-width: 12.5rem) {
+    .home-offer-media .plate-ranks-label {
+      display: none;
+    }
+    .home-offer-media .plate-account {
+      flex-direction: column;
+    }
   }
-
-  /* Card #384: the last band hands the visitor on. */
-  .home-closing {
+  .home-offer-media .badge {
+    position: absolute;
+    inset-block-start: var(--space-3);
+    inset-inline-start: var(--space-3);
+  }
+  .home-offer-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    padding: var(--space-3);
+  }
+  .home-offer h3 {
+    font-size: var(--fs-body);
+    font-weight: 600;
+  }
+  .home-offer-link {
+    color: var(--text);
+    text-decoration: none;
+  }
+  /* The whole card is the link's target; the name stays the link text. */
+  .home-offer-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .home-offer-link:focus-visible {
+    outline: none;
+  }
+  .home-offer:has(.home-offer-link:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .home-offer-money {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-6);
+    gap: var(--space-1) var(--space-3);
+    margin-block-start: auto;
   }
-  .home-section .home-closing h2 {
-    margin: 0;
+
+  /* ---- Every game, one wallet ---- */
+  .home-wallet {
+    margin-block-start: 72px;
+    overflow: hidden;
   }
-  .home-closing-actions {
+  .home-wallet-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 40px;
+    padding-block: var(--space-6) var(--space-12);
+  }
+  .home-wallet-copy {
+    display: flex;
+    flex: 1 1 420px;
+    flex-direction: column;
+    gap: 18px;
+    padding-block-start: var(--space-12);
+  }
+  .home-tags {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-3);
-    margin: 0;
+  }
+  .home-wallet-cta {
+    align-self: flex-start;
+  }
+  .home-collage {
+    display: grid;
+    flex: 1 1 560px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: 1fr 1fr;
+    gap: 10px;
+    min-inline-size: 0;
+    block-size: 460px;
+  }
+  /* A tile without approved art keeps the game's own glow (#374). */
+  .home-tile {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background:
+      radial-gradient(
+        60% 60% at 50% 45%,
+        var(--game-glow, transparent),
+        transparent 70%
+      ),
+      var(--surface-sunken);
+  }
+  .home-tile-label {
+    position: absolute;
+    inset-block-end: 10px;
+    inset-inline-start: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px 3px 8px;
+    border-radius: var(--radius-pill);
+    background: rgb(3 10 7 / 78%);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+  }
+  .home-tile-label::before {
+    content: "";
+    inline-size: 8px;
+    block-size: 8px;
+    border-radius: var(--radius-xs);
+    background: var(--game-color);
   }
 
-  /* Sell your account: text only (R-001, no painting). */
-  .home-sell {
-    display: grid;
-    gap: var(--space-5);
-    justify-items: start;
+  /* ---- How buying works and the promises ---- */
+  .home-steps > li,
+  .home-promises > li {
+    gap: var(--space-4);
   }
-  .home-sell h2 {
-    margin: 0;
+  .home-step {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 40px;
+    block-size: 40px;
+    border-radius: 50%;
+    background: var(--surface-3);
+    color: var(--action);
+    font-weight: 600;
+  }
+  .home-steps .home-muted,
+  .home-promises .home-muted {
+    font-size: var(--fs-control);
+  }
+  .home-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+  .home-section:has(.home-promises) {
+    padding-block-start: 56px;
+  }
+  .home-section:has(.home-promises) .home-stack {
+    gap: var(--space-5);
+  }
+  .home-promise-icon {
+    color: var(--action);
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .home-promises .home-link {
+    align-self: flex-start;
+  }
+
+  /* ---- Sell your account ---- */
+  /* Below 768 the copy spans the picture: it is dimmed as the hero's is. */
+  .home-sell {
+    --home-dim: rgb(3 10 7 / 50%);
+
+    position: relative;
+    min-block-size: 320px;
+    overflow: hidden;
+    border-radius: var(--radius-xl);
+    background:
+      radial-gradient(
+        60% 60% at 50% 45%,
+        var(--game-glow, transparent),
+        transparent 70%
+      ),
+      var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px rgb(91 227 160 / 60%);
+  }
+  .home-sell::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: var(--rim-aperture);
+    pointer-events: none;
+  }
+  .home-tile[data-closed] .home-art,
+  .home-sell[data-closed] .home-art {
+    filter: saturate(0.25) brightness(0.6);
+  }
+  .home-sell-copy {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    max-inline-size: 560px;
+    padding: var(--space-8) var(--space-6);
   }
   .home-sell-steps {
-    display: grid;
-    gap: var(--space-3);
-    padding-inline-start: var(--space-6);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-inline-start: 20px;
     color: var(--text-muted);
+    list-style: decimal;
   }
-  .home-sell-steps li::marker {
-    color: var(--text-subtle);
-    font-variant-numeric: tabular-nums;
+  .home-page .home-sell-steps {
+    padding-inline-start: 20px;
+    list-style: decimal;
   }
-  /* Card #384: at 1440 the steps take the second half, not empty space. */
-  @media (min-width: 1024px) {
-    .home-sell {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      column-gap: var(--space-6);
-      align-items: start;
-    }
-    .home-sell > :not(.home-sell-steps) {
-      grid-column: 1 / span 5;
-    }
-    .home-sell > .home-sell-steps {
-      grid-column: 7 / span 6;
-      grid-row: 1 / span 2;
-      margin: 0;
-    }
+  .home-sell-cta,
+  .home-sell .ui-note {
+    align-self: flex-start;
   }
 
-  /* Reviews: three static cards. */
-  .home-review-grid {
-    display: grid;
-    gap: var(--space-4);
-    padding: 0;
-    list-style: none;
-  }
-  .review-card {
-    display: grid;
-    align-content: start;
-    gap: var(--space-3);
-    block-size: 100%;
-    padding: var(--card-pad);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    background: var(--surface-1);
-  }
-  .review-card blockquote {
-    margin: 0;
-    font-size: var(--fs-body);
-    line-height: 1.5;
-  }
-  .review-meta {
-    color: var(--text-subtle);
-    font-size: var(--fs-small);
-  }
-  @media (min-width: 768px) {
-    .home-review-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-
-  /* Questions, then games still to come as one plain line (D9). */
+  /* ---- Questions ---- */
   .home-questions {
-    display: grid;
-    gap: var(--space-6);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 48px;
   }
-  .home-questions h2 {
-    margin-block-end: var(--space-3);
+  .home-questions-head {
+    display: flex;
+    flex: 1 1 320px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
   }
-  .home-questions .disclosure-panel {
-    color: var(--text-muted);
+  .home-faq {
+    flex: 2 1 560px;
+    min-inline-size: 0;
   }
-  .home-questions .disclosure-heading {
-    margin: 0;
-    font-size: var(--fs-body);
-    font-stretch: 100%;
-    letter-spacing: 0;
+  .home-faq-item {
+    border-block-start: 1px solid var(--line);
   }
-  .home-muted,
-  .home-notice {
-    color: var(--text-muted);
-    font-size: var(--fs-small);
+  .home-faq-item h3 {
+    font: inherit;
   }
-  .home-notice {
-    margin-block-start: var(--space-4);
+  .home-faq-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    inline-size: 100%;
+    min-block-size: 64px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-size: var(--fs-lead);
+    font-weight: 500;
+    text-align: start;
+    cursor: pointer;
   }
+  .home-faq-trigger bdi {
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .home-faq-trigger:hover bdi {
+    color: var(--action-hover);
+  }
+  .home-faq-mark {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: 32px;
+    block-size: 32px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    color: var(--action);
+  }
+  .home-faq [role="region"] p {
+    max-inline-size: 640px;
+    margin-block-end: var(--space-5);
+    line-height: 1.6;
+  }
+
+  .home-service-cta .icon {
+    display: inline-block;
+    margin-inline-start: 6px;
+    vertical-align: -0.2em;
+  }
+  .home-climb .segmented-control button {
+    min-block-size: 44px;
+  }
+
+  /* ---- 768 and wider ---- */
+  @media (min-width: 768px) {
+    .home-sell {
+      --home-dim: transparent;
+    }
+    .home-ladder-head > .home-subtle {
+      flex-basis: auto;
+    }
+    /* Two wide columns: a square plate would be mostly empty. */
+    .home-offer-media {
+      aspect-ratio: 4 / 3;
+    }
+    .home-shade {
+      background: linear-gradient(
+        180deg,
+        rgb(6 17 13 / 0%) 35%,
+        rgb(6 17 13 / 92%) 100%
+      );
+    }
+    .home-grid {
+      grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+    }
+    .home-services[data-count="1"] {
+      --cols: 1;
+    }
+    .home-services[data-count="2"] {
+      --cols: 2;
+    }
+    .home-services[data-count="3"],
+    .home-promises {
+      --cols: 3;
+    }
+    .home-offers {
+      gap: var(--space-4);
+    }
+    .home-offer-body {
+      padding: var(--space-4);
+    }
+    .home-ladder-tiles {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      row-gap: var(--space-4);
+    }
+    /* 768 to 1023: the tag sits on the tile's top edge, centred. */
+    .home-rank {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 12px 4px 10px;
+    }
+    .home-rank-name {
+      text-align: center;
+    }
+    .home-rank-tag {
+      position: absolute;
+      inset-block-start: -9px;
+      inset-inline-start: 50%;
+      translate: calc(-50% * var(--inline-direction)) 0;
+    }
+    .home-sell-copy {
+      padding: 48px;
+    }
+  }
+
+  /* ---- 1024 and wider: rail beside the portal, ladder in one row ---- */
   @media (min-width: 1024px) {
-    .home-questions {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
+    /* The ten-across row: the long name takes its tile's full width. */
+    .home-rank:has(.home-rank-name[data-long]) {
+      padding-inline: 0;
     }
-    .home-questions > :first-child {
-      grid-column: 1 / span 4;
+    .home-rank-name[data-long] {
+      letter-spacing: -0.04em;
     }
-    .home-questions > :last-child {
-      grid-column: 6 / span 7;
+    /* Four across from 1024: below it a card is too narrow for a real
+       plate and title to keep their words whole, so it stays two. */
+    .home-offers {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
+    .home-rail {
+      flex: 0 1 272px;
+      min-inline-size: 240px;
+    }
+    .home-rail ul {
+      flex-direction: column;
+      overflow: visible;
+    }
+    .home-rail li {
+      inline-size: auto;
+    }
+    .home-stage {
+      flex: 1 1 640px;
+    }
+    .home-portal {
+      min-block-size: 580px;
+    }
+    /* F-12: the summary sits beside the ladder only when every one of ten
+       tiles still fits "Grandmaster" whole (about 80px). */
+    .home-ladder {
+      flex-basis: 920px;
+    }
+    .home-offer-media {
+      aspect-ratio: 1;
+    }
+    .home-summary {
+      flex-basis: 280px;
+    }
+    .home-ladder-tiles {
+      grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+      padding-block-start: var(--space-1);
+    }
+    .home-ladder-tiles[data-count="2"] {
+      --n: 2;
+    }
+    .home-ladder-tiles[data-count="3"] {
+      --n: 3;
+    }
+    .home-ladder-tiles[data-count="4"] {
+      --n: 4;
+    }
+    .home-ladder-tiles[data-count="5"] {
+      --n: 5;
+    }
+    .home-ladder-tiles[data-count="6"] {
+      --n: 6;
+    }
+    .home-ladder-tiles[data-count="7"] {
+      --n: 7;
+    }
+    .home-ladder-tiles[data-count="8"] {
+      --n: 8;
+    }
+    .home-ladder-tiles[data-count="9"] {
+      --n: 9;
+    }
+    .home-ladder-tiles[data-count="11"] {
+      --n: 11;
+    }
+    .home-ladder-tiles[data-count="12"] {
+      --n: 12;
+    }
+    .home-ladder-ramp,
+    .home-ladder-span {
+      position: absolute;
+      display: block;
+      border-radius: var(--radius-pill);
+    }
+    .home-ladder-ramp {
+      inset-block-start: 48px;
+      inset-inline: 3%;
+      block-size: 4px;
+      background: linear-gradient(
+        var(--inline-start-fade),
+        var(--rank-1),
+        var(--rank-2),
+        var(--rank-3),
+        var(--rank-4),
+        var(--rank-5),
+        var(--rank-6)
+      );
+      opacity: 0.25;
+    }
+    /* From the Now tile's centre to the Goal tile's (§6.11). */
+    .home-ladder-span {
+      inset-block-start: 46px;
+      inset-inline-start: calc((var(--now) + 0.5) / var(--n) * 100%);
+      inline-size: calc((var(--goal) - var(--now)) / var(--n) * 100%);
+      block-size: 8px;
+      background: linear-gradient(
+        var(--inline-start-fade),
+        var(--rank-1),
+        var(--action)
+      );
+      box-shadow: 0 0 18px rgb(91 227 160 / 45%);
+      transition:
+        inset-inline-start var(--dur-value) var(--ease-out),
+        inline-size var(--dur-value) var(--ease-out);
+    }
+    .home-rank {
+      padding: 14px 6px 12px;
+    }
+    .home-rank .rank-goal-emblem {
+      inline-size: 56px;
+      block-size: 56px;
+    }
+    .home-rank-tag {
+      inset-block-start: 6px;
+      inset-inline: auto 6px;
+      translate: none;
+    }
+  }
+  /* Every count homeLadder returns (2 to 12 families) has its place. */
+  .home-ladder-tiles[data-now="0"] {
+    --now: 0;
+  }
+  .home-ladder-tiles[data-now="1"] {
+    --now: 1;
+  }
+  .home-ladder-tiles[data-now="2"] {
+    --now: 2;
+  }
+  .home-ladder-tiles[data-now="3"] {
+    --now: 3;
+  }
+  .home-ladder-tiles[data-now="4"] {
+    --now: 4;
+  }
+  .home-ladder-tiles[data-now="5"] {
+    --now: 5;
+  }
+  .home-ladder-tiles[data-now="6"] {
+    --now: 6;
+  }
+  .home-ladder-tiles[data-now="7"] {
+    --now: 7;
+  }
+  .home-ladder-tiles[data-now="8"] {
+    --now: 8;
+  }
+  .home-ladder-tiles[data-now="9"] {
+    --now: 9;
+  }
+  .home-ladder-tiles[data-now="10"] {
+    --now: 10;
+  }
+  .home-ladder-tiles[data-goal="1"] {
+    --goal: 1;
+  }
+  .home-ladder-tiles[data-goal="2"] {
+    --goal: 2;
+  }
+  .home-ladder-tiles[data-goal="3"] {
+    --goal: 3;
+  }
+  .home-ladder-tiles[data-goal="4"] {
+    --goal: 4;
+  }
+  .home-ladder-tiles[data-goal="5"] {
+    --goal: 5;
+  }
+  .home-ladder-tiles[data-goal="6"] {
+    --goal: 6;
+  }
+  .home-ladder-tiles[data-goal="7"] {
+    --goal: 7;
+  }
+  .home-ladder-tiles[data-goal="8"] {
+    --goal: 8;
+  }
+  .home-ladder-tiles[data-goal="9"] {
+    --goal: 9;
+  }
+  .home-ladder-tiles[data-goal="10"] {
+    --goal: 10;
+  }
+  .home-ladder-tiles[data-goal="11"] {
+    --goal: 11;
+  }
+
+  /* The pictures' frames: each one's canvas object-position (card #556). */
+  .home-portal-art[data-picture="mobile-legends"] {
+    object-position: 40% 35%;
+  }
+  .home-portal-art[data-picture="dota-2"] {
+    object-position: 50% 57%;
+  }
+  .home-portal-art[data-picture="league-of-legends"] {
+    object-position: 57% 25%;
+  }
+  .home-portal-art[data-picture="valorant"] {
+    object-position: 55% 40%;
+  }
+  .home-portal-art[data-picture="wild-rift"] {
+    object-position: 60% 25%;
+  }
+  .home-portal-art[data-picture="world-of-warcraft"] {
+    object-position: 50% 45%;
+  }
+  [data-picture="mlbb-lunox-divine-goddess"] {
+    object-position: 46% 12%;
+  }
+  [data-picture="mlbb-pharsa-empress-phoenix"] {
+    object-position: 53% 7%;
+  }
+  [data-picture="mlbb-gusion-night-owl"] {
+    object-position: 69% 6%;
+  }
+  [data-picture="mlbb-ling-serene-plume"] {
+    object-position: 53% 9%;
+  }
+  [data-picture="mlbb-kagura-official-wallpaper"] {
+    object-position: 40% 28%;
+  }
+  [data-picture="mlbb-alucard-dark-armour"] {
+    object-position: 50% 17%;
+  }
+  [data-picture="dota-kez"] {
+    object-position: 50% 18%;
+  }
+  [data-picture="dota-muerta"] {
+    object-position: 52% 27%;
+  }
+  [data-picture="lol-genesis-nightbringer-yasuo"] {
+    object-position: 47% 12%;
+  }
+  [data-picture="lol-classic-champions-key-art"] {
+    object-position: 50% 45%;
+  }
+  [data-picture="valorant-veto"] {
+    object-position: 56% 20%;
+  }
+  [data-picture="valorant-hush"] {
+    object-position: 47% 27%;
+  }
+  [data-picture="wildrift-syndra-skin"] {
+    object-position: 47% 22%;
+  }
+  [data-picture="wildrift-kayn-skin"] {
+    object-position: 55% 22%;
+  }
+  [data-picture="wow-echoes-of-the-worldcore-key-art"] {
+    object-position: 45% 27%;
+  }
+  [data-picture="wow-kaelthas-kiljaeden-sunwell"] {
+    object-position: 27% 45%;
+  }
+
+  /* Reduced motion (§10.2 rule 4): nothing loops, leans or slides. */
+  @media (prefers-reduced-motion: reduce) {
+    .home-portal,
+    .home-portal-art {
+      animation: none;
+    }
+    .home-hero {
+      --home-tilt: none;
+      --home-light: 0;
+    }
+    .home-pause {
+      visibility: hidden;
+    }
+  }
+  :where(html[data-motion="reduce"]) .home-portal,
+  :where(html[data-motion="reduce"]) .home-portal-art {
+    animation: none;
+  }
+  :where(html[data-motion="reduce"]) .home-hero {
+    --home-tilt: none;
+    --home-light: 0;
+  }
+  /* Hidden but holding its place: the page paints with data-motion="reduce"
+     until hydration, and Pause arriving then would move the copy. */
+  :where(html[data-motion="reduce"]) .home-pause {
+    visibility: hidden;
   }
 }

@@ -1,95 +1,4 @@
 {
-  "page": {
-    "seeAllGames": "すべてのゲームを見る",
-    "howBuyingWorks": "購入の流れ",
-    "choose": "選ぶ",
-    "pickAPackageAnItemAnAccount": "パッケージ、アイテム、アカウント、またはカスタムのランクアップを選びます。",
-    "details": "詳細",
-    "addYourGameIdAndChoices": "ゲームIDと、注文内容を決める選択肢を入力します。",
-    "review": "確認",
-    "seeTheExactPriceAndTermsBefore": "請求前に、支払う金額と条件を確認します。",
-    "pay": "支払う",
-    "payFromYourPLAYORAWalletAndFollow": "PLAYORAウォレットで支払い、注文の進行状況を確認します。",
-    "payFromYourPLAYORAWalletTopUp": "お支払いはPLAYORAウォレットから。NOWPaymentsの安全なページで暗号資産を使ってチャージできます。出金はBNB Smart Chain上のUSDTで行われます。",
-    "paymentTerms": "支払い条件",
-    "howPLAYORAWorks": "PLAYORAの仕組み",
-    "submitItWithScreenshotsAndASkins": "スクリーンショットとスキンの動画を添えて提出します。",
-    "getAnOfferWithThePriceTiming": "価格、時期、手数料が記載されたオファーを受け取ります。",
-    "getPaidWhenItSells": "提示された条件に従って代金を受け取ります。",
-    "startSelling": "販売を始める",
-    "questions": "よくある質問",
-    "headlineGame": "<game>{{game}}</game>のブースト、ゲーム内アイテム、アカウント。",
-    "headlineGames": "ブースト、ゲーム内アイテム、アカウント。",
-    "gameServices": "{{game}}のサービス",
-    "noGames": "現在利用できるゲームはありません。",
-    "gamesFailed": "ゲームを読み込めませんでした。",
-    "sellGameAccount": "{{game}}のアカウントを売る",
-    "moreAnswers": "「ご利用の流れ」でほかの回答を見る",
-    "serviceLabels": {
-      "boost": "ブースティング",
-      "shop": "ショップ",
-      "accounts": "アカウント",
-      "news": "ニュース"
-    },
-    "defaultNotice": "購入手続きの前に、各商品の内容と条件をご確認ください。",
-    "defaultFaq": {
-      "customBoost": {
-        "question": "カスタムブーストはどのような流れですか？",
-        "answer": "ゲームを選び、現在のランク、目標ランク、希望するオプションを入力すると、概算料金が表示されます。チームが依頼内容を確認して最終見積もりを送り、同意後にお支払いいただきます。"
-      },
-      "playTogether": {
-        "question": "ブースターと一緒にプレイできますか？",
-        "answer": "どちらも可能です。ブースターと一緒にプレイすることも、ブースターにあなたのアカウントでプレイしてもらうこともできます。各サービスやパッケージに、対応するモードと必要なものが表示されます。"
-      },
-      "fixedPackages": {
-        "question": "固定パッケージは何が違いますか？",
-        "answer": "内容と料金が決まっているため、見積もりを待つ必要はありません。作業開始前にお支払いいただきます。"
-      },
-      "followOrder": {
-        "question": "注文の進行状況はどこで確認できますか？",
-        "answer": "注文履歴、個別メッセージ、合意した内容、状況の更新、日程、写真による作業記録まで、すべてアカウントで確認できます。"
-      },
-      "sellAccount": {
-        "question": "ゲームアカウントを販売できますか？",
-        "answer": "はい。非公開でチームに送って審査を受けてください。価格、時期、手数料、所有権の条件を明記したオファーに同意するまで、販売は成立しません。"
-      }
-    },
-    "supportAnswers247": "サポートは24時間365日対応",
-    "allGames": "すべてのゲーム",
-    "heroSentence": {
-      "mobileLegends": "<game>{{game}}</game>のランクブースト、ダイヤ、アカウント。",
-      "dota2": "<game>{{game}}</game>のメダルブースト。",
-      "leagueOfLegends": "<game>{{game}}</game>のランクブーストとアカウント。",
-      "valorant": "<game>{{game}}</game>のランクブーストとアカウント。",
-      "wildRift": "<game>{{game}}</game>のランクブーストとアカウント。",
-      "worldOfWarcraft": "<game>{{game}}</game>のレイド、ダンジョン、レベリングのブースト。"
-    },
-    "headlineOnPlayora": "PLAYORAの<game>{{game}}</game>。",
-    "gameCopy": {
-      "worldOfWarcraft": {
-        "customBoostAnswer": "ダンジョンやレイドなど、依頼したいコンテンツを選び、そのオプションに答えてください。チームが依頼内容を確認して最終見積もりを送り、同意後にお支払いいただきます。",
-        "sellStep1": "キャラクターと装備のスクリーンショットを添えて提出します。"
-      }
-    }
-  },
-  "featured": {
-    "featuredOffers": "注目のオファー",
-    "originalPrice": "通常価格",
-    "notReservedPriceAndAvailabilityAreConfirmed": "この時点ではまだ取り置きされません。次の手順で価格と在庫状況が確定します。",
-    "allGameOffers": "{{game}}のすべてのオファー",
-    "remaining_other": "残り{{count}}件"
-  },
-  "reviews": {
-    "whatBuyersSay": "購入者の声",
-    "allReviews": "すべてのレビュー",
-    "verifiedBuyer": "購入確認済み ·"
-  },
-  "heroLadder": {
-    "exampleClimb": "ランクアップの例です。ご自身のランクを選んでください。",
-    "yourClimb": "あなたのランクアップ",
-    "buildThisClimb": "このランクアップを作成",
-    "browsePackages": "パッケージを見る"
-  },
   "story": {
     "skip": "ストーリーをスキップ",
     "chapters": "ストーリーの章",
@@ -99,67 +8,162 @@
     "belowCurrent": "（現在より下）",
     "detailsBody": "ゲームIDと注文内容を決める選択肢を入力します。"
   },
-  "switcher": {
-    "label": "PLAYORAのゲーム",
-    "announce": "{{game}}：{{state}}"
+  "heroLadder": {
+    "buildThisClimb": "このランクアップを作成"
   },
-  "state": {
-    "gamePaused": "PLAYORAでの<game>{{game}}</game>は一時停止中です。",
-    "gameNotOpen": "PLAYORAでの<game>{{game}}</game>はまだ公開されていません。",
-    "boostPaused": "<game>{{game}}</game>のブースティングは一時停止中です。",
-    "boostNotOpen": "<game>{{game}}</game>のブースティングはまだ公開されていません。"
-  },
-  "tool": {
-    "legend": "{{game}}のブースティング",
-    "buildThisBoost": "このブーストを作成",
-    "openShop": "ショップを開く",
-    "browseAccounts": "アカウントを見る",
-    "readNews": "ニュースを読む",
-    "worldOfWarcraft": {
-      "question": "何を依頼しますか？",
-      "recap": "依頼内容",
-      "recapPart": "<label>{{label}}</label>：<value>{{value}}</value>"
-    },
-    "currentRR": "現在のRR",
-    "rrNotSet": "未設定",
-    "boostType": "ブーストの種類"
-  },
-  "dotaTool": {
-    "currentStars": "現在のスター（{{min}}–{{max}}）",
-    "goalStars": "目標スター（{{min}}–{{max}}）",
-    "currentUnits": "現在の{{unit}}（{{min}}–{{max}}）",
-    "goalUnits": "目標の{{unit}}（{{min}}–{{max}}）",
-    "addGoalStars": "目標のスターを追加してください",
-    "stars": "スター",
-    "position": "ポジション"
-  },
-  "prices": {
-    "title": "{{game}} の料金"
+  "page": {
+    "howBuyingWorks": "購入の流れ",
+    "choose": "選ぶ",
+    "pickAPackageAnItemAnAccount": "パッケージ、アイテム、アカウント、またはカスタムのランクアップを選びます。",
+    "details": "詳細",
+    "review": "確認",
+    "seeTheExactPriceAndTermsBefore": "請求前に、支払う金額と条件を確認します。",
+    "pay": "支払う",
+    "payFromYourPLAYORAWalletAndFollow": "PLAYORAウォレットで支払い、注文の進行状況を確認します。",
+    "payFromYourPLAYORAWalletTopUp": "お支払いはPLAYORAウォレットから。NOWPaymentsの安全なページで暗号資産を使ってチャージできます。出金はBNB Smart Chain上のUSDTで行われます。",
+    "paymentTerms": "支払い条件",
+    "howPLAYORAWorks": "PLAYORAの仕組み",
+    "addYourGameIdAndChoices": "ゲームIDと、注文内容を決める選択肢を入力します。"
   },
   "promises": {
-    "label": "私たちの約束",
     "refundTitle": "全額返金",
     "refund": "ご注文で合意した成果物や条件を満たせなかった場合、その注文の購入代金を100%返金します。作業が一部済んでいても減額しません。",
     "damageTitle": "アカウントの損害",
     "damage": "サービス提供中に当社チームがアカウントに損害を与えた場合、確認された損害に対して、返金とは別に公正な金銭補償を支払います。",
     "disputesTitle": "異議申し立てと再審査",
-    "disputes": "ブーストまたはショップの注文完了後、通常{{days}}日間は問題を報告でき、どの判断についても再審査を求められます。"
+    "disputes": "ブーストまたはショップの注文完了後、通常{{days}}日間は問題を報告でき、どの判断についても再審査を求められます。",
+    "label": "私たちの約束",
+    "read": "ポリシーを読む"
   },
-  "closing": {
-    "title": "{{game}} を始める",
-    "allGames": "PLAYORA のほかのゲーム",
-    "browseBoosts": "ブーストを見る"
+  "hero": {
+    "openShop": "ショップを開く",
+    "browseAccounts": "アカウントを見る",
+    "title": "<game>{{game}}</game>のブースト、ゲーム内アイテム、アカウント。",
+    "titleNoGame": "ブースト、ゲーム内アイテム、アカウント。",
+    "noGames": "現在利用できるゲームはありません。",
+    "gamesFailed": "ゲームを読み込めませんでした。",
+    "openNow": "公開中",
+    "buildClimb": "ランクアップを組み立てる",
+    "games": "ゲーム",
+    "lead": "ランク、パック、すぐに使えるアカウントから選べます。お支払いはPLAYORAウォレットから。各ステップは注文チャットで確認できます。",
+    "paused": "{{game}}は現在一時停止中です。",
+    "notOpen": "{{game}}はまだ公開されていません。",
+    "otherOpen": "{{game}}は公開中です。",
+    "artwork": "{{game}}のアートワーク",
+    "play": "再生<hidden>（背景アニメーション）</hidden>",
+    "pause": "一時停止<hidden>（背景アニメーション）</hidden>",
+    "announce": "{{game}}：{{state}}"
   },
-  "wildRift": {
-    "tier": "ティア",
-    "division": "ディビジョン",
-    "marks": "マーク",
-    "markCount_other": "マーク{{count, number}}個"
+  "climb": {
+    "title": "作成する前にランクアップを確認",
+    "yourClimb": "あなたのランクアップ",
+    "notReserved": "この時点ではまだ取り置きされません。次の手順で価格と在庫状況が確定します。",
+    "build": "このランクアップを作成",
+    "notOpen": "{{game}}はまだ公開されていません。",
+    "tapNow": "現在のランクをタップしてください。",
+    "tapGoal": "目指すランクをタップしてください。",
+    "lead": "{{game}}の現在のランクと目標ランク。",
+    "which": "どちらのランクを選びますか？",
+    "now": "現在",
+    "goal": "目標",
+    "ranks": "{{game}}のランク",
+    "from": "現在",
+    "to": "目標",
+    "estimate": "概算料金",
+    "notOpenShort": "未公開",
+    "updating": "更新中…",
+    "nextStep": "料金は次のステップで表示されます",
+    "unavailable": "{{game}}のブースティングは現在ご利用いただけません。",
+    "unavailableShort": "現在ご利用不可"
   },
-  "lolTool": {
-    "need": "何が必要ですか？",
-    "currentLp": "現在のLP",
-    "recap": "{{from}} から {{to}} へ",
-    "lpRange": "（{{min}}～{{max}}）"
+  "offers": {
+    "boosting": "ブースティング",
+    "shop": "ショップ",
+    "accounts": "アカウント",
+    "originalPrice": "通常価格",
+    "remaining_other": "残り{{count}}件",
+    "title": "注目のオファー",
+    "all": "{{game}}のすべてのオファー",
+    "kicker": "{{service}} · {{game}}",
+    "off": "{{percent}}オフ"
+  },
+  "services": {
+    "boost": {
+      "title": "ブースティング",
+      "cta": "ブーストを見る",
+      "body": "現在のランクと目標ランクを選ぶと、ブースターが一緒に、または代わりにランクを上げます。",
+      "bodyOther": "目指す結果を選ぶと、ブースターが一緒に、または代わりにプレイします。"
+    },
+    "shop": {
+      "title": "ショップ",
+      "cta": "ショップを開く",
+      "body": "ダイヤ、パス、バンドルを、指定したゲームIDにお届けします。",
+      "bodyOther": "ゲーム内通貨、パス、バンドルを、指定したゲームIDにお届けします。"
+    },
+    "accounts": {
+      "title": "アカウント",
+      "cta": "アカウントを見る",
+      "body": "ランク、ヒーロー、スキンを購入前に確認できる、すぐに使えるアカウント。",
+      "bodyOther": "ランクとアイテムを購入前に確認できる、すぐに使えるアカウント。"
+    },
+    "news": {
+      "title": "ニュース",
+      "cta": "ニュースを読む",
+      "body": "対応ゲームのパッチノート、ティアリスト、ガイド。"
+    },
+    "title": "PLAYORAが{{game}}プレイヤーにできること",
+    "leadFour": "入り口は4つ。どれも同じ落ち着いたお支払いにつながります。",
+    "lead": "どの入り口も同じ落ち着いたお支払いにつながります。"
+  },
+  "wallet": {
+    "allGames": "すべてのゲームを見る",
+    "title": "すべてのゲームを、ひとつのウォレットで",
+    "open_other": "{{games}}は公開中です。",
+    "coming_other": "{{games}}はまだ公開されていません。それぞれ独自のランクとサービスを持ち、同じ残高からお支払いいただけます。",
+    "collage": "{{games}}のアートワーク"
+  },
+  "buying": {
+    "choose": "選ぶ",
+    "details": "詳細",
+    "review": "確認",
+    "pay": "支払う",
+    "title": "購入の流れ",
+    "paymentTerms": "支払い条件",
+    "howItWorks": "PLAYORAの仕組み",
+    "chooseBody": "ランクアップ、パック、アカウントから選びます。",
+    "detailsBody": "サーバー、ご希望、ゲームIDを入力します。",
+    "reviewBody": "注文内容を確認し、規約に同意します。",
+    "payBody": "ウォレットからお支払いください。必要に応じてチャージできます。"
+  },
+  "sell": {
+    "title": "{{game}}のアカウントを売る",
+    "start": "販売を始める",
+    "step1": "アカウントの情報を入力し、スクリーンショットを追加します。",
+    "step2": "チームが確認し、提案をお送りします。",
+    "step3": "承認いただければ、出品から販売まで代行します。",
+    "closed": "{{game}}はまだ公開されていないため、アカウントは受け付けていません。",
+    "paused": "{{game}}は現在一時停止中のため、アカウントは受け付けていません。"
+  },
+  "faq": {
+    "title": "よくある質問",
+    "more": "「ご利用の流れ」でほかの回答を見る",
+    "support": "サポートは24時間365日対応",
+    "pay": {
+      "question": "支払い方法は？",
+      "answer": "PLAYORAウォレットに米ドルでチャージし、その残高からどの注文でもお支払いいただけます。"
+    },
+    "signIn": {
+      "question": "ゲームのログイン情報はどのように守られますか？",
+      "answer": "ログイン情報は注文チャット内の保護されたフォームからのみ送信します。通常のメッセージでは決して送りません。"
+    },
+    "booster": {
+      "question": "ブースターと話せますか？",
+      "answer": "はい。注文ごとに専用のチャットがあり、質問したり各セッションの進み具合を確認したりできます。"
+    },
+    "games": {
+      "question": "どのゲームが公開されていますか？",
+      "answerOpen_other": "{{games}}は公開中です。その他のゲームは「未公開」または「一時停止中」と表示されます。",
+      "answerNone": "公開中のゲームはまだありません。各ゲームは「未公開」または「一時停止中」と表示されます。"
+    }
   }
 }

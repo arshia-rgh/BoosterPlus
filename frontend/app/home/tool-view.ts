@@ -63,13 +63,16 @@ export function firstSentence(text: string) {
  * game without such a sheet.
  */
 export function ladderView(slug: string): ToolView | null {
-  const cells = rankSheet(slug)?.cells ?? [];
+  // WoW's keystone cell is the Mythic+ mark, not a rated tier (card #559).
+  const cells = (rankSheet(slug)?.cells ?? []).filter(
+    (cell) => cell !== "keystone",
+  );
   const options = cells.flatMap((cell) => {
     const label = cell.charAt(0).toUpperCase() + cell.slice(1);
     return rankArtwork(slug, label) === cell ? [label] : [];
   });
   // Only a sheet whose every cell is a rank named by its cell: not Mobile
-  // Legends ("Mythical Honor") nor World of Warcraft (its keystone cell).
+  // Legends ("Mythical Honor").
   if (options.length < 2 || options.length !== cells.length) return null;
   const rank = (key: string) => ({
     ...emptyField(key),

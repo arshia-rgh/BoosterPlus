@@ -2,23 +2,41 @@ import { expect, test, type Page, type Request } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { mkdir, writeFile } from "node:fs/promises";
 import { fixture } from "./identity-fixtures";
+import { clipped } from "./home-page";
 import { listingSchema } from "../../app/catalog/model";
 import { activeServices } from "../../app/catalog/game-state";
+import { discoveryViewSchema } from "../../app/catalog/public-discovery";
 import { serviceHref } from "../../app/experience/navigation";
 
-/** The lead game (P-1): the one the hero's service links name. */
-async function leadGame(page: Page) {
-  const label =
-    (await page.locator("nav.home-hero-links").getAttribute("aria-label")) ??
-    "";
-  const name = label.replace(/ services$/, "");
-  const listing = listingSchema.parse(
-    await (await page.request.get("/api/v1/catalog/games")).json(),
-  );
-  const game = listing.games.find((item) => item.name === name);
-  if (!game) throw new Error(`The catalog has no game named ${name}`);
-  return game;
+// Card #559 rebuilt the homepage to the canvas Main board: the game rail and
+// portal, the climb band, the service cards, featured offers, every game on
+// one wallet, how buying works, the promises, selling and the questions.
+// These run on the real server and its seeded catalog. The browser
+// environment publishes no game with a rank progression, so the climb band
+// (Now / Goal, the estimate and "Build this climb") is in home-climb.spec.ts
+// on a synthetic catalog.
+
+/** A seeded game read from the published catalog, every page of it. */
+async function catalogGame(page: Page, slug: string) {
+  let after = "";
+  do {
+    const listing = listingSchema.parse(
+      await (
+        await page.request.get(
+          "/api/v1/catalog/games" +
+            (after ? `?after=${encodeURIComponent(after)}` : ""),
+        )
+      ).json(),
+    );
+    const game = listing.games.find((item) => item.slug === slug);
+    if (game) return game;
+    after = listing.next;
+  } while (after);
+  throw new Error(`The catalog has no game ${slug}`);
 }
+
+/** The seeded Mobile Legends game: boosting and accounts, one featured offer. */
+const seededGame = (project: string) => fixture(project, "discovery_mlbb");
 
 // Installed before navigation; captures cumulative response sizes without changing requests.
 function installHomeTransferMeasurement() {
@@ -110,7 +128,7 @@ for (const [width, height] of [
   [1440, 900],
   [844, 390],
 ] as const) {
-  test(`equal-game homepage reflows at ${String(width)} by ${String(height)}`, async ({
+  test(`homepage reflows at ${String(width)} by ${String(height)}`, async ({
     page,
   }, info) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -119,12 +137,12 @@ for (const [width, height] of [
     await page.evaluate(() => {
       scrollTo(0, 0);
     });
-    // P-1: the ladder hero replaced the ascend hero, the character showcase
-    // and the rank journey.
+    // P-1: the ascend hero, the character showcase and the rank journey
+    // stay gone.
     await expect(
       page.locator(".ascend-hero, .world-showcase, #rank-journey"),
     ).toHaveCount(0);
-    const boxes = await page.locator(".home-title").evaluate((element) => {
+    const boxes = await page.locator("#home-title").evaluate((element) => {
       const hero = element.closest(".home-hero")?.getBoundingClientRect();
       const text = element.getBoundingClientRect();
       if (!hero) throw new Error("Hero missing");
@@ -149,34 +167,86 @@ for (const [width, height] of [
   });
 }
 
-// R-034 replaced the five-tab service explorer: one whole-row link per
-// active service of the lead game. Card #456 replaced D9's footnote with the
-// game key row.
-test("every homepage service row leads to its service and enlarged text reflows", async ({
+// DESIGN §1.3 principle 1 (task first): the hero's primary action is inside
+// the first screen at 390 × 844 and 1440 × 900, in English and Arabic.
+for (const lang of ["en", "ar"] as const)
+  test(`the hero's primary action is inside the first screen (${lang})`, async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const slug = seededGame(info.project.name);
+    await page.goto(`${lang === "ar" ? "/ar" : "/"}?game=${slug}`);
+    const primary = page.locator(
+      'section.home-hero .home-actions .btn[data-variant="primary"]',
+    );
+    await expect(primary).toHaveCount(1);
+    for (const [width, height] of [
+      [390, 844],
+      [1440, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => {
+        scrollTo(0, 0);
+      });
+      const bottom = await primary.evaluate(
+        (element) => element.getBoundingClientRect().bottom + scrollY,
+      );
+      expect(
+        bottom,
+        `${String(width)} × ${String(height)}`,
+      ).toBeLessThanOrEqual(height);
+    }
+  });
+
+// R-034 and card #559: the hero's actions (two of boosting, shop and
+// accounts) and one card per active service lead to their pages.
+test("the hero actions and every service card lead to their pages, and enlarged text reflows", async ({
   page,
 }, info) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  const lead = await leadGame(page);
-  const active = activeServices(lead);
-  const rows = page.locator(
-    'section[aria-labelledby="home-services"] .service-rows > li',
-  );
-  await expect(rows).toHaveCount(active.length);
-  for (const [index, service] of active.entries())
-    await expect(rows.nth(index).locator("a.service-row")).toHaveAttribute(
+  const slug = seededGame(info.project.name);
+  const game = await catalogGame(page, slug);
+  const active = activeServices(game);
+  await page.goto(`/?game=${slug}`);
+  const labels = {
+    boost: "Build a climb",
+    shop: "Open the shop",
+    accounts: "Browse accounts",
+  } as const;
+  const shown = (["boost", "shop", "accounts"] as const)
+    .filter((service) => active.includes(service))
+    .slice(0, 2);
+  const actions = page.locator("section.home-hero .home-actions a");
+  await expect(actions).toHaveText(shown.map((service) => labels[service]));
+  // The seeded game publishes no rank progression, so "Build a climb" is
+  // the boosting page rather than a configurator.
+  for (const [index, service] of shown.entries())
+    await expect(actions.nth(index)).toHaveAttribute(
       "href",
-      serviceHref(lead.slug, service),
+      serviceHref(slug, service),
     );
-  // Card #456: the key row names the games; the lead game's key is current.
-  const keys = page.getByRole("navigation", { name: "Games on PLAYORA" });
-  if (await keys.count())
-    await expect(keys.locator('a[aria-current="true"] bdi')).toHaveText(
-      lead.name,
+  const cards = page.locator(
+    'section[aria-labelledby="home-services"] a.home-service',
+  );
+  await expect(cards).toHaveCount(active.length);
+  for (const [index, service] of active.entries()) {
+    await expect(cards.nth(index)).toHaveAttribute(
+      "href",
+      serviceHref(slug, service),
     );
-  await rows.first().locator("a.service-row").click();
-  await expect(page).toHaveURL(serviceHref(lead.slug, active[0] ?? "boost"));
-  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+    await cards.nth(index).click();
+    await expect(page).toHaveURL(serviceHref(slug, service));
+    const heading = page.getByRole("heading", { level: 1 });
+    if (index === 0) await expect(heading).toBeFocused();
+    else await expect(heading).toBeVisible();
+    await page.goBack();
+    await expect(page.locator("section.home-hero")).toHaveAttribute(
+      "data-game",
+      slug,
+    );
+  }
+  await actions.first().click();
+  await expect(page).toHaveURL(serviceHref(slug, shown[0] ?? "boost"));
   await page.goBack();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => {
@@ -188,6 +258,244 @@ test("every homepage service row leads to its service and enlarged text reflows"
   await page
     .locator(".home-hero")
     .screenshot({ path: `.cache/di04-home-${info.project.name}-text200.png` });
+});
+
+// Card #456 and #559: rail items are plain links to `?game=`; the selected
+// one is current, and a closed game's portal says so and names an open one.
+test("the game rail switches the selected game, and a paused game says so", async ({
+  page,
+}, info) => {
+  const open = seededGame(info.project.name);
+  const paused = fixture(info.project.name, "discovery_wildrift");
+  await page.goto(`/?game=${open}`);
+  const hero = page.locator("section.home-hero");
+  const rail = hero.getByRole("navigation", { name: "Games", exact: true });
+  const current = rail.locator(`a[data-game="${open}"]`);
+  await expect(hero).toHaveAttribute("data-game", open);
+  await expect(current).toHaveAttribute("aria-current", "true");
+  await expect(current).toContainText("Open now");
+  await expect(rail.locator('a[aria-current="true"]')).toHaveCount(1);
+  const item = rail.locator(`a[data-game="${paused}"]`);
+  await expect(item).toContainText("Wild Rift");
+  await expect(item).toContainText("Paused");
+  // The open game the note names: the first open one on the rail.
+  const other =
+    (await rail
+      .locator("a[data-open] .home-rail-name")
+      .first()
+      .textContent()) ?? "";
+  expect(other).not.toBe("");
+  await item.click();
+  await expect(page).toHaveURL(`/?game=${paused}`);
+  await expect(hero).toHaveAttribute("data-game", paused);
+  await expect(item).toHaveAttribute("aria-current", "true");
+  await expect(current).not.toHaveAttribute("aria-current", /./);
+  await expect(hero.getByRole("heading", { level: 1 })).toContainText(
+    "Wild Rift",
+  );
+  const note = hero.locator(".ui-note");
+  await expect(note).toContainText("Wild Rift is paused for now.");
+  await expect(note).toContainText(`${other} is open now.`);
+  await expect(hero.locator(".home-actions")).toHaveCount(0);
+  // Nothing to buy for a closed game: no services, offers or selling.
+  await expect(
+    page.locator(
+      'section[aria-labelledby="home-services"], section[aria-labelledby="home-offers"]',
+    ),
+  ).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Start selling" })).toHaveCount(
+    0,
+  );
+  await page.reload();
+  await expect(hero).toHaveAttribute("data-game", paused);
+  await expect(item).toHaveAttribute("aria-current", "true");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+// R-035 and card #493: a featured offer of an active service, its exact
+// price as the API states it, leads to its own page.
+test("a featured offer leads to its page", async ({ page }, info) => {
+  const slug = seededGame(info.project.name);
+  const discovery = discoveryViewSchema.parse(
+    await (
+      await page.request.get(
+        `/api/v1/catalog/games/${slug}/discovery?metrics=off`,
+      )
+    ).json(),
+  );
+  const offer = discovery.promotions.find(
+    (item) => item.target === "package" && item.package,
+  );
+  if (!offer?.package) throw new Error("The seeded game has no package offer");
+  await page.goto(`/?game=${slug}`);
+  const section = page.getByRole("region", { name: "Featured offers" });
+  await expect(
+    section.getByRole("link", { name: "All Mobile Legends offers" }),
+  ).toHaveAttribute("href", `/games/${slug}`);
+  const card = section.locator(".home-offer").filter({ hasText: offer.title });
+  await expect(card).toHaveCount(1);
+  await expect(card).toContainText("Boosting · Mobile Legends");
+  // USD has two minor digits; the API amount, never a fixed figure.
+  await expect(card.locator(".home-money")).toContainText(
+    (Number(offer.amount_minor) / 100).toFixed(2),
+  );
+  const search = offer.variant ? `?variant=${offer.variant}` : "";
+  const href = `/games/${slug}/packages/${offer.package}${search}`;
+  const link = card.getByRole("link", { name: offer.title });
+  await expect(link).toHaveAttribute("href", href);
+  await link.click();
+  await expect(page).toHaveURL(href);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
+
+test("Start selling opens the account submission", async ({ page }, info) => {
+  await page.goto(`/?game=${seededGame(info.project.name)}`);
+  const sell = page.getByRole("region", {
+    name: "Sell your Mobile Legends account",
+  });
+  await expect(sell.getByRole("listitem")).toHaveCount(3);
+  const start = sell.getByRole("link", { name: "Start selling" });
+  await expect(start).toHaveAttribute("href", "/sell/new");
+  await start.click();
+  // Signed out, the submission asks for sign-in first and returns to it.
+  await expect
+    .poll(() => {
+      const url = new URL(page.url());
+      return (
+        url.pathname === "/sell/new" ||
+        (url.pathname === "/login" &&
+          url.searchParams.get("returnTo") === "/sell/new")
+      );
+    })
+    .toBe(true);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
+
+// §10.3: the portal floats and drifts with a Pause; the OS setting, the
+// account's Reduce motion and "Animated scenes: Off" keep it still and hide
+// the Pause. The questions open one at a time by keyboard.
+test("Pause, reduced motion and the questions work by keyboard", async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(`/?game=${seededGame(info.project.name)}`);
+  // DESIGN §10.2 rule 4: the root carries data-motion="reduce" until
+  // hydration, then only while the device (or the setting) reduces motion.
+  const root = page.locator("html");
+  await expect(root).toHaveAttribute("data-hydrated", "");
+  await expect(root).not.toHaveAttribute("data-motion", /./);
+  const hero = page.locator("section.home-hero");
+  const portal = hero.locator(".home-portal");
+  await expect(portal).toHaveCSS("animation-name", "home-float");
+  await expect(portal).toHaveCSS("animation-play-state", "running");
+  const pause = hero.getByRole("button", { name: "Pause background motion" });
+  await expect(pause).toBeVisible();
+  // The Pause stands still outside the floating portal, so a pointer can
+  // press it; Play is pressed by keyboard (WebKit does not focus a clicked
+  // button, so focus is placed first).
+  await pause.click();
+  await expect(hero).toHaveAttribute("data-paused", "true");
+  await expect(portal).toHaveCSS("animation-play-state", "paused");
+  const play = hero.getByRole("button", { name: "Play background motion" });
+  await play.focus();
+  await page.keyboard.press("Enter");
+  await expect(pause).toBeFocused();
+  await expect(hero).not.toHaveAttribute("data-paused", /./);
+  await expect(portal).toHaveCSS("animation-play-state", "running");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(root).toHaveAttribute("data-motion", "reduce");
+  await expect(portal).toHaveCSS("animation-name", "none");
+  await expect(pause).toBeHidden();
+  await page.reload();
+  await expect(root).toHaveAttribute("data-hydrated", "");
+  await expect(root).toHaveAttribute("data-motion", "reduce");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  const questions = page.locator(".home-faq-trigger");
+  await expect(questions.first()).toBeVisible();
+  await expect(
+    page.locator('.home-faq-trigger[aria-expanded="true"]'),
+  ).toHaveCount(0);
+  const first = questions.first();
+  await first.focus();
+  await page.keyboard.press("Enter");
+  await expect(first).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    page.locator(`#${(await first.getAttribute("aria-controls")) ?? ""}`),
+  ).toBeVisible();
+  if ((await questions.count()) > 1) {
+    const second = questions.nth(1);
+    await second.focus();
+    await page.keyboard.press("Space");
+    await expect(second).toHaveAttribute("aria-expanded", "true");
+    await expect(first).toHaveAttribute("aria-expanded", "false");
+    await page.keyboard.press("Enter");
+    await expect(second).toHaveAttribute("aria-expanded", "false");
+  } else {
+    await page.keyboard.press("Enter");
+    await expect(first).toHaveAttribute("aria-expanded", "false");
+  }
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.screenshot({
+    path: `.cache/di04-home-static-${info.project.name}.png`,
+    fullPage: true,
+  });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(root).not.toHaveAttribute("data-motion", /./);
+  await expect(pause).toBeVisible();
+  // Card #524: "Animated scenes: Off" holds the first frame.
+  await page.evaluate(() => {
+    localStorage.setItem("playora.scenes", "off");
+  });
+  await page.reload();
+  await expect(hero).toHaveAttribute("data-still", "true");
+  await expect(portal).toHaveCSS("animation-name", "none");
+  await expect(pause).toBeHidden();
+});
+
+test("no-JS and failed artwork preserve readable content and native game links", async ({
+  browser,
+}, info) => {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: info.project.use.viewport ?? { width: 1280, height: 720 },
+  });
+  try {
+    const page = await context.newPage();
+    const origin = info.project.use.baseURL ?? "http://127.0.0.1:4173";
+    await page.goto(origin);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    // Without scripting the rail and the hero's actions are native anchors.
+    const rail = page.locator("section.home-hero a.home-rail-item");
+    await expect(rail.first()).toBeVisible();
+    await expect(
+      page.locator("section.home-hero .home-actions a").first(),
+    ).toHaveAttribute("href", /^\/games\//);
+    // Every picture fails: the content stays readable and the links work.
+    await page.route(/\.(avif|webp|jpe?g|png)(\?.*)?$/, async (route) => {
+      if (route.request().resourceType() !== "image") return route.continue();
+      return route.abort();
+    });
+    await page.goto(origin);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Questions", exact: true }),
+    ).toBeVisible();
+    const other = page
+      .locator("section.home-hero a.home-rail-item:not([aria-current])")
+      .first();
+    const href = await other.getAttribute("href");
+    const slug = await other.getAttribute("data-game");
+    if (!href || !slug) throw new Error("Rail link missing its native href");
+    await other.click();
+    await expect(page).toHaveURL(origin + href);
+    await expect(page.locator("section.home-hero")).toHaveAttribute(
+      "data-game",
+      slug,
+    );
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  } finally {
+    await context.close();
+  }
 });
 
 test("game discovery keeps the game shell through services, account browsing, reload and history", async ({
@@ -314,85 +622,6 @@ for (const game of ["mlbb", "wow", "lol", "valorant", "dota", "wildrift"]) {
   });
 }
 
-test("device motion and FAQ keyboard controls remain usable without preference UI", async ({
-  page,
-}, info) => {
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/");
-  // DESIGN §10.2 rule 4: the root carries data-motion="reduce" until
-  // hydration, then only while the device (or the setting) reduces motion.
-  const root = page.locator("html");
-  await expect(root).toHaveAttribute("data-hydrated", "");
-  await expect(root).not.toHaveAttribute("data-motion", /./);
-  await expect(
-    page.getByRole("button", { name: /background motion|device motion/i }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByText("How these statistics are measured", { exact: true }),
-  ).toHaveCount(0);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(root).toHaveAttribute("data-motion", "reduce");
-  await page.reload();
-  await expect(root).toHaveAttribute("data-hydrated", "");
-  await expect(root).toHaveAttribute("data-motion", "reduce");
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  const question = page.locator(".home-questions .disclosure-trigger").first();
-  await question.focus();
-  await page.keyboard.press("Enter");
-  await expect(
-    page.locator(".home-questions .disclosure[data-open]"),
-  ).toHaveCount(1);
-  await page.keyboard.press("Enter");
-  await expect(
-    page.locator(".home-questions .disclosure[data-open]"),
-  ).toHaveCount(0);
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await page.screenshot({
-    path: `.cache/di04-home-static-${info.project.name}.png`,
-    fullPage: true,
-  });
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect(root).not.toHaveAttribute("data-motion", /./);
-});
-
-test("no-JS and failed artwork preserve readable content and native game anchors", async ({
-  browser,
-}, info) => {
-  const context = await browser.newContext({
-    javaScriptEnabled: false,
-    viewport: info.project.use.viewport ?? { width: 1280, height: 720 },
-  });
-  try {
-    const page = await context.newPage();
-    const origin = info.project.use.baseURL ?? "http://127.0.0.1:4173";
-    await page.goto(origin);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    // Without scripting the hero's service links are native anchors.
-    const links = page.locator("nav.home-hero-links a");
-    await expect(links.first()).toBeVisible();
-    // Every picture fails: the content stays readable and the links work.
-    const failures = new Set<string>();
-    await page.route(/\.(avif|webp|jpe?g|png)(\?.*)?$/, async (route) => {
-      if (route.request().resourceType() !== "image") return route.continue();
-      failures.add(new URL(route.request().url()).pathname);
-      return route.abort();
-    });
-    await page.goto(origin);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "Questions", exact: true }),
-    ).toBeVisible();
-    const first = links.first();
-    const href = await first.getAttribute("href");
-    if (!href) throw new Error("Hero service link missing its native href");
-    await first.click();
-    await expect(page).toHaveURL(origin + href);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  } finally {
-    await context.close();
-  }
-});
-
 test("homepage respects transfer and layout-shift budgets under production CSP", async ({
   page,
 }, info) => {
@@ -474,10 +703,10 @@ test("homepage respects transfer and layout-shift budgets under production CSP",
   expect(response?.headers()["content-security-policy"]).toContain(
     "style-src 'self'",
   );
-  await expect(page.locator(".home-title")).toBeVisible();
-  // P-4: one portal, the face of the floating plate, at every width (5
-  // December 2026; before, from 1024 only).
-  const portal = page.locator(".home-portal img");
+  await expect(page.locator("#home-title")).toBeVisible();
+  // Card #559: the hero portal's picture is the selected game's banner,
+  // shown while its kit art is approved, and the only banner fetched.
+  const portal = page.locator(".home-portal-art");
   const portalShown = (await portal.count()) > 0 && (await portal.isVisible());
   if (portalShown)
     await expect
@@ -544,9 +773,9 @@ test("homepage respects transfer and layout-shift budgets under production CSP",
       remoteResources: resources.filter(
         (item) => new URL(item.name).origin !== location.origin,
       ).length,
-      // P-4: the portal plate is the homepage's one picture.
+      // Card #559: the portal banner is the homepage's one large picture.
       image: resources
-        .filter((item) => /\/artwork\/portal\//.test(item.name))
+        .filter((item) => /-banner-1920[-.]/.test(item.name))
         .map((item) => ({
           path: new URL(item.name).pathname,
           bytes: item.encodedBodySize,
@@ -776,80 +1005,6 @@ test("homepage respects transfer and layout-shift budgets under production CSP",
   ).toBe(true);
 });
 
-// 04 §2.6 replaced the review carousel: three static reviews, and no
-// section at all while fewer than three are published, while loading or on
-// failure. Unreadable figures show nothing either (STATS234).
-test("public evidence states and the three static reviews stay clear", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  let failed = true;
-  await page.route("**/api/v1/site/figures", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify(
-        failed
-          ? { services: "invalid fixture" }
-          : {
-              as_of: new Date().toISOString(),
-              stale_at: new Date(Date.now() + 300_000).toISOString(),
-              services: ["boost", "shop"],
-              offer_floor: 100,
-              region_examples: [],
-              support_24_7: false,
-            },
-      ),
-    }),
-  );
-  await page.route("**/api/v1/public/reviews", (route) =>
-    route.fulfill({
-      status: failed ? 503 : 200,
-      contentType: "application/json",
-      body: JSON.stringify(
-        failed
-          ? { code: "unavailable" }
-          : {
-              items: Array.from({ length: 8 }, (_, index) => ({
-                slug: "synthetic",
-                game: `Fixture game ${String(index + 1)}`,
-                review: {
-                  id: `review-${String(index)}`,
-                  rating: index % 2 ? 1 : 5,
-                  body: "Synthetic feedback used only to verify this section.",
-                  feedback: [],
-                  response: "",
-                  policy_content: "Fixture policy",
-                  purchase_status:
-                    index === 0 ? "refund_recorded" : "verified_purchase",
-                  published_at: "2026-09-26T12:00:00Z",
-                  updated_at: "2026-09-26T12:00:00Z",
-                },
-              })),
-            },
-      ),
-    }),
-  );
-  await page.goto("/");
-  const reviews = page.getByRole("region", { name: "What buyers say" });
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(reviews).toHaveCount(0);
-  await expect(page.getByText(/temporarily unavailable/i)).toHaveCount(0);
-  await expect(page.getByText(/snapshot/i)).toHaveCount(0);
-  await expect(page.locator(".catalog-snapshot, .hero-figures")).toHaveCount(0);
-  failed = false;
-  await page.reload();
-  const cards = reviews.locator(".home-review-grid > li");
-  await expect(cards).toHaveCount(3);
-  await expect(cards.first()).not.toContainText("Verified buyer");
-  await expect(cards.nth(1)).toContainText("Verified buyer");
-  await expect(reviews.getByRole("button")).toHaveCount(0);
-  await expect(
-    reviews.getByRole("link", { name: "All reviews" }),
-  ).toHaveAttribute("href", /^\/games\/[^/]+\/reviews$/);
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-});
-
 // The footer horizon picture went with the redesign (R21 footer). What it
 // guarded stays: with every picture failing, the footer's links work by
 // keyboard. Card #558: the four columns are always open, each a navigation
@@ -894,51 +1049,58 @@ test("homepage footer navigation stays usable when pictures fail", async ({
   await expect(page).toHaveURL(/\/how-it-works$/);
 });
 
-test("the selected tool's sheets follow the root sheet in the first HTML (card #461)", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const game = await leadGame(page);
-  const html = await (await page.request.get(`/?game=${game.slug}`)).text();
-  const sheets = [
-    ...html.matchAll(/<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g),
-  ].map((match) => ({
-    href: (match[1] ?? "").replace(/#.*$/, ""),
-    at: match.index,
-  }));
-  const root = sheets.find((sheet) =>
-    /^\/assets\/root-[\w-]+\.css$/.test(sheet.href),
-  );
-  expect(root?.at).toBeLessThan(html.indexOf("</head>"));
-  // A tool's sheets are linked in place, after every sheet of the root, so
-  // its `@layer features` never comes first; none repeats a head sheet.
-  const tool = sheets.filter((sheet) => sheet.at > html.indexOf("<main"));
-  if (/rel="modulepreload" href="\/assets\/tool-/.test(html))
-    expect(tool.length).toBeGreaterThan(0);
-  for (const sheet of tool)
-    expect(sheet.at).toBeGreaterThan(html.indexOf("</head>"));
-  expect(new Set(sheets.map((sheet) => sheet.href)).size).toBe(sheets.length);
-  // After hydration Vite keeps its own head copy of each, so a later page
-  // that needs one (a dialog, the order form) still has it once the home
-  // page and its in-place links are gone.
-  await page.goto(`/?game=${game.slug}`);
-  await page.waitForLoadState("networkidle");
-  const missing = await page.evaluate(() => {
-    const path = (link: HTMLLinkElement) => new URL(link.href).pathname;
-    const head = new Set(
-      [
-        ...document.head.querySelectorAll<HTMLLinkElement>(
-          "link[rel=stylesheet]",
-        ),
-      ].map(path),
-    );
-    return [
-      ...document.querySelectorAll<HTMLLinkElement>(
-        "main link[rel=stylesheet]",
-      ),
-    ]
-      .map(path)
-      .filter((sheet) => !head.has(sheet));
+// Card #559: at the canvas widths nothing widens the page, no service card
+// or offer plate cuts its text, and axe finds nothing.
+for (const width of [390, 768, 1440] as const)
+  test(`the homepage passes axe and keeps every card whole at ${String(width)}px`, async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/?game=${seededGame(info.project.name)}`);
+    await expect(
+      page.getByRole("region", { name: "Featured offers" }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    expect(
+      await clipped(page, ".home-portal-copy, .home-service, .home-offer"),
+    ).toEqual([]);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
-  expect(missing).toEqual([]);
+
+// Card #559 and 2.3: the Arabic homepage runs right to left, the rail stands
+// on the start (right) side from 1024, and the game's name keeps its own
+// direction inside the h1.
+test("the Arabic homepage reads right to left", async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const slug = seededGame(info.project.name);
+  await page.goto(`/ar?game=${slug}`);
+  const root = page.locator("html");
+  await expect(root).toHaveAttribute("lang", "ar");
+  await expect(root).toHaveAttribute("dir", "rtl");
+  const hero = page.locator("section.home-hero");
+  await expect(hero).toHaveAttribute("data-game", slug);
+  await expect(hero.locator("h1 bdi")).toHaveText("Mobile Legends");
+  await expect(
+    hero.getByRole("navigation", { name: "الألعاب", exact: true }),
+  ).toBeVisible();
+  for (const width of [390, 1440] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    expect(
+      await clipped(page, ".home-portal-copy, .home-service, .home-offer"),
+    ).toEqual([]);
+    await hero.screenshot({
+      path: info.outputPath(`home-hero-ar-${String(width)}.png`),
+    });
+  }
+  const rail = await hero.locator(".home-rail").boundingBox();
+  const portal = await hero.locator(".home-portal").boundingBox();
+  if (!rail || !portal) throw new Error("Missing rail or portal");
+  expect(rail.x).toBeGreaterThan(portal.x);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

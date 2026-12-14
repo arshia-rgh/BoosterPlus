@@ -1,3 +1,4 @@
+import { useLoaderData } from "../portal-router";
 import { homeTitle, homeDescription, shareMetadata } from "../brand/share";
 import { configuredPublicOrigin } from "../brand/origin.server";
 import { loadHome } from "../site/loaders.server";
@@ -10,13 +11,11 @@ import {
   publicPageMetadata,
   type PublicMetaArgs,
 } from "../brand/public-metadata";
-import { heroClimbFor } from "../home/hero-climb";
-import { toolViewFor } from "../home/tool-view";
-import { hasTool, preloadModule, preloadTool } from "../home/slot";
-import { toolAssets } from "../home/tool-assets.server";
 import { activeServices } from "../catalog/game-state";
+import { loadDiscoverySeed } from "../catalog/discovery-loader.server";
 import { selectedHomeGame, serviceState } from "../home/home-games";
 import { firstShopPage, pricedItems } from "../home/priced.server";
+import { homeLadder } from "../home/ladder.server";
 
 export function meta({
   loaderData: data,
@@ -57,42 +56,31 @@ export async function loader({ request }: { request: Request }) {
     loadHome(),
     loadAllGames().catch(() => null),
   ]);
-  // Card #456: `?game=` names the stage when it is a listed game; otherwise
-  // the lead game. Its release is read in every state, then cut down on the
-  // server: the priced climb (BT-05, R-032) only while boosting is active,
-  // else a tool view with no price in it.
+  // Card #456: `?game=` names the selected game when it is a listed game;
+  // otherwise the lead game. Its release is read in every state: the climb
+  // band shows its ranks greyed while boosting is not active (card #559).
   const key = new URL(request.url).searchParams.get("game");
   const game = selectedHomeGame(catalog, key);
   const boost = game ? serviceState(game, "boost") : "off";
   const shop = game ? serviceState(game, "shop") : "off";
-  const [release, products, tool] = await Promise.all([
+  const services = game ? activeServices(game) : [];
+  const [release, products, offers] = await Promise.all([
     // Card #466: only a valid `?game=` is counted, on the server.
     game
       ? loadGame(game.slug, undefined, key === game.slug).catch(() => null)
       : null,
-    // Card #384: the priced band's shop items, read only while it is open.
+    // Card #384: the offers band's shop items, read only while it is open.
     game && shop === "active" ? firstShopPage(request, game.slug) : [],
-    // The selected tool (or the shared greyed frame) renders in the first
-    // HTML without suspending.
-    game && preloadTool(game.slug),
-    game && boost !== "active" && preloadModule("frame"),
+    // Card #493: curated offers in the first HTML, so nothing swaps in.
+    game && services.length ? loadDiscoverySeed(request, game.slug) : null,
   ]);
-  // Card #461: only a tool that reads the priced climb gets it; the others
-  // read the tool view, with the service's other estimate-stage fields.
-  const heroClimb =
-    release &&
-    boost === "active" &&
-    // A tool chunk that failed to load keeps the climb, as before card #461.
-    (!tool || ("readsClimb" in tool && tool.readsClimb))
-      ? (heroClimbFor(release) ?? null)
-      : null;
   return {
     ...content,
     defaultContent: content === defaultHome,
     catalog,
-    heroClimb,
-    toolView: release && !heroClimb ? toolViewFor(release) : null,
-    // Card #384: real prices below the hero, for active services only.
+    ladder: game ? homeLadder(game.slug, release, boost === "active") : null,
+    offers,
+    // Card #384: real prices, for active services only.
     priced: game
       ? pricedItems(game.slug, release, products, {
           boost: boost === "active",
@@ -100,30 +88,18 @@ export async function loader({ request }: { request: Request }) {
         })
       : null,
     // The header's service links on `/` (none without a game).
-    homeGame: game ? { slug: game.slug, services: activeServices(game) } : null,
-    // The selected tool's built chunks (modulepreloaded) and its own
-    // stylesheet, all in the first HTML.
-    toolAssets: game
-      ? toolAssets([
-          ...(hasTool(game.slug)
-            ? [`app/home/tools/tool-${game.slug}.tsx`]
-            : []),
-          // Only a tool whose Greyed never falls back to the shared frame
-          // leaves it out (Mobile Legends falls back without ranks).
-          ...(boost !== "active" &&
-          !(tool && "ownsGreyed" in tool && tool.ownsGreyed)
-            ? ["app/home/greyed-frame.tsx"]
-            : []),
-        ])
-      : [],
+    homeGame: game ? { slug: game.slug, services } : null,
     shareOrigin: configuredPublicOrigin(),
   };
 }
-export default function Home(props: Parameters<typeof HomePage>[0]) {
+export default function Home() {
+  // Read from the route, as the other routes do: the development launcher
+  // renders the route component without props.
+  const data = useLoaderData<typeof loader>();
   return (
     <>
       <LanguageSuggestion />
-      <HomePage {...props} />
+      <HomePage loaderData={data} />
     </>
   );
 }

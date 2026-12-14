@@ -1,97 +1,4 @@
 {
-  "page": {
-    "seeAllGames": "Voir tous les jeux",
-    "howBuyingWorks": "Comment acheter",
-    "choose": "Choisir",
-    "pickAPackageAnItemAnAccount": "Choisissez un forfait, un article, un compte ou une progression sur mesure.",
-    "details": "Détails",
-    "addYourGameIdAndChoices": "Ajoutez votre ID de jeu et les choix qui définissent la commande.",
-    "review": "Vérifier",
-    "seeTheExactPriceAndTermsBefore": "Consultez le prix exact et les conditions avant tout débit.",
-    "pay": "Payer",
-    "payFromYourPLAYORAWalletAndFollow": "Payez avec votre portefeuille PLAYORA et suivez votre commande en direct.",
-    "payFromYourPLAYORAWalletTopUp": "Payez avec votre portefeuille PLAYORA. Rechargez-le en crypto sur la page sécurisée de NOWPayments. Les retraits sont versés en USDT sur BNB Smart Chain.",
-    "paymentTerms": "Conditions de paiement",
-    "howPLAYORAWorks": "Comment fonctionne PLAYORA",
-    "submitItWithScreenshotsAndASkins": "Soumettez-le avec des captures d’écran et une vidéo des skins.",
-    "getAnOfferWithThePriceTiming": "Recevez une offre précisant le prix, les délais et les frais.",
-    "getPaidWhenItSells": "Recevez votre paiement selon les conditions de votre offre.",
-    "startSelling": "Commencer à vendre",
-    "questions": "Questions",
-    "headlineGame": "Boosts, objets en jeu et comptes pour <game>{{game}}</game>.",
-    "headlineGames": "Boosts, objets en jeu et comptes.",
-    "gameServices": "Services pour {{game}}",
-    "noGames": "Aucun jeu n’est encore disponible.",
-    "gamesFailed": "Impossible de charger les jeux.",
-    "sellGameAccount": "Vendez votre compte {{game}}",
-    "moreAnswers": "Plus de réponses dans « Comment ça marche »",
-    "serviceLabels": {
-      "boost": "Boosting",
-      "shop": "Boutique",
-      "accounts": "Comptes",
-      "news": "Actualités"
-    },
-    "defaultNotice": "Vérifiez le périmètre et les conditions de chaque article avant de passer commande.",
-    "defaultFaq": {
-      "customBoost": {
-        "question": "Comment fonctionne le boosting sur mesure ?",
-        "answer": "Choisissez le jeu, indiquez votre rang actuel, le rang visé et les options souhaitées. Le formulaire affiche une estimation. Notre équipe examine votre demande et vous envoie un devis définitif à accepter avant de payer."
-      },
-      "playTogether": {
-        "question": "Puis-je jouer avec mon booster ?",
-        "answer": "Les deux sont possibles : vous pouvez jouer avec votre booster, ou le booster peut jouer sur votre compte. Chaque service ou forfait indique les modes proposés et ce qu’il demande."
-      },
-      "fixedPackages": {
-        "question": "Quelle est la particularité des forfaits fixes ?",
-        "answer": "Le contenu et le prix du forfait sont fixés à l’avance. Vous payez avant le début de la prestation, sans attendre de devis."
-      },
-      "followOrder": {
-        "question": "Comment suivre ma commande ?",
-        "answer": "Tout se trouve dans votre compte : historique des commandes, messages privés, prestation convenue, suivi du statut, planning et preuves en photo."
-      },
-      "sellAccount": {
-        "question": "Puis-je vendre un compte de jeu ?",
-        "answer": "Oui. Envoyez-le à notre équipe en privé pour examen. Rien n’est vendu tant que vous n’avez pas accepté une offre qui précise le prix, les délais, les frais et les conditions de propriété."
-      }
-    },
-    "supportAnswers247": "L’assistance répond 24 h/24, 7 j/7",
-    "allGames": "Tous les jeux",
-    "heroSentence": {
-      "mobileLegends": "Boosts de rang, diamants et comptes pour <game>{{game}}</game>.",
-      "dota2": "<game>{{game}}</game> : boost de médaille.",
-      "leagueOfLegends": "Boosts de rang et comptes pour <game>{{game}}</game>.",
-      "valorant": "Boosts de rang et comptes pour <game>{{game}}</game>.",
-      "wildRift": "Boosts de rang et comptes pour <game>{{game}}</game>.",
-      "worldOfWarcraft": "Boosts de raid, de donjon et de niveau pour <game>{{game}}</game>."
-    },
-    "headlineOnPlayora": "<game>{{game}}</game> sur PLAYORA.",
-    "gameCopy": {
-      "worldOfWarcraft": {
-        "customBoostAnswer": "Choisissez l’activité que nous réaliserons pour vous, par exemple un donjon ou un raid, puis répondez à ses options. Notre équipe examine votre demande et vous envoie un devis définitif à accepter avant de payer.",
-        "sellStep1": "Soumettez-le avec des captures d’écran de ses personnages et de leur équipement."
-      }
-    }
-  },
-  "featured": {
-    "featuredOffers": "Offres à la une",
-    "originalPrice": "Prix initial",
-    "notReservedPriceAndAvailabilityAreConfirmed": "Non réservé. Le prix et la disponibilité sont confirmés à l’étape suivante.",
-    "allGameOffers": "Toutes les offres {{game}}",
-    "remaining_one": "{{count}} restant",
-    "remaining_many": "{{count}} restants",
-    "remaining_other": "{{count}} restants"
-  },
-  "reviews": {
-    "whatBuyersSay": "L’avis des acheteurs",
-    "allReviews": "Tous les avis",
-    "verifiedBuyer": "Acheteur vérifié ·"
-  },
-  "heroLadder": {
-    "exampleClimb": "Exemple de progression. Choisissez vos propres rangs.",
-    "yourClimb": "Votre progression",
-    "buildThisClimb": "Configurer cette progression",
-    "browsePackages": "Parcourir les forfaits"
-  },
   "story": {
     "skip": "Passer l’histoire",
     "chapters": "Chapitres de l’histoire",
@@ -101,69 +8,170 @@
     "belowCurrent": " (sous le rang actuel)",
     "detailsBody": "Ajoutez votre identifiant de jeu et les choix qui définissent la commande."
   },
-  "switcher": {
-    "label": "Jeux sur PLAYORA",
-    "announce": "{{game}} : {{state}}"
+  "heroLadder": {
+    "buildThisClimb": "Configurer cette progression"
   },
-  "state": {
-    "gamePaused": "<game>{{game}}</game> est en pause sur PLAYORA.",
-    "gameNotOpen": "<game>{{game}}</game> n’est pas encore ouvert sur PLAYORA.",
-    "boostPaused": "Le boosting est en pause pour <game>{{game}}</game>.",
-    "boostNotOpen": "Le boosting n’est pas encore ouvert pour <game>{{game}}</game>."
-  },
-  "tool": {
-    "legend": "Boosting pour {{game}}",
-    "buildThisBoost": "Configurer ce boost",
-    "openShop": "Ouvrir la boutique",
-    "browseAccounts": "Parcourir les comptes",
-    "readNews": "Lire les actualités",
-    "worldOfWarcraft": {
-      "question": "Que voulez-vous faire ?",
-      "recap": "Votre boost",
-      "recapPart": "<label>{{label}}</label> : <value>{{value}}</value>"
-    },
-    "currentRR": "RR actuels",
-    "rrNotSet": "Non défini",
-    "boostType": "Type de boost"
-  },
-  "dotaTool": {
-    "currentStars": "Étoiles actuelles ({{min}}–{{max}})",
-    "goalStars": "Étoiles visées ({{min}}–{{max}})",
-    "currentUnits": "{{unit}} actuels ({{min}}–{{max}})",
-    "goalUnits": "{{unit}} visés ({{min}}–{{max}})",
-    "addGoalStars": "Indiquez vos étoiles visées",
-    "stars": "Étoiles",
-    "position": "Position"
-  },
-  "prices": {
-    "title": "Prix {{game}}"
+  "page": {
+    "howBuyingWorks": "Comment acheter",
+    "choose": "Choisir",
+    "pickAPackageAnItemAnAccount": "Choisissez un forfait, un article, un compte ou une progression sur mesure.",
+    "details": "Détails",
+    "review": "Vérifier",
+    "seeTheExactPriceAndTermsBefore": "Consultez le prix exact et les conditions avant tout débit.",
+    "pay": "Payer",
+    "payFromYourPLAYORAWalletAndFollow": "Payez avec votre portefeuille PLAYORA et suivez votre commande en direct.",
+    "payFromYourPLAYORAWalletTopUp": "Payez avec votre portefeuille PLAYORA. Rechargez-le en crypto sur la page sécurisée de NOWPayments. Les retraits sont versés en USDT sur BNB Smart Chain.",
+    "paymentTerms": "Conditions de paiement",
+    "howPLAYORAWorks": "Comment fonctionne PLAYORA",
+    "addYourGameIdAndChoices": "Ajoutez votre ID de jeu et les choix qui définissent la commande."
   },
   "promises": {
-    "label": "Nos engagements",
     "refundTitle": "Remboursement intégral",
     "refund": "Si nous ne respectons pas un livrable ou une condition convenus de votre commande, vous récupérez 100 % de son montant d’achat. Un travail partiel ne réduit pas ce montant.",
     "damageTitle": "Dommages au compte",
     "damage": "Si notre équipe endommage votre compte en fournissant un service, nous versons une indemnisation financière équitable pour le préjudice vérifié, en plus de tout remboursement.",
     "disputesTitle": "Litiges et recours",
-    "disputes": "Vous pouvez normalement signaler un problème pendant {{days}} jours après la fin d’une commande de boost ou de boutique, et demander un second examen de toute décision."
+    "disputes": "Vous pouvez normalement signaler un problème pendant {{days}} jours après la fin d’une commande de boost ou de boutique, et demander un second examen de toute décision.",
+    "label": "Nos engagements",
+    "read": "Lire la politique"
   },
-  "closing": {
-    "title": "Commencer avec {{game}}",
-    "allGames": "Plus de jeux sur PLAYORA",
-    "browseBoosts": "Parcourir les boosts"
+  "hero": {
+    "openShop": "Ouvrir la boutique",
+    "browseAccounts": "Parcourir les comptes",
+    "title": "Boosts, objets en jeu et comptes pour <game>{{game}}</game>.",
+    "titleNoGame": "Boosts, objets en jeu et comptes.",
+    "noGames": "Aucun jeu n’est encore disponible.",
+    "gamesFailed": "Impossible de charger les jeux.",
+    "openNow": "Ouvert",
+    "buildClimb": "Préparer une progression",
+    "games": "Jeux",
+    "lead": "Choisissez un rang, un pack ou un compte prêt. Payez avec votre portefeuille PLAYORA et suivez chaque étape dans le chat de votre commande.",
+    "paused": "{{game}} est en pause pour le moment.",
+    "notOpen": "{{game}} n’est pas encore ouvert.",
+    "otherOpen": "{{game}} est ouvert.",
+    "artwork": "Illustration de {{game}}",
+    "play": "Lecture <hidden>de l’animation d’arrière-plan</hidden>",
+    "pause": "Pause <hidden>de l’animation d’arrière-plan</hidden>",
+    "announce": "{{game}} : {{state}}"
   },
-  "wildRift": {
-    "tier": "Palier",
-    "division": "Division",
-    "marks": "Marques",
-    "markCount_one": "{{count, number}} marque",
-    "markCount_many": "{{count, number}} marques",
-    "markCount_other": "{{count, number}} marques"
+  "climb": {
+    "title": "Visualisez une progression avant de la configurer",
+    "yourClimb": "Votre progression",
+    "notReserved": "Non réservé. Le prix et la disponibilité sont confirmés à l’étape suivante.",
+    "build": "Configurer cette progression",
+    "notOpen": "{{game}} n’est pas encore ouvert.",
+    "tapNow": "Touchez votre rang actuel.",
+    "tapGoal": "Touchez le rang que vous voulez atteindre.",
+    "lead": "Rang actuel et rang cible, pour {{game}}.",
+    "which": "Quel rang choisissez-vous ?",
+    "now": "Actuel",
+    "goal": "Objectif",
+    "ranks": "Rangs de {{game}}",
+    "from": "De",
+    "to": "À",
+    "estimate": "Estimation",
+    "notOpenShort": "Pas encore ouvert",
+    "updating": "Mise à jour…",
+    "nextStep": "Prix indiqué à l’étape suivante",
+    "unavailable": "Le boosting pour {{game}} n’est pas disponible pour le moment.",
+    "unavailableShort": "Indisponible pour le moment"
   },
-  "lolTool": {
-    "need": "De quoi avez-vous besoin ?",
-    "currentLp": "LP actuels",
-    "recap": "De {{from}} à {{to}}",
-    "lpRange": "({{min}} à {{max}})"
+  "offers": {
+    "boosting": "Boosting",
+    "shop": "Boutique",
+    "accounts": "Comptes",
+    "originalPrice": "Prix initial",
+    "remaining_one": "{{count}} restant",
+    "remaining_many": "{{count}} restants",
+    "remaining_other": "{{count}} restants",
+    "title": "Offres à la une",
+    "all": "Toutes les offres {{game}}",
+    "kicker": "{{service}} · {{game}}",
+    "off": "−{{percent}}"
+  },
+  "services": {
+    "boost": {
+      "title": "Boosting",
+      "cta": "Parcourir les boosts",
+      "body": "Choisissez votre rang actuel et votre rang cible : un booster grimpe avec vous ou à votre place.",
+      "bodyOther": "Choisissez le résultat voulu : un booster joue avec vous ou à votre place."
+    },
+    "shop": {
+      "title": "Boutique",
+      "cta": "Ouvrir la boutique",
+      "body": "Diamants, passes et lots, livrés sur l’ID de jeu que vous indiquez.",
+      "bodyOther": "Monnaie du jeu, passes et lots, livrés sur l’ID de jeu que vous indiquez."
+    },
+    "accounts": {
+      "title": "Comptes",
+      "cta": "Parcourir les comptes",
+      "body": "Des comptes prêts, avec le rang, les héros et les skins indiqués avant l’achat.",
+      "bodyOther": "Des comptes prêts, avec le rang et les objets indiqués avant l’achat."
+    },
+    "news": {
+      "title": "Actualités",
+      "cta": "Lire les actualités",
+      "body": "Notes de mise à jour, classements et guides pour les jeux que nous servons."
+    },
+    "title": "Ce que PLAYORA fait pour les joueurs de {{game}}",
+    "leadFour": "Quatre portes d’entrée. Toutes mènent au même paiement, sans surprise.",
+    "lead": "Chaque porte d’entrée mène au même paiement, sans surprise."
+  },
+  "wallet": {
+    "allGames": "Voir tous les jeux",
+    "title": "Tous les jeux, un seul portefeuille",
+    "open_one": "{{games}} est ouvert.",
+    "open_many": "{{games}} sont ouverts.",
+    "open_other": "{{games}} sont ouverts.",
+    "coming_one": "{{games}} n’est pas encore ouvert. Il a ses propres rangs et services, payés depuis le même solde.",
+    "coming_many": "{{games}} ne sont pas encore ouverts. Chacun a ses rangs et services, tous payés depuis le même solde.",
+    "coming_other": "{{games}} ne sont pas encore ouverts. Chacun a ses rangs et services, tous payés depuis le même solde.",
+    "collage": "Illustrations de {{games}}"
+  },
+  "buying": {
+    "choose": "Choisir",
+    "details": "Détails",
+    "review": "Vérifier",
+    "pay": "Payer",
+    "title": "Comment acheter",
+    "paymentTerms": "Conditions de paiement",
+    "howItWorks": "Comment fonctionne PLAYORA",
+    "chooseBody": "Une progression, un pack ou un compte.",
+    "detailsBody": "Votre serveur, vos préférences et votre ID de jeu.",
+    "reviewBody": "Vérifiez la commande et acceptez ses conditions.",
+    "payBody": "Payez avec votre portefeuille. Rechargez-le si besoin."
+  },
+  "sell": {
+    "title": "Vendez votre compte {{game}}",
+    "start": "Commencer à vendre",
+    "step1": "Décrivez le compte et ajoutez des captures d’écran.",
+    "step2": "Notre équipe l’examine et vous envoie une proposition.",
+    "step3": "Acceptez, et nous le mettons en vente pour vous.",
+    "closed": "{{game}} n’est pas encore ouvert : nous ne prenons pas ses comptes.",
+    "paused": "{{game}} est en pause pour le moment : nous ne prenons pas ses comptes."
+  },
+  "faq": {
+    "title": "Questions",
+    "more": "Plus de réponses dans « Comment ça marche »",
+    "support": "L’assistance répond 24 h/24, 7 j/7",
+    "pay": {
+      "question": "Comment payer ?",
+      "answer": "Rechargez votre portefeuille PLAYORA en USD, puis payez n’importe quelle commande avec ce solde."
+    },
+    "signIn": {
+      "question": "Comment mes identifiants de jeu restent-ils protégés ?",
+      "answer": "Vous les envoyez uniquement via le formulaire protégé du chat de votre commande, jamais dans un message ordinaire."
+    },
+    "booster": {
+      "question": "Puis-je parler à mon booster ?",
+      "answer": "Oui. Chaque commande a son propre chat, où vous pouvez poser vos questions et suivre chaque session."
+    },
+    "games": {
+      "question": "Quels jeux sont ouverts ?",
+      "answerOpen_one": "{{games}} est ouvert. Les autres jeux affichent Pas encore ouvert ou En pause.",
+      "answerOpen_many": "{{games}} sont ouverts. Les autres jeux affichent Pas encore ouvert ou En pause.",
+      "answerOpen_other": "{{games}} sont ouverts. Les autres jeux affichent Pas encore ouvert ou En pause.",
+      "answerNone": "Aucun jeu n’est encore ouvert. Chaque jeu affiche Pas encore ouvert ou En pause."
+    }
   }
 }

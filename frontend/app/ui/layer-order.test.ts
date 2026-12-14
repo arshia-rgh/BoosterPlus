@@ -24,6 +24,11 @@ it("repeats the layer order exactly as tokens.css declares it", () => {
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- files listed from the app folder.
     .map((file) => [file, statement.exec(readFileSync(file, "utf8"))?.[0]])
     .filter(([, found]) => found);
-  expect(copies.length).toBeGreaterThan(2);
+  // tokens.css and locale-scripts.css; the homepage tool sheets that also
+  // carried it went with the tools (card #559).
+  expect(copies.map(([file]) => file).sort()).toEqual([
+    join("app", "i18n", "locale-scripts.css"),
+    join("app", "ui", "tokens.css"),
+  ]);
   for (const [file, found] of copies) expect(found, file).toBe(order);
 });
