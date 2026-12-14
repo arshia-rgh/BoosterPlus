@@ -104,7 +104,7 @@ function Screen() {
             )
           ) : loggedIn ? (
             account ? (
-              <AccountOverview user={session.user?.id} />
+              <AccountOverview />
             ) : (
               <WalletPage />
             )

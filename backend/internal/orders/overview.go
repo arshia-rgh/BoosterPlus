@@ -32,6 +32,8 @@ type UnreadThread struct {
 	ID      string `json:"id"`
 	Subject string `json:"subject"`
 	Unread  int    `json:"unread"`
+	// UpdatedAt is the thread's last public change, as its ordering uses.
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // ProgressSummary exposes only staff-reported completion, without player answers,
@@ -74,7 +76,7 @@ func (s *Store) unreadThreads(ctx context.Context, userID string) ([]UnreadThrea
 	for _, row := range rows[:min(len(rows), 5)] {
 		unread := counts[row.ID].Count
 		if unread > 0 {
-			items = append(items, UnreadThread{row.ID, row.Subject, unread})
+			items = append(items, UnreadThread{row.ID, row.Subject, unread, row.PublicUpdatedAt})
 		}
 	}
 	return items, len(rows) > 5, nil

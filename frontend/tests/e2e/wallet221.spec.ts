@@ -277,16 +277,15 @@ for (const width of [320, 390, 820, 1440]) {
         name: "Wallet, cash USD 80.00, spending credit USD 0.00",
       }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "Your wallet" }),
-    ).toBeVisible();
     await capture(page, "overview-" + String(width));
+    // Card #565: a new account's overview is "Start with a game" (no Wallet
+    // card); Withdraw lives on the wallet page.
+    await page.goto(origin + "/account/wallet");
     await page.getByRole("button", { name: "Withdraw", exact: true }).click();
     const modal = page.getByRole("dialog", {
       name: "Withdraw from your wallet",
     });
     await expect(modal).toBeVisible();
-    expect(new URL(page.url()).pathname).toBe("/account");
     await page.getByLabel("Amount to withdraw (USD)").fill("15");
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await page.getByLabel("BNB Smart Chain receiving address").fill(address);

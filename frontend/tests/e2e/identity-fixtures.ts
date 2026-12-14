@@ -185,7 +185,7 @@ export async function enroll(page: Page) {
   await expect(
     page
       .getByRole("button", { name: "Set up authenticator", exact: true })
-      .or(page.getByRole("heading", { name: "Your wallet", level: 2 }))
+      .or(page.getByRole("heading", { name: "Your account", level: 1 }))
       .or(page.getByRole("button", { name: "Save profile", exact: true }))
       .first(),
   ).toBeVisible();

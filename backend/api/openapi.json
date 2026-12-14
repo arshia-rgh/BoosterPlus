@@ -41659,7 +41659,7 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["id", "subject", "unread"],
+              "required": ["id", "subject", "unread", "updated_at"],
               "properties": {
                 "id": {
                   "type": "string"
@@ -41670,6 +41670,10 @@
                 "unread": {
                   "type": "integer",
                   "minimum": 1
+                },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time"
                 }
               }
             }

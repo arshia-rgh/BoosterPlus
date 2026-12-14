@@ -488,7 +488,15 @@
     "weCouldnTLoadYourSavedItems": "Impossible de charger vos éléments enregistrés.",
     "noSavedOffers": "Aucune offre enregistrée pour le moment.",
     "unavailableNamed": "{{name}} · Actuellement indisponible",
-    "removeNamed": "Retirer {{name}}"
+    "removeNamed": "Retirer {{name}}",
+    "kindAccounts": "Comptes",
+    "kindGame": "Jeu",
+    "kindBoosting": "Boosting",
+    "gameAndKind": "{{game}} · {{kind}}",
+    "currentlyUnavailable": "Actuellement indisponible",
+    "tapSaveOnAnyOffer": "Touchez Enregistrer sur une offre pour la garder ici.",
+    "savedItemPages": "Pages des éléments enregistrés",
+    "weCouldnTRemoveThatItem": "Nous n’avons pas pu retirer cet élément."
   },
   "serviceRows": {
     "line": {

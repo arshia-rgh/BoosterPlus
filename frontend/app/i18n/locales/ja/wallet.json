@@ -70,7 +70,10 @@
     "refreshBalance": "残高を更新",
     "heldForWithdrawals": "出金用保留額<money>{{amount}}</money>",
     "upTo": "最大<money>{{amount}}</money>",
-    "youCanWithdrawOnceYourCashIs": "現金残高が{{amount}}を超えると出金できます。"
+    "youCanWithdrawOnceYourCashIs": "現金残高が{{amount}}を超えると出金できます。",
+    "wallet": "ウォレット",
+    "openWallet": "ウォレットを開く",
+    "heldForWithdrawalsLabel": "出金用保留額"
   },
   "requestDialog": {
     "close": "閉じる",

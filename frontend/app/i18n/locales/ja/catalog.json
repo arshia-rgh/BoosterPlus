@@ -473,7 +473,15 @@
     "weCouldnTLoadYourSavedItems": "保存した項目を読み込めませんでした。",
     "noSavedOffers": "保存したオファーはまだありません。",
     "unavailableNamed": "{{name}} · 現在利用不可",
-    "removeNamed": "{{name}}を削除"
+    "removeNamed": "{{name}}を削除",
+    "kindAccounts": "アカウント",
+    "kindGame": "ゲーム",
+    "kindBoosting": "ブースティング",
+    "gameAndKind": "{{game}} · {{kind}}",
+    "currentlyUnavailable": "現在ご利用いただけません",
+    "tapSaveOnAnyOffer": "オファーの「保存」をタップすると、ここに保存されます。",
+    "savedItemPages": "保存済みアイテムのページ",
+    "weCouldnTRemoveThatItem": "このアイテムを削除できませんでした。"
   },
   "serviceRows": {
     "line": {

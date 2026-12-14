@@ -29,7 +29,22 @@
     "stopFor": "Hentikan email untuk {{label}}",
     "reactivateFor": "Aktifkan kembali email untuk {{label}}",
     "empty": "Belum ada notifikasi. <games>Jelajahi game</games>.",
-    "couldNotLoadYourAlerts": "Kami tidak dapat memuat notifikasi Anda."
+    "couldNotLoadYourAlerts": "Kami tidak dapat memuat notifikasi Anda.",
+    "tickThisBoxToContinue": "Centang kotak ini untuk melanjutkan.",
+    "emailsOn": "Email aktif",
+    "emailsPaused": "Email dijeda",
+    "emailsStopped": "Email dihentikan",
+    "availableNow": "Tersedia sekarang",
+    "full": "Penuh",
+    "stopEmails": "Hentikan email",
+    "reactivateEmails": "Aktifkan lagi email",
+    "turnEmailsBackOn": "Nyalakan lagi email",
+    "cancel": "Batal",
+    "viewPackage": "Lihat paket",
+    "noAlertsYet": "Belum ada peringatan.",
+    "followAFullPackage": "Ikuti paket yang penuh dan kami akan mengirim email saat paket dibuka lagi.",
+    "exploreGames": "Jelajahi game",
+    "alertPages": "Halaman peringatan"
   },
   "unsubscribe": {
     "stopPackageAvailabilityEmails": "Hentikan email ketersediaan paket",

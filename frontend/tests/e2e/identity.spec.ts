@@ -49,7 +49,7 @@ test("email signup, profile, sessions, MFA enrollment and logout", async ({
   const email = "signup-" + randomUUID() + "@example.test";
   await signIn(page, request, email);
   await expect(
-    page.getByRole("heading", { name: "Your wallet", level: 2 }),
+    page.getByRole("heading", { name: "Your account", level: 1 }),
   ).toBeVisible();
   // Round 31: a brand-new customer's storefront header shows the signed-in
   // controls (wallet chip and account menu), never "Sign in".
@@ -81,7 +81,7 @@ test("email signup, profile, sessions, MFA enrollment and logout", async ({
   }
   await page.goto("/account");
   await expect(
-    page.getByRole("heading", { name: "Your wallet", level: 2 }),
+    page.getByRole("heading", { name: "Your account", level: 1 }),
   ).toBeVisible();
   await accountDestination(page, "Profile");
   await expect(
@@ -437,7 +437,7 @@ for (const role of ["booster", "administrator", "owner"] as const) {
         `portal-coexist-${info.project.name}-${String(Date.now())}@example.test`,
       );
       await expect(
-        page.getByRole("heading", { name: "Your wallet", level: 2 }),
+        page.getByRole("heading", { name: "Your account", level: 1 }),
       ).toBeVisible();
       expect((await page.request.get("/api/v1/me/overview")).status()).toBe(
         200,

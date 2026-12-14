@@ -70,7 +70,10 @@
     "refreshBalance": "刷新余额",
     "heldForWithdrawals": "<money>{{amount}}</money> 已冻结用于提现",
     "upTo": "最多 <money>{{amount}}</money>",
-    "youCanWithdrawOnceYourCashIs": "现金余额超过 {{amount}} 后即可提现。"
+    "youCanWithdrawOnceYourCashIs": "现金余额超过 {{amount}} 后即可提现。",
+    "wallet": "钱包",
+    "openWallet": "打开钱包",
+    "heldForWithdrawalsLabel": "提现冻结金额"
   },
   "requestDialog": {
     "close": "关闭",
