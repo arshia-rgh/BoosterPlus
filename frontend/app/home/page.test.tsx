@@ -125,6 +125,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   window.localStorage.clear();
+  vi.unstubAllGlobals();
 });
 
 it("leads with the game rail and the selected game's portal, its state and two actions (R-032, §7.4)", () => {
@@ -425,6 +426,37 @@ it("pauses the portal's motion, and keeps it still with Animated scenes off (#52
     "data-still",
     "true",
   );
+});
+
+it("stops and restarts the portal's motion when Animated scenes changes on the open page (#605)", () => {
+  // The gate hears other tabs once matchMedia exists (jsdom has none);
+  // afterEach removes the stub.
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+  // Another tab changing the setting: the store, then the storage event.
+  const change = (value: string) => {
+    act(() => {
+      window.localStorage.setItem("playora.scenes", value);
+      window.dispatchEvent(
+        new StorageEvent("storage", { key: "playora.scenes" }),
+      );
+    });
+  };
+  show();
+  const hero = document.querySelector(".home-hero");
+  const pause = screen.getByRole("button", {
+    name: "Pause background motion",
+  });
+  expect(hero).not.toHaveAttribute("data-still");
+  change("off");
+  expect(hero).toHaveAttribute("data-still", "true");
+  expect(pause).toHaveAttribute("data-still", "true");
+  change("on");
+  expect(hero).not.toHaveAttribute("data-still");
+  expect(pause).not.toHaveAttribute("data-still");
 });
 
 it("draws a game's collage and sell art only when staff approved it (#374)", () => {
