@@ -18,6 +18,7 @@
     "test": "vitest run --coverage",
     "test:watch": "vitest",
     "test:e2e": "python3 ../scripts/browser-tests.py",
+    "test:e2e:load": "playwright test --list > /dev/null",
     "security": "node scripts/audit.mjs",
     "pre-commit": "npm run contract:check && npm run i18n:check && npm run format:check && npm run typecheck && npm run lint && npm run test && npm run security && npm run build && npm run test:server && npm run test:portals && npm run test:e2e",
     "contract:generate": "node scripts/contract.mjs --write",

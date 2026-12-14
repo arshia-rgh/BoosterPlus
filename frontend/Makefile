@@ -42,6 +42,8 @@ stage-check:
 	npm run typecheck
 	npm run lint
 	npm run test
+	# Plain Node must load every e2e spec; Vite-only imports broke this silently (card #597).
+	npm run test:e2e:load
 	npm run security
 	npm run build
 	npm run test:server
