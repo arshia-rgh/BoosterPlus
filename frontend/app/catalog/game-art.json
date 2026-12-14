@@ -3,10 +3,7 @@
     "name": "dota",
     "grade": "o7",
     "thumbnail": true,
-    "banner": true,
-    "portal": {
-      "ratio": [4, 5]
-    }
+    "banner": true
   },
   "mobile-legends": {
     "name": "mlbb",
@@ -18,39 +15,24 @@
     "name": "wildrift",
     "grade": "o7",
     "thumbnail": true,
-    "banner": true,
-    "portal": {
-      "ratio": [1, 2]
-    }
+    "banner": true
   },
   "world-of-warcraft": {
     "name": "wow",
     "grade": "o7",
     "thumbnail": true,
-    "banner": true,
-    "portal": {
-      "ratio": [7, 2],
-      "widths": [800, 1600]
-    }
+    "banner": true
   },
   "league-of-legends": {
     "name": "lol",
     "grade": "o7",
     "thumbnail": true,
-    "banner": true,
-    "portal": {
-      "ratio": [16, 9],
-      "widths": [960, 1920]
-    }
+    "banner": true
   },
   "valorant": {
     "name": "valorant",
     "grade": "o7",
     "thumbnail": true,
-    "banner": true,
-    "portal": {
-      "ratio": [3, 1],
-      "widths": [960, 1920]
-    }
+    "banner": true
   }
 }
