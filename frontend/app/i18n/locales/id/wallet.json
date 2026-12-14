@@ -70,7 +70,10 @@
     "refreshBalance": "Perbarui saldo",
     "heldForWithdrawals": "<money>{{amount}}</money> ditahan untuk penarikan",
     "upTo": "Hingga <money>{{amount}}</money>",
-    "youCanWithdrawOnceYourCashIs": "Anda dapat menarik setelah tunai Anda di atas {{amount}}."
+    "youCanWithdrawOnceYourCashIs": "Anda dapat menarik setelah tunai Anda di atas {{amount}}.",
+    "wallet": "Dompet",
+    "openWallet": "Buka dompet",
+    "heldForWithdrawalsLabel": "Ditahan untuk penarikan"
   },
   "requestDialog": {
     "close": "Tutup",

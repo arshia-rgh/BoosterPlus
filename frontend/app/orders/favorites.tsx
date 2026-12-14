@@ -1,11 +1,25 @@
 import { useI18n } from "../i18n/provider";
+import type { Translator } from "../i18n/runtime";
 import "../ui/secondary.css";
 import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "../portal-router";
 import { command, post } from "../identity/api";
 import { ErrorNotice } from "../catalog/controls";
-import { RegionError } from "../ui/feedback";
+import { PanelState, RegionError } from "../ui/feedback";
+import { Card } from "../ui/primitives/surfaces";
+import { ListPill } from "../ui/list-rows";
+import { PriceRange } from "../ui/price-range";
+import type { PriceView } from "../ui/price";
+import type { Release } from "../catalog/model";
+import {
+  OfferArt,
+  findPackage,
+  packageRanks,
+  useNavGames,
+  useReleases,
+} from "../account/offer-art";
+import "../account/saved-lists.css";
 import { favoriteSchema, favoritesSchema, type Favorite } from "./model";
 import { useResource } from "./resource";
 export function FavoriteButton({
@@ -109,6 +123,121 @@ function destination(item: Favorite) {
       ? `${base}/packages/${encodeURIComponent(item.package)}`
       : base;
 }
+/** The package's published prices, the way its catalog tile shows them. */
+function packagePrices(release: Release | null | undefined, packKey: string) {
+  const pack = findPackage(release, packKey)?.pack;
+  if (!release || !pack) return [];
+  const ready = pack.variants.filter(
+    (v) => v.preset_answers !== undefined && v.capacity !== 0,
+  );
+  const shown: PriceView[] = [];
+  for (const v of ready.length ? ready : pack.variants) {
+    const server = release.prices?.[`${pack.key}/${v.key}`];
+    if (server) shown.push(server);
+    else if (/^[1-9][0-9]{0,11}$/.test(v.amount_minor))
+      shown.push({ currency: v.currency, amount_minor: v.amount_minor });
+  }
+  return shown;
+}
+function kindLabel(t: Translator, kind: string) {
+  return kind === "account"
+    ? t("favorites.kindAccounts", { defaultValue: "Accounts" })
+    : kind === "game"
+      ? t("favorites.kindGame", { defaultValue: "Game" })
+      : t("favorites.kindBoosting", { defaultValue: "Boosting" });
+}
+function SavedItem({
+  item,
+  release,
+  game,
+  approved,
+  disabled,
+  remove,
+}: {
+  item: Favorite;
+  release: Release | null | undefined;
+  game: string | undefined;
+  approved: boolean | undefined;
+  disabled: boolean;
+  remove: () => void;
+}) {
+  const { t } = useI18n("catalog");
+  // The saved name is "Game / Item"; the release gives the current item name.
+  const [savedGame = "", ...rest] = item.name.split(" / ");
+  const current =
+    item.kind === "package"
+      ? findPackage(release, item.package)?.pack.name
+      : item.kind === "service"
+        ? release?.configuration.services.find((s) => s.key === item.service)
+            ?.name
+        : undefined;
+  const title =
+    item.kind === "game" || item.kind === "account"
+      ? item.name
+      : (current ?? (rest.join(" / ") || item.name));
+  const gameName =
+    game ?? release?.configuration.name ?? (rest.length ? savedGame : "");
+  const ranks =
+    item.kind === "package" ? packageRanks(release, item.package) : undefined;
+  const prices =
+    item.kind === "package" && item.available
+      ? packagePrices(release, item.package)
+      : [];
+  return (
+    <li className="ui-card saved-item" data-tight>
+      <OfferArt
+        slug={item.slug}
+        approved={approved}
+        rank={ranks?.[1]}
+        size="item"
+      />
+      <span className="saved-item-text">
+        {item.available ? (
+          <Link className="saved-item-title" to={destination(item)}>
+            {title}
+          </Link>
+        ) : (
+          <strong className="saved-item-title">{title}</strong>
+        )}
+        <small>
+          {item.kind === "game" || !gameName
+            ? kindLabel(t, item.kind)
+            : t("favorites.gameAndKind", {
+                defaultValue: "{{game}} · {{kind}}",
+                game: gameName,
+                kind: kindLabel(t, item.kind),
+              })}
+        </small>
+      </span>
+      {!item.available ? (
+        <ListPill tone="closed">
+          {t("favorites.currentlyUnavailable", {
+            defaultValue: "Currently unavailable",
+          })}
+        </ListPill>
+      ) : (
+        prices.length > 0 && <PriceRange prices={prices} />
+      )}
+      <button
+        className="btn"
+        data-variant="quiet"
+        data-size="sm"
+        type="button"
+        aria-label={t("favorites.removeNamed", {
+          defaultValue: "Remove {{name}}",
+          name: title,
+        })}
+        // Busy keeps focus on the button (§6.1); clicks are ignored.
+        aria-disabled={disabled || undefined}
+        onClick={() => {
+          if (!disabled) remove();
+        }}
+      >
+        {t("favorites.remove", { defaultValue: "Remove" })}
+      </button>
+    </li>
+  );
+}
 export default function Favorites() {
   const { t } = useI18n("catalog");
   const [params] = useSearchParams();
@@ -118,6 +247,12 @@ export default function Favorites() {
     ),
     [error, setError] = useState<unknown>(null),
     [busy, setBusy] = useState(false);
+  const games = useNavGames();
+  const releases = useReleases(
+    (resource.data?.favorites ?? [])
+      .filter((item) => item.kind === "package" || item.kind === "service")
+      .map((item) => item.slug),
+  );
   const headingRef = useRef<HTMLHeadingElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
   const awaitingRemoval = useRef(false);
@@ -132,6 +267,7 @@ export default function Favorites() {
         errorRef.current?.focus();
     } else if (awaitingRemoval.current) {
       awaitingRemoval.current = false;
+      // The list heading, or the empty state's title after the last removal.
       if (!document.hidden && document.hasFocus()) headingRef.current?.focus();
     }
     acted.current = false;
@@ -156,16 +292,10 @@ export default function Favorites() {
       setBusy(false);
     }
   }
+  const items = resource.data?.favorites;
+  const empty = items?.length === 0 && !params.get("after");
   return (
-    <section>
-      <h2 ref={headingRef} tabIndex={-1}>
-        {t("favorites.yourSavedOffers", { defaultValue: "Your saved offers" })}
-      </h2>
-      <p>
-        {t("favorites.savedItemsDoNotReserveAvailabilityOr", {
-          defaultValue: "Saving an item doesn’t hold it or its price.",
-        })}
-      </p>
+    <div className="saved-page">
       <div
         ref={errorRef}
         tabIndex={-1}
@@ -191,72 +321,106 @@ export default function Favorites() {
             retry={resource.data ? undefined : reload}
           />
         ) : (
-          <ErrorNotice error={error} />
+          error !== null && (
+            <RegionError
+              error={error}
+              message={t("favorites.weCouldnTRemoveThatItem", {
+                defaultValue: "We couldn’t remove that item.",
+              })}
+            />
+          )
         )}
       </div>
-      {!resource.data ? (
-        resource.loading && (
-          <p role="status">
-            {t("favorites.loadingSavedItems", {
-              defaultValue: "Loading saved items…",
-            })}
-          </p>
-        )
+      {empty ? (
+        <PanelState
+          headingRef={headingRef}
+          kind="empty"
+          icon="heart"
+          title={t("favorites.noSavedOffers", {
+            defaultValue: "No saved offers yet.",
+          })}
+          description={t("favorites.tapSaveOnAnyOffer", {
+            defaultValue: "Tap Save on any offer to keep it here.",
+          })}
+        >
+          <Link className="btn" data-variant="secondary" to="/games">
+            {t("favorites.exploreGames", { defaultValue: "Explore games" })}
+          </Link>
+        </PanelState>
       ) : (
-        <>
-          {resource.data.favorites.length === 0 && (
-            <p>
-              {t("favorites.noSavedOffers", {
-                defaultValue: "No saved offers yet.",
-              })}{" "}
-              <Link to="/games">
-                {t("favorites.exploreGames", { defaultValue: "Explore games" })}
-              </Link>
-              .
-            </p>
-          )}
-          <ul className="secondary-list favorite-list">
-            {resource.data.favorites.map((item) => (
-              <li key={item.id}>
-                {item.available ? (
-                  <Link to={destination(item)}>{item.name}</Link>
-                ) : (
-                  <span>
-                    {t("favorites.unavailableNamed", {
-                      defaultValue: "{{name}} · Currently unavailable",
-                      name: item.name,
-                    })}
-                  </span>
-                )}{" "}
-                <button
-                  className="button compact secondary-action"
-                  type="button"
-                  aria-label={t("favorites.removeNamed", {
-                    defaultValue: "Remove {{name}}",
-                    name: item.name,
+        (items || resource.loading) && (
+          <Card className="saved-card">
+            <div className="saved-card-heading">
+              <h2 ref={headingRef} tabIndex={-1}>
+                {t("favorites.yourSavedOffers", {
+                  defaultValue: "Your saved offers",
+                })}
+              </h2>
+              <small>
+                {t("favorites.savedItemsDoNotReserveAvailabilityOr", {
+                  defaultValue: "Saving an item doesn’t hold it or its price.",
+                })}
+              </small>
+            </div>
+            {!items || !releases ? (
+              <div className="saved-list" aria-busy="true">
+                <p role="status" className="ui-visually-hidden">
+                  {t("favorites.loadingSavedItems", {
+                    defaultValue: "Loading saved items…",
                   })}
-                  disabled={busy || resource.loading}
-                  onClick={() => void remove(item.id)}
-                >
-                  {t("favorites.remove", { defaultValue: "Remove" })}
-                </button>
-              </li>
-            ))}
-          </ul>
-          {resource.data.next && (
-            <Link
-              to={`/favorites?after=${encodeURIComponent(resource.data.next)}`}
-            >
-              {t("favorites.nextFavorites", { defaultValue: "Next favorites" })}
-            </Link>
-          )}
-        </>
+                </p>
+                {[0, 1, 2].map((row) => (
+                  <span
+                    key={row}
+                    className="skeleton saved-skeleton"
+                    aria-hidden="true"
+                  />
+                ))}
+              </div>
+            ) : (
+              <ul className="saved-list">
+                {items.map((item) => (
+                  <SavedItem
+                    key={item.id}
+                    item={item}
+                    release={releases.get(item.slug)}
+                    game={games.get(item.slug)?.name}
+                    approved={games.get(item.slug)?.art}
+                    disabled={busy || resource.loading}
+                    remove={() => void remove(item.id)}
+                  />
+                ))}
+              </ul>
+            )}
+            {(resource.data?.next || params.get("after")) && (
+              <nav
+                className="saved-pages"
+                aria-label={t("favorites.savedItemPages", {
+                  defaultValue: "Saved item pages",
+                })}
+              >
+                {params.get("after") && (
+                  <Link className="ui-link" to="/favorites">
+                    {t("favorites.newestFavorites", {
+                      defaultValue: "Newest favorites",
+                    })}
+                  </Link>
+                )}
+                {resource.data?.next && (
+                  <Link
+                    className="ui-link"
+                    to={`/favorites?after=${encodeURIComponent(resource.data.next)}`}
+                  >
+                    {t("favorites.nextFavorites", {
+                      defaultValue: "Next favorites",
+                    })}
+                  </Link>
+                )}
+              </nav>
+            )}
+          </Card>
+        )
       )}
-      {params.get("after") && (
-        <Link to="/favorites">
-          {t("favorites.newestFavorites", { defaultValue: "Newest favorites" })}
-        </Link>
-      )}
-    </section>
+    </div>
   );
 }

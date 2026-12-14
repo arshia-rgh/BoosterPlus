@@ -75,7 +75,10 @@
     "refreshBalance": "Refresh balance",
     "heldForWithdrawals": "<money>{{amount}}</money> held for withdrawals",
     "upTo": "Up to <money>{{amount}}</money>",
-    "youCanWithdrawOnceYourCashIs": "You can withdraw once your cash is above {{amount}}."
+    "youCanWithdrawOnceYourCashIs": "You can withdraw once your cash is above {{amount}}.",
+    "wallet": "Wallet",
+    "openWallet": "Open wallet",
+    "heldForWithdrawalsLabel": "Held for withdrawals"
   },
   "requestDialog": {
     "viewWalletActivity": "View wallet activity",

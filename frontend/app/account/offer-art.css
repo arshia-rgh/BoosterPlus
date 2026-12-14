@@ -1,0 +1,76 @@
+/* Card #565: the picture beside an order, a saved item or an alert (canvas
+   boards Account, Favorites, Alerts). A rank emblem sits on the game's glow;
+   a kit thumbnail fills its box. Every box has a fixed size, so a picture
+   that arrives late never moves the row. */
+@layer features {
+  .offer-art {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    overflow: hidden;
+    inline-size: var(--offer-art-size);
+    block-size: var(--offer-art-size);
+    border-radius: var(--radius-sm);
+    background: var(--surface-sunken);
+  }
+  .offer-art[data-size="row"] {
+    --offer-art-size: var(--space-12);
+    --emblem-size: calc(var(--space-12) - 6px);
+  }
+  .offer-art[data-size="item"] {
+    --offer-art-size: 72px;
+    --emblem-size: 72px;
+
+    border-radius: var(--radius-md);
+  }
+  .offer-art[data-size="emblem"] {
+    --offer-art-size: var(--space-10);
+    --emblem-size: var(--space-10);
+
+    border-radius: var(--radius-md);
+    background: none;
+  }
+  /* The game's glow behind an emblem in an order row, never behind text. */
+  .offer-art[data-size="row"][data-fit="emblem"] {
+    background:
+      radial-gradient(
+        70% 70% at 50% 50%,
+        var(--offer-glow, transparent),
+        transparent 75%
+      ),
+      var(--surface-sunken);
+  }
+  .offer-art[data-game="mobile-legends"] {
+    --offer-glow: var(--game-mlbb-glow);
+  }
+  .offer-art[data-game="dota-2"] {
+    --offer-glow: var(--game-dota-glow);
+  }
+  .offer-art[data-game="league-of-legends"] {
+    --offer-glow: var(--game-lol-glow);
+  }
+  .offer-art[data-game="valorant"] {
+    --offer-glow: var(--game-valorant-glow);
+  }
+  .offer-art[data-game="wild-rift"] {
+    --offer-glow: var(--game-wildrift-glow);
+  }
+  .offer-art[data-game="world-of-warcraft"] {
+    --offer-glow: var(--game-wow-glow);
+  }
+  .offer-art > picture,
+  .offer-art > picture > img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  .offer-ranks {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-subtle);
+  }
+}

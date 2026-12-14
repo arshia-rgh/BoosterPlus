@@ -29,7 +29,22 @@
     "stopFor": "Отключить письма для {{label}}",
     "reactivateFor": "Снова включить письма для {{label}}",
     "empty": "Оповещений пока нет. <games>Посмотреть игры</games>.",
-    "couldNotLoadYourAlerts": "Не удалось загрузить ваши оповещения."
+    "couldNotLoadYourAlerts": "Не удалось загрузить ваши оповещения.",
+    "tickThisBoxToContinue": "Отметьте этот флажок, чтобы продолжить.",
+    "emailsOn": "Письма включены",
+    "emailsPaused": "Письма приостановлены",
+    "emailsStopped": "Письма отключены",
+    "availableNow": "Доступно сейчас",
+    "full": "Мест нет",
+    "stopEmails": "Отключить письма",
+    "reactivateEmails": "Включить письма снова",
+    "turnEmailsBackOn": "Снова включить письма",
+    "cancel": "Отмена",
+    "viewPackage": "Открыть пакет",
+    "noAlertsYet": "Оповещений пока нет.",
+    "followAFullPackage": "Подпишитесь на пакет без мест, и мы напишем, когда он снова откроется.",
+    "exploreGames": "Посмотреть игры",
+    "alertPages": "Страницы оповещений"
   },
   "unsubscribe": {
     "stopPackageAvailabilityEmails": "Отключить письма о доступности пакетов",

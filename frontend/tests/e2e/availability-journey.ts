@@ -64,7 +64,7 @@ export async function availabilityJourney(
   await subscribe.click();
   await expect(buyer.getByText("Availability alerts enabled.")).toBeVisible();
   await buyer.goto("/availability");
-  await expect(buyer.getByText("Email alerts on")).toBeVisible();
+  await expect(buyer.getByText("Emails on", { exact: true })).toBeVisible();
   expect((await new AxeBuilder({ page: buyer }).analyze()).violations).toEqual(
     [],
   );
@@ -169,12 +169,26 @@ export async function availabilityJourney(
     await anonymous.close();
   }
   await buyer.reload();
-  await expect(buyer.getByText("Email alerts off")).toBeVisible();
-  await buyer
-    .getByLabel(/Email me when this variant becomes available again/)
-    .check();
+  await expect(
+    buyer.getByText("Emails stopped", { exact: true }),
+  ).toBeVisible();
+  // Card #565 (Alerts board): Reactivate opens the consent step; the
+  // confirm stays pressable and names a missing tick on the box (§6.9).
   await buyer.getByRole("button", { name: /Reactivate emails for/ }).click();
-  await expect(buyer.getByText("Email alerts on")).toBeVisible();
+  const consent = buyer.getByLabel(
+    /Email me when this variant becomes available again/,
+  );
+  await expect(consent).toBeFocused();
+  await buyer
+    .getByRole("button", { name: "Turn emails back on", exact: true })
+    .click();
+  await expect(buyer.getByText("Tick this box to continue.")).toBeVisible();
+  await expect(consent).toHaveAttribute("aria-invalid", "true");
+  await consent.check();
+  await buyer
+    .getByRole("button", { name: "Turn emails back on", exact: true })
+    .click();
+  await expect(buyer.getByText("Emails on", { exact: true })).toBeVisible();
   const customer = sessionSchema.parse(
     await (await buyer.request.get(authURL(buyer, "session"))).json(),
   );

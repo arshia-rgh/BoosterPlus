@@ -1,0 +1,326 @@
+/* Card #565: the customer account overview, as the canvas Account board
+   draws it. The work (Needs you, In progress, Recent messages) takes two
+   parts and the rail (Wallet, Next session, Selling, help) one; they sit
+   side by side while both fit and stack below that, work first. */
+@layer features {
+  .ov {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-inline-size: 0;
+  }
+  .ov:focus {
+    outline: none;
+  }
+  .ov-lead {
+    margin: calc(-1 * var(--space-4)) 0 0;
+    color: var(--text-muted);
+  }
+  /* The page's flex gap spaces these; their own margins would add to it. */
+  .ov > .ui-panel-state,
+  .ov .ui-region-error {
+    margin: 0;
+  }
+  .ov-grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-5);
+  }
+  .ov-main,
+  .ov-rail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-inline-size: 0;
+  }
+  .ov-main {
+    flex: 2 1 520px;
+  }
+  .ov-rail {
+    flex: 1 1 280px;
+  }
+  .ov .ui-card {
+    gap: var(--space-3);
+  }
+  .ov-card-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+  .ov .ui-card h2 {
+    margin: 0;
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    /* --fs-h3 has normal tracking and width (§2.2); the shell's display
+       heading rules must not reach card titles. */
+    font-stretch: 100%;
+    letter-spacing: 0;
+    line-height: 1.3;
+  }
+  .ov-card-heading > .ui-link,
+  .ov-more {
+    font-size: var(--fs-small);
+  }
+  /* A 44 px hit area on the small heading links (§4.5), layout unchanged. */
+  .ov-card-heading > .ui-link {
+    padding-block: var(--space-3);
+    margin-block: calc(-1 * var(--space-3));
+  }
+  /* A failed work read leaves the main column empty: no gap for it. */
+  .ov-main:empty {
+    display: none;
+  }
+  .ov-more {
+    margin: 0;
+    color: var(--text-muted);
+  }
+  .ov-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* A row is one link: picture, title and reference, then pill and arrow. */
+  .ov-row,
+  .ov-progress-row {
+    display: flex;
+    padding: var(--space-3) var(--space-1);
+    border-block-start: 1px solid var(--line);
+    color: var(--text);
+    text-decoration: none;
+  }
+  /* The board's own flex rules (canvas .between, .row, .col): the parts
+     wrap as whole pieces when a narrow card cannot hold them. */
+  .ov-row {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+  .ov-row-start,
+  .ov-row-end {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+  /* Picture and text stay together; below about 240 px of room the pill
+     and arrow wrap to their own line (PhoneAccount board). */
+  .ov-row-start {
+    flex: 1 1 15rem;
+  }
+  .ov-row-text {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-0-5);
+    min-inline-size: 0;
+  }
+  .ov-row-text > strong,
+  .ov-progress-head > strong {
+    font-weight: 600;
+  }
+  /* "11 min ago" never breaks across lines. */
+  .ov-row-text time {
+    white-space: nowrap;
+  }
+  .ov-progress-head small {
+    font-variant-numeric: tabular-nums;
+  }
+  .ov small {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .ov-chevron {
+    color: var(--text-subtle);
+  }
+  @media (hover: hover) {
+    :is(.ov-row, .ov-progress-row, .ov-session):hover strong {
+      color: var(--action-hover);
+    }
+  }
+  .ov-avatar {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: 36px;
+    block-size: 36px;
+    border-radius: 50%;
+    background: var(--surface-3);
+    color: var(--text);
+    font-size: var(--fs-small);
+    font-weight: 600;
+  }
+  .ov-row-start:has(> .ov-avatar) {
+    gap: var(--space-3);
+  }
+
+  /* In progress: title and share reported, the bar, then the reference. */
+  .ov-progress-row {
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .ov-progress-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+  @media not (min-width: 768px) {
+    :is(.ov-row, .ov-progress-head, .ov-card-heading) {
+      row-gap: var(--space-2);
+    }
+  }
+  .ov-bar {
+    /* Jade sits at the growing end in either direction (§6.6). */
+    --bar-direction: 90deg;
+    display: block;
+    inline-size: 100%;
+    block-size: var(--space-2);
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--surface-3);
+    appearance: none;
+  }
+  .ov-bar::-webkit-progress-bar {
+    background: var(--surface-3);
+  }
+  .ov-bar:dir(rtl) {
+    --bar-direction: 270deg;
+  }
+  .ov-bar::-webkit-progress-value {
+    border-radius: var(--radius-pill);
+    background: linear-gradient(
+      var(--bar-direction),
+      var(--rank-1),
+      var(--action)
+    );
+  }
+  .ov-bar::-moz-progress-bar {
+    border-radius: var(--radius-pill);
+    background: linear-gradient(
+      var(--bar-direction),
+      var(--rank-1),
+      var(--action)
+    );
+  }
+
+  /* Wallet: available cash in champagne, then credit and held amounts. */
+  .ov .ov-wallet {
+    gap: var(--space-3);
+  }
+  .ov-wallet:focus {
+    outline: none;
+  }
+  .ov-wallet-cash {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+  }
+  .ov-wallet-cash > span {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .ov-wallet-cash > .money {
+    /* DESIGN §6.6 draws a KPI at 28 px, which has no type token; h2's
+       24–32 px scale is the nearest (type tokens only, §2.2). */
+    font-size: var(--fs-h2);
+    line-height: 1.2;
+  }
+  .ov-wallet-lines {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin: 0;
+    font-size: var(--fs-small);
+  }
+  .ov-wallet-lines > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+  .ov-wallet-lines dt {
+    color: var(--text-muted);
+  }
+  .ov-wallet-lines dd {
+    margin: 0;
+  }
+  .ov-wallet-state {
+    margin: 0;
+    color: var(--text-muted);
+  }
+
+  /* Next session: a date tile beside the time and the order. */
+  .ov .ui-card:has(> .ov-session) {
+    gap: var(--space-3);
+  }
+  .ov-session {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--text);
+    text-decoration: none;
+  }
+  .ov-date {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    inline-size: 56px;
+    block-size: 56px;
+    border-radius: var(--radius-md);
+    background: var(--surface-3);
+  }
+  .ov-date > strong {
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .ov .ui-card > .list-pill {
+    align-self: flex-start;
+  }
+
+  /* Help: one line and a quiet way to message PLAYORA. */
+  .ov .ov-help {
+    gap: var(--space-2);
+  }
+  .ov-help > strong {
+    font-weight: 600;
+  }
+  .ov-help > .btn {
+    align-self: flex-start;
+  }
+
+  /* Loading: blocks at the cards' size (§8.5). */
+  .ov-sk-title {
+    inline-size: 9rem;
+    block-size: 26px;
+  }
+  .ov-sk-row {
+    block-size: 76px;
+  }
+  .ov-sk-figure {
+    inline-size: 12rem;
+    block-size: 34px;
+  }
+  .ov-sk-line {
+    block-size: 44px;
+  }
+}
+@media (forced-colors: active) {
+  .ov-bar::-webkit-progress-value {
+    background: Highlight;
+  }
+  .ov-bar::-moz-progress-bar {
+    background: Highlight;
+  }
+}

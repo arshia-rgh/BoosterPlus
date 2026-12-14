@@ -503,7 +503,15 @@
     "weCouldnTLoadYourSavedItems": "Не удалось загрузить ваши сохранённые предложения.",
     "noSavedOffers": "Сохранённых предложений пока нет.",
     "unavailableNamed": "{{name}} · Сейчас недоступно",
-    "removeNamed": "Удалить {{name}}"
+    "removeNamed": "Удалить {{name}}",
+    "kindAccounts": "Аккаунты",
+    "kindGame": "Игра",
+    "kindBoosting": "Бустинг",
+    "gameAndKind": "{{game}} · {{kind}}",
+    "currentlyUnavailable": "Сейчас недоступно",
+    "tapSaveOnAnyOffer": "Нажмите «Сохранить» на любом предложении, чтобы оно появилось здесь.",
+    "savedItemPages": "Страницы сохранённого",
+    "weCouldnTRemoveThatItem": "Не удалось удалить этот элемент."
   },
   "serviceRows": {
     "line": {

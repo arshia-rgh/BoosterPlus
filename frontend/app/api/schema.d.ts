@@ -10217,6 +10217,8 @@ export interface components {
         id: string;
         subject: string;
         unread: number;
+        /** Format: date-time */
+        updated_at: string;
       }[];
       progress: {
         order_id: string;
