@@ -352,13 +352,10 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     await page.goto(
       `/admin/media?customer=${buyerSession.user?.id ?? ""}&state=ready`,
     );
-    // Source records are in the row's actions menu (DESIGN §6.9).
-    await page
-      .getByRole("button", { name: /^Actions for File / })
-      .first()
-      .click();
+    // Card #573: the source record is a link in the row's Attachment cell.
     await page
       .getByRole("link", { name: "View source order", exact: true })
+      .first()
       .click();
     await expect(page).toHaveURL(
       new RegExp(`/admin/orders/${orderID}\\?section=request`),

@@ -1,17 +1,21 @@
 import { useI18n } from "../i18n/provider";
-import { Link, useParams } from "../portal-router";
+import { useRef, useState, type ReactNode } from "react";
+import { Link, useParams, useSearchParams } from "../portal-router";
 import { z } from "../validation";
 import { useResource } from "../orders/resource";
-import { errorMessage, sessionsSchema, userSchema } from "../identity/api";
-import { ErrorNotice } from "../catalog/controls";
-import { DataTable, localDateTime, type Column } from "../ui/data-table";
-import { ListPill } from "../ui/list-rows";
+import { sessionsSchema, userSchema } from "../identity/api";
+import { RegionError } from "../ui/feedback";
+import { Note } from "../ui/note";
+import { DotStatus, GameTag } from "../ui/primitives/surfaces";
+import { localDateTime } from "../ui/data-table";
 import { staffTone as orderStaffTone } from "../orders/admin-list";
 import { staffTone as threadStaffTone } from "../support/inbox";
 import { submissionTone } from "../submissions/admin-list";
-import { StatusBadge } from "../ui/primitives";
-import { usePageTitle } from "../ui/page-header";
-import { RecordReturn } from "../ui/record-return";
+import type { ListTone } from "../ui/list-rows";
+
+/** The AdmCustomer board draws finished work (Resolved, Completed) neutral. */
+const finished = (tone: ListTone): ListTone =>
+  tone === "done" ? "closed" : tone;
 import { financeViewPath } from "../payments/finance-views";
 import {
   listingSchema as orderListingSchema,
@@ -36,6 +40,9 @@ import {
   withdrawalSchema,
 } from "../wallet/model";
 import WalletActivity from "../wallet/activity";
+import { ManageAccessDialog } from "./user-controls";
+import { useRecordParam } from "./record-dialog";
+import { CardHead, CardLink, Pill, StaffEmpty, ViewTabs } from "./staff-page";
 import "./customer-profile.css";
 
 const profileSchema = userSchema.extend({
@@ -49,580 +56,704 @@ const walletSchema = z.object({
   activity: walletActivitySchema,
   withdrawals: z.array(withdrawalSchema),
 });
-type Order = z.infer<typeof orderListingSchema>["orders"][number];
-type Thread = z.infer<typeof conversationsSchema>["conversations"][number];
-type Submission = z.infer<typeof submissionListingSchema>["items"][number];
+const sections = [
+  "account",
+  "wallet",
+  "conversations",
+  "orders",
+  "offered",
+] as const;
+type Section = (typeof sections)[number];
+/** The account tab previews the first rows; each list has its own tab. */
+const preview = 5;
 
-/**
- * The staff customer profile (card #527): one read-only page with the
- * account, wallet and ledger, orders, conversations and accounts sold.
- * Actions (access, refunds, grants) stay on their own pages, linked here.
- */
-export default function CustomerProfile() {
-  const { t, locale, formatMoney, formatNumber } = useI18n("admin");
-  const id = useParams().id ?? "";
-  const path = encodeURIComponent(id);
-  const profile = useResource(`/admin/customers/${path}`, profileSchema);
-  const sessions = useResource(`/admin/users/${path}/sessions`, sessionsSchema);
-  const wallet = useResource(`/admin/finance/wallets/${path}`, walletSchema);
-  const orders = useResource(
-    `/admin/orders?customer=${path}`,
-    orderListingSchema,
-  );
+/** A card's loading, error and empty states, then its table. */
+function CardBody({
+  error,
+  loading,
+  retry,
+  failed,
+  pending,
+  empty,
+  children,
+}: {
+  error: unknown;
+  loading: boolean;
+  retry: () => void;
+  failed: string;
+  pending: string;
+  empty: ReactNode;
+  children: ReactNode;
+}) {
+  if (error)
+    return (
+      <RegionError
+        error={error}
+        message={failed}
+        retry={retry}
+        busy={loading}
+      />
+    );
+  if (children === null)
+    return (
+      <p className="staff-panel-line" role="status">
+        {pending}
+      </p>
+    );
+  return children === false ? empty : children;
+}
+
+function Conversations({ path, limit }: { path: string; limit?: number }) {
+  const { t, locale } = useI18n("admin");
   const threads = useResource(
     `/admin/conversations?customer=${path}`,
     conversationsSchema,
   );
+  const rows = threads.data?.conversations.slice(0, limit);
+  const label = t("customerProfile.conversations", {
+    defaultValue: "Conversations",
+  });
+  const columns = {
+    subject: t("customerProfile.conversation", {
+      defaultValue: "Conversation",
+    }),
+    kind: t("customerProfile.type", { defaultValue: "Type" }),
+    status: t("customerProfile.status", { defaultValue: "Status" }),
+    updated: t("customerProfile.updated", { defaultValue: "Updated" }),
+  };
+  return (
+    <section className="ui-card" aria-labelledby="profile-conversations">
+      <CardHead id="profile-conversations" title={label}>
+        <CardLink to={`/admin/support?customer=${path}`}>
+          {t("customerProfile.allConversations", {
+            defaultValue: "All conversations with this customer",
+          })}
+        </CardLink>
+      </CardHead>
+      <CardBody
+        error={threads.error}
+        loading={threads.loading}
+        retry={threads.reload}
+        failed={t("customerProfile.conversationsCouldNotLoad", {
+          defaultValue: "We couldn't load the conversations.",
+        })}
+        pending={t("customerProfile.loadingConversations", {
+          defaultValue: "Loading conversations…",
+        })}
+        empty={
+          <p className="staff-panel-line">
+            {t("customerProfile.noConversations", {
+              defaultValue: "No conversations yet",
+            })}
+          </p>
+        }
+      >
+        {!rows
+          ? null
+          : rows.length > 0 && (
+              <div className="staff-table-wrap">
+                <table className="staff-t">
+                  <caption>{label}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{columns.subject}</th>
+                      <th scope="col">{columns.kind}</th>
+                      <th scope="col">{columns.status}</th>
+                      <th scope="col">{columns.updated}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((thread) => (
+                      <tr key={thread.id}>
+                        <td data-label={columns.subject}>
+                          <Link to={`/admin/support/${thread.id}`}>
+                            <bdi>{thread.subject}</bdi>
+                          </Link>
+                        </td>
+                        <td data-label={columns.kind}>
+                          {threadKindLabel(thread.kind, t)}
+                        </td>
+                        <td data-label={columns.status}>
+                          <Pill tone={finished(threadStaffTone(thread.state))}>
+                            {threadStateLabel(thread.state, t)}
+                          </Pill>
+                        </td>
+                        <td data-label={columns.updated}>
+                          <time
+                            className="staff-num staff-small"
+                            dateTime={thread.updated_at}
+                          >
+                            {localDateTime(thread.updated_at, locale)}
+                          </time>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+      </CardBody>
+    </section>
+  );
+}
+
+function Orders({ path, limit }: { path: string; limit?: number }) {
+  const { t, locale, formatMoney } = useI18n("admin");
+  const orders = useResource(
+    `/admin/orders?customer=${path}`,
+    orderListingSchema,
+  );
+  const rows = orders.data?.orders.slice(0, limit);
+  const label = t("customerProfile.orders", { defaultValue: "Orders" });
+  const columns = {
+    order: t("customerProfile.order", { defaultValue: "Order" }),
+    product: t("customerProfile.product", { defaultValue: "Product" }),
+    game: t("customerProfile.game", { defaultValue: "Game" }),
+    status: t("customerProfile.status", { defaultValue: "Status" }),
+    total: t("customerProfile.total", { defaultValue: "Total" }),
+    updated: t("customerProfile.updated", { defaultValue: "Updated" }),
+  };
+  return (
+    <section className="ui-card" aria-labelledby="profile-orders">
+      <CardHead id="profile-orders" title={label}>
+        <CardLink to={`/admin/orders?customer=${path}`}>
+          {t("customerProfile.allOrders", {
+            defaultValue: "All orders from this customer",
+          })}
+        </CardLink>
+      </CardHead>
+      <CardBody
+        error={orders.error}
+        loading={orders.loading}
+        retry={orders.reload}
+        failed={t("customerProfile.ordersCouldNotLoad", {
+          defaultValue: "We couldn't load the orders.",
+        })}
+        pending={t("customerProfile.loadingOrders", {
+          defaultValue: "Loading orders…",
+        })}
+        empty={
+          <p className="staff-panel-line">
+            {t("customerProfile.noOrders", { defaultValue: "No orders yet" })}
+          </p>
+        }
+      >
+        {!rows
+          ? null
+          : rows.length > 0 && (
+              <div className="staff-table-wrap">
+                <table className="staff-t">
+                  <caption>{label}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{columns.order}</th>
+                      <th scope="col">{columns.product}</th>
+                      <th scope="col">{columns.game}</th>
+                      <th scope="col">{columns.status}</th>
+                      <th scope="col" data-end>
+                        {columns.total}
+                      </th>
+                      <th scope="col">{columns.updated}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((order) => (
+                      <tr key={order.id}>
+                        <td data-label={columns.order}>
+                          {/* As the orders list: the reference names the
+                              link, never the product (§2.1 mono ID). */}
+                          <Link
+                            className="staff-mono"
+                            to={`/admin/orders/${order.id}`}
+                            aria-label={t("customerProfile.orderReference", {
+                              defaultValue: "Order {{reference}}",
+                              reference: order.id.slice(0, 8),
+                            })}
+                          >
+                            {order.id.slice(0, 8)}
+                          </Link>
+                        </td>
+                        <td data-label={columns.product}>
+                          <bdi>{productName(order, undefined, t)}</bdi>
+                        </td>
+                        <td data-label={columns.game}>
+                          <GameTag game={order.slug}>{order.game_name}</GameTag>
+                        </td>
+                        <td data-label={columns.status}>
+                          <Pill tone={finished(orderStaffTone(order))}>
+                            {orderStatusName(order, t)}
+                          </Pill>
+                        </td>
+                        <td data-label={columns.total} data-end>
+                          {order.accepted_price ? (
+                            <span className="staff-money">
+                              {formatMoney(
+                                order.accepted_price.amount_minor,
+                                order.accepted_price.currency,
+                              )}
+                            </span>
+                          ) : (
+                            <span className="staff-subtle">
+                              {t("customerProfile.notAgreed", {
+                                defaultValue: "Not agreed",
+                              })}
+                            </span>
+                          )}
+                        </td>
+                        <td data-label={columns.updated}>
+                          <time
+                            className="staff-num staff-small"
+                            dateTime={order.updated_at}
+                          >
+                            {localDateTime(order.updated_at, locale)}
+                          </time>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+      </CardBody>
+    </section>
+  );
+}
+
+function Offered({ path }: { path: string }) {
+  const { t, locale } = useI18n("admin");
   const sold = useResource(
     `/admin/submissions?customer=${path}`,
     submissionListingSchema,
   );
-  const account = profile.data;
-  const name = account
-    ? account.display_name ||
-      account.email ||
-      t("customerProfile.customer", { defaultValue: "Customer" })
-    : t("customerProfile.customer", { defaultValue: "Customer" });
-  // The standard admin header (32 px h1) names the customer once loaded.
-  usePageTitle(account ? name : null);
-  const problem = (error: unknown) =>
-    error ? errorMessage(error, t, locale) : null;
-  const more = (to: string, label: string) => (
-    <p className="customer-profile-more">
-      <Link to={to}>{label}</Link>
-    </p>
-  );
-
-  const orderColumns: Column<Order>[] = [
-    {
-      key: "order",
-      header: t("customerProfile.order", { defaultValue: "Order" }),
-      cell: (order) => order.id.slice(0, 8),
-    },
-    {
-      key: "product",
-      header: t("customerProfile.product", { defaultValue: "Product" }),
-      cell: (order) => <bdi>{productName(order, undefined, t)}</bdi>,
-    },
-    {
-      key: "game",
-      header: t("customerProfile.game", { defaultValue: "Game" }),
-      cell: (order) => order.game_name,
-    },
-    {
-      key: "status",
-      header: t("customerProfile.status", { defaultValue: "Status" }),
-      cell: (order) => (
-        <ListPill tone={orderStaffTone(order)}>
-          {orderStatusName(order, t)}
-        </ListPill>
-      ),
-    },
-    {
-      key: "total",
-      header: t("customerProfile.total", { defaultValue: "Total" }),
-      numeric: true,
-      cell: (order) =>
-        order.accepted_price ? (
-          <span className="data-table-money">
-            {formatMoney(
-              order.accepted_price.amount_minor,
-              order.accepted_price.currency,
-            )}
-          </span>
-        ) : (
-          <span className="data-table-quiet">
-            {t("customerProfile.notAgreed", { defaultValue: "Not agreed" })}
-          </span>
-        ),
-    },
-    {
-      key: "updated",
-      header: t("customerProfile.updated", { defaultValue: "Updated" }),
-      cell: (order) => (
-        <time dateTime={order.updated_at}>
-          {localDateTime(order.updated_at, locale)}
-        </time>
-      ),
-    },
-  ];
-  const threadColumns: Column<Thread>[] = [
-    {
-      key: "subject",
-      header: t("customerProfile.conversation", {
-        defaultValue: "Conversation",
-      }),
-      cell: (thread) => thread.subject,
-    },
-    {
-      key: "kind",
-      header: t("customerProfile.type", { defaultValue: "Type" }),
-      cell: (thread) => threadKindLabel(thread.kind, t),
-    },
-    {
-      key: "status",
-      header: t("customerProfile.status", { defaultValue: "Status" }),
-      cell: (thread) => (
-        <ListPill tone={threadStaffTone(thread.state)}>
-          {threadStateLabel(thread.state, t)}
-        </ListPill>
-      ),
-    },
-    {
-      key: "updated",
-      header: t("customerProfile.updated", { defaultValue: "Updated" }),
-      cell: (thread) => (
-        <time dateTime={thread.updated_at}>
-          {localDateTime(thread.updated_at, locale)}
-        </time>
-      ),
-    },
-  ];
-  const submissionColumns: Column<Submission>[] = [
-    {
-      key: "title",
-      header: t("customerProfile.listing", { defaultValue: "Account" }),
-      cell: (item) => item.title,
-    },
-    {
-      key: "game",
-      header: t("customerProfile.game", { defaultValue: "Game" }),
-      cell: (item) => item.game,
-    },
-    {
-      key: "status",
-      header: t("customerProfile.status", { defaultValue: "Status" }),
-      cell: (item) => (
-        <ListPill tone={submissionTone(item.state)}>
-          {submissionStateLabel(item.state, t)}
-        </ListPill>
-      ),
-    },
-    {
-      key: "updated",
-      header: t("customerProfile.updated", { defaultValue: "Updated" }),
-      cell: (item) => (
-        <time dateTime={item.updated_at}>
-          {localDateTime(item.updated_at, locale)}
-        </time>
-      ),
-    },
-  ];
-
+  const rows = sold.data?.items;
+  const label = t("customerProfile.accountsSold", {
+    defaultValue: "Accounts offered for sale",
+  });
+  const columns = {
+    title: t("customerProfile.listing", { defaultValue: "Account" }),
+    game: t("customerProfile.game", { defaultValue: "Game" }),
+    status: t("customerProfile.status", { defaultValue: "Status" }),
+    updated: t("customerProfile.updated", { defaultValue: "Updated" }),
+  };
   return (
-    <div className="customer-profile">
-      <RecordReturn to="/admin/customers">
-        {t("customerProfile.backToCustomers", {
-          defaultValue: "← Customers",
+    <section className="ui-card" aria-labelledby="profile-offered">
+      <CardHead id="profile-offered" title={label}>
+        <CardLink to={`/admin/submissions?state=&customer=${path}`}>
+          {t("customerProfile.allSubmissions", {
+            defaultValue: "All account submissions",
+          })}
+        </CardLink>
+      </CardHead>
+      <CardBody
+        error={sold.error}
+        loading={sold.loading}
+        retry={sold.reload}
+        failed={t("customerProfile.submissionsCouldNotLoad", {
+          defaultValue: "We couldn't load the accounts offered for sale.",
         })}
-      </RecordReturn>
-      <ErrorNotice error={profile.error} />
-      {profile.loading && !account && (
-        <p role="status">
-          {t("customerProfile.loading", {
-            defaultValue: "Loading customer…",
+        pending={t("customerProfile.loadingSubmissions", {
+          defaultValue: "Loading accounts offered for sale…",
+        })}
+        empty={
+          <StaffEmpty
+            icon="tag"
+            title={t("customerProfile.noAccountsSold", {
+              defaultValue: "No accounts offered",
+            })}
+          >
+            {t("customerProfile.noAccountsSoldDescription", {
+              defaultValue:
+                "Accounts this customer submits for sale appear here.",
+            })}
+          </StaffEmpty>
+        }
+      >
+        {!rows
+          ? null
+          : rows.length > 0 && (
+              <div className="staff-table-wrap">
+                <table className="staff-t">
+                  <caption>{label}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{columns.title}</th>
+                      <th scope="col">{columns.game}</th>
+                      <th scope="col">{columns.status}</th>
+                      <th scope="col">{columns.updated}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((item) => (
+                      <tr key={item.id}>
+                        <td data-label={columns.title}>
+                          <Link to={`/admin/submissions/${item.id}`}>
+                            <bdi>{item.title}</bdi>
+                          </Link>
+                        </td>
+                        <td data-label={columns.game}>{item.game}</td>
+                        <td data-label={columns.status}>
+                          <Pill tone={submissionTone(item.state)}>
+                            {submissionStateLabel(item.state, t)}
+                          </Pill>
+                        </td>
+                        <td data-label={columns.updated}>
+                          <time
+                            className="staff-num staff-small"
+                            dateTime={item.updated_at}
+                          >
+                            {localDateTime(item.updated_at, locale)}
+                          </time>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+      </CardBody>
+    </section>
+  );
+}
+
+function Wallet({ path }: { path: string }) {
+  const { t, locale, formatNumber } = useI18n("admin");
+  const wallet = useResource(`/admin/finance/wallets/${path}`, walletSchema);
+  const kpi = (label: string, value: string, note?: string) => (
+    <div className="staff-kpi">
+      <span className="staff-kpi-label">{label}</span>
+      <span className="staff-kpi-value staff-money">{value}</span>
+      {note && <span className="staff-small staff-subtle">{note}</span>}
+    </div>
+  );
+  return (
+    <>
+      {wallet.error ? (
+        <RegionError
+          error={wallet.error}
+          message={t("customerProfile.walletCouldNotLoad", {
+            defaultValue: "We couldn't load the wallet.",
+          })}
+          retry={wallet.reload}
+          busy={wallet.loading}
+        />
+      ) : !wallet.data ? (
+        <p className="staff-panel-line" role="status">
+          {t("customerProfile.loadingWallet", {
+            defaultValue: "Loading wallet…",
           })}
         </p>
+      ) : (
+        <>
+          {wallet.data.balance.frozen && (
+            <Note tone="warning">
+              {t("customerProfile.frozen", {
+                defaultValue:
+                  "Spending and withdrawals paused for Finance review.",
+              })}
+            </Note>
+          )}
+          <div className="staff-kpis">
+            {kpi(
+              t("customerProfile.availableCash", {
+                defaultValue: "Available cash",
+              }),
+              usd(wallet.data.balance.available_minor, locale),
+            )}
+            {kpi(
+              t("customerProfile.heldForWithdrawals", {
+                defaultValue: "Held for withdrawals",
+              }),
+              usd(wallet.data.balance.held_minor, locale),
+            )}
+            {kpi(
+              t("customerProfile.spendingCredit", {
+                defaultValue: "Spending credit",
+              }),
+              usd(wallet.data.balance.promo_available_minor, locale),
+              t("customerProfile.cannotBeWithdrawn", {
+                defaultValue: "Cannot be withdrawn",
+              }),
+            )}
+          </div>
+          <div className="staff-links">
+            <CardLink to={`/admin/finance/wallets/${path}`}>
+              {t("customerProfile.walletRecord", {
+                defaultValue: "Wallet record and credit grants",
+              })}
+            </CardLink>
+            <CardLink to={`${financeViewPath("deposits")}?user_id=${path}`}>
+              {t("customerProfile.deposits", {
+                defaultValue: "All deposits, including unfinished",
+              })}
+            </CardLink>
+            {wallet.data.withdrawals.length > 0 && (
+              <CardLink
+                to={`${financeViewPath("withdrawals")}?portal=customer&user_id=${path}`}
+              >
+                {t("customerProfile.withdrawals", {
+                  count: wallet.data.withdrawals.length,
+                  countLabel: formatNumber(wallet.data.withdrawals.length),
+                  defaultValue_one: "{{countLabel}} withdrawal",
+                  defaultValue_other: "{{countLabel}} withdrawals",
+                })}
+              </CardLink>
+            )}
+          </div>
+        </>
       )}
+      {/* Kept from card #527 (not drawn on the board): the wallet ledger. */}
+      <WalletActivity endpoint={`/admin/finance/wallets/${path}/activity`} />
+    </>
+  );
+}
 
-      {account && (
-        <nav
-          className="customer-profile-jump"
-          // As the record tabs (record-shell, L6): a tab reached by keyboard
-          // in the scrolling row is brought fully into view.
-          onFocus={(event) => {
-            const tab = event.target;
-            if (
-              tab !== event.currentTarget &&
-              typeof tab.scrollIntoView === "function" &&
-              event.currentTarget.scrollWidth > event.currentTarget.clientWidth
-            )
-              tab.scrollIntoView({ block: "nearest", inline: "nearest" });
-          }}
-          aria-label={t("customerProfile.sections", {
-            defaultValue: "Profile sections",
+/**
+ * The staff customer profile (canvas AdmCustomer): the identity, then one
+ * section at a time behind link tabs (`?section=`). Refunds and grants stay
+ * on their own pages, linked here; access is managed in place.
+ */
+export default function CustomerProfile() {
+  const { t, locale, formatNumber } = useI18n("admin");
+  const id = useParams().id ?? "";
+  const path = encodeURIComponent(id);
+  const [params] = useSearchParams();
+  const requested = params.get("section");
+  const section: Section =
+    sections.find((name) => name === requested) ?? "account";
+  const profile = useResource(`/admin/customers/${path}`, profileSchema);
+  const sessions = useResource(`/admin/users/${path}/sessions`, sessionsSchema);
+  const access = useRecordParam("access");
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [completed, setCompleted] = useState<string | null>(null);
+  const account = profile.data;
+  const name = account
+    ? account.display_name || account.email
+    : t("customerProfile.customer", { defaultValue: "Customer" });
+  const tab = (name: Section) => {
+    const next = new URLSearchParams(params);
+    next.delete("access");
+    if (name === "account") next.delete("section");
+    else next.set("section", name);
+    return next.size ? `?${next.toString()}` : "?";
+  };
+  const status = !account ? null : account.deleted ? (
+    <Pill tone="closed">
+      {t("customerProfile.erased", { defaultValue: "Profile erased" })}
+    </Pill>
+  ) : account.suspended ? (
+    <Pill tone="problem">
+      {t("customerProfile.suspended", { defaultValue: "Suspended" })}
+    </Pill>
+  ) : (
+    <Pill tone="done">
+      {t("customerProfile.active", { defaultValue: "Active" })}
+    </Pill>
+  );
+  if (profile.error)
+    return (
+      <div className="staff-page">
+        <RegionError
+          error={profile.error}
+          message={t("customerProfile.couldNotLoad", {
+            defaultValue: "We couldn't load this customer.",
           })}
-        >
-          {(
-            [
-              [
-                "account",
-                t("customerProfile.account", { defaultValue: "Account" }),
-              ],
-              [
-                "wallet",
-                t("customerProfile.wallet", { defaultValue: "Wallet" }),
-              ],
-              [
-                "conversations",
-                t("customerProfile.conversations", {
-                  defaultValue: "Conversations",
-                }),
-              ],
-              [
-                "orders",
-                t("customerProfile.orders", { defaultValue: "Orders" }),
-              ],
-              ...(sold.data?.items.length || sold.error
-                ? [
-                    [
-                      "accountsSold",
-                      t("customerProfile.accountsSold", {
-                        defaultValue: "Accounts offered for sale",
-                      }),
-                    ] as const,
-                  ]
-                : []),
-            ] as const
-          ).map(([section, label]) => (
-            <a key={section} href={`#profile-${section}`}>
-              {label}
-            </a>
-          ))}
-        </nav>
-      )}
-      {account && (
-        <section className="customer-profile-section" id="profile-account">
-          <h2 className="section-heading">
-            {t("customerProfile.account", { defaultValue: "Account" })}
+          retry={profile.reload}
+          busy={profile.loading}
+        />
+      </div>
+    );
+  if (!account)
+    return (
+      <div className="staff-page">
+        <p className="staff-panel-line" role="status">
+          {t("customerProfile.loading", { defaultValue: "Loading customer…" })}
+        </p>
+      </div>
+    );
+  return (
+    <div className="staff-page">
+      <div className="customer-identity">
+        <span className="customer-avatar" aria-hidden="true">
+          {Array.from(name)[0]?.toLocaleUpperCase(locale)}
+        </span>
+        <span className="staff-cell customer-identity-name">
+          <h2 ref={heading} tabIndex={-1} className="staff-name">
+            <bdi>{name}</bdi>
           </h2>
-          <dl className="admin-record-facts">
-            <div>
-              <dt>{t("customerProfile.email", { defaultValue: "Email" })}</dt>
-              <dd>
-                <bdi dir="ltr">{account.email}</bdi>{" "}
-                <span className="customer-profile-quiet">
-                  {account.email_verified
-                    ? t("customerProfile.verified", {
+          <bdi dir="ltr" className="staff-small staff-subtle">
+            {account.email}
+          </bdi>
+        </span>
+        {status}
+        <span className="staff-mono staff-small staff-subtle">
+          {account.id}
+        </span>
+      </div>
+      <ViewTabs
+        label={t("customerProfile.sections", {
+          defaultValue: "Profile sections",
+        })}
+        items={[
+          {
+            to: tab("account"),
+            current: section === "account",
+            label: t("customerProfile.account", { defaultValue: "Account" }),
+          },
+          {
+            to: tab("wallet"),
+            current: section === "wallet",
+            label: t("customerProfile.wallet", { defaultValue: "Wallet" }),
+          },
+          {
+            to: tab("conversations"),
+            current: section === "conversations",
+            label: t("customerProfile.conversations", {
+              defaultValue: "Conversations",
+            }),
+          },
+          {
+            to: tab("orders"),
+            current: section === "orders",
+            label: t("customerProfile.orders", { defaultValue: "Orders" }),
+          },
+          {
+            to: tab("offered"),
+            current: section === "offered",
+            label: t("customerProfile.accountsSold", {
+              defaultValue: "Accounts offered for sale",
+            }),
+          },
+        ]}
+      />
+      {completed && <Note tone="info">{completed}</Note>}
+      {section === "account" && (
+        <>
+          <section className="ui-card" aria-labelledby="profile-account">
+            <CardHead
+              id="profile-account"
+              title={t("customerProfile.account", { defaultValue: "Account" })}
+            >
+              <Link
+                className="btn"
+                data-variant="secondary"
+                data-size="sm"
+                to={access.href(account.id)}
+                preventScrollReset
+              >
+                {t("customerProfile.manageAccess", {
+                  defaultValue: "Manage access and sessions",
+                })}
+              </Link>
+            </CardHead>
+            <dl className="staff-facts">
+              <div>
+                <dt>{t("customerProfile.email", { defaultValue: "Email" })}</dt>
+                <dd>
+                  <bdi dir="ltr">{account.email}</bdi>
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  {t("customerProfile.verified", { defaultValue: "Verified" })}
+                </dt>
+                <dd>
+                  {account.email_verified ? (
+                    <DotStatus tone="ok">
+                      {t("customerProfile.verified", {
                         defaultValue: "Verified",
-                      })
-                    : t("customerProfile.unverified", {
+                      })}
+                    </DotStatus>
+                  ) : (
+                    <DotStatus tone="warn">
+                      {t("customerProfile.unverified", {
                         defaultValue: "Unverified",
                       })}
-                </span>
-              </dd>
-            </div>
-            <div>
-              <dt>
-                {t("customerProfile.signIn", { defaultValue: "Sign-in" })}
-              </dt>
-              <dd>
-                {account.sign_in_methods.length
-                  ? new Intl.ListFormat(locale, { type: "conjunction" }).format(
-                      account.sign_in_methods.map((method) =>
-                        method === "google"
-                          ? t("customerProfile.google", {
-                              defaultValue: "Google",
-                            })
-                          : t("customerProfile.emailCode", {
-                              defaultValue: "Email code",
-                            }),
-                      ),
-                    )
-                  : t("customerProfile.noSignIn", {
-                      defaultValue: "None (profile erased)",
-                    })}
-              </dd>
-            </div>
-            <div>
-              <dt>
-                {t("customerProfile.created", { defaultValue: "Created" })}
-              </dt>
-              <dd>
-                <time dateTime={account.created_at}>
-                  {localDateTime(account.created_at, locale)}
-                </time>
-              </dd>
-            </div>
-            <div>
-              <dt>
-                {t("customerProfile.accountStatus", {
-                  defaultValue: "Status",
-                })}
-              </dt>
-              <dd>
-                {account.deleted ? (
-                  <ListPill tone="closed">
-                    {t("customerProfile.erased", {
-                      defaultValue: "Profile erased",
-                    })}
-                  </ListPill>
-                ) : account.suspended ? (
-                  <StatusBadge tone="warning">
-                    {t("customerProfile.suspended", {
-                      defaultValue: "Suspended",
-                    })}
-                  </StatusBadge>
-                ) : (
-                  t("customerProfile.active", { defaultValue: "Active" })
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt>
-                {t("customerProfile.sessions", {
-                  defaultValue: "Signed-in sessions",
-                })}
-              </dt>
-              <dd>
-                {sessions.error
-                  ? problem(sessions.error)
-                  : sessions.data
-                    ? sessions.data.sessions.length
-                      ? t("customerProfile.sessionCount", {
-                          count: sessions.data.sessions.length,
-                          countLabel: formatNumber(
-                            sessions.data.sessions.length,
-                          ),
-                          last: localDateTime(
-                            sessions.data.sessions.reduce(
-                              (last, session) =>
-                                Date.parse(session.last_seen_at) >
-                                Date.parse(last)
-                                  ? session.last_seen_at
-                                  : last,
-                              sessions.data.sessions[0]?.last_seen_at ?? "",
-                            ),
-                            locale,
-                          ),
-                          defaultValue_one:
-                            "{{countLabel}} session · last active {{last}}",
-                          defaultValue_other:
-                            "{{countLabel}} sessions · last active {{last}}",
-                        })
-                      : t("customerProfile.noSessions", {
-                          defaultValue: "None",
-                        })
-                    : "…"}
-              </dd>
-            </div>
-          </dl>
-          <p className="customer-profile-links">
-            <Link
-              to={`/admin/customers?${new URLSearchParams({ search: account.id, access: account.id }).toString()}`}
-            >
-              {t("customerProfile.manageAccess", {
-                defaultValue: "Manage access and sessions",
-              })}
-            </Link>
-          </p>
-        </section>
-      )}
-
-      {account && (
-        <>
-          <section className="customer-profile-section" id="profile-wallet">
-            <h2 className="section-heading">
-              {t("customerProfile.wallet", { defaultValue: "Wallet" })}
-            </h2>
-            <ErrorNotice error={wallet.error} />
-            {wallet.data && (
-              <>
-                <dl className="admin-record-facts">
-                  <div>
-                    <dt>
-                      {t("customerProfile.availableCash", {
-                        defaultValue: "Available cash",
-                      })}
-                    </dt>
-                    <dd className="money">
-                      {usd(wallet.data.balance.available_minor, locale)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>
-                      {t("customerProfile.heldForWithdrawals", {
-                        defaultValue: "Held for withdrawals",
-                      })}
-                    </dt>
-                    <dd className="money">
-                      {usd(wallet.data.balance.held_minor, locale)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>
-                      {t("customerProfile.spendingCredit", {
-                        defaultValue: "Spending credit",
-                      })}
-                    </dt>
-                    <dd className="money">
-                      {usd(wallet.data.balance.promo_available_minor, locale)}
-                    </dd>
-                  </div>
-                </dl>
-                {wallet.data.balance.frozen && (
-                  <p role="status">
-                    {t("customerProfile.frozen", {
-                      defaultValue:
-                        "Spending and withdrawals paused for Finance review.",
-                    })}
-                  </p>
-                )}
-                <p className="customer-profile-links">
-                  <Link to={`/admin/finance/wallets/${path}`}>
-                    {t("customerProfile.walletRecord", {
-                      defaultValue: "Wallet record and credit grants",
-                    })}
-                  </Link>
-                  <Link to={`${financeViewPath("deposits")}?user_id=${path}`}>
-                    {t("customerProfile.deposits", {
-                      defaultValue: "All deposits, including unfinished",
-                    })}
-                  </Link>
-                  {wallet.data.withdrawals.length > 0 && (
-                    <Link
-                      to={`${financeViewPath("withdrawals")}?portal=customer&user_id=${path}`}
-                    >
-                      {t("customerProfile.withdrawals", {
-                        count: wallet.data.withdrawals.length,
-                        countLabel: formatNumber(
-                          wallet.data.withdrawals.length,
-                        ),
-                        defaultValue_one: "{{countLabel}} withdrawal",
-                        defaultValue_other: "{{countLabel}} withdrawals",
-                      })}
-                    </Link>
+                    </DotStatus>
                   )}
-                </p>
-              </>
-            )}
-            <WalletActivity
-              endpoint={`/admin/finance/wallets/${path}/activity`}
-            />
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  {t("customerProfile.signIn", { defaultValue: "Sign-in" })}
+                </dt>
+                <dd>
+                  {account.sign_in_methods.length
+                    ? account.sign_in_methods
+                        .map((method) =>
+                          method === "google"
+                            ? t("customerProfile.google", {
+                                defaultValue: "Google",
+                              })
+                            : t("customerProfile.emailCode", {
+                                defaultValue: "Email code",
+                              }),
+                        )
+                        .join(" · ")
+                    : t("customerProfile.noSignIn", {
+                        defaultValue: "None (profile erased)",
+                      })}
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  {t("customerProfile.created", { defaultValue: "Created" })}
+                </dt>
+                <dd>
+                  <time className="staff-num" dateTime={account.created_at}>
+                    {localDateTime(account.created_at, locale)}
+                  </time>
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  {t("customerProfile.accountStatus", {
+                    defaultValue: "Status",
+                  })}
+                </dt>
+                <dd>{status}</dd>
+              </div>
+              <div>
+                <dt>
+                  {t("customerProfile.sessions", {
+                    defaultValue: "Signed-in sessions",
+                  })}
+                </dt>
+                <dd className="staff-num">
+                  {sessions.error
+                    ? t("customerProfile.sessionsUnavailable", {
+                        defaultValue: "Unavailable",
+                      })
+                    : sessions.data
+                      ? formatNumber(sessions.data.sessions.length)
+                      : "…"}
+                </dd>
+              </div>
+            </dl>
           </section>
-
-          <section
-            className="customer-profile-section"
-            id="profile-conversations"
-          >
-            <h2 className="section-heading">
-              {t("customerProfile.conversations", {
-                defaultValue: "Conversations",
-              })}
-            </h2>
-            <DataTable<Thread>
-              id="customer-profile-conversations"
-              label={t("customerProfile.conversations", {
-                defaultValue: "Conversations",
-              })}
-              columns={threadColumns}
-              rows={threads.data?.conversations ?? null}
-              loading={threads.loading}
-              error={problem(threads.error)}
-              onRetry={threads.reload}
-              rowKey={(thread) => thread.id}
-              rowLink={(thread) => ({
-                to: `/admin/support/${thread.id}`,
-                label: <bdi>{thread.subject}</bdi>,
-              })}
-              rowName={(thread) => thread.subject}
-              empty={{
-                title: t("customerProfile.noConversations", {
-                  defaultValue: "No conversations yet",
-                }),
-                description: t("customerProfile.noConversationsDescription", {
-                  defaultValue:
-                    "Support and order chats with this customer appear here.",
-                }),
-              }}
-            />
-            {!!threads.data?.next &&
-              more(
-                `/admin/support?customer=${path}`,
-                t("customerProfile.allConversations", {
-                  defaultValue: "All conversations with this customer",
-                }),
-              )}
-          </section>
-
-          <section className="customer-profile-section" id="profile-orders">
-            <h2 className="section-heading">
-              {t("customerProfile.orders", { defaultValue: "Orders" })}
-            </h2>
-            <DataTable<Order>
-              id="customer-profile-orders"
-              label={t("customerProfile.orders", { defaultValue: "Orders" })}
-              columns={orderColumns}
-              rows={orders.data?.orders ?? null}
-              loading={orders.loading}
-              error={problem(orders.error)}
-              onRetry={orders.reload}
-              rowKey={(order) => order.id}
-              rowLink={(order) => ({
-                to: `/admin/orders/${order.id}`,
-                // As the orders list: the reference, so a product name is never
-                // the link's name (house pattern, §2.1 mono ID).
-                label: (
-                  <>
-                    {t("customerProfile.order", { defaultValue: "Order" })}{" "}
-                    <span className="data-table-mono">
-                      {order.id.slice(0, 8)}
-                    </span>
-                  </>
-                ),
-              })}
-              rowName={(order) => productName(order, undefined, t)}
-              empty={{
-                title: t("customerProfile.noOrders", {
-                  defaultValue: "No orders yet",
-                }),
-                description: t("customerProfile.noOrdersDescription", {
-                  defaultValue: "Orders this customer places appear here.",
-                }),
-              }}
-            />
-            {!!orders.data?.next &&
-              more(
-                `/admin/orders?customer=${path}`,
-                t("customerProfile.allOrders", {
-                  defaultValue: "All orders from this customer",
-                }),
-              )}
-          </section>
-
-          {(!!sold.error || !!sold.data?.items.length) && (
-            <section
-              className="customer-profile-section"
-              id="profile-accountsSold"
-            >
-              <h2 className="section-heading">
-                {t("customerProfile.accountsSold", {
-                  defaultValue: "Accounts offered for sale",
-                })}
-              </h2>
-              <DataTable<Submission>
-                id="customer-profile-submissions"
-                label={t("customerProfile.accountsSold", {
-                  defaultValue: "Accounts offered for sale",
-                })}
-                columns={submissionColumns}
-                rows={sold.data?.items ?? null}
-                loading={sold.loading}
-                error={problem(sold.error)}
-                onRetry={sold.reload}
-                rowKey={(item) => item.id}
-                rowLink={(item) => ({
-                  to: `/admin/submissions/${item.id}`,
-                  label: <bdi>{item.title}</bdi>,
-                })}
-                rowName={(item) => item.title}
-                empty={{
-                  title: t("customerProfile.noAccountsSold", {
-                    defaultValue: "No accounts offered",
-                  }),
-                  description: "",
-                }}
-              />
-              {!!sold.data?.next &&
-                more(
-                  `/admin/submissions?state=&customer=${path}`,
-                  t("customerProfile.allSubmissions", {
-                    defaultValue: "All account submissions",
-                  }),
-                )}
-            </section>
-          )}
+          <Conversations path={path} limit={preview} />
+          <Orders path={path} limit={preview} />
         </>
+      )}
+      {section === "wallet" && <Wallet path={path} />}
+      {section === "conversations" && <Conversations path={path} />}
+      {section === "orders" && <Orders path={path} />}
+      {section === "offered" && <Offered path={path} />}
+      {access.id && (
+        <ManageAccessDialog
+          key={`${access.id}:${String(account.suspended)}`}
+          user={access.id === account.id ? account : undefined}
+          missing={t("customerProfile.accessMissing", {
+            defaultValue: "This link is for another account.",
+          })}
+          onClose={access.close}
+          fallbackFocus={heading}
+          refresh={async (message) => {
+            setCompleted(`${name}: ${message}`);
+            profile.reload();
+            sessions.reload();
+            await Promise.resolve();
+          }}
+        />
       )}
     </div>
   );

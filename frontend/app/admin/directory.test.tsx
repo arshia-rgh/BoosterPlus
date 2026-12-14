@@ -10,6 +10,7 @@ import {
 import { MemoryRouter, useNavigate } from "react-router";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import {
+  actionVerifiedEvent,
   APIError,
   command,
   get,
@@ -17,6 +18,7 @@ import {
   userSchema,
 } from "../identity/api";
 import { AuthorizedIdentity } from "../identity/frame";
+import { PageHeader, PageTitleProvider } from "../ui/page-header";
 import Directory from "./directory";
 import Governance from "./governance";
 vi.mock("../identity/api", async (original) => ({
@@ -55,17 +57,14 @@ afterEach(() => {
   vi.clearAllMocks();
   delete document.body.dataset.portal;
 });
-/** Staff have no record page: the row's one link opens the access record. */
+/** Opens a staff row's Manage access dialog (`?access=<id>`). */
 async function openAccess() {
-  // The table's link; jsdom also renders the narrow-screen card list.
   fireEvent.click(
     within(await screen.findByRole("table")).getByRole("link", {
-      name: "Target Administrator",
+      name: "Manage access for Target Administrator",
     }),
   );
-  return screen.findByRole("dialog", {
-    name: "Access: Target Administrator",
-  });
+  return screen.findByRole("dialog", { name: "Manage access" });
 }
 function Back() {
   const navigate = useNavigate();
@@ -122,8 +121,12 @@ function mount(
       ]}
     >
       <AuthorizedIdentity.Provider value={{ session, refresh }}>
-        <Back />
-        {audit ? <Governance /> : <Directory audience={audience} />}
+        {/* The route's header: Directory portals its actions into it. */}
+        <PageTitleProvider>
+          <PageHeader title="Directory" afterSlot />
+          <Back />
+          {audit ? <Governance /> : <Directory audience={audience} />}
+        </PageTitleProvider>
       </AuthorizedIdentity.Provider>
     </MemoryRouter>,
   );
@@ -142,15 +145,23 @@ const directoryUser = userSchema.parse({
   email_verified: true,
   deleted: false,
 });
-
-function submitUserAction(name: string) {
-  const button = screen.getByRole("button", { name });
-  const form = button.closest("form");
-  if (!form) throw new Error("Missing action form");
-  for (const checkbox of within(form).queryAllByRole("checkbox"))
-    fireEvent.click(checkbox);
-  button.focus();
-  fireEvent.submit(form);
+/** The staff directory without a role filter (see the `?role=` test). */
+const staffEntry = "/admin/team/staff?state=active";
+type Page = { users: (typeof directoryUser)[]; next: string };
+/**
+ * Directory reads answer from `page()`; a person's sessions read answers
+ * with no sessions.
+ */
+function serve(page: (path: string) => Promise<Page>) {
+  vi.mocked(get).mockImplementation((path: string) =>
+    path.endsWith("/sessions") ? Promise.resolve({ sessions: [] }) : page(path),
+  );
+}
+function directoryReads() {
+  return vi
+    .mocked(get)
+    .mock.calls.map((call) => call[0])
+    .filter((path) => path.startsWith("/admin/users?"));
 }
 
 it.each([
@@ -161,27 +172,68 @@ it.each([
   "keeps completion context and focuses the refreshed identity after %s",
   async (action, message) => {
     const refresh = vi.fn(async () => {});
-    let completeRead:
-      | ((page: { users: (typeof directoryUser)[]; next: string }) => void)
-      | undefined;
-    vi.mocked(get).mockResolvedValueOnce({ users: [directoryUser], next: "" });
-    vi.mocked(command).mockResolvedValue(undefined);
-    mount(true, false, refresh);
-    const dialog = await openAccess();
-    if (action === "Change role")
+    let completeRead: ((page: Page) => void) | undefined;
+    let hold = false;
+    let current: Page = { users: [directoryUser], next: "" };
+    serve(() =>
+      hold
+        ? new Promise((resolve) => {
+            completeRead = resolve;
+          })
+        : Promise.resolve(current),
+    );
+    vi.mocked(command).mockImplementation(() => {
+      hold = true;
+      return Promise.resolve(undefined);
+    });
+    mount(true, false, refresh, "admin", staffEntry);
+    let dialog: HTMLElement;
+    let opener: HTMLElement;
+    if (action === "Change role") {
+      opener = within(await screen.findByRole("table")).getByRole("link", {
+        name: "Change role for Target Administrator",
+      });
+      opener.focus();
+      fireEvent.click(opener);
+      dialog = await screen.findByRole("dialog", { name: "Change role" });
       fireEvent.change(within(dialog).getByRole("combobox", { name: "Role" }), {
         target: { value: "owner" },
       });
-    vi.mocked(get).mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          completeRead = resolve;
+      fireEvent.click(
+        within(dialog).getByRole("button", {
+          name: "Apply this role and revoke their sessions",
         }),
-    );
-    submitUserAction(action);
+      );
+    } else {
+      opener = within(await screen.findByRole("table")).getByRole("link", {
+        name: "Manage access for Target Administrator",
+      });
+      dialog = await openAccess();
+      // Card #573: an inline warning confirms the command; nothing is sent
+      // before it.
+      fireEvent.click(within(dialog).getByRole("button", { name: action }));
+      expect(command).not.toHaveBeenCalled();
+      fireEvent.click(
+        within(dialog).getByRole("button", {
+          name:
+            action === "Suspend account"
+              ? "Confirm account access change"
+              : "Confirm sign-out on all devices",
+        }),
+      );
+    }
     await screen.findByText(`Target Administrator: ${message}`);
+    expect(command).toHaveBeenCalledExactlyOnceWith(
+      ...((action === "Change role"
+        ? ["/admin/users/target-admin/role", { role: "owner" }]
+        : action === "Suspend account"
+          ? ["/admin/users/target-admin/suspension", { suspended: true }]
+          : ["/admin/users/target-admin/sessions/revoke", {}]) as [
+        string,
+        unknown,
+      ]),
+    );
     expect(refresh).toHaveBeenCalledOnce();
-    expect(screen.getByText("Loading identities…")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Staff directory" }),
     ).not.toHaveFocus();
@@ -190,57 +242,102 @@ it.each([
     await waitFor(() => {
       expect(completeRead).toBeTypeOf("function");
     });
+    hold = false;
+    // Later reads answer with the same refreshed identity.
+    current = {
+      users: [
+        {
+          ...directoryUser,
+          role: action === "Change role" ? "owner" : directoryUser.role,
+          suspended: action === "Suspend account",
+        },
+      ],
+      next: "",
+    };
     await act(async () => {
       if (!completeRead) throw new Error("Directory was not refreshed");
-      completeRead({
-        users: [
-          {
-            ...directoryUser,
-            role: action === "Change role" ? "owner" : directoryUser.role,
-            suspended: action === "Suspend account",
-          },
-        ],
-        next: "",
-      });
+      completeRead(current);
       await Promise.resolve();
     });
-    // The refreshed identity keeps focus in its still-open record view.
-    await waitFor(() => {
+    if (action === "Change role") {
+      // The role record never becomes the directory's role filter.
+      for (const path of directoryReads())
+        expect(path).not.toContain("role=target-admin");
+      // The role dialog closes on success; focus returns to its row.
+      await waitFor(() => {
+        expect(
+          screen.queryByRole("dialog", { name: "Change role" }),
+        ).not.toBeInTheDocument();
+      });
       expect(
-        screen.getByRole("heading", { name: "target@example.test" }),
+        within(screen.getByRole("table")).getByRole("link", {
+          name: "Change role for Target Administrator",
+        }),
       ).toHaveFocus();
-    });
+    } else {
+      // The refreshed identity keeps focus in its still-open record view.
+      const open = screen.getByRole("dialog", { name: "Manage access" });
+      expect(open).toBeVisible();
+      await waitFor(() => {
+        expect(open).toContainElement(document.activeElement as HTMLElement);
+      });
+    }
     expect(
-      screen.getByRole("dialog", { name: "Access: Target Administrator" }),
-    ).toBeVisible();
-    expect(
-      screen.getByText(`Target Administrator: ${message}`),
+      screen.getByText(`Target Administrator: ${message}`).closest(".ui-note"),
     ).toHaveAttribute("role", "status");
     // Ordinary later refreshes never steal focus or repeat a completion transition.
-    vi.mocked(get).mockResolvedValue({ users: [directoryUser], next: "" });
-    const manualRefresh = screen.getByRole("button", {
-      name: "Refresh directory",
+    const reads = directoryReads().length;
+    const back = screen.getByRole("button", { name: "History back" });
+    back.focus();
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent(actionVerifiedEvent, { detail: { portal: "admin" } }),
+      );
     });
-    manualRefresh.focus();
-    fireEvent.click(manualRefresh);
-    await waitFor(() =>
-      expect(screen.queryByText("Loading identities…")).not.toBeInTheDocument(),
-    );
-    expect(manualRefresh).toHaveFocus();
+    await waitFor(() => {
+      expect(directoryReads().length).toBeGreaterThan(reads);
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("table")).toHaveAttribute("aria-busy", "false");
+    });
+    expect(back).toHaveFocus();
+    expect(refresh).toHaveBeenCalledOnce();
   },
 );
 
 it.each(["absent", "unavailable"])(
   "returns completed directory action focus to the heading when the refreshed identity is %s",
   async (outcome) => {
-    vi.mocked(get).mockResolvedValueOnce({ users: [directoryUser], next: "" });
-    vi.mocked(command).mockResolvedValue(undefined);
-    mount();
-    await openAccess();
-    if (outcome === "absent")
-      vi.mocked(get).mockResolvedValueOnce({ users: [], next: "" });
-    else vi.mocked(get).mockRejectedValueOnce(new APIError("unavailable"));
-    submitUserAction("Revoke all active sessions");
+    let done = false;
+    serve(() =>
+      !done
+        ? Promise.resolve({ users: [directoryUser], next: "" })
+        : outcome === "absent"
+          ? Promise.resolve({ users: [], next: "" })
+          : Promise.reject(new APIError("unavailable")),
+    );
+    vi.mocked(command).mockImplementation(() => {
+      done = true;
+      return Promise.resolve(undefined);
+    });
+    mount(
+      true,
+      false,
+      vi.fn(async () => {}),
+      "admin",
+      staffEntry,
+    );
+    const dialog = await openAccess();
+    fireEvent.click(
+      within(dialog).getByRole("button", {
+        name: "Revoke all active sessions",
+      }),
+    );
+    fireEvent.click(
+      within(dialog).getByRole("button", {
+        name: "Confirm sign-out on all devices",
+      }),
+    );
     await waitFor(() =>
       expect(
         screen.getByRole("heading", { name: "Staff directory" }),
@@ -256,27 +353,92 @@ it.each(["absent", "unavailable"])(
       screen.getByRole("heading", { name: "Staff directory" }),
     ).toHaveFocus();
     expect(
-      screen.queryByRole("link", { name: "Target Administrator" }),
+      screen.queryByRole("link", {
+        name: "Manage access for Target Administrator",
+      }),
     ).not.toBeInTheDocument();
   },
 );
 
 it("keeps failed actions in their form without announcing completion or refreshing authority", async () => {
   const refresh = vi.fn(async () => {});
-  vi.mocked(get).mockResolvedValue({ users: [directoryUser], next: "" });
+  serve(() => Promise.resolve({ users: [directoryUser], next: "" }));
   vi.mocked(command).mockRejectedValueOnce(new APIError("forbidden"));
-  mount(true, false, refresh);
+  mount(true, false, refresh, "admin", staffEntry);
   const dialog = await openAccess();
-  submitUserAction("Revoke all active sessions");
-  await screen.findByText("forbidden");
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Revoke all active sessions" }),
+  );
+  fireEvent.click(
+    within(dialog).getByRole("button", {
+      name: "Confirm sign-out on all devices",
+    }),
+  );
+  expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+    "forbidden",
+  );
   expect(
     screen.queryByText("Target Administrator: All active sessions revoked."),
   ).not.toBeInTheDocument();
   expect(refresh).not.toHaveBeenCalled();
   expect(dialog).toBeVisible();
+  // The confirmation stays open, so the owner can try again in place.
   expect(
+    within(dialog).getByRole("button", {
+      name: "Confirm sign-out on all devices",
+    }),
+  ).toBeEnabled();
+});
+
+it("shows the sessions and asks before signing a person out everywhere (card #573)", async () => {
+  vi.mocked(get).mockImplementation((path: string) =>
+    Promise.resolve(
+      path.endsWith("/sessions")
+        ? {
+            sessions: [
+              {
+                id: "s1",
+                portal: "admin",
+                created_at: "2026-12-01T10:00:00Z",
+                last_seen_at: "2026-12-02T10:00:00Z",
+                expires_at: "2026-12-30T10:00:00Z",
+                current: false,
+              },
+            ],
+          }
+        : { users: [directoryUser], next: "" },
+    ),
+  );
+  mount(
+    true,
+    false,
+    vi.fn(async () => {}),
+    "admin",
+    staffEntry,
+  );
+  const dialog = await openAccess();
+  expect(dialog).toHaveTextContent("Target Administrator · target-admin");
+  expect(await within(dialog).findByText(/^Signed in /)).toBeVisible();
+  expect(get).toHaveBeenCalledWith(
+    "/admin/users/target-admin/sessions",
+    expect.anything(),
+    "admin",
+  );
+  fireEvent.click(
     within(dialog).getByRole("button", { name: "Revoke all active sessions" }),
-  ).toBeVisible();
+  );
+  const note = within(dialog).getByText("Confirm sign-out on all devices", {
+    selector: "strong",
+  });
+  expect(note.closest(".ui-note")).toHaveAttribute("data-tone", "warning");
+  expect(note.closest(".ui-note")).toHaveTextContent(
+    "Every device signs out at once.",
+  );
+  // Only one confirmation at a time: the other actions wait behind it.
+  expect(
+    within(dialog).queryByRole("button", { name: "Suspend account" }),
+  ).toBeNull();
+  expect(command).not.toHaveBeenCalled();
 });
 
 it.each(["empty", "unavailable"])(
@@ -303,18 +465,43 @@ it.each(["empty", "unavailable"])(
     });
     mount(true, true);
     await screen.findByText("Requested destination: recovery@example.test");
+    // The decision is a segmented control; the owner approves on one run.
+    const approve = outcome === "empty";
+    const decision = screen.getByRole("group", { name: "Decision" });
+    expect(
+      within(decision).getByRole("button", { name: "Reject" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    if (approve)
+      fireEvent.click(
+        within(decision).getByRole("button", {
+          name: "Approve after independent review",
+        }),
+      );
     fireEvent.change(
       screen.getByLabelText("Independent support case reference"),
       { target: { value: "case-fixture" } },
     );
-    submitUserAction("Resolve recovery");
+    const button = screen.getByRole("button", { name: "Resolve recovery" });
+    const form = button.closest("form");
+    if (!form) throw new Error("Missing recovery form");
+    for (const checkbox of within(form).queryAllByRole("checkbox"))
+      fireEvent.click(checkbox);
+    button.focus();
+    fireEvent.submit(form);
+    // The focus target is the heading's own focusable text.
     await waitFor(() =>
-      expect(
-        screen.getByRole("heading", { name: "Account recovery requests" }),
-      ).toHaveFocus(),
+      expect(screen.getByText("Account recovery requests")).toHaveFocus(),
+    );
+    expect(command).toHaveBeenCalledExactlyOnceWith(
+      "/admin/recoveries/recovery-one/resolve",
+      { approve, case_reference: "case-fixture" },
     );
     expect(
-      screen.getByText("Recovery for target-admin rejected."),
+      screen
+        .getByText(
+          `Recovery for target-admin ${approve ? "approved" : "rejected"}.`,
+        )
+        .closest(".ui-note"),
     ).toHaveAttribute("role", "status");
     expect(
       screen.queryByText("Requested destination: recovery@example.test"),
@@ -326,26 +513,14 @@ it.each(["empty", "unavailable"])(
 );
 it("keeps directory role filters across pagination and history and keeps verification in context", async () => {
   vi.mocked(get).mockResolvedValue({ users: [], next: "next-page" });
-  mount();
+  // An administrator viewer: the role filter alone, with no role dialog.
+  mount(false);
   await screen.findByText(/No matching identities/);
-  // Role is one of the grouped filters (§6.9 ListFilters); applied values
-  // show as removable chips.
-  expect(
-    screen.getByRole("button", {
-      name: "Remove role filter: Administrator",
-    }),
-  ).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
-  const filters = screen.getByRole("dialog", { name: "Filter staff" });
-  expect(within(filters).getByRole("combobox", { name: "Role" })).toHaveValue(
-    "administrator",
-  );
-  fireEvent.change(within(filters).getByRole("combobox", { name: "Role" }), {
-    target: { value: "owner" },
-  });
-  fireEvent.click(
-    within(filters).getByRole("button", { name: "Apply filters" }),
-  );
+  const filters = screen.getByRole("search", { name: "Filter this list" });
+  const role = within(filters).getByRole("combobox", { name: "Role" });
+  expect(role).toHaveValue("administrator");
+  // A select applies as soon as it changes.
+  fireEvent.change(role, { target: { value: "owner" } });
   await waitFor(() => {
     expect(get).toHaveBeenLastCalledWith(
       expect.stringContaining("role=owner"),
@@ -353,7 +528,7 @@ it("keeps directory role filters across pagination and history and keeps verific
       expect.any(String),
     );
   });
-  fireEvent.click(screen.getByRole("link", { name: /^Next/ }));
+  fireEvent.click(screen.getByRole("link", { name: "Next staff" }));
   await waitFor(() => {
     expect(get).toHaveBeenLastCalledWith(
       expect.stringMatching(/role=owner.*after=next-page/),
@@ -365,18 +540,60 @@ it("keeps directory role filters across pagination and history and keeps verific
   fireEvent.click(screen.getByRole("button", { name: "History back" }));
   await waitFor(() => {
     expect(
-      screen.getByRole("button", {
-        name: "Remove role filter: Administrator",
+      within(screen.getByRole("search")).getByRole("combobox", {
+        name: "Role",
       }),
-    ).toBeInTheDocument();
+    ).toHaveValue("administrator");
   });
   expect(
     screen.queryByRole("button", { name: /Verify email again/ }),
   ).not.toBeInTheDocument();
 });
+it("keeps the role filter apart from an owner's role-change record (card #573)", async () => {
+  serve(() => Promise.resolve({ users: [directoryUser], next: "" }));
+  mount();
+  await screen.findByRole("table");
+  // The Administrator role filter is not a person: no role dialog opens.
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  fireEvent.click(
+    within(screen.getByRole("table")).getByRole("link", {
+      name: "Change role for Target Administrator",
+    }),
+  );
+  await screen.findByRole("dialog", { name: "Change role" });
+  // Opening the record keeps the applied filter on the directory read.
+  for (const path of directoryReads())
+    expect(path).toContain("role=administrator");
+});
+it("says when no identity matches the filters (card #573)", async () => {
+  vi.mocked(get).mockResolvedValue({ users: [], next: "" });
+  mount(
+    false,
+    false,
+    vi.fn(async () => {}),
+    "admin",
+    staffEntry,
+  );
+  expect(
+    await screen.findByRole("heading", { name: "No matching identities" }),
+  ).toBeVisible();
+  expect(
+    screen.getByText("Adjust the search, role or account state."),
+  ).toBeVisible();
+  expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  // One page only: no pager.
+  expect(
+    screen.queryByRole("navigation", { name: "Directory pages" }),
+  ).toBeNull();
+});
 it("removes stale results after a failed directory read and keeps refresh available", async () => {
   vi.mocked(get).mockResolvedValue({ users: [], next: "" });
-  mount();
+  mount(
+    false,
+    false,
+    vi.fn(async () => {}),
+    "customer",
+  );
   await screen.findByText(/No matching identities/);
   const error = new APIError("unavailable");
   error.status = 503;
@@ -390,6 +607,7 @@ it("removes stale results after a failed directory read and keeps refresh availa
   expect(
     screen.getByRole("button", { name: "Refresh directory" }),
   ).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
 });
 it("keeps audit filters through history and keeps verification in context", async () => {
   vi.mocked(get).mockImplementation((path) =>
@@ -438,11 +656,13 @@ it("separates the booster directory from customer records while preserving admin
   expect(
     screen.getByRole("heading", { name: "Booster directory" }),
   ).toBeVisible();
+  // Adding staff is for owners only.
   expect(
-    screen.queryByRole("button", { name: "Create staff access" }),
+    screen.queryByRole("link", { name: "Add staff access" }),
   ).not.toBeInTheDocument();
   expect(screen.queryByLabelText("Workspace")).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  // The search applies on Enter (form submit).
+  fireEvent.submit(screen.getByRole("search", { name: "Filter this list" }));
   await waitFor(() => {
     expect(get).toHaveBeenLastCalledWith(
       expect.stringContaining("portal_filter=booster"),
@@ -452,15 +672,39 @@ it("separates the booster directory from customer records while preserving admin
   });
 });
 
+it("lets an owner add booster access from the booster directory (card #573)", async () => {
+  vi.mocked(get).mockResolvedValue({ users: [], next: "" });
+  mount(
+    true,
+    false,
+    vi.fn(async () => {}),
+    "booster",
+  );
+  await screen.findByText(/No matching identities/);
+  const add = screen.getByRole("link", { name: "Add staff access" });
+  expect(add.closest("[data-edit-entry]")).not.toBeNull();
+  fireEvent.click(add);
+  const dialog = await screen.findByRole("dialog", {
+    name: "Add a staff account",
+  });
+  expect(
+    within(within(dialog).getByRole("group", { name: "Workspace" })).getByRole(
+      "button",
+      { name: "Booster workspace" },
+    ),
+  ).toHaveAttribute("aria-pressed", "true");
+});
+
 it("clears directory filters without crossing the selected staff audience", async () => {
   vi.mocked(get).mockResolvedValue({ users: [], next: "" });
-  mount();
+  mount(false);
   await screen.findByText(/No matching identities/);
-  fireEvent.change(
-    screen.getByLabelText("Search email, display name or full user ID"),
-    { target: { value: "someone" } },
+  const filters = screen.getByRole("search", { name: "Filter this list" });
+  const search = within(filters).getByLabelText(
+    "Search email, display name or full user ID",
   );
-  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  fireEvent.change(search, { target: { value: "someone" } });
+  fireEvent.submit(filters);
   await waitFor(() => {
     expect(get).toHaveBeenLastCalledWith(
       expect.stringContaining("search=someone"),
@@ -468,14 +712,17 @@ it("clears directory filters without crossing the selected staff audience", asyn
       "admin",
     );
   });
-  // ListFilters' Clear all (§6.9) removes every applied filter.
-  fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
-  expect(
-    screen.getByLabelText("Search email, display name or full user ID"),
-  ).toHaveValue("");
-  expect(
-    screen.queryByRole("button", { name: /^Remove / }),
-  ).not.toBeInTheDocument();
+  // Card #573: no "Clear all"; each filter is emptied in place.
+  fireEvent.change(search, { target: { value: "" } });
+  fireEvent.submit(filters);
+  fireEvent.change(within(filters).getByRole("combobox", { name: "Role" }), {
+    target: { value: "" },
+  });
+  fireEvent.change(
+    within(filters).getByRole("combobox", { name: "Account state" }),
+    { target: { value: "" } },
+  );
+  expect(search).toHaveValue("");
   await waitFor(() => {
     expect(get).toHaveBeenLastCalledWith(
       "/admin/users?search=&state=&role=&portal_filter=admin&after=",
@@ -590,11 +837,17 @@ it("shows each customer's order count and last order, on the table and the phone
   expect(within(browser).getByText("0")).toBeInTheDocument();
   // No last order: the cell stays empty rather than repeat the 0.
   expect(browser.querySelector("time")).toBeNull();
-  // The phone card carries the same facts (R-091).
+  // Card #573: the phone view stacks the same cells, each with its label
+  // (R-091), instead of a separate card list.
+  for (const row of [buyer, browser]) {
+    expect(row.querySelector('td[data-label="Paid orders"]')).not.toBeNull();
+    expect(
+      row.querySelector('td[data-label="Last paid order"]'),
+    ).not.toBeNull();
+  }
   expect(
-    screen.getByText(/^3 paid orders · Last paid order /),
-  ).toBeInTheDocument();
-  expect(screen.getByText("0 paid orders")).toBeInTheDocument();
+    browser.querySelector('td[data-label="Last paid order"]'),
+  ).toHaveTextContent("—");
 });
 it("opens a customer's profile from their row and a booster's wallet record from theirs (#527)", async () => {
   for (const [portal, role, href] of [

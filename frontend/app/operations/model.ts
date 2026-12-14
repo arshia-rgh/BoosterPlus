@@ -28,6 +28,7 @@ const item = z.object({
   state: z.string(),
   href: z.string(),
   at: z.string(),
+  person: z.string().optional(),
 });
 export const overviewSchema = z.object({
   withdrawals: z

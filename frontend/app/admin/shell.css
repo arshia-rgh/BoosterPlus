@@ -570,7 +570,8 @@
 }
 
 /* Field family (DESIGN §6.3): admin inputs and selects are one 44 px
-   control, so controls in one row share --control-h-md. */
+   control, so controls in one row share --control-h-md. Staff pages
+   rebuilt to the canvas (card #573) draw 48 px fields; staff-page.css. */
 @layer features {
   /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
   .admin-app
@@ -585,7 +586,7 @@
         [type="color"],
         [type="hidden"]
       )
-    ) {
+    ):not(:where(.staff-page :is(.catalog-label, .ui-field)) *) {
     block-size: var(--control-h-md);
     min-block-size: var(--control-h-md);
     padding-block: 0;

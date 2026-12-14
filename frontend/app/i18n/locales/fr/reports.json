@@ -1,5 +1,6 @@
 {
   "pages": {
+    "operationalReportTable": "Tableau du rapport opérationnel",
     "previewAndDownloadUpTo100Records": "Prévisualisez et téléchargez jusqu’à 100 enregistrements par page.",
     "financialReportsShowWalletAmountsInUSD": "Les rapports financiers affichent les montants du portefeuille en USD et les quantités crypto historiques par actif et réseau, en distinguant les preuves confirmées des obligations en attente. Chaque rapport précise sa base temporelle et de comptabilisation ; aucune conversion ni total de revenus n’est déduit.",
     "auditReportsAreRestrictedToTheOwner": "Les rapports d’audit sont réservés au propriétaire.",
@@ -7,7 +8,6 @@
     "report": "Rapport",
     "preparingReport": "Préparation du rapport…",
     "noRecordsMatchTheseFilters": "Aucun enregistrement ne correspond à ces filtres.",
-    "operationalReportTable": "Tableau du rapport opérationnel",
     "reasonForExport": "Motif de l’export",
     "downloadingRequiresRecentAuthenticatorOrEmailVerification": "Le téléchargement nécessite une vérification récente par application d’authentification ou e-mail. Si les enregistrements changent, actualisez l’aperçu avant de télécharger.",
     "downloadThisPageJson": "Télécharger cette page (.json)",
@@ -19,7 +19,9 @@
     "search": "Recherche",
     "apply": "Appliquer",
     "filtersHelp": "Les dates sont en UTC : la date « Du » est incluse, la date « Au » ne l’est pas. La recherche porte sur un nom, un alias, une action ou un identifiant d’enregistrement exact.",
-    "chooseAReportThenApply": "Choisissez un rapport et ses filtres, puis cliquez sur Appliquer pour prévisualiser jusqu’à 100 enregistrements."
+    "chooseAReportThenApply": "Choisissez un rapport et ses filtres, puis cliquez sur Appliquer pour prévisualiser jusqu’à 100 enregistrements.",
+    "reportPages": "Pages du rapport",
+    "preparing": "Préparation…"
   },
   "copy": {
     "accountCreatedUTC": "Création du compte (UTC)",
@@ -73,12 +75,8 @@
     "chooseAnEndDateAfterTheStart": "Choisissez une date de fin postérieure au début.",
     "howReportTotalsWork": "Comprendre les totaux des rapports",
     "orders": "Commandes",
-    "paymentReceipts": "Reçus de paiement",
-    "refundObligations": "Obligations de remboursement",
-    "sellerPayouts": "Versements aux vendeurs",
     "catalog": "Catalogue",
     "staff": "Personnel",
-    "auditEventsOwner": "Événements d’audit (propriétaire)",
     "all": "Tous",
     "yes": "Oui",
     "no": "Non",

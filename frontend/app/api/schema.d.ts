@@ -9467,6 +9467,8 @@ export interface components {
       href: string;
       /** Format: date-time */
       at: string;
+      /** @description A session's assigned staff member by staff alias (or display name); omitted when none. */
+      person?: string;
     };
     OperationalOverview: {
       /** Format: date-time */

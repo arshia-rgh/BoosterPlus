@@ -157,6 +157,8 @@
     /* A fixed 24 / 30 title: the games directory row name only (R-037,
        settled by all five reviewers in round 6; not in DESIGN §2.2 yet). */
     --fs-title: 1.5rem;
+    /* KPI and queue-tile values (DESIGN §6.6, card #573). */
+    --fs-kpi: 1.75rem;
     --fs-lead: 1.125rem;
     --fs-body: 1rem;
     /* 15 px: buttons, tabs, segmented options, notes, toasts (2.1). */

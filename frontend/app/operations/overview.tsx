@@ -1,135 +1,177 @@
 import { Trans } from "react-i18next";
 import { operationMessage } from "./messages";
-import type { Locale } from "../i18n/locale";
 import { useI18n } from "../i18n/provider";
 import { Link } from "../portal-router";
-import { LocalTime } from "../ui/local-time";
-import { ErrorNotice } from "../catalog/controls";
+import { LocalTime, useMinuteClock } from "../ui/local-time";
+import { RegionError } from "../ui/feedback";
+import { Note } from "../ui/note";
+import { GameTag } from "../ui/primitives/surfaces";
+import { formatWaiting } from "../ui/format";
 import { useResource } from "../orders/resource";
+import { listingSchema } from "../orders/model";
+import { productName } from "../orders/product-names";
 import { overviewSchema, kindLabel, failureLabel } from "./model";
-import { Disclosure } from "../ui/primitives/disclosure";
-function queueAge(value: string, observed: string, locale: Locale = "en") {
-  const minutes = Math.max(
-    0,
-    Math.floor((Date.parse(observed) - Date.parse(value)) / 60000),
-  );
-  if (locale !== "en")
-    return new Intl.NumberFormat(locale, {
-      style: "unit",
-      unit: minutes < 60 ? "minute" : minutes < 1440 ? "hour" : "day",
-      unitDisplay: "short",
-    }).format(
-      minutes < 60
-        ? minutes
-        : Math.floor(minutes / (minutes < 1440 ? 60 : 1440)),
-    );
-  return minutes < 60
-    ? `${String(minutes)} min`
-    : minutes < 1440
-      ? `${String(Math.floor(minutes / 60))} hr`
-      : `${String(Math.floor(minutes / 1440))} days`;
-}
+import { CardHead, CardLink, Pill } from "../admin/staff-page";
+
 /**
- * The admin overview (R-083): one strip of compact figures, each a whole
- * link with a one-line label (the full text in `title`) over a 40 px mono
- * count and one sub-line; then two plain lists of at most five rows with a
- * jade "View all" link; session times absolute with a weekday. Background
- * task failures show as one rose banner, only when there are any. Counts
- * come from the overview data; nothing is invented or estimated.
+ * The queues the overview board always draws, in its order (canvas
+ * AdmOverview). Withdrawal tiles follow the payments tile; any other queue
+ * with work waiting follows the board's tiles, so nothing waiting is hidden.
+ */
+const boardQueues = [
+  "requests",
+  "completion",
+  "unassigned",
+  "financial_exceptions",
+  "withdrawals",
+  "wallet_topup_exceptions",
+  "cases",
+];
+
+/** The two withdrawal tiles the board draws; the other two only with work. */
+const boardWithdrawals = [
+  "withdrawals-booster-pending",
+  "withdrawals-customer-processing",
+];
+
+type Tile = {
+  key: string;
+  href: string;
+  label: string;
+  count: number;
+  line: string;
+  held?: string;
+};
+
+/**
+ * The admin overview (canvas AdmOverview): "Operations overview" with its
+ * refresh time and Refresh, a warning when background tasks need attention,
+ * the queue tiles, the oldest requests to review and the next confirmed
+ * sessions. Counts come from the overview read; nothing is estimated.
  */
 export default function OperationsOverview() {
   const { t, i18n, locale, formatNumber, formatMoney } = useI18n("operations");
-  const resource = useResource("/admin/operations", overviewSchema),
-    value = resource.data;
-  const figures = value
-    ? [
-        ...value.withdrawals.map((row) => ({
-          key: `withdrawals-${row.portal}-${row.state}`,
-          href: row.href,
-          // Round 9 (taste note 1): the state is in the label, so two
-          // tiles for one portal never share a name.
-          // F-08: the distinguishing state leads, so a clipped label still
-          // tells two tiles apart.
-          label:
-            row.state === "pending"
-              ? row.portal === "booster"
-                ? t("overview.awaitingBoosterWithdrawals", {
-                    defaultValue: "Awaiting · booster withdrawals",
-                  })
-                : t("overview.awaitingCustomerWithdrawals", {
-                    defaultValue: "Awaiting · customer withdrawals",
-                  })
-              : row.portal === "booster"
-                ? t("overview.processingBoosterWithdrawals", {
-                    defaultValue: "Processing · booster withdrawals",
-                  })
-                : t("overview.processingCustomerWithdrawals", {
-                    defaultValue: "Processing · customer withdrawals",
-                  }),
-          count: row.count,
-          // R-083: the sub-line is the state and the oldest request's age;
-          // the held amount is in the tile's title.
-          sub: row.oldest_at
-            ? t("overview.oldestAgo", {
-                defaultValue: "Oldest {{age}} ago",
-                age: queueAge(row.oldest_at, value.observed_at, locale),
+  const resource = useResource("/admin/operations", overviewSchema);
+  // The oldest submitted orders, with their customer and product (card #573).
+  const requests = useResource(
+    "/admin/orders?state=submitted&sort=created&dir=asc",
+    listingSchema,
+  );
+  const now = useMinuteClock();
+  const value = resource.data;
+  const loading = resource.loading || requests.loading;
+  const reload = () => {
+    resource.reload();
+    requests.reload();
+  };
+  const withdrawals: Tile[] =
+    value?.withdrawals.map((row) => ({
+      key: `withdrawals-${row.portal}-${row.state}`,
+      href: row.href,
+      label:
+        row.state === "pending"
+          ? row.portal === "booster"
+            ? t("overview.awaitingBoosterWithdrawals", {
+                defaultValue: "Awaiting · booster withdrawals",
               })
-            : row.state === "pending"
-              ? t("operations:copy.awaitingStaff", {
-                  defaultValue: "Awaiting staff",
-                })
-              : t("operations:copy.processing", {
-                  defaultValue: "Processing",
-                }),
-          age: t("operations:messages.heldAmount", {
-            defaultValue: "{{amount}} held",
-            amount: formatMoney(row.amount_minor, "USD"),
-          }),
-        })),
+            : t("overview.awaitingCustomerWithdrawals", {
+                defaultValue: "Awaiting · customer withdrawals",
+              })
+          : row.portal === "booster"
+            ? t("overview.processingBoosterWithdrawals", {
+                defaultValue: "Processing · booster withdrawals",
+              })
+            : t("overview.processingCustomerWithdrawals", {
+                defaultValue: "Processing · customer withdrawals",
+              }),
+      count: row.count,
+      held: formatMoney(row.amount_minor, "USD"),
+      // The minute clock is null until hydration ends; the age follows it.
+      line:
+        row.oldest_at && now !== null
+          ? t("overview.oldestAgo", {
+              defaultValue: "Oldest {{age}} ago",
+              age: formatWaiting(row.oldest_at, now, locale) ?? "",
+            })
+          : "",
+    })) ?? [];
+  const cardTile = (card: NonNullable<typeof value>["cards"][number]) => ({
+    key: card.key,
+    href: card.href,
+    label: operationMessage(card.label, t),
+    count: card.count,
+    line: operationMessage(card.detail, t),
+  });
+  const tiles: Tile[] = value
+    ? [
+        ...boardQueues.flatMap((key) => {
+          if (key === "withdrawals")
+            return boardWithdrawals.flatMap((id) =>
+              withdrawals.filter((tile) => tile.key === id),
+            );
+          const card = value.cards.find((item) => item.key === key);
+          return card ? [cardTile(card)] : [];
+        }),
+        ...withdrawals.filter(
+          (tile) => !boardWithdrawals.includes(tile.key) && tile.count > 0,
+        ),
         ...value.cards
-          .filter((card) => card.count > 0 && !/withdrawal/.test(card.key))
-          .map((card) => ({
-            key: card.key,
-            href: card.href,
-            label: operationMessage(card.label, t),
-            count: card.count,
-            sub: operationMessage(card.detail, t),
-            age: "",
-          })),
+          .filter(
+            (card) =>
+              card.count > 0 &&
+              !boardQueues.includes(card.key) &&
+              !card.key.startsWith("withdrawals_"),
+          )
+          .map(cardTile),
       ]
     : [];
-  const quiet = value?.cards.filter((card) => card.count === 0) ?? [];
+  const quiet = tiles.every((tile) => tile.count === 0);
+  const rows = requests.data?.orders.slice(0, 5) ?? [];
   return (
-    <section
-      aria-label={t("overview.operationsOverview", {
-        defaultValue: "Operations overview",
-      })}
-      className="operations-overview"
-    >
-      <p className="ops-refreshed">
-        {value && (
-          <Trans
-            i18n={i18n}
-            t={t}
-            i18nKey="operations:messages.refreshed"
-            defaults="Refreshed <time/>"
-            components={{ time: <LocalTime value={value.observed_at} /> }}
-          />
-        )}
+    <div className="staff-page">
+      <div className="staff-card-head">
+        <div className="staff-card-title">
+          <h2 className="staff-h3">
+            {t("overview.operationsOverview", {
+              defaultValue: "Operations overview",
+            })}
+          </h2>
+          {value && (
+            <span className="staff-small staff-subtle">
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="operations:messages.refreshed"
+                defaults="Refreshed <time/>"
+                components={{ time: <LocalTime value={value.observed_at} /> }}
+              />
+            </span>
+          )}
+        </div>
         <button
           type="button"
-          className="ops-text-button"
-          disabled={resource.loading}
-          onClick={resource.reload}
+          className="btn"
+          data-variant="secondary"
+          disabled={loading}
+          onClick={reload}
         >
-          {resource.loading
+          {loading
             ? t("overview.refreshing", { defaultValue: "Refreshing…" })
             : t("overview.refresh", { defaultValue: "Refresh" })}
         </button>
-      </p>
-      <ErrorNotice error={resource.error} />
-      {resource.loading && !value && (
-        <p role="status">
+      </div>
+      {resource.error ? (
+        <RegionError
+          error={resource.error}
+          message={t("overview.couldNotLoad", {
+            defaultValue: "We couldn't load the operations overview.",
+          })}
+          retry={reload}
+          busy={loading}
+        />
+      ) : null}
+      {!value && !resource.error && (
+        <p className="staff-panel-line" role="status">
           {t("overview.loadingOperations", {
             defaultValue: "Loading operations…",
           })}
@@ -138,17 +180,33 @@ export default function OperationsOverview() {
       {value && (
         <>
           {value.jobs.length > 0 && (
-            <section className="ops-alert" aria-labelledby="ops-alert-title">
-              <h2 id="ops-alert-title">
-                {t("overview.tasksNeedAttention", {
-                  count: value.jobs.length,
-                  defaultValue_one:
-                    "{{count, number}} background task needs attention",
-                  defaultValue:
-                    "{{count, number}} background tasks need attention",
-                })}
-              </h2>
-              <ul>
+            <Note
+              tone="warning"
+              title={t("overview.tasksNeedAttention", {
+                count: value.jobs.length,
+                defaultValue_one:
+                  "{{count, number}} background task needs attention",
+                defaultValue:
+                  "{{count, number}} background tasks need attention",
+              })}
+              action={
+                <Link
+                  className="btn"
+                  data-variant="secondary"
+                  data-size="sm"
+                  to="/admin/jobs"
+                >
+                  {t("overview.inspectAndRecoverBackgroundTasks", {
+                    defaultValue: "Inspect and recover tasks",
+                  })}
+                </Link>
+              }
+            >
+              {t("overview.inspectTaskState", {
+                defaultValue:
+                  "Inspect task state without viewing payloads or secrets.",
+              })}
+              <ul className="staff-note-list">
                 {value.jobs.map((job) => (
                   <li key={job.id}>
                     {t("operations:messages.jobFailure", {
@@ -160,7 +218,7 @@ export default function OperationsOverview() {
                 ))}
               </ul>
               {value.oldest_runnable_at && (
-                <p>
+                <p className="staff-note-line">
                   <Trans
                     i18n={i18n}
                     t={t}
@@ -172,167 +230,254 @@ export default function OperationsOverview() {
                   />
                 </p>
               )}
-              <Link className="ops-more" to="/admin/jobs">
-                {t("overview.inspectAndRecoverBackgroundTasks", {
-                  defaultValue: "Inspect and recover tasks",
-                })}{" "}
-                <span aria-hidden="true" data-directional="true">
-                  →
-                </span>
-              </Link>
-            </section>
+            </Note>
           )}
-          {figures.length ? (
-            <ul
-              className="ops-figures"
-              aria-label={t("overview.queues", { defaultValue: "Queues" })}
-            >
-              {figures.map((figure) => (
-                <li key={figure.key}>
-                  <Link
-                    className="ops-figure"
-                    to={figure.href}
-                    title={
-                      figure.age
-                        ? t("overview.figureTitleWithAge", {
-                            defaultValue:
-                              "{{label}}: {{count}}. {{sub}}, {{age}}.",
-                            label: figure.label,
-                            count: formatNumber(figure.count),
-                            sub: figure.sub,
-                            age: figure.age,
-                          })
-                        : t("overview.figureTitle", {
-                            defaultValue: "{{label}}: {{count}}. {{sub}}.",
-                            label: figure.label,
-                            count: formatNumber(figure.count),
-                            sub: figure.sub,
-                          })
-                    }
-                  >
-                    <span className="ops-figure-label">{figure.label}</span>
-                    <span className="ops-figure-count">
-                      {formatNumber(figure.count)}
-                    </span>
-                    <span className="ops-figure-sub">{figure.sub}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>
-              {t("overview.noActivityInTheMonitoredQueuesAt", {
-                defaultValue:
-                  "No activity in the monitored queues at this refresh.",
-              })}
-            </p>
-          )}
-          {quiet.length > 0 && (
-            <Disclosure
-              className="operations-quiet-queues"
-              summary={t("operations:messages.quietQueues", {
-                defaultValue: "Queues with no current items ({{countLabel}})",
-                countLabel: formatNumber(quiet.length),
-              })}
-            >
-              <ul className="ops-rows">
-                {quiet.map((card) => (
-                  <li key={card.key}>
-                    <Link to={card.href}>
-                      {operationMessage(card.label, t)}
+          <section className="staff-section" aria-labelledby="ops-queues">
+            <h2 id="ops-queues" className="staff-h3">
+              {t("overview.queues", { defaultValue: "Queues" })}
+            </h2>
+            {quiet ? (
+              <p className="staff-panel-line">
+                {t("overview.noActivityInTheMonitoredQueuesAt", {
+                  defaultValue:
+                    "No activity in the monitored queues at this refresh.",
+                })}
+              </p>
+            ) : (
+              <ul className="staff-tiles">
+                {tiles.map((tile) => (
+                  <li key={tile.key}>
+                    <Link className="staff-tile" to={tile.href}>
+                      <span className="staff-tile-label">{tile.label}</span>
+                      <span className="staff-tile-count">
+                        {formatNumber(tile.count)}
+                      </span>
+                      {tile.held !== undefined && (
+                        <span className="staff-small">
+                          <Trans
+                            i18n={i18n}
+                            t={t}
+                            i18nKey="operations:overview.heldAmount"
+                            defaults="<money>{{amount}}</money> held"
+                            values={{ amount: tile.held }}
+                            components={{
+                              money: <span className="staff-money" />,
+                            }}
+                          />
+                        </span>
+                      )}
+                      {tile.line && (
+                        <span className="staff-tile-line">{tile.line}</span>
+                      )}
                     </Link>
-                    <span>{operationMessage(card.detail, t)}</span>
                   </li>
                 ))}
               </ul>
-            </Disclosure>
-          )}
-          <div className="operations-worklists">
-            <section aria-labelledby="ops-requests-title">
-              <h2 id="ops-requests-title">
-                {t("overview.oldestRequestsToReview", {
-                  defaultValue: "Oldest requests to review",
-                })}
-              </h2>
-              {value.requests.length ? (
-                <ul className="ops-rows">
-                  {value.requests.slice(0, 5).map((row) => (
-                    <li key={row.href}>
-                      <Link to={row.href}>{row.label}</Link>
-                      <LocalTime value={row.at} />
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>
-                  {t("overview.noSubmittedOrdersAreWaitingForReview", {
-                    defaultValue: "No submitted orders are waiting for review.",
-                  })}
-                </p>
-              )}
-              <Link className="ops-more" to="/admin/orders">
+            )}
+            <p className="staff-foot">
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="operations:messages.countsBasis"
+                defaults="Counts are at the refresh time above. Checkout, payment exceptions and outgoing transfers are in <finance>Finance</finance>; recorded totals are in <reports>Reports</reports>."
+                components={{
+                  finance: <Link to="/admin/finance" />,
+                  reports: <Link to="/admin/reports" />,
+                }}
+              />
+            </p>
+          </section>
+          <section className="ui-card" aria-labelledby="ops-requests">
+            <CardHead
+              id="ops-requests"
+              title={t("overview.oldestRequestsToReview", {
+                defaultValue: "Oldest requests to review",
+              })}
+            >
+              <CardLink to="/admin/orders">
                 {t("overview.openTheCompleteOrderQueue", {
                   defaultValue: "View all orders",
-                })}{" "}
-                <span aria-hidden="true" data-directional="true">
-                  →
-                </span>
-              </Link>
-            </section>
-            <section aria-labelledby="ops-sessions-title">
-              <h2 id="ops-sessions-title">
-                {t("overview.nextConfirmedSessions", {
-                  defaultValue: "Next confirmed sessions",
                 })}
-              </h2>
-              <p className="ops-note">
-                {t("overview.startingWithinTheNext24HoursTimes", {
-                  defaultValue:
-                    "In the next 24 hours, in your device’s time zone.",
+              </CardLink>
+            </CardHead>
+            {requests.error ? (
+              <RegionError
+                error={requests.error}
+                message={t("overview.requestsCouldNotLoad", {
+                  defaultValue: "We couldn't load the requests to review.",
+                })}
+                retry={requests.reload}
+                busy={requests.loading}
+              />
+            ) : !requests.data ? (
+              <p className="staff-panel-line" role="status">
+                {t("overview.loadingRequests", {
+                  defaultValue: "Loading requests…",
                 })}
               </p>
-              {value.sessions.length ? (
-                <ul className="ops-rows">
-                  {value.sessions.slice(0, 5).map((row) => (
-                    <li key={`${row.href}-${row.at}`}>
-                      <Link to={row.href}>
-                        {operationMessage(row.label, t)}
-                      </Link>
-                      <LocalTime value={row.at} style="session" />
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>
-                  {t("overview.noConfirmedSessionsStartInThisWindow", {
-                    defaultValue: "No confirmed sessions start in this window.",
-                  })}
-                </p>
-              )}
-              <Link className="ops-more" to="/admin/calendar">
+            ) : rows.length === 0 ? (
+              <p className="staff-panel-line">
+                {t("overview.noSubmittedOrdersAreWaitingForReview", {
+                  defaultValue: "No submitted orders are waiting for review.",
+                })}
+              </p>
+            ) : (
+              <div className="staff-table-wrap">
+                <table className="staff-t">
+                  <caption>
+                    {t("overview.oldestRequestsToReview", {
+                      defaultValue: "Oldest requests to review",
+                    })}
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col" data-w="18">
+                        {t("overview.order", { defaultValue: "Order" })}
+                      </th>
+                      <th scope="col" data-w="18">
+                        {t("overview.customer", { defaultValue: "Customer" })}
+                      </th>
+                      <th scope="col" data-w="26">
+                        {t("overview.product", { defaultValue: "Product" })}
+                      </th>
+                      <th scope="col" data-w="16">
+                        {t("overview.waiting", { defaultValue: "Waiting" })}
+                      </th>
+                      <th scope="col" data-w="22">
+                        {t("overview.nextStep", { defaultValue: "Next step" })}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((order) => (
+                      <tr key={order.id}>
+                        <td
+                          data-label={t("overview.order", {
+                            defaultValue: "Order",
+                          })}
+                        >
+                          <Link
+                            className="staff-mono"
+                            to={`/admin/orders/${order.id}`}
+                          >
+                            {order.id.slice(0, 8)}
+                          </Link>
+                        </td>
+                        <td
+                          data-label={t("overview.customer", {
+                            defaultValue: "Customer",
+                          })}
+                        >
+                          <bdi>
+                            {order.staff?.customer_name ||
+                              t("overview.customerUnavailable", {
+                                defaultValue: "Customer unavailable",
+                              })}
+                          </bdi>
+                        </td>
+                        <td
+                          data-label={t("overview.product", {
+                            defaultValue: "Product",
+                          })}
+                        >
+                          <span className="staff-cell">
+                            <bdi>{productName(order, undefined, t)}</bdi>
+                            <GameTag game={order.slug}>
+                              {order.game_name}
+                            </GameTag>
+                          </span>
+                        </td>
+                        <td
+                          data-label={t("overview.waiting", {
+                            defaultValue: "Waiting",
+                          })}
+                        >
+                          <span className="staff-num">
+                            {now !== null &&
+                              formatWaiting(order.created_at, now, locale)}
+                          </span>
+                        </td>
+                        <td
+                          data-label={t("overview.nextStep", {
+                            defaultValue: "Next step",
+                          })}
+                        >
+                          {/* Every row is a submitted order: its next step. */}
+                          <Pill tone="action">
+                            {t("overview.reviewRequest", {
+                              defaultValue: "Review request",
+                            })}
+                          </Pill>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+          <section className="ui-card" aria-labelledby="ops-sessions">
+            <CardHead
+              id="ops-sessions"
+              title={t("overview.nextConfirmedSessions", {
+                defaultValue: "Next confirmed sessions",
+              })}
+              note={t("overview.startingWithinTheNext24HoursTimes", {
+                defaultValue:
+                  "In the next 24 hours, in your device’s time zone.",
+              })}
+            >
+              <CardLink to="/admin/calendar">
                 {t("overview.openStaffCalendars", {
                   defaultValue: "View staff calendars",
-                })}{" "}
-                <span aria-hidden="true" data-directional="true">
-                  →
-                </span>
-              </Link>
-            </section>
-          </div>
-          <p className="quiet">
-            <Trans
-              i18n={i18n}
-              t={t}
-              i18nKey="operations:messages.countsBasis"
-              defaults="Counts are at the refresh time above. Checkout, payment exceptions and outgoing transfers are in <finance>Finance</finance>; recorded totals are in <reports>Reports</reports>."
-              components={{
-                finance: <Link to="/admin/finance" />,
-                reports: <Link to="/admin/reports" />,
-              }}
-            />
-          </p>
+                })}
+              </CardLink>
+            </CardHead>
+            {value.sessions.length ? (
+              <ul className="staff-rows">
+                {value.sessions.slice(0, 5).map((row) => (
+                  <li key={`${row.href}-${row.at}`} className="staff-row">
+                    <div className="staff-row-main">
+                      <span className="staff-row-title staff-num">
+                        <LocalTime value={row.at} style="session" />
+                        {row.person && (
+                          <>
+                            {" · "}
+                            <bdi>{row.person}</bdi>
+                          </>
+                        )}
+                      </span>
+                      <span className="staff-small staff-subtle">
+                        {t("overview.sessionLine", {
+                          defaultValue: "{{label}} · Order {{reference}}",
+                          label: operationMessage(row.label, t),
+                          reference: row.href.split("/").pop()?.slice(0, 8),
+                        })}
+                      </span>
+                    </div>
+                    <Link
+                      className="btn"
+                      data-variant="quiet"
+                      data-size="sm"
+                      to={row.href}
+                    >
+                      {t("overview.viewAssignment", {
+                        defaultValue: "View assignment",
+                      })}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="staff-panel-line">
+                {t("overview.noConfirmedSessionsStartInThisWindow", {
+                  defaultValue: "No confirmed sessions start in this window.",
+                })}
+              </p>
+            )}
+          </section>
         </>
       )}
-    </section>
+    </div>
   );
 }
