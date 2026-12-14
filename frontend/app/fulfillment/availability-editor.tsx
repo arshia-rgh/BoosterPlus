@@ -100,7 +100,7 @@ export default function AvailabilityEditor({
   function review() {
     setError(null);
     setSuccess("");
-    const issues = windowIssues(start, end, "", true);
+    const issues = windowIssues(start, end, "", false);
     if (
       weekly &&
       (!/^\d+$/.test(count) || Number(count) < 1 || Number(count) > 12)
@@ -183,24 +183,7 @@ export default function AvailabilityEditor({
   }
   return (
     <FieldValidation value={validation.validation}>
-      <section
-        className="catalog-section"
-        aria-label={t("availabilityEditor.publishAvailability", {
-          defaultValue: "Publish availability",
-        })}
-      >
-        <h3>
-          {t("availabilityEditor.publishAvailability", {
-            defaultValue: "Publish availability",
-          })}
-        </h3>
-        <p>
-          {t("fulfillment:availabilityEditor.dateGuidance", {
-            defaultValue:
-              "Choose dates in {{zone}}: 15 minutes to 12 hours per window, within the next 90 days. Availability does not confirm a customer booking.",
-            zone: start.zone,
-          })}
-        </p>
+      <div className="work-editor">
         <ErrorNotice error={error} />
         <ValidationSummary
           issues={validation.validation.issues}
@@ -208,30 +191,32 @@ export default function AvailabilityEditor({
         />
         {success && <p role="status">{success}</p>}
         {!entries ? (
-          <fieldset disabled={busy}>
-            <legend>
+          <fieldset disabled={busy} className="work-plain">
+            <legend className="sr-only">
               {t("availabilityEditor.firstAvailabilityWindow", {
                 defaultValue: "First availability window",
               })}
             </legend>
-            <TimeInput
-              split
-              name="start"
-              label={t("availabilityEditor.windowStart", {
-                defaultValue: "Window start",
-              })}
-              value={start}
-              change={setStart}
-            />
-            <TimeInput
-              name="end"
-              split
-              label={t("availabilityEditor.windowEnd", {
-                defaultValue: "Window end",
-              })}
-              value={end}
-              change={setEnd}
-            />
+            <div className="work-pair">
+              <TimeInput
+                plain
+                name="start"
+                label={t("availabilityEditor.windowStart", {
+                  defaultValue: "Window start",
+                })}
+                value={start}
+                change={setStart}
+              />
+              <TimeInput
+                plain
+                name="end"
+                label={t("availabilityEditor.windowEnd", {
+                  defaultValue: "Window end",
+                })}
+                value={end}
+                change={setEnd}
+              />
+            </div>
             <Check
               label={t("availabilityEditor.repeatWeekly", {
                 defaultValue: "Repeat weekly",
@@ -240,21 +225,37 @@ export default function AvailabilityEditor({
               change={setWeekly}
             />
             {weekly && (
-              <Text
-                name="count"
-                label={t("availabilityEditor.numberOfWeeklyDates112", {
-                  defaultValue: "Number of weekly dates (1–12)",
-                })}
-                type="number"
-                value={count}
-                change={setCount}
-              />
+              <div className="work-narrow">
+                <Text
+                  name="count"
+                  label={t("availabilityEditor.numberOfWeeklyDates112", {
+                    defaultValue: "Number of weekly dates (1–12)",
+                  })}
+                  type="number"
+                  value={count}
+                  change={setCount}
+                />
+              </div>
             )}
-            <Action onClick={review}>
-              {t("availabilityEditor.reviewDates", {
-                defaultValue: "Review dates",
+            <p className="work-subtle work-small">
+              {t("fulfillment:availabilityEditor.dateGuidance", {
+                defaultValue:
+                  "Choose dates in {{zone}}: 15 minutes to 12 hours per window, within the next 90 days. Availability does not confirm a customer booking.",
+                zone: start.zone,
               })}
-            </Action>
+            </p>
+            <div>
+              <button
+                type="button"
+                className="btn"
+                data-variant="primary"
+                onClick={review}
+              >
+                {t("availabilityEditor.reviewDates", {
+                  defaultValue: "Review dates",
+                })}
+              </button>
+            </div>
           </fieldset>
         ) : (
           <>
@@ -368,7 +369,7 @@ export default function AvailabilityEditor({
             </Action>
           </>
         )}
-      </section>
+      </div>
     </FieldValidation>
   );
 }

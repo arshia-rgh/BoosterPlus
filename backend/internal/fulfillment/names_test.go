@@ -33,7 +33,7 @@ func namedOrder(t *testing.T, release catalog.Release) *ent.Order {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &ent.Order{ID: "order-1", UserID: "customer-secret-id", GameName: "Mobile Legends", Service: "rank_boost", State: "in_progress", Snapshot: snapshot,
+	return &ent.Order{ID: "order-1", UserID: "customer-secret-id", GameName: "Mobile Legends", Slug: "mobile-legends", Service: "rank_boost", State: "in_progress", Snapshot: snapshot,
 		Answers: map[string]any{"from_rank": "option_18", "from_units": "3", "to_rank": "option_20", "contact_note": "customer@example.test"}}
 }
 
@@ -62,6 +62,10 @@ func TestAssignmentViewNamesTheServiceAndRoute(t *testing.T) {
 			if strings.Contains(string(raw), private) {
 				t.Fatalf("%s view leaks %q: %s", audience, private, raw)
 			}
+		}
+		// The game key colours the game mark on Pro pages (card #567).
+		if view.GameSlug != "mobile-legends" || !strings.Contains(string(raw), `"game_slug":"mobile-legends"`) {
+			t.Fatalf("%s game slug %q: %s", audience, view.GameSlug, raw)
 		}
 		if !strings.Contains(string(raw), `"service_name":"Custom rank boost"`) || !strings.Contains(string(raw), `"rank_route":{"from":{"rank":"option_18","label":"Legend II","units":"3","units_display":"3 stars"},"to":{"rank":"option_20","label":"Mythic"}}`) {
 			t.Fatalf("%s json %s", audience, raw)

@@ -84,7 +84,7 @@ func projectView(row *ent.Order, work *ent.Fulfillment, target *ent.User, thread
 	if alias == "" {
 		alias = "Boosting team"
 	}
-	result := View{OrderID: row.ID, OrderVersion: row.Version, Version: work.Version, AccessVersion: work.AccessVersion, Game: row.GameName, Service: service.Name, State: string(row.State), Mode: string(work.Mode), SecretHours: service.Fulfillment.SecretHours, Alias: alias, Progress: work.Progress, CompletionPending: work.CompletionPending, Note: work.CurrentNote, EstimatedStart: work.EstimatedStart, EstimatedFinish: work.EstimatedFinish, UpdatedAt: work.UpdatedAt}
+	result := View{OrderID: row.ID, OrderVersion: row.Version, Version: work.Version, AccessVersion: work.AccessVersion, Game: row.GameName, GameSlug: row.Slug, Service: service.Name, State: string(row.State), Mode: string(work.Mode), SecretHours: service.Fulfillment.SecretHours, Alias: alias, Progress: work.Progress, CompletionPending: work.CompletionPending, Note: work.CurrentNote, EstimatedStart: work.EstimatedStart, EstimatedFinish: work.EstimatedFinish, UpdatedAt: work.UpdatedAt}
 	if len(work.Forecast) > 0 {
 		saved, e := decode[savedForecast](work.Forecast)
 		if e != nil {

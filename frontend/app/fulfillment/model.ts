@@ -93,6 +93,8 @@ export const workSchema = z.object({
   access_version: z.number().int(),
   version: z.number().int(),
   game: z.string(),
+  // Card #567: the game key colours the game tag; old reads have none.
+  game_slug: z.string().optional().catch(undefined),
   service: z.string(),
   // H3: the public service name and the climb (booster and admin reads).
   // J1 (round 11): a malformed optional field is dropped, never fatal.

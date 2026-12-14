@@ -53,27 +53,28 @@ export function workStatus(
   work: Pick<Work, "state" | "completion_pending">,
   t: Translator = createTranslator("en"),
 ) {
-  return work.completion_pending
-    ? t("fulfillment:copy.awaitingApproval", {
-        defaultValue: "Awaiting approval",
-      })
-    : stateOption(work.state, t);
+  // The Pro boards name the queue's own states (card #567).
+  if (work.completion_pending)
+    return t("fulfillment:queueState.review", {
+      defaultValue: "Awaiting completion review",
+    });
+  if (work.state === "queued")
+    return t("fulfillment:queueState.queued", { defaultValue: "Queued" });
+  return stateOption(work.state, t);
 }
 
 /**
- * Status mark for assignment lists (R-004), from the existing states only:
- * a hold is rose, closed work is muted, everything PLAYORA or the booster
- * is still working on is neutral, and approved work gets the done dot.
+ * Status mark for assignment lists, as the Pro boards draw it (card #567):
+ * work under way and work awaiting review are info, a hold is the
+ * booster's move (amber), and queued, completed and closed work is neutral.
  */
 export function workTone(
   work: Pick<Work, "state" | "completion_pending">,
 ): ListTone {
   if (work.completion_pending) return "working";
-  if (work.state === "on_hold") return "problem";
-  if (work.state === "completed") return "done";
-  if (["cancelled", "rejected", "expired"].includes(work.state))
-    return "closed";
-  return "working";
+  if (work.state === "on_hold") return "action";
+  if (work.state === "in_progress") return "working";
+  return "closed";
 }
 
 /**

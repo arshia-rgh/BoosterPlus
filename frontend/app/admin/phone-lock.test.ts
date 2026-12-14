@@ -51,7 +51,9 @@ it("covers the round-10 entries too: create links, create panels, moderation, pr
   expect(privacy).toMatch(
     /admin \? <div data-edit-entry>\{form\}<\/div> : form/,
   );
-  expect(calendar).toMatch(/calendar-setup-groups" data-edit-entry/);
+  // Card #567: Add availability and the staffing-profile column.
+  expect(calendar).toMatch(/<div data-edit-entry>\s*<Card>/);
+  expect(calendar).toMatch(/className="work-col" data-edit-entry/);
   expect(calendar).toMatch(/<span data-edit-entry>\s*<RemoveWindow/);
   expect(
     table.match(/data-table-action-cell"[\s\S]{0,40}data-edit-entry/g),

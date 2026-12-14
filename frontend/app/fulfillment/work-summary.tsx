@@ -8,37 +8,44 @@ import type { Work } from "./model";
 export function WorkSummary({
   work,
   customer = false,
+  progress = true,
 }: {
   work: Work;
   /** R-077: the customer reads plain words, not the staff explanation. */
   customer?: boolean;
+  /** The Pro order (card #567) shows progress in its own field and steps. */
+  progress?: boolean;
 }) {
   const { t, i18n, formatNumber } = useI18n("fulfillment");
   return (
     <div className="work-summary">
-      <p className="work-progress-label">
-        <Trans
-          i18n={i18n}
-          t={t}
-          i18nKey="fulfillment:workSummary.reportedRich"
-          defaults="Reported progress: <amount>{{percent}}</amount>"
-          components={{ amount: <strong /> }}
-          values={{
-            percent: formatNumber(work.progress / 100, {
-              style: "percent",
-              maximumFractionDigits: 2,
-            }),
-          }}
-        />
-      </p>
-      <progress
-        className="work-progress"
-        value={work.progress}
-        max={100}
-        aria-label={t("workSummary.reportedProgress", {
-          defaultValue: "Reported progress",
-        })}
-      />
+      {progress && (
+        <>
+          <p className="work-progress-label">
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="fulfillment:workSummary.reportedRich"
+              defaults="Reported progress: <amount>{{percent}}</amount>"
+              components={{ amount: <strong /> }}
+              values={{
+                percent: formatNumber(work.progress / 100, {
+                  style: "percent",
+                  maximumFractionDigits: 2,
+                }),
+              }}
+            />
+          </p>
+          <progress
+            className="work-progress"
+            value={work.progress}
+            max={100}
+            aria-label={t("workSummary.reportedProgress", {
+              defaultValue: "Reported progress",
+            })}
+          />
+        </>
+      )}
       {work.forecast && (
         <>
           <ForecastRange forecast={work.forecast} />

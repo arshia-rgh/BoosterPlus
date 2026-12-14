@@ -8,14 +8,32 @@ export default function TimeInput({
   value,
   change,
   split = false,
+  plain = false,
 }: {
   name?: string;
   label: string;
   value: LocalTime;
   change: (value: LocalTime) => void;
   split?: boolean;
+  /**
+   * One date-and-time field named by `label` alone, without the repeated
+   * clock hour (card #567 boards); the review step still asks for that.
+   */
+  plain?: boolean;
 }) {
   const { t } = useI18n("fulfillment");
+  if (plain)
+    return (
+      <Text
+        name={name ? `${name}.local` : undefined}
+        label={label}
+        type="datetime-local"
+        value={value.local}
+        change={(local) => {
+          change({ ...value, local });
+        }}
+      />
+    );
   return (
     <div className="catalog-grid time-input">
       {split ? (

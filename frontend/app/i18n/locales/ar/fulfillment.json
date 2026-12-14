@@ -31,7 +31,8 @@
     "moreSessions": "جلسات أخرى",
     "playTogether": "اللعب معًا",
     "viewAssignment": "عرض المهمة",
-    "loadError": "تعذّر علينا تحميل جلساتك."
+    "loadError": "تعذّر علينا تحميل جلساتك.",
+    "viewAssignmentRef": "عرض المهمة {{ref}}"
   },
   "coordination": {
     "sharedChatAndProof": "المحادثة المشتركة والإثبات",
@@ -45,7 +46,7 @@
     "onlyYourAssignedWorkAppearsHereEach": "تظهر هنا أعمالك المُسنَدة فقط. تجمع كل مهمة تعليماتها وتقدمها ورسائلها وجلساتها.",
     "searchGameOrFullOrderID": "البحث باسم اللعبة أو معرّف الطلب الكامل",
     "assignmentStatus": "حالة المهمة",
-    "myAvailability": "توفري",
+    "myAvailability": "أوقات توفّري",
     "loadingAssignedWork": "جارٍ تحميل العمل المُسنَد…",
     "newestAssignments": "أحدث المهام",
     "olderAssignments": "المهام الأقدم",
@@ -83,7 +84,17 @@
     "payProposed": "مقترح · راجعه في الأرباح",
     "reportedProgressPercent": "التقدّم المُبلَّغ عنه، {{percent}}",
     "agreedNetRich": "<amount/> صافي متفق عليه",
-    "proposedNetRich": "<amount/> صافي مقترح"
+    "proposedNetRich": "<amount/> صافي مقترح",
+    "columnAssignment": "المهمة",
+    "columnService": "الخدمة",
+    "columnMode": "الطريقة",
+    "columnStatus": "الحالة",
+    "columnProgress": "التقدم",
+    "columnPay": "الأجر",
+    "clearSearchOrStatus": "امسح البحث أو اختر حالة أخرى.",
+    "clearFilters": "مسح عوامل التصفية",
+    "noAssignedWorkYet": "لا يوجد عمل مسند بعد.",
+    "keepAvailabilityCurrent": "حافظ على تحديث أوقات توفرك."
   },
   "handoff": {
     "yourGameID": "معرّفك في اللعبة",
@@ -146,7 +157,18 @@
     "thisPerson": "هذا الشخص",
     "stayWith": "البقاء مع {{name}}",
     "zoneRich": "المنطقة الزمنية للتقويم: <zone>{{zone}}</zone>.",
-    "loadingCalendar": "جارٍ تحميل تقويمك…"
+    "loadingCalendar": "جارٍ تحميل تقويمك…",
+    "yourStaffCalendar": "جدول عملك",
+    "role": "الدور",
+    "staffRole": "دور الموظف",
+    "noStaffInRole": "لا يوجد موظفون بهذا الدور",
+    "switchCalendar": "تبديل التقويم",
+    "staffReferenceLabel": "مرجع الموظف:",
+    "calendar": "التقويم",
+    "removeWindowNamed": "إزالة الفترة {{window}}",
+    "loadingStaffCalendar": "جارٍ تحميل التقويم…",
+    "loadError": "تعذّر تحميل التقويم.",
+    "loadingStaff": "جارٍ تحميل الموظفين…"
   },
   "bookings": {
     "aProposalReservesNothingUntilStaffConfirms": "لا يحجز المقترح أي وقت حتى يؤكده الموظفون. تلغي إعادة الجدولة الجلسة السابقة وتحتفظ بسجلها. لا تُطبق هنا رسوم أو تغييرات في السعر.",
@@ -190,7 +212,12 @@
     "workRequirements": "يمكن بدء العمل بعد حفظ معلومات اللاعب المطلوبة وتأكيد جلسة حالية.",
     "referenceRich": "مرجع الجلسة: <reference>{{id}}</reference>",
     "replacementRich": "بديل للجلسة <reference>{{id}}</reference>.",
-    "proposalAuthority": "لا يحجز المقترح أي وقت حتى يؤكده الموظفون. تلغي إعادة الجدولة الجلسة السابقة وتحتفظ بسجلها. لا تُطبق هنا رسوم أو تغييرات في السعر. تابع عبر النموذج الحالي للتوفر ومقترح الاستبدال."
+    "proposalAuthority": "لا يحجز المقترح أي وقت حتى يؤكده الموظفون. تلغي إعادة الجدولة الجلسة السابقة وتحتفظ بسجلها. لا تُطبق هنا رسوم أو تغييرات في السعر. تابع عبر النموذج الحالي للتوفر ومقترح الاستبدال.",
+    "columnSession": "الجلسة",
+    "columnTime": "الوقت",
+    "columnState": "الحالة",
+    "columnActions": "الإجراءات",
+    "rowHistory": "السجل"
   },
   "workSummary": {
     "reportedProgress": "التقدم المبلّغ عنه",
@@ -235,7 +262,7 @@
     "allOrders": "كل الطلبات",
     "loadingYourAssignedOrders": "جارٍ تحميل طلباتك المسندة…",
     "keepYourAvailabilityCurrent": "حدّث أوقاتك المتاحة باستمرار",
-    "pay": "ادفع",
+    "pay": "الأجر",
     "earnings": "الأرباح",
     "loadingPay": "جارٍ تحميل الأجر…",
     "noneActive": "لا توجد مهام نشطة.",
@@ -244,7 +271,18 @@
     "refreshOrders": "تعذر تحديث طلباتك المسندة.",
     "loadPay": "تعذر تحميل أجرك.",
     "loadingToday": "جارٍ تحميل صفحة «اليوم»…",
-    "nextSessionAndPay": "الجلسة التالية والأجر"
+    "nextSessionAndPay": "الجلسة التالية والأجر",
+    "assignment": "المهمة",
+    "openEarnings": "فتح الأرباح",
+    "today": "اليوم",
+    "emptyHint": "حافظ على تحديث أوقات توفرك ليتمكن الفريق من إسناد العمل إليك.",
+    "openOrderRef": "فتح الطلب {{ref}}",
+    "inFocus": "عملك، في دائرة التركيز.",
+    "focusWorkLabel": "01 · العمل المسند",
+    "focusWork": "تابع من حيث توقفت",
+    "focusScheduleLabel": "02 · جدولك",
+    "focusSchedule": "أفسح المجال لعمل جيد",
+    "focusSite": "زيارة موقع PLAYORA"
   },
   "actions": {
     "booster": "معزّز",
@@ -500,9 +538,27 @@
   "removeWindow": {
     "confirm": "هل تريد إزالة هذه الفترة؟ تبقى الجلسات المؤكدة بالفعل.",
     "keep": "إبقاء",
-    "remove": "إزالة"
+    "remove": "إزالة",
+    "title": "إزالة هذه الفترة؟"
   },
   "workPresentation": {
     "boost": "رفع التصنيف"
+  },
+  "proOrder": {
+    "breadcrumb": "مسار التنقل",
+    "assignmentRef": "المهمة {{ref}}",
+    "assignedOrder": "الطلب المسند",
+    "game": "اللعبة",
+    "payAccepted": "تم قبول الأجر",
+    "supportCaseClosed": "أُغلقت حالة الدعم",
+    "playerInformationSaved": "تم حفظ معلومات اللاعب",
+    "gameAccessReceived": "تم استلام الوصول إلى اللعبة",
+    "sessionConfirmed": "تم تأكيد الجلسة",
+    "agreedNetShare": "صافٍ متفق عليه، لحصة هذه المهمة",
+    "declinedNetShare": "مرفوض، لحصة هذه المهمة",
+    "proposedNetShare": "صافٍ مقترح، لحصة هذه المهمة",
+    "stepWaiting": "بانتظار البدء",
+    "stepAwaitingApproval": "بانتظار الموافقة",
+    "steps": "الخطوات"
   }
 }

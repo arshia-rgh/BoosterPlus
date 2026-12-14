@@ -73,6 +73,116 @@ function view() {
     </MemoryRouter>,
   );
 }
+it("keeps the page frame and offers Try again when the assignment cannot load (card #567)", async () => {
+  vi.mocked(get).mockImplementation((path) =>
+    path.includes("/readiness")
+      ? Promise.resolve(ready)
+      : Promise.reject(new APIError("Synthetic outage")),
+  );
+  view();
+  expect(
+    await screen.findByText("We couldn't refresh this job just now."),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Assigned order" }),
+  ).toBeVisible();
+  expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+  // A second failed try keeps one error with one retry: no recovery note for
+  // details that were never shown.
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled(),
+  );
+  expect(
+    screen.queryByRole("button", { name: "Retry assignment" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getAllByRole("button", { name: /Try again|Retry/ }),
+  ).toHaveLength(1);
+});
+
+it("holds the record until readiness first answers, so the status note never grows (card #567)", async () => {
+  let answer: (value: unknown) => void = () => {};
+  vi.mocked(get).mockImplementation((path) =>
+    path.includes("/readiness")
+      ? new Promise((resolve) => {
+          answer = resolve;
+        })
+      : Promise.resolve(work),
+  );
+  view();
+  // The work has loaded once readiness is asked for.
+  await waitFor(() => {
+    expect(get).toHaveBeenCalledWith(
+      expect.stringContaining("/readiness"),
+      expect.anything(),
+    );
+  });
+  expect(screen.getByText("Loading assignment…")).toBeInTheDocument();
+  // The header needs only the URL: it shows at once and stays (#567).
+  const heading = screen.getByRole("heading", {
+    level: 1,
+    name: "Assigned order",
+  });
+  expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toBeVisible();
+  const record = () => screen.queryByText(/^Play (on account|together)$/);
+  expect(record()).not.toBeInTheDocument();
+  answer(ready);
+  await waitFor(() => {
+    expect(record()).toBeVisible();
+  });
+  expect(screen.queryByText("Loading assignment…")).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Assigned order" }),
+  ).toBe(heading);
+});
+
+it("shows read-only progress while the work waits for approval (card #567)", async () => {
+  vi.mocked(get).mockImplementation((path) =>
+    Promise.resolve(
+      path.includes("/readiness")
+        ? ready
+        : { ...work, progress: 80, completion_pending: true },
+    ),
+  );
+  view();
+  expect(
+    await screen.findByRole("progressbar", { name: "Reported progress" }),
+  ).toHaveAttribute("value", "80");
+  expect(
+    screen.queryByLabelText("Progress percent (0–99)"),
+  ).not.toBeInTheDocument();
+});
+
+it("lists what stops the start, without a pay row for older work (card #567)", async () => {
+  vi.mocked(get).mockImplementation((path) =>
+    Promise.resolve(
+      path.includes("/readiness")
+        ? {
+            ...ready,
+            ready: false,
+            requirement: "details",
+            blockers: [{ requirement: "details", fields: ["nickname"] }],
+          }
+        : { ...work, state: "queued", legacy_pay: true },
+    ),
+  );
+  render(
+    <MemoryRouter initialEntries={["/booster/orders/work?section=overview"]}>
+      <Routes>
+        <Route path="/booster/orders/:id" element={<BoosterOrder />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  const item = (await screen.findByText("Player information saved")).closest(
+    "li",
+  );
+  expect(item).toHaveTextContent(
+    "Can't start yet: waiting for the customer to add their nickname.",
+  );
+  expect(screen.queryByText("Pay accepted")).not.toBeInTheDocument();
+});
+
 it("retains ordinary progress and message drafts in one named assignment", async () => {
   vi.mocked(get).mockImplementation((path) =>
     Promise.resolve(path.includes("/readiness") ? ready : work),
@@ -90,7 +200,7 @@ it("retains ordinary progress and message drafts in one named assignment", async
     "Progress draft",
   );
   expect(
-    screen.getByRole("heading", { name: "Assignment work" }),
+    screen.getByRole("heading", { name: "Progress update" }),
   ).toBeVisible();
   fireEvent.click(screen.getByRole("link", { name: "Messages & proof" }));
   expect(screen.getByLabelText("Shared reply")).toHaveValue("Message draft");
@@ -178,9 +288,14 @@ it("leaves forms alone on a background poll, even when it fails", async () => {
     expect(note).toBeVisible();
     expect(note).toBeEnabled();
     expect(note).toHaveValue("Half-written update");
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "We couldn't refresh this job just now.",
-    );
+    // The refresh failure is its own status, beside the work's status note.
+    expect(
+      screen
+        .getAllByRole("status")
+        .some((status) =>
+          status.textContent.includes("We couldn't refresh this job just now."),
+        ),
+    ).toBe(true);
   } finally {
     hidden.mockRestore();
     vi.useRealTimers();
