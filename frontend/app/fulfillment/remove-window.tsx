@@ -1,92 +1,89 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useI18n } from "../i18n/provider";
-import { useDismiss } from "../ui/data-table";
+import { WorkspaceDialog } from "../ui/detail-dialog";
+import { Icon } from "../ui/icon";
+import { Note } from "../ui/note";
 
 /**
- * R-095: "Remove window" is a 40 px secondary with rose text, and asks
- * first in a small popover. Escape, "Keep" or a click outside closes it and
- * returns focus to the button; only "Remove" removes (the same API call).
+ * Card #567 (board ProCalendar): a ghost icon button named for its window
+ * asks first in a dialog. "Keep", Escape or Close returns focus to the
+ * button; only "Remove" removes (the same API call).
  */
 export function RemoveWindow({
+  label,
   disabled,
   remove,
 }: {
+  /** The window it removes, for the button's name ("Remove window 3 Dec…"). */
+  label: string;
   disabled: boolean;
   remove: () => void;
 }) {
   const { t } = useI18n("fulfillment");
   const [open, setOpen] = useState(false);
-  const id = useId();
-  const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const keep = useRef<HTMLButtonElement>(null);
-  // Focus moves into the popover, to the safe choice.
-  useEffect(() => {
-    if (open) keep.current?.focus();
-  }, [open]);
-  const close = () => {
-    setOpen(false);
-    trigger.current?.focus();
-  };
-  // Escape (with focus back on the button), a click outside or Tab away.
-  useDismiss(
-    open,
-    () => {
-      setOpen(false);
-    },
-    root,
-    trigger,
-  );
   return (
-    <div className="remove-window" ref={root}>
+    <>
       <button
         ref={trigger}
         type="button"
-        className="button compact secondary remove-window-trigger"
-        aria-expanded={open}
-        aria-controls={id}
+        className="btn work-icon-button"
+        data-variant="text"
+        aria-label={t("calendar.removeWindowNamed", {
+          defaultValue: "Remove window {{window}}",
+          window: label,
+        })}
         disabled={disabled}
         onClick={() => {
-          setOpen(!open);
+          setOpen(true);
         }}
       >
-        {t("calendar.removeWindow", { defaultValue: "Remove window" })}
+        <Icon name="x" />
       </button>
-      {open && (
-        <div
-          id={id}
-          role="alertdialog"
-          aria-labelledby={`${id}-text`}
-          className="remove-window-popover"
-        >
-          <p id={`${id}-text`}>
-            {t("removeWindow.confirm", {
-              defaultValue:
-                "Remove this window? Sessions already confirmed stay.",
-            })}
-          </p>
-          <div className="remove-window-actions">
-            <button
-              type="button"
-              className="button compact secondary"
-              ref={keep}
-              onClick={close}
-            >
-              {t("removeWindow.keep", { defaultValue: "Keep" })}
-            </button>
-            <button
-              type="button"
-              className="button compact secondary remove-window-confirm"
-              onClick={() => {
-                setOpen(false);
-                remove();
-              }}
-            >
-              {t("removeWindow.remove", { defaultValue: "Remove" })}
-            </button>
-          </div>
+      <WorkspaceDialog
+        open={open}
+        title={t("removeWindow.title", { defaultValue: "Remove this window?" })}
+        returnFocus={trigger}
+        onClose={() => {
+          setOpen(false);
+        }}
+      >
+        <p>
+          {t("removeWindow.confirm", {
+            defaultValue:
+              "Remove this window? Sessions already confirmed stay.",
+          })}
+        </p>
+        <Note tone="info">
+          {t("calendar.aWindowWithAFutureConfirmedSession", {
+            defaultValue:
+              "A window with a future confirmed session cannot be removed until that session is explicitly cancelled.",
+          })}
+        </Note>
+        <div className="catalog-actions">
+          <button
+            type="button"
+            className="btn"
+            data-variant="text"
+            onClick={() => {
+              setOpen(false);
+            }}
+          >
+            {t("removeWindow.keep", { defaultValue: "Keep" })}
+          </button>
+          <button
+            type="button"
+            className="btn"
+            data-variant="destructive"
+            onClick={() => {
+              setOpen(false);
+              remove();
+            }}
+          >
+            {t("removeWindow.remove", { defaultValue: "Remove" })}
+          </button>
         </div>
-      )}
-    </div>
+      </WorkspaceDialog>
+    </>
   );
 }

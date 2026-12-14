@@ -31,7 +31,7 @@ const base: Work = {
   updated_at: "2026-11-19T00:00:00Z",
 };
 
-it("shows each assignment as one whole-card link with pay as plain text (R-093)", () => {
+it("shows each assignment as one table row with one row link and pay as text (card #567)", () => {
   vi.mocked(useResource).mockReturnValue({
     data: {
       items: [
@@ -62,33 +62,43 @@ it("shows each assignment as one whole-card link with pay as plain text (R-093)"
       <BoosterQueue />
     </MemoryRouter>,
   );
-  const cards = screen.getAllByRole("listitem");
-  expect(cards).toHaveLength(2);
-  const [first, second] = cards as [HTMLElement, HTMLElement];
+  const table = screen.getByRole("table");
+  expect(
+    within(table)
+      .getAllByRole("columnheader")
+      .map((cell) => cell.textContent),
+  ).toEqual(["Assignment", "Service", "Mode", "Status", "Progress", "Pay"]);
+  const rows = within(table).getAllByRole("row").slice(1);
+  expect(rows).toHaveLength(2);
+  const [first, second] = rows as [HTMLElement, HTMLElement];
   // The service's name, never the raw key.
   expect(first).not.toHaveTextContent("rank_boost");
   const links = within(first).getAllByRole("link");
   expect(links).toHaveLength(1);
-  expect(links[0]).toHaveTextContent("Rank boost");
+  expect(links[0]).toHaveTextContent("208636ff");
+  expect(links[0]).toHaveAccessibleName(
+    "View assignment 208636ff · Rank boost · Mobile Legends",
+  );
   expect(links[0]).toHaveAttribute(
     "href",
     "/booster/orders/208636ff-0de7-4000-8000-000000000004",
   );
-  expect(first).toHaveTextContent(
-    "Mobile Legends · Play on account · 208636ff",
-  );
-  expect(within(first).getByLabelText("Reported progress, 40%")).toBeVisible();
-  // Pay is text, not a link.
-  // uxpro N-5: the figures are in mono inside the champagne text.
-  const pay = first.querySelector(".booster-work-money");
+  expect(first).toHaveTextContent("Rank boost");
+  expect(first).toHaveTextContent("Mobile Legends");
+  expect(first).toHaveTextContent("Play on account");
+  expect(first).toHaveTextContent("Reported progress, 40%");
+  // Pay is text, not a link, and its figures are mono (uxpro N-5).
+  const pay = first.querySelector(".money");
   expect(pay).toHaveTextContent("USD 24.00");
   expect(pay?.closest("a")).toBeNull();
   expect(first).toHaveTextContent("USD 24.00 agreed");
-  expect(within(second).getAllByRole("link")[0]).toHaveTextContent(
-    "Ranked wins",
-  );
+  expect(second).toHaveTextContent("Ranked wins");
   expect(second).toHaveTextContent("Play together");
-  expect(second).toHaveTextContent(
-    "USD 32.00 proposed · review it in Earnings",
-  );
+  // A proposal links to its review in Earnings.
+  expect(
+    within(second).getByRole("link", {
+      name: "proposed · review it in Earnings",
+    }),
+  ).toHaveAttribute("href", "/booster/earnings/earning-2");
+  expect(second).toHaveTextContent("USD 32.00");
 });

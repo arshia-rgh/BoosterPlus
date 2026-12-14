@@ -31,7 +31,8 @@
     "moreSessions": "Autres sessions",
     "playTogether": "Jouer ensemble",
     "viewAssignment": "Voir la mission",
-    "loadError": "Nous n’avons pas pu charger vos sessions."
+    "loadError": "Nous n’avons pas pu charger vos sessions.",
+    "viewAssignmentRef": "Voir la mission {{ref}}"
   },
   "coordination": {
     "sharedChatAndProof": "Chat partagé et preuves",
@@ -83,7 +84,17 @@
     "payProposed": "proposé · à examiner dans Gains",
     "reportedProgressPercent": "Progression signalée : {{percent}}",
     "agreedNetRich": "<amount/> nets convenus",
-    "proposedNetRich": "<amount/> nets proposés"
+    "proposedNetRich": "<amount/> nets proposés",
+    "columnAssignment": "Mission",
+    "columnService": "Service",
+    "columnMode": "Mode",
+    "columnStatus": "Statut",
+    "columnProgress": "Progression",
+    "columnPay": "Rémunération",
+    "clearSearchOrStatus": "Effacez la recherche ou choisissez un autre statut.",
+    "clearFilters": "Effacer les filtres",
+    "noAssignedWorkYet": "Aucun travail attribué pour l’instant.",
+    "keepAvailabilityCurrent": "Tenez vos disponibilités à jour."
   },
   "handoff": {
     "yourGameID": "Votre identifiant de jeu",
@@ -146,7 +157,18 @@
     "thisPerson": "cette personne",
     "stayWith": "Rester sur {{name}}",
     "zoneRich": "Fuseau horaire du calendrier : <zone>{{zone}}</zone>.",
-    "loadingCalendar": "Chargement de votre calendrier…"
+    "loadingCalendar": "Chargement de votre calendrier…",
+    "yourStaffCalendar": "Votre calendrier d’équipe",
+    "role": "Rôle",
+    "staffRole": "Rôle du membre de l’équipe",
+    "noStaffInRole": "Aucun membre avec ce rôle",
+    "switchCalendar": "Changer de calendrier",
+    "staffReferenceLabel": "Référence du membre :",
+    "calendar": "Calendrier",
+    "removeWindowNamed": "Supprimer le créneau {{window}}",
+    "loadingStaffCalendar": "Chargement du calendrier…",
+    "loadError": "Impossible de charger le calendrier.",
+    "loadingStaff": "Chargement de l’équipe…"
   },
   "bookings": {
     "aProposalReservesNothingUntilStaffConfirms": "Une proposition ne réserve rien avant confirmation par le personnel. La replanification annule l'ancienne session et conserve son historique. Aucun frais ni changement de prix n'est appliqué ici.",
@@ -190,7 +212,12 @@
     "workRequirements": "Le travail peut commencer une fois les informations du joueur enregistrées et une session actuelle confirmée.",
     "referenceRich": "Référence de session : <reference>{{id}}</reference>",
     "replacementRich": "Remplace la session <reference>{{id}}</reference>.",
-    "proposalAuthority": "Une proposition ne réserve rien avant confirmation par le personnel. La replanification annule l'ancienne session et conserve son historique. Aucun frais ni changement de prix n'est appliqué ici. Continuez avec le formulaire existant de disponibilités et de proposition de remplacement."
+    "proposalAuthority": "Une proposition ne réserve rien avant confirmation par le personnel. La replanification annule l'ancienne session et conserve son historique. Aucun frais ni changement de prix n'est appliqué ici. Continuez avec le formulaire existant de disponibilités et de proposition de remplacement.",
+    "columnSession": "Session",
+    "columnTime": "Horaire",
+    "columnState": "État",
+    "columnActions": "Actions",
+    "rowHistory": "Historique"
   },
   "workSummary": {
     "reportedProgress": "Progression signalée",
@@ -232,7 +259,7 @@
     "allOrders": "Toutes les commandes",
     "loadingYourAssignedOrders": "Chargement de vos commandes attribuées…",
     "keepYourAvailabilityCurrent": "Gardez vos disponibilités à jour",
-    "pay": "Payer",
+    "pay": "Rémunération",
     "earnings": "Gains",
     "loadingPay": "Chargement de la rémunération…",
     "noneActive": "Aucune mission active.",
@@ -241,7 +268,18 @@
     "refreshOrders": "Nous n'avons pas pu actualiser vos commandes attribuées.",
     "loadPay": "Nous n'avons pas pu charger votre rémunération.",
     "loadingToday": "Chargement de « Aujourd’hui »…",
-    "nextSessionAndPay": "Prochaine session et rémunération"
+    "nextSessionAndPay": "Prochaine session et rémunération",
+    "assignment": "Mission",
+    "openEarnings": "Ouvrir les gains",
+    "today": "Aujourd’hui",
+    "emptyHint": "Tenez vos disponibilités à jour pour que l’équipe puisse vous attribuer du travail.",
+    "openOrderRef": "Ouvrir la commande {{ref}}",
+    "inFocus": "Votre travail, en un coup d’œil.",
+    "focusWorkLabel": "01 · Travail attribué",
+    "focusWork": "Reprenez là où vous vous êtes arrêté",
+    "focusScheduleLabel": "02 · Votre planning",
+    "focusSchedule": "Faites de la place pour du bon travail",
+    "focusSite": "Visiter le site PLAYORA"
   },
   "actions": {
     "booster": "Booster",
@@ -497,9 +535,27 @@
   "removeWindow": {
     "confirm": "Supprimer ce créneau ? Les sessions déjà confirmées sont conservées.",
     "keep": "Conserver",
-    "remove": "Supprimer"
+    "remove": "Supprimer",
+    "title": "Supprimer ce créneau ?"
   },
   "workPresentation": {
     "boost": "Boost"
+  },
+  "proOrder": {
+    "breadcrumb": "Fil d’Ariane",
+    "assignmentRef": "Mission {{ref}}",
+    "assignedOrder": "Commande attribuée",
+    "game": "Jeu",
+    "payAccepted": "Rémunération acceptée",
+    "supportCaseClosed": "Dossier d’assistance clos",
+    "playerInformationSaved": "Informations du joueur enregistrées",
+    "gameAccessReceived": "Accès au jeu reçu",
+    "sessionConfirmed": "Session confirmée",
+    "agreedNetShare": "net convenu, pour la part de cette mission",
+    "declinedNetShare": "refusé, pour la part de cette mission",
+    "proposedNetShare": "net proposé, pour la part de cette mission",
+    "stepWaiting": "En attente de démarrage",
+    "stepAwaitingApproval": "En attente d’approbation",
+    "steps": "Étapes"
   }
 }

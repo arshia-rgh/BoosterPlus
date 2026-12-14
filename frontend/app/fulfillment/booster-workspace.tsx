@@ -1,13 +1,12 @@
-import { Trans } from "react-i18next";
 import { type Translator } from "../i18n/runtime";
 import { useI18n } from "../i18n/provider";
 import { useTimeZone } from "../ui/format";
-import { monoFigures } from "../ui/mono-figures";
 import { useListRetry } from "../ui/list-retry";
-import { RegionError } from "../ui/feedback";
+import { PanelState, RegionError } from "../ui/feedback";
 import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { Loading } from "../ui/loading";
-import { ListFilters } from "../ui/list-filters";
+import { TableRegion } from "../ui/primitives";
+import { Card, GameTag } from "../ui/primitives/surfaces";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Link,
@@ -30,29 +29,29 @@ import { denied } from "../support/chat-state";
 import Thread from "../support/thread";
 import { useResource } from "../orders/resource";
 import { RecordShell } from "../ui/record-shell";
+import { Note } from "../ui/note";
+import { serviceTitle, workStatus, workTone } from "./work-presentation";
+import { ListPill, ListSkeleton } from "../ui/list-rows";
+import { WorkHead } from "./work-head";
+import { AvailabilityButton, WorkLink } from "./booster-home";
 import {
-  routeLine,
-  serviceTitle,
-  workNextStep,
-  workStatus,
-  workTone,
-} from "./work-presentation";
-import { LatestUpdate } from "../orders/latest-update";
-import { ListPill } from "../ui/list-rows";
+  PayAgreementCard,
+  StartChecklist,
+  WorkFacts,
+  WorkStatusNote,
+  WorkSteps,
+} from "./pro-order";
 import { listingSchema, workSchema, type Work } from "./model";
 import { WorkSummary } from "./work-summary";
-import { OrderDetailsCard } from "./order-details-card";
-import AssignmentActions, { BeforeWorkChecklist } from "./readiness";
-import { OrderSteps } from "../experience/order-progress";
-import { fromLastChange } from "../orders/order-activity";
+import AssignmentActions from "./readiness";
 import { orderClarity } from "../orders/order-clarity";
-import { OrderStatusBanner } from "../orders/order-status-banner";
 import { useWorkReadiness } from "../orders/order-work";
 
 import Bookings from "./bookings";
 import { sessionTime } from "./agenda";
 import "../orders/order-workspace.css";
 import "./booster.css";
+import "../ui/data-table.css";
 const sourceSchema = z.object({
   assignmentSearch: z.string().max(2048).optional(),
   assignmentOrigin: z.enum(["calendar", "overview"]).optional(),
@@ -87,258 +86,423 @@ const assignmentStates = [
   "completed",
 ] as const;
 
+/**
+ * Pro assigned work (canvas board ProOrders): search and status apply as
+ * they change (no Apply button), a six-column table that becomes
+ * label/value rows below 1280, and paging by the API's cursor.
+ */
 export function BoosterQueue() {
   const viewerZone = useTimeZone();
   const { t, formatNumber, locale, formatMoney } = useI18n("fulfillment");
   const [params, setParams] = useSearchParams();
+  const applied = params.get("search") ?? "";
+  const state = params.get("state") ?? "";
   const query = new URLSearchParams({
     after: params.get("after") ?? "",
-    search: params.get("search") ?? "",
-    state: params.get("state") ?? "",
+    search: applied,
+    state,
   });
   const resource = useResource(
     `/booster/fulfillment?${query.toString()}`,
     listingSchema,
   );
-  const { region, retry } = useListRetry(query.toString(), resource);
+  const { region, retry } = useListRetry<HTMLDivElement>(
+    query.toString(),
+    resource,
+  );
   useRefreshOnReturn(resource.reload);
+  const [draft, setDraft] = useState(applied);
+  const apply = useCallback(
+    (next: Record<string, string>, replace = false) => {
+      setParams(
+        (previous) => {
+          const result = new URLSearchParams(previous);
+          result.delete("after");
+          for (const [key, value] of Object.entries(next))
+            if (value) result.set(key, value);
+            else result.delete(key);
+          return result;
+        },
+        { replace },
+      );
+    },
+    [setParams],
+  );
+  // Back and forward move the field with the URL; typing does not.
+  const [shown, setShown] = useState(applied);
+  if (shown !== applied) {
+    setShown(applied);
+    if (draft.trim() !== applied) setDraft(applied);
+  }
+  useEffect(() => {
+    if (draft.trim() === applied) return;
+    const timer = window.setTimeout(() => {
+      apply({ search: draft.trim() }, true);
+    }, 400);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [draft, applied, apply]);
+  const page = (after: string) => {
+    setParams((previous) => {
+      const result = new URLSearchParams(previous);
+      if (after) result.set("after", after);
+      else result.delete("after");
+      return result;
+    });
+  };
+  const columns = {
+    assignment: t("boosterWorkspace.columnAssignment", {
+      defaultValue: "Assignment",
+    }),
+    service: t("boosterWorkspace.columnService", { defaultValue: "Service" }),
+    mode: t("boosterWorkspace.columnMode", { defaultValue: "Mode" }),
+    status: t("boosterWorkspace.columnStatus", { defaultValue: "Status" }),
+    progress: t("boosterWorkspace.columnProgress", {
+      defaultValue: "Progress",
+    }),
+    pay: t("boosterWorkspace.columnPay", { defaultValue: "Pay" }),
+  };
+  const items = resource.data?.items ?? [];
+  const filtered = !!(applied || state);
   return (
-    <section
-      aria-label={t("boosterWorkspace.assignmentQueue", {
-        defaultValue: "Assignment queue",
-      })}
-      ref={region}
-    >
-      <p>
-        {t("boosterWorkspace.onlyYourAssignedWorkAppearsHereEach", {
+    <div className="work-page" ref={region}>
+      <WorkHead
+        title={t("copy.assignedWork", { defaultValue: "Assigned work" })}
+        lead={t("boosterWorkspace.onlyYourAssignedWorkAppearsHereEach", {
           defaultValue:
             "Only your assigned work appears here. Each assignment keeps its instructions, progress, messages and sessions together.",
         })}
-      </p>
-      {/* One filter pattern for every list (DESIGN §6.9 ListFilters):
-          search stays visible, status is a draft until Apply, applied
-          values are removable chips, and applying resets pagination. */}
-      <ListFilters
-        title={t("boosterWorkspace.filterAssignments", {
-          defaultValue: "Filter assignments",
-        })}
-        values={{
-          search: params.get("search") ?? "",
-          state: params.get("state") ?? "",
-        }}
-        search={{
-          key: "search",
-          label: t("boosterWorkspace.searchGameOrFullOrderID", {
-            defaultValue: "Search game or full order ID",
-          }),
-        }}
-        fields={[
-          {
-            key: "state",
-            label: t("boosterWorkspace.assignmentStatus", {
-              defaultValue: "Assignment status",
-            }),
-            options: assignmentStates.map(
-              (state) => [state, queueStateLabel(state, t)] as const,
-            ),
-          },
-        ]}
-        apply={(next) => {
-          setParams(next);
-        }}
+        actions={<AvailabilityButton icon />}
       />
-      <div className="catalog-actions compact-list-utilities">
-        <Link to="/booster/calendar">
-          {t("boosterWorkspace.myAvailability", {
-            defaultValue: "My availability",
+      {/* The table region carries the name; one landmark per name. */}
+      <section className="work-queue">
+        <h2>
+          {t("boosterWorkspace.assignmentQueue", {
+            defaultValue: "Assignment queue",
           })}
-        </Link>
-      </div>
-      {!!resource.error && (
-        <RegionError
-          error={resource.error}
-          message={t("fulfillment:boosterWorkspace.loadError", {
-            defaultValue: "Your assignments couldn’t load.",
+        </h2>
+        <form
+          className="work-filters"
+          role="search"
+          aria-label={t("boosterWorkspace.filterAssignments", {
+            defaultValue: "Filter assignments",
           })}
-          retry={retry}
-          busy={resource.loading}
-        />
-      )}
-      {resource.loading && (
-        <p role="status">
-          {t("boosterWorkspace.loadingAssignedWork", {
-            defaultValue: "Loading assigned work…",
-          })}
-        </p>
-      )}
-      {resource.data && !resource.error && (
-        <>
-          {!resource.data.items.length && (
-            <p data-list-result tabIndex={-1}>
-              {params.get("state") || params.get("search")
-                ? t("fulfillment:copy.noAssignmentsMatchTheseFilters", {
-                    defaultValue: "No assignments match these filters.",
-                  })
-                : t(
-                    "fulfillment:copy.noAssignedWorkYetKeepYourAvailabilityCurrent",
-                    {
-                      defaultValue:
-                        "No assigned work yet. Keep your availability current.",
-                    },
-                  )}
-            </p>
-          )}
-          <ul className="booster-queue">
-            {resource.data.items.map((work) => (
-              // R-093: one whole-card link; the title is the service's
-              // public name, never the raw key; pay is plain champagne
-              // text, not a link.
-              <li key={work.order_id} className="booster-work-card">
-                <p className="booster-work-head">
-                  <Link
-                    className="booster-work-link"
-                    data-list-result
-                    to={`/booster/orders/${work.order_id}`}
-                    state={{ assignmentSearch: params.toString() }}
-                    aria-label={t(
-                      "fulfillment:sentences.viewAssignmentService",
-                      {
-                        defaultValue:
-                          "View assignment {{id}} · {{service}} · {{game}}",
-                        id: work.order_id.slice(0, 8),
-                        service: serviceTitle(work, t),
-                        game: work.game,
-                      },
-                    )}
-                  >
-                    {serviceTitle(work, t)}
-                  </Link>
-                  <ListPill tone={workTone(work)}>
-                    {workStatus(work, t)}
-                  </ListPill>
-                </p>
-                {/* H3: the climb, from the backend's route only. */}
-                {work.rank_route && (
-                  <p className="booster-work-route">
-                    {routeLine(work.rank_route, locale)}
-                  </p>
-                )}
-                <p className="booster-work-meta">
-                  {work.game} ·{" "}
-                  {work.mode === "account"
-                    ? t("fulfillment:copy.playOnAccount", {
-                        defaultValue: "Play on account",
-                      })
-                    : t("fulfillment:copy.playTogether", {
-                        defaultValue: "Play together",
-                      })}{" "}
-                  · <span className="mono">{work.order_id.slice(0, 8)}</span>
-                </p>
-                <p className="booster-work-next">{workNextStep(work, t)}</p>
-                <span className="record-progress">
-                  <progress
-                    value={work.progress}
-                    max={100}
-                    aria-label={t(
-                      "fulfillment:boosterWorkspace.reportedProgressPercent",
-                      {
-                        defaultValue: "Reported progress, {{percent}}",
-                        percent: formatNumber(work.progress / 100, {
-                          style: "percent",
-                          maximumFractionDigits: 2,
-                        }),
-                      },
-                    )}
-                  />
-                  <span className="record-progress-value">
-                    {formatNumber(work.progress / 100, {
-                      style: "percent",
-                      maximumFractionDigits: 2,
-                    })}
-                  </span>
-                </span>
-                {work.next_session && (
-                  <p className="booster-work-meta">
-                    {t("fulfillment:boosterWorkspace.nextSession", {
-                      defaultValue: "Next session {{time}}",
-                      time: sessionTime(
-                        work.next_session.starts_at,
-                        work.next_session.timezone,
-                        locale,
-                        viewerZone,
-                      ),
-                    })}
-                  </p>
-                )}
-                {work.earnings_id && (
-                  <p className="booster-work-pay">
-                    {work.pay_net_minor !== undefined ? (
-                      <span className="booster-work-money">
-                        {/* uxpro N-5: figures in mono, the subset font. */}
-                        {monoFigures(formatMoney(work.pay_net_minor))}
-                      </span>
-                    ) : (
-                      t("fulfillment:boosterWorkspace.payUnavailable", {
-                        defaultValue: "Pay unavailable",
-                      })
-                    )}{" "}
-                    <span className="booster-work-pay-state">
-                      {work.pay_agreement_state === "accepted"
-                        ? t("fulfillment:boosterWorkspace.payAgreed", {
-                            defaultValue: "agreed",
-                          })
-                        : work.pay_agreement_state === "declined"
-                          ? t("fulfillment:boosterWorkspace.payDeclined", {
-                              defaultValue: "declined",
-                            })
-                          : t("fulfillment:boosterWorkspace.payProposed", {
-                              defaultValue: "proposed · review it in Earnings",
-                            })}
-                    </span>
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
-          <div className="catalog-actions">
-            {params.get("after") && (
-              <Link
-                to={`?${new URLSearchParams({ ...Object.fromEntries(query), after: "" }).toString()}`}
-              >
-                {t("boosterWorkspace.newestAssignments", {
-                  defaultValue: "Newest assignments",
+          onSubmit={(event) => {
+            event.preventDefault();
+            apply({ search: draft.trim() });
+          }}
+        >
+          <div className="ui-field work-filter-search">
+            <label htmlFor="work-search">
+              {t("boosterWorkspace.searchGameOrFullOrderID", {
+                defaultValue: "Search game or full order ID",
+              })}
+            </label>
+            <input
+              id="work-search"
+              type="search"
+              value={draft}
+              placeholder={t("boosterWorkspace.searchGameOrFullOrderID", {
+                defaultValue: "Search game or full order ID",
+              })}
+              onChange={(event) => {
+                setDraft(event.target.value);
+              }}
+            />
+          </div>
+          <div className="ui-field work-filter-state">
+            <label htmlFor="work-state">
+              {t("boosterWorkspace.assignmentStatus", {
+                defaultValue: "Assignment status",
+              })}
+            </label>
+            <select
+              id="work-state"
+              value={state}
+              onChange={(event) => {
+                apply({ state: event.target.value, search: draft.trim() });
+              }}
+            >
+              {assignmentStates.map((value) => (
+                <option key={value} value={value}>
+                  {queueStateLabel(value, t)}
+                </option>
+              ))}
+            </select>
+          </div>
+        </form>
+        {!!resource.error && (
+          <RegionError
+            error={resource.error}
+            message={t("fulfillment:boosterWorkspace.loadError", {
+              defaultValue: "Your assignments couldn’t load.",
+            })}
+            retry={retry}
+            busy={resource.loading}
+          />
+        )}
+        {!resource.data && resource.loading ? (
+          <ListSkeleton
+            label={t("boosterWorkspace.loadingAssignedWork", {
+              defaultValue: "Loading assigned work…",
+            })}
+            variant="rows"
+          />
+        ) : resource.data && !items.length ? (
+          <div data-list-result tabIndex={-1} className="work-empty">
+            {filtered ? (
+              <PanelState
+                kind="empty"
+                icon="magnifying-glass"
+                title={t("fulfillment:copy.noAssignmentsMatchTheseFilters", {
+                  defaultValue: "No assignments match these filters.",
                 })}
-              </Link>
-            )}
-            {resource.data.next && (
-              <Link
-                to={`?${new URLSearchParams({ ...Object.fromEntries(query), after: resource.data.next }).toString()}`}
-              >
-                {t("boosterWorkspace.olderAssignments", {
-                  defaultValue: "Older assignments",
+                description={t("boosterWorkspace.clearSearchOrStatus", {
+                  defaultValue: "Clear the search or choose another status.",
                 })}
-              </Link>
+              >
+                <button
+                  type="button"
+                  className="btn"
+                  data-variant="secondary"
+                  onClick={() => {
+                    setDraft("");
+                    apply({ search: "", state: "" });
+                  }}
+                >
+                  {t("boosterWorkspace.clearFilters", {
+                    defaultValue: "Clear filters",
+                  })}
+                </button>
+              </PanelState>
+            ) : (
+              <PanelState
+                kind="empty"
+                icon="package"
+                title={t("boosterWorkspace.noAssignedWorkYet", {
+                  defaultValue: "No assigned work yet.",
+                })}
+                description={t("boosterWorkspace.keepAvailabilityCurrent", {
+                  defaultValue: "Keep your availability current.",
+                })}
+              >
+                <AvailabilityButton />
+              </PanelState>
             )}
           </div>
-        </>
-      )}
-    </section>
+        ) : (
+          !!items.length && (
+            <>
+              <div className="data-table work-table" data-density="comfortable">
+                <TableRegion
+                  label={t("boosterWorkspace.assignmentQueue", {
+                    defaultValue: "Assignment queue",
+                  })}
+                  className="data-table-region"
+                >
+                  <table aria-busy={resource.loading || undefined}>
+                    <thead>
+                      <tr>
+                        <th scope="col" data-primary>
+                          {columns.assignment}
+                        </th>
+                        <th scope="col">{columns.service}</th>
+                        <th scope="col">{columns.mode}</th>
+                        <th scope="col">{columns.status}</th>
+                        <th scope="col">{columns.progress}</th>
+                        <th scope="col" data-numeric>
+                          {columns.pay}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {items.map((work) => (
+                        <tr key={work.order_id}>
+                          <td data-primary>
+                            <Link
+                              className="data-table-row-link work-ref"
+                              data-list-result
+                              to={`/booster/orders/${work.order_id}`}
+                              state={{ assignmentSearch: params.toString() }}
+                              aria-label={t(
+                                "fulfillment:sentences.viewAssignmentService",
+                                {
+                                  defaultValue:
+                                    "View assignment {{id}} · {{service}} · {{game}}",
+                                  id: work.order_id.slice(0, 8),
+                                  service: serviceTitle(work, t),
+                                  game: work.game,
+                                },
+                              )}
+                            >
+                              {work.order_id.slice(0, 8)}
+                            </Link>
+                          </td>
+                          <td data-label={columns.service}>
+                            <span className="work-cell">
+                              <span>{serviceTitle(work, t)}</span>
+                              <GameTag game={work.game_slug ?? ""}>
+                                {work.game}
+                              </GameTag>
+                            </span>
+                          </td>
+                          <td data-label={columns.mode}>
+                            <ListPill tone="closed">
+                              {work.mode === "account"
+                                ? t("fulfillment:copy.playOnAccount", {
+                                    defaultValue: "Play on account",
+                                  })
+                                : t("fulfillment:copy.playTogether", {
+                                    defaultValue: "Play together",
+                                  })}
+                            </ListPill>
+                          </td>
+                          <td data-label={columns.status}>
+                            <ListPill tone={workTone(work)}>
+                              {workStatus(work, t)}
+                            </ListPill>
+                          </td>
+                          <td data-label={columns.progress}>
+                            <span className="work-cell work-small">
+                              <span>
+                                {t(
+                                  "fulfillment:boosterWorkspace.reportedProgressPercent",
+                                  {
+                                    defaultValue:
+                                      "Reported progress, {{percent}}",
+                                    percent: formatNumber(work.progress / 100, {
+                                      style: "percent",
+                                      maximumFractionDigits: 2,
+                                    }),
+                                  },
+                                )}
+                              </span>
+                              {work.next_session && (
+                                <span className="work-subtle tabular">
+                                  {t(
+                                    "fulfillment:boosterWorkspace.nextSession",
+                                    {
+                                      defaultValue: "Next session {{time}}",
+                                      time: sessionTime(
+                                        work.next_session.starts_at,
+                                        work.next_session.timezone,
+                                        locale,
+                                        viewerZone,
+                                      ),
+                                    },
+                                  )}
+                                </span>
+                              )}
+                            </span>
+                          </td>
+                          <td data-label={columns.pay} data-numeric>
+                            {work.earnings_id &&
+                            work.pay_net_minor !== undefined ? (
+                              <>
+                                <span className="money">
+                                  {formatMoney(work.pay_net_minor)}
+                                </span>{" "}
+                                {work.pay_agreement_state === "accepted" ? (
+                                  <span className="work-muted work-small">
+                                    {t(
+                                      "fulfillment:boosterWorkspace.payAgreed",
+                                      {
+                                        defaultValue: "agreed",
+                                      },
+                                    )}
+                                  </span>
+                                ) : work.pay_agreement_state === "declined" ? (
+                                  <span className="work-muted work-small">
+                                    {t(
+                                      "fulfillment:boosterWorkspace.payDeclined",
+                                      { defaultValue: "declined" },
+                                    )}
+                                  </span>
+                                ) : (
+                                  <>
+                                    <br />
+                                    <Link
+                                      className="ui-link work-small"
+                                      to={`/booster/earnings/${work.earnings_id}`}
+                                    >
+                                      {t(
+                                        "fulfillment:boosterWorkspace.payProposed",
+                                        {
+                                          defaultValue:
+                                            "proposed · review it in Earnings",
+                                        },
+                                      )}
+                                    </Link>
+                                  </>
+                                )}
+                              </>
+                            ) : work.legacy_pay ? null : (
+                              <span className="work-subtle work-small">
+                                {t(
+                                  "fulfillment:boosterWorkspace.payUnavailable",
+                                  { defaultValue: "Pay unavailable" },
+                                )}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </TableRegion>
+              </div>
+              {(params.get("after") || resource.data?.next) && (
+                <div className="work-pager">
+                  <button
+                    type="button"
+                    className="btn"
+                    data-variant="secondary"
+                    data-size="sm"
+                    disabled={!params.get("after")}
+                    onClick={() => {
+                      page("");
+                    }}
+                  >
+                    {t("boosterWorkspace.newestAssignments", {
+                      defaultValue: "Newest assignments",
+                    })}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    data-variant="secondary"
+                    data-size="sm"
+                    disabled={!resource.data?.next}
+                    onClick={() => {
+                      page(resource.data?.next ?? "");
+                    }}
+                  >
+                    {t("boosterWorkspace.olderAssignments", {
+                      defaultValue: "Older assignments",
+                    })}
+                  </button>
+                </div>
+              )}
+            </>
+          )
+        )}
+      </section>
+    </div>
   );
 }
 function Assignment({
   work,
   hidden,
   loading,
-  back,
   reload,
 }: {
   work: Work;
   hidden: boolean;
   loading: boolean;
-  back: string;
   reload: () => void;
 }) {
-  const { t, i18n, formatNumber, locale, formatMoney } = useI18n("fulfillment");
+  const { t, locale } = useI18n("fulfillment");
   const location: Location<unknown> = useLocation();
   const readiness = useWorkReadiness("booster", work);
   const clarity = orderClarity(
@@ -349,280 +513,179 @@ function Assignment({
     t,
     locale,
   );
+  const reference = work.order_id.slice(0, 8);
+  // R-007: the status note's words and its action come from readiness, so
+  // the record waits for its first answer instead of growing under the
+  // reader (#567: CLS 0.05 at 390).
+  if (readiness.data === null && readiness.error === null)
+    return (
+      <ListSkeleton
+        label={t("boosterWorkspace.loadingAssignment", {
+          defaultValue: "Loading assignment…",
+        })}
+        variant="cards"
+      />
+    );
   return (
-    <RecordShell
-      id={work.order_id}
-      title={t("boosterWorkspace.assignment", { defaultValue: "Assignment" })}
-      workspace="Booster workspace"
-      compactReference
-      pending={hidden}
-      // R-092: no kicker; sticky tabs without a repeated status line; the
-      // turn card is a compact action strip, and the latest update and the
-      // step track are in Progress.
-      kicker={false}
-      stickyStatus=""
-      banner={
-        <OrderStatusBanner
-          clarity={clarity}
-          viewer="booster"
-          orderID={work.order_id}
-          update={null}
-          compact
-        />
-      }
-      status={
-        <>
-          <span className="status">{workStatus(work, t)}</span>
-          <strong>
-            {serviceTitle(work, t)} · {work.game}
-          </strong>
-          {work.rank_route && (
-            <span className="record-route">
-              {routeLine(work.rank_route, locale)}
-            </span>
-          )}
-          {/* One progress figure: a 120 px bar and its percentage. */}
-          <span className="record-progress">
-            <progress
-              value={work.progress}
-              max={100}
-              aria-label={t("fulfillment:workSummary.reportedProgress", {
-                defaultValue: "Reported progress",
-              })}
-            />
-            <span className="record-progress-value">
-              {formatNumber(work.progress / 100, {
-                style: "percent",
-                maximumFractionDigits: 2,
-              })}
-            </span>
-          </span>
-          <Action variant="secondary" disabled={loading} onClick={reload}>
-            {t("boosterWorkspace.refreshAssignment", {
-              defaultValue: "Refresh assignment",
-            })}
-          </Action>
-        </>
-      }
-      back={{
-        to: back,
-        label:
-          back === "/booster/calendar"
-            ? t("fulfillment:copy.calendarAvailability", {
-                defaultValue: "Calendar & availability",
-              })
-            : back === "/booster"
-              ? t("fulfillment:copy.boosterOverview", {
-                  defaultValue: "Booster overview",
-                })
-              : t("fulfillment:copy.assignedWork", {
-                  defaultValue: "Assigned work",
-                }),
-      }}
-      sections={sections(t)
-        .filter(
+    <>
+      <RecordShell
+        id={work.order_id}
+        title={t("boosterWorkspace.assignment", { defaultValue: "Assignment" })}
+        workspace="Booster workspace"
+        bare
+        pending={hidden}
+        kicker={false}
+        stickyStatus=""
+        status={
+          <p className="work-meta">
+            <span className="mono">{reference}</span>
+            <GameTag game={work.game_slug ?? ""}>{work.game}</GameTag>
+            <span className="work-muted">{serviceTitle(work, t)}</span>
+            <ListPill tone="closed">
+              {work.mode === "account"
+                ? t("fulfillment:copy.playOnAccount", {
+                    defaultValue: "Play on account",
+                  })
+                : t("fulfillment:copy.playTogether", {
+                    defaultValue: "Play together",
+                  })}
+            </ListPill>
+          </p>
+        }
+        banner={<WorkStatusNote work={work} clarity={clarity} />}
+        sections={sections(t).filter(
           (section) => section.id !== "sessions" || work.mode === "together",
-        )
-        .filter(
-          (section) => section.id !== "access" || work.mode === "account",
         )}
-      keepMounted={["progress", "messages", "sessions"]}
-    >
-      {(section, visible) => (
-        <>
-          {section === "overview" && (
-            <>
-              <OrderDetailsCard shared={work.shared} />
-              <BeforeWorkChecklist
-                audience="booster"
-                work={work}
-                readiness={readiness}
-                minimum={2}
-              />
-              {work.earnings_id ? (
-                <section className="catalog-section">
-                  <h3>
-                    {t("boosterWorkspace.yourPayAgreement", {
-                      defaultValue: "Your pay agreement",
-                    })}
-                  </h3>
-                  <p>
-                    {work.pay_net_minor !== undefined ? (
-                      <Trans
-                        i18n={i18n}
-                        t={t}
-                        i18nKey={
-                          work.pay_agreement_state === "accepted"
-                            ? "fulfillment:boosterWorkspace.agreedNetRich"
-                            : "fulfillment:boosterWorkspace.proposedNetRich"
-                        }
-                        defaults={
-                          work.pay_agreement_state === "accepted"
-                            ? "<amount/> agreed net"
-                            : "<amount/> proposed net"
-                        }
-                        values={{}}
-                        components={{
-                          amount: (
-                            <span className="money">
-                              {formatMoney(work.pay_net_minor)}
-                            </span>
-                          ),
-                        }}
-                      />
-                    ) : (
-                      t("fulfillment:copy.netAmountUnavailable", {
-                        defaultValue: "Net amount unavailable",
-                      })
-                    )}{" "}
-                    {t("fulfillment:boosterWorkspace.thisShare", {
-                      defaultValue: "for this assignment share",
-                    })}
-                  </p>
-                  <Link to={`/booster/earnings/${work.earnings_id}`}>
-                    {work.pay_agreement_state === "accepted"
-                      ? t("fulfillment:copy.viewAcceptedTermsAndEarnings", {
-                          defaultValue: "View accepted terms and earnings",
-                        })
-                      : work.pay_agreement_state === "declined"
-                        ? t("fulfillment:copy.seeTheOfferYouDeclined", {
-                            defaultValue: "See the offer you declined",
-                          })
-                        : t("fulfillment:copy.reviewAndRespondToPayAgreement", {
-                            defaultValue: "Review and respond to pay agreement",
-                          })}
-                  </Link>
-                  <p>
+        keepMounted={["progress", "messages", "sessions"]}
+      >
+        {(section, visible) => (
+          <>
+            {section === "overview" && (
+              <div className="work-grid">
+                <div className="work-col">
+                  <WorkFacts work={work} />
+                </div>
+                <div className="work-col">
+                  <StartChecklist work={work} readiness={readiness} />
+                  <PayAgreementCard work={work} />
+                </div>
+              </div>
+            )}
+            {section === "progress" && (
+              <Card>
+                <fieldset
+                  className="work-progress-form"
+                  disabled={loading || hidden}
+                  aria-labelledby="work-progress-title"
+                >
+                  <div className="work-card-head">
+                    <h2 id="work-progress-title">
+                      {t("boosterWorkspace.progressUpdate", {
+                        defaultValue: "Progress update",
+                      })}
+                    </h2>
+                    <WorkLink to="?section=messages" state={location.state}>
+                      {t("boosterWorkspace.addProofInMessages", {
+                        defaultValue: "Add proof in messages",
+                      })}
+                    </WorkLink>
+                  </div>
+                  <WorkSteps work={work} />
+                  <p className="work-muted work-small">
                     {t(
-                      "boosterWorkspace.completionApprovalDoesNotReleaseFundsAutomatically",
+                      "boosterWorkspace.theCustomerSeesYourUpdatesFinishedWork",
                       {
                         defaultValue:
-                          "Completion approval does not release funds automatically.",
+                          "The customer sees your updates. Finished work goes to PLAYORA support for approval.",
                       },
                     )}
                   </p>
-                </section>
-              ) : (
-                work.legacy_pay && (
-                  <p>
-                    {t("boosterWorkspace.thisOlderWorkHasNoNewPay", {
-                      defaultValue:
-                        "This older work has no new pay agreement. No earnings amount has been inferred.",
-                    })}
-                  </p>
-                )
-              )}
-            </>
-          )}
-          {section === "progress" && (
-            <fieldset
-              className="order-task-controls"
-              disabled={loading || hidden}
-            >
-              <legend className="sr-only">
-                {t("boosterWorkspace.progressUpdate", {
-                  defaultValue: "Progress update",
-                })}
-              </legend>
-              {work.state !== "cancelled" && (
-                <OrderSteps current={work.state === "completed" ? 3 : 2} />
-              )}
-              {work.last_change && (
-                <LatestUpdate
-                  update={fromLastChange(work.last_change, { t, locale })}
-                  viewer="booster"
-                  orderID={work.order_id}
-                  progress={work.progress}
-                />
-              )}
-              <WorkSummary work={work} />
-              <p>
-                {t("boosterWorkspace.theCustomerSeesYourUpdatesFinishedWork", {
-                  defaultValue:
-                    "The customer sees your updates. Finished work goes to PLAYORA support for approval.",
-                })}
-              </p>
-              <AssignmentActions
-                work={work}
-                reload={() => {
-                  reload();
-                  readiness.reload();
-                }}
-                readiness={readiness}
-              />
-              <Link to="?section=messages" state={location.state}>
-                {t("boosterWorkspace.addProofInMessages", {
-                  defaultValue: "Add proof in messages",
-                })}
-              </Link>
-            </fieldset>
-          )}
-          {section === "messages" && (
-            <>
-              <h3>
-                {t("boosterWorkspace.sharedChat", {
-                  defaultValue: "Shared chat",
-                })}
-              </h3>
-              <p>
-                {t("boosterWorkspace.theCustomerYouAndPLAYORASupportAll", {
-                  defaultValue:
-                    "The customer, you and PLAYORA support all read this chat. Sign-in details only ever arrive through a private form.",
-                })}
-              </p>
-              {work.coordination_id && work.coordination_shared ? (
-                <Thread
-                  conversationID={work.coordination_id}
-                  booster
-                  embedded
-                  visible={visible && !hidden}
-                />
-              ) : (
-                <p>
-                  {["queued", "in_progress", "on_hold"].includes(work.state)
-                    ? t(
-                        "fulfillment:copy.thereSNoSharedChatForThisJobYetAskPLAYORASupportToOpenIt",
+                  {/* Read-only progress whenever the progress field is not offered. */}
+                  <WorkSummary
+                    work={work}
+                    progress={
+                      work.state !== "in_progress" || work.completion_pending
+                    }
+                  />
+                  <AssignmentActions
+                    work={work}
+                    reload={() => {
+                      reload();
+                      readiness.reload();
+                    }}
+                    readiness={readiness}
+                  />
+                </fieldset>
+              </Card>
+            )}
+            {section === "messages" && (
+              <Card>
+                <div className="work-card-head">
+                  <div>
+                    <h2>
+                      {t("boosterWorkspace.sharedChat", {
+                        defaultValue: "Shared chat",
+                      })}
+                    </h2>
+                    <p>
+                      {t(
+                        "boosterWorkspace.theCustomerYouAndPLAYORASupportAll",
                         {
                           defaultValue:
-                            "There's no shared chat for this job yet. Ask PLAYORA support to open it.",
+                            "The customer, you and PLAYORA support all read this chat. Sign-in details only ever arrive through a private form.",
                         },
-                      )
-                    : t("fulfillment:copy.sharedMessagesAreClosedForThisJob", {
-                        defaultValue:
-                          "Shared messages are closed for this job.",
-                      })}
-                </p>
-              )}
-            </>
-          )}
-          {section === "sessions" && (
-            <fieldset disabled={loading || hidden}>
-              <legend>
-                {t("boosterWorkspace.assignmentSessions", {
-                  defaultValue: "Assignment sessions",
-                })}
-              </legend>
-              <Bookings
-                work={work}
-                audience="booster"
-                reload={reload}
-                visible={visible && !hidden}
-                disabled={loading}
-              />
-            </fieldset>
-          )}
-          {section === "access" && visible && !hidden && !loading && (
-            <p>
-              <Link to="?section=messages" preventScrollReset>
-                {t("boosterWorkspace.viewProtectedAccessInMessages", {
-                  defaultValue: "View protected access in messages",
-                })}
-              </Link>
-            </p>
-          )}
-        </>
-      )}
-    </RecordShell>
+                      )}
+                    </p>
+                  </div>
+                </div>
+                {work.coordination_id && work.coordination_shared ? (
+                  <Thread
+                    conversationID={work.coordination_id}
+                    booster
+                    embedded
+                    visible={visible && !hidden}
+                  />
+                ) : (
+                  <p className="work-muted">
+                    {["queued", "in_progress", "on_hold"].includes(work.state)
+                      ? t(
+                          "fulfillment:copy.thereSNoSharedChatForThisJobYetAskPLAYORASupportToOpenIt",
+                          {
+                            defaultValue:
+                              "There's no shared chat for this job yet. Ask PLAYORA support to open it.",
+                          },
+                        )
+                      : t(
+                          "fulfillment:copy.sharedMessagesAreClosedForThisJob",
+                          {
+                            defaultValue:
+                              "Shared messages are closed for this job.",
+                          },
+                        )}
+                  </p>
+                )}
+              </Card>
+            )}
+            {section === "sessions" && (
+              <fieldset className="work-plain" disabled={loading || hidden}>
+                <legend className="sr-only">
+                  {t("boosterWorkspace.assignmentSessions", {
+                    defaultValue: "Assignment sessions",
+                  })}
+                </legend>
+                <Bookings
+                  work={work}
+                  audience="booster"
+                  reload={reload}
+                  visible={visible && !hidden}
+                  disabled={loading}
+                />
+              </fieldset>
+            )}
+          </>
+        )}
+      </RecordShell>
+    </>
   );
 }
 function BoosterOrderSession() {
@@ -734,37 +797,117 @@ function BoosterOrderSession() {
                 defaultValue: "Assignment access changed",
               })}
         </h2>
-        {recovery ? (
-          <p role="alert">{recovery.message}</p>
-        ) : (
-          <p role="alert">
-            {t("boosterWorkspace.accessChangedPrivateDetailsAndDraftsHave", {
-              defaultValue:
-                "Access changed. Private details and drafts have been cleared. Check assignment access to continue with your current permissions.",
-            })}
-          </p>
-        )}
-        <div className="catalog-actions">
-          {recovery && <VerificationLink error={recovery} />}
-          <Link to={back}>
-            {t("boosterWorkspace.returnToAssignedWork", {
-              defaultValue: "Return to assigned work",
-            })}
-          </Link>
-          <Action disabled={resource.loading} onClick={reload}>
-            {t("boosterWorkspace.checkAssignmentAccess", {
-              defaultValue: "Check assignment access",
-            })}
-          </Action>
-        </div>
+        <Note
+          tone={recovery ? "warning" : "danger"}
+          action={
+            <span className="work-note-actions">
+              {recovery && <VerificationLink error={recovery} />}
+              <button
+                type="button"
+                className="btn"
+                data-variant="secondary"
+                data-size="sm"
+                disabled={resource.loading}
+                onClick={reload}
+              >
+                {t("boosterWorkspace.checkAssignmentAccess", {
+                  defaultValue: "Check assignment access",
+                })}
+              </button>
+              <Link className="ui-link work-small" to={back}>
+                {t("boosterWorkspace.returnToAssignedWork", {
+                  defaultValue: "Return to assigned work",
+                })}
+              </Link>
+            </span>
+          }
+        >
+          {recovery
+            ? recovery.message
+            : t("boosterWorkspace.accessChangedPrivateDetailsAndDraftsHave", {
+                defaultValue:
+                  "Access changed. Private details and drafts have been cleared. Check assignment access to continue with your current permissions.",
+              })}
+        </Note>
       </section>
     );
   }
   const work = resource.data ?? saved;
-  const suspended = refreshFailed;
+  // Recovery is for details already shown; with none, the region error alone.
+  const suspended = refreshFailed && !!work;
+  const failed = !work && !!resource.error;
+  const backLabel =
+    back === "/booster/calendar"
+      ? t("fulfillment:copy.calendarAvailability", {
+          defaultValue: "Calendar & availability",
+        })
+      : back === "/booster"
+        ? t("fulfillment:copy.boosterOverview", {
+            defaultValue: "Booster overview",
+          })
+        : t("fulfillment:copy.assignedWork", {
+            defaultValue: "Assigned work",
+          });
+  // One header for the page's whole life: it needs only the URL, so it shows
+  // at once and its h1 never unmounts (route focus stays); the record lands
+  // under it where the skeleton was (#567).
+  const head = (
+    <WorkHead
+      pending={suspended}
+      crumbs={
+        !failed && (
+          <nav
+            className="work-crumbs"
+            aria-label={t("proOrder.breadcrumb", {
+              defaultValue: "Breadcrumb",
+            })}
+          >
+            <Link to={back}>{backLabel}</Link>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">
+              {t("proOrder.assignmentRef", {
+                defaultValue: "Assignment {{ref}}",
+                ref: id.slice(0, 8),
+              })}
+            </span>
+          </nav>
+        )
+      }
+      title={t("proOrder.assignedOrder", { defaultValue: "Assigned order" })}
+      actions={
+        !failed && (
+          <button
+            type="button"
+            className="btn"
+            data-variant="secondary"
+            disabled={!work || (manual && resource.loading)}
+            onClick={reload}
+          >
+            {t("boosterWorkspace.refreshAssignment", {
+              defaultValue: "Refresh assignment",
+            })}
+          </button>
+        )
+      }
+    />
+  );
   return (
     <>
-      {(suspended || !work) && <ErrorNotice error={resource.error} />}
+      {suspended && <ErrorNotice error={resource.error} />}
+      {failed && (
+        // Board ProOrder error state: the page frame stays, with Try again.
+        <div className="work-page">
+          {head}
+          <RegionError
+            error={resource.error}
+            message={t("fulfillment:boosterWorkspace.refreshFailure", {
+              defaultValue: "We couldn't refresh this job just now.",
+            })}
+            retry={reload}
+            busy={resource.loading}
+          />
+        </div>
+      )}
       {!suspended && !!resource.error && !!work && (
         <p className="order-quiet-retry" role="status">
           {t("fulfillment:boosterWorkspace.refreshFailure", {
@@ -781,7 +924,23 @@ function BoosterOrderSession() {
             defaultValue: "Assignment connection recovery",
           })}
         >
-          <p>
+          <Note
+            tone="warning"
+            action={
+              <button
+                type="button"
+                className="btn"
+                data-variant="secondary"
+                data-size="sm"
+                disabled={resource.loading}
+                onClick={reload}
+              >
+                {t("boosterWorkspace.retryAssignment", {
+                  defaultValue: "Retry assignment",
+                })}
+              </button>
+            }
+          >
             {t(
               "boosterWorkspace.assignmentDetailsAreHiddenWhileTheConnection",
               {
@@ -789,30 +948,31 @@ function BoosterOrderSession() {
                   "Assignment details are hidden while the connection is unavailable. Your unsent ordinary drafts stay in memory.",
               },
             )}
-          </p>
-          <Action disabled={resource.loading} onClick={reload}>
-            {t("boosterWorkspace.retryAssignment", {
-              defaultValue: "Retry assignment",
-            })}
-          </Action>
+          </Note>
         </section>
       )}
-      {!work && !resource.error && (
-        <p role="status">
-          {t("boosterWorkspace.loadingAssignment", {
-            defaultValue: "Loading assignment…",
-          })}
-        </p>
-      )}
-      {work && (
-        <div hidden={suspended} data-assignment-state={work.state}>
-          <Assignment
-            work={work}
-            hidden={suspended}
-            loading={manual && resource.loading}
-            back={back}
-            reload={reload}
-          />
+      {!failed && (
+        <div hidden={suspended} data-assignment-state={work?.state}>
+          <div className="work-page pro-order">
+            {head}
+            {/* The same placeholder Assignment shows until readiness
+                answers, so loading never flickers (#567). */}
+            {work ? (
+              <Assignment
+                work={work}
+                hidden={suspended}
+                loading={manual && resource.loading}
+                reload={reload}
+              />
+            ) : (
+              <ListSkeleton
+                label={t("boosterWorkspace.loadingAssignment", {
+                  defaultValue: "Loading assignment…",
+                })}
+                variant="cards"
+              />
+            )}
+          </div>
         </div>
       )}
     </>

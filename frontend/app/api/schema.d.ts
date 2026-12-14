@@ -8875,6 +8875,8 @@ export interface components {
     FulfillmentView: {
       order_id: string;
       game: string;
+      /** @description The order's game key (for example mobile-legends), for the game's colour mark. */
+      game_slug: string;
       service: string;
       state: string;
       mode: string;

@@ -6,12 +6,12 @@ import { calendarRange } from "./calendar-range";
 import "./booster.css";
 import { Link } from "../portal-router";
 import { z } from "../validation";
-import { Action } from "../catalog/controls";
+import { Card } from "../ui/primitives/surfaces";
+import "./pro-work.css";
 import { RegionError } from "../ui/feedback";
 import { useResource } from "../orders/resource";
 import { useTimeZone } from "../ui/format";
 import { ListPill } from "../ui/list-rows";
-import { monoFigures } from "../ui/mono-figures";
 import { useRefreshOnReturn } from "../ui/refresh-on-return";
 const agendaSchema = z.object({
   items: z.array(
@@ -41,65 +41,47 @@ export function sessionTime(
     viewerZone,
   });
 }
-export default function Agenda({
-  compact = false,
-  onSettled,
-}: {
-  compact?: boolean;
-  /** Called once the sessions have answered (data or error), for R-007. */
-  onSettled?: () => void;
-}) {
+/**
+ * Upcoming sessions on the Pro calendar: confirmed sessions and proposals
+ * that need the booster's answer, each leading to its assignment.
+ */
+export default function Agenda({ onSettled }: { onSettled?: () => void }) {
   const { t, locale } = useI18n("fulfillment");
   const viewerZone = useTimeZone();
   const [after, setAfter] = useState("");
   const resource = useResource(
-    `/booster/calendar/sessions?${new URLSearchParams({ after, state: compact ? "confirmed" : "" }).toString()}`,
+    `/booster/calendar/sessions?${new URLSearchParams({ after, state: "" }).toString()}`,
     agendaSchema,
   );
-  // R-013: no standing refresh; the list re-reads on focus and visibility.
+  // R-013: the list re-reads on focus and visibility.
   useRefreshOnReturn(resource.reload);
   const answered = !!resource.data || !!resource.error;
   useEffect(() => {
     if (answered) onSettled?.();
   }, [answered, onSettled]);
-  const rows = compact
-    ? resource.data?.items.slice(0, 1)
-    : resource.data?.items;
+  const rows = resource.data?.items;
   return (
-    <section
-      className="account-panel booster-agenda"
-      aria-label={
-        compact
-          ? t("fulfillment:copy.nextConfirmedSession", {
-              defaultValue: "Next confirmed session",
-            })
-          : t("fulfillment:copy.sessionAgenda", {
-              defaultValue: "Session agenda",
-            })
-      }
-    >
-      <h2>
-        {compact
-          ? t("fulfillment:copy.yourNextSession", {
-              defaultValue: "Next session",
-            })
-          : t("fulfillment:copy.upcomingSessions", {
+    <Card>
+      <div className="work-card-head">
+        <div>
+          <h2>
+            {t("fulfillment:copy.upcomingSessions", {
               defaultValue: "Upcoming sessions",
             })}
-      </h2>
-      {!compact && (
-        <p>
-          {t(
-            "fulfillment:copy.proposalsNeedYourResponseAProposedTimeIsNotAConfirmedBooking",
-            {
-              defaultValue:
-                "Proposals need your response. A proposed time is not a confirmed booking.",
-            },
-          )}
-        </p>
-      )}
+          </h2>
+          <p>
+            {t(
+              "fulfillment:copy.proposalsNeedYourResponseAProposedTimeIsNotAConfirmedBooking",
+              {
+                defaultValue:
+                  "Proposals need your response. A proposed time is not a confirmed booking.",
+              },
+            )}
+          </p>
+        </div>
+      </div>
       {resource.error && !resource.data ? (
-        // R-017: one region error with "Try again", never a standing refresh.
+        // R-017: one region error with "Try again".
         <RegionError
           error={resource.error}
           message={t("fulfillment:agenda.loadError", {
@@ -110,7 +92,7 @@ export default function Agenda({
         />
       ) : (
         !resource.data && (
-          <p role="status">
+          <p role="status" className="work-muted work-small">
             {t("fulfillment:copy.loadingSessions", {
               defaultValue: "Loading sessions…",
             })}
@@ -118,58 +100,48 @@ export default function Agenda({
         )
       )}
       {rows && !rows.length && (
-        <p>
-          {compact
-            ? t("fulfillment:copy.noUpcomingConfirmedSession", {
-                defaultValue: "No upcoming confirmed session.",
-              })
-            : t("fulfillment:copy.noUpcomingSessionsOnThisPage", {
-                defaultValue: "No upcoming sessions on this page.",
-              })}
+        <p className="work-muted">
+          {t("fulfillment:copy.noUpcomingSessionsOnThisPage", {
+            defaultValue: "No upcoming sessions on this page.",
+          })}
         </p>
       )}
-      {/* R-094: Today's next session is one block, not a one-item list. */}
-      {compact && rows?.[0] && (
-        <div className="booster-next-session">
-          <p className="booster-next-session-when">
-            <time dateTime={rows[0].starts_at}>
-              {monoFigures(
-                calendarRange(
-                  rows[0].starts_at,
-                  rows[0].ends_at,
-                  rows[0].timezone,
-                  locale,
-                  viewerZone,
-                ),
-              )}
-            </time>
-          </p>
-          <p className="booster-next-session-meta">
-            {rows[0].game} ·{" "}
-            {t("fulfillment:agenda.playTogether", {
-              defaultValue: "Play together",
-            })}
-          </p>
-          <Link
-            to={`/booster/orders/${rows[0].order_id}?section=sessions`}
-            state={{ assignmentOrigin: "overview" }}
-          >
-            {t("fulfillment:agenda.viewAssignment", {
-              defaultValue: "View assignment",
-            })}{" "}
-            <span className="mono">{rows[0].order_id.slice(0, 8)}</span>
-          </Link>
-        </div>
-      )}
-      {!compact && (
-        <ul className="availability-windows">
-          {rows?.map((item) => (
-            <li key={item.id}>
-              <div>
-                <strong>{item.game}</strong>
-                <ListPill
-                  tone={item.state === "confirmed" ? "working" : "action"}
+      {!!rows?.length && (
+        <ul className="work-rows">
+          {rows.map((item) => (
+            <li key={item.id} className="work-row">
+              <span className="work-row-text">
+                <time
+                  className="work-row-title tabular"
+                  dateTime={item.starts_at}
                 >
+                  {calendarRange(
+                    item.starts_at,
+                    item.ends_at,
+                    item.timezone,
+                    locale,
+                    viewerZone,
+                  )}
+                </time>
+                <span className="work-subtle work-small">
+                  {item.game} ·{" "}
+                  {t("fulfillment:agenda.playTogether", {
+                    defaultValue: "Play together",
+                  })}
+                </span>
+                <Link
+                  className="ui-link work-small"
+                  to={`/booster/orders/${item.order_id}?section=sessions`}
+                  state={{ assignmentOrigin: "calendar" }}
+                >
+                  {t("fulfillment:agenda.viewAssignment", {
+                    defaultValue: "View assignment",
+                  })}{" "}
+                  <span className="mono">{item.order_id.slice(0, 8)}</span>
+                </Link>
+              </span>
+              <span className="work-row-end">
+                <ListPill tone={item.state === "confirmed" ? "done" : "action"}>
                   {item.state === "confirmed"
                     ? t("fulfillment:copy.confirmed", {
                         defaultValue: "Confirmed",
@@ -178,68 +150,41 @@ export default function Agenda({
                         defaultValue: "Response needed",
                       })}
                 </ListPill>
-                <p>
-                  <time dateTime={item.starts_at}>
-                    {calendarRange(
-                      item.starts_at,
-                      item.ends_at,
-                      item.timezone,
-                      locale,
-                      viewerZone,
-                    )}
-                  </time>
-                </p>
-                <small>
-                  {t("fulfillment:agenda.playTogether", {
-                    defaultValue: "Play together",
-                  })}
-                </small>
-                <Link
-                  to={`/booster/orders/${item.order_id}?section=sessions`}
-                  state={{ assignmentOrigin: "calendar" }}
-                >
-                  {t("fulfillment:agenda.viewAssignment", {
-                    defaultValue: "View assignment",
-                  })}{" "}
-                  {item.order_id.slice(0, 8)}
-                </Link>
-              </div>
+              </span>
             </li>
           ))}
         </ul>
       )}
-      <div className="catalog-actions">
-        {compact ? (
-          <Link to="/booster/calendar">
-            {t("agenda.calendarAvailability", {
-              defaultValue: "Calendar & availability",
+      {(after || resource.data?.next) && (
+        <div className="work-pager">
+          <button
+            type="button"
+            className="btn"
+            data-variant="secondary"
+            data-size="sm"
+            disabled={!after}
+            onClick={() => {
+              setAfter("");
+            }}
+          >
+            {t("agenda.earliestSessions", {
+              defaultValue: "Earliest sessions",
             })}
-          </Link>
-        ) : (
-          <>
-            {after && (
-              <Action
-                onClick={() => {
-                  setAfter("");
-                }}
-              >
-                {t("agenda.earliestSessions", {
-                  defaultValue: "Earliest sessions",
-                })}
-              </Action>
-            )}
-            {resource.data?.next && (
-              <Action
-                onClick={() => {
-                  setAfter(resource.data?.next ?? "");
-                }}
-              >
-                {t("agenda.moreSessions", { defaultValue: "More sessions" })}
-              </Action>
-            )}
-          </>
-        )}
-      </div>
-    </section>
+          </button>
+          <button
+            type="button"
+            className="btn"
+            data-variant="secondary"
+            data-size="sm"
+            disabled={!resource.data?.next}
+            onClick={() => {
+              setAfter(resource.data?.next ?? "");
+            }}
+          >
+            {t("agenda.moreSessions", { defaultValue: "More sessions" })}
+          </button>
+        </div>
+      )}
+    </Card>
   );
 }

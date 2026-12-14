@@ -80,9 +80,12 @@ for (const portal of ["customer", "booster", "admin"] as const) {
     }
     // LISTS232: every queue uses the shared ListFilters (search, Search, a
     // Filters modal and removable chips).
-    const filters = page.getByRole("region", {
-      name: portal === "booster" ? "Filter assignments" : "Filter orders",
-    });
+    // Card #567 (board ProOrders): the Pro queue's filters are one search
+    // form with an applied-at-once status select.
+    const filters =
+      portal === "booster"
+        ? page.getByRole("search", { name: "Filter assignments" })
+        : page.getByRole("region", { name: "Filter orders" });
     await expect(filters).toBeVisible();
     expect((await filters.boundingBox())?.height).toBeLessThan(390);
     if (portal === "admin") {

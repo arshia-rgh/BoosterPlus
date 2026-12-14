@@ -125,6 +125,7 @@ type View struct {
 	AccessVersion      int             `json:"access_version"`
 	Version            int             `json:"version"`
 	Game               string          `json:"game"`
+	GameSlug           string          `json:"game_slug"`
 	Service            string          `json:"service"`
 	State              string          `json:"state"`
 	Mode               string          `json:"mode"`

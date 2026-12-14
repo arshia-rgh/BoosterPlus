@@ -31,7 +31,8 @@
     "moreSessions": "More sessions",
     "playTogether": "Play together",
     "viewAssignment": "View assignment",
-    "loadError": "We couldn’t load your sessions."
+    "loadError": "We couldn’t load your sessions.",
+    "viewAssignmentRef": "View assignment {{ref}}"
   },
   "coordination": {
     "sharedChatAndProof": "Shared chat and proof",
@@ -83,7 +84,17 @@
     "payProposed": "proposed · review it in Earnings",
     "reportedProgressPercent": "Reported progress, {{percent}}",
     "agreedNetRich": "<amount/> agreed net",
-    "proposedNetRich": "<amount/> proposed net"
+    "proposedNetRich": "<amount/> proposed net",
+    "columnAssignment": "Assignment",
+    "columnService": "Service",
+    "columnMode": "Mode",
+    "columnStatus": "Status",
+    "columnProgress": "Progress",
+    "columnPay": "Pay",
+    "clearSearchOrStatus": "Clear the search or choose another status.",
+    "clearFilters": "Clear filters",
+    "noAssignedWorkYet": "No assigned work yet.",
+    "keepAvailabilityCurrent": "Keep your availability current."
   },
   "handoff": {
     "yourGameID": "Your game ID",
@@ -146,7 +157,18 @@
     "thisPerson": "this person",
     "stayWith": "Stay with {{name}}",
     "zoneRich": "Calendar timezone: <zone>{{zone}}</zone>.",
-    "loadingCalendar": "Loading your calendar…"
+    "loadingCalendar": "Loading your calendar…",
+    "yourStaffCalendar": "Your staff calendar",
+    "role": "Role",
+    "staffRole": "Staff role",
+    "noStaffInRole": "No staff with this role",
+    "switchCalendar": "Switch calendar",
+    "staffReferenceLabel": "Staff reference:",
+    "calendar": "Calendar",
+    "removeWindowNamed": "Remove window {{window}}",
+    "loadingStaffCalendar": "Loading the calendar…",
+    "loadError": "We couldn’t load the calendar.",
+    "loadingStaff": "Loading staff…"
   },
   "bookings": {
     "aProposalReservesNothingUntilStaffConfirms": "A proposal reserves nothing until staff confirms it. Rescheduling cancels the old session and keeps its history. No fee or price change is applied here.",
@@ -190,7 +212,12 @@
     "workRequirements": "Work can begin after the required player information is saved and a current session is confirmed.",
     "referenceRich": "Session reference: <reference>{{id}}</reference>",
     "replacementRich": "Replacement for session <reference>{{id}}</reference>.",
-    "proposalAuthority": "A proposal reserves nothing until staff confirms it. Rescheduling cancels the old session and keeps its history. No fee or price change is applied here. Continue through the existing availability and replacement-proposal form."
+    "proposalAuthority": "A proposal reserves nothing until staff confirms it. Rescheduling cancels the old session and keeps its history. No fee or price change is applied here. Continue through the existing availability and replacement-proposal form.",
+    "columnSession": "Session",
+    "columnTime": "Time",
+    "columnState": "State",
+    "columnActions": "Actions",
+    "rowHistory": "History"
   },
   "workSummary": {
     "reportedProgress": "Reported progress",
@@ -240,7 +267,18 @@
     "refreshOrders": "We couldn’t refresh your assigned orders.",
     "loadPay": "We couldn’t load your pay.",
     "loadingToday": "Loading Today…",
-    "nextSessionAndPay": "Next session and pay"
+    "nextSessionAndPay": "Next session and pay",
+    "assignment": "Assignment",
+    "openEarnings": "Open earnings",
+    "today": "Today",
+    "emptyHint": "Keep your availability current so staff can assign you work.",
+    "openOrderRef": "Open order {{ref}}",
+    "inFocus": "Your work, in focus.",
+    "focusWorkLabel": "01 · Assigned work",
+    "focusWork": "Pick up where you left off",
+    "focusScheduleLabel": "02 · Your schedule",
+    "focusSchedule": "Make room for good work",
+    "focusSite": "Visit the PLAYORA website"
   },
   "actions": {
     "booster": "Booster",
@@ -496,9 +534,27 @@
   "removeWindow": {
     "confirm": "Remove this window? Sessions already confirmed stay.",
     "keep": "Keep",
-    "remove": "Remove"
+    "remove": "Remove",
+    "title": "Remove this window?"
   },
   "workPresentation": {
     "boost": "Boost"
+  },
+  "proOrder": {
+    "breadcrumb": "Breadcrumb",
+    "assignmentRef": "Assignment {{ref}}",
+    "assignedOrder": "Assigned order",
+    "game": "Game",
+    "payAccepted": "Pay accepted",
+    "supportCaseClosed": "Support case closed",
+    "playerInformationSaved": "Player information saved",
+    "gameAccessReceived": "Game access received",
+    "sessionConfirmed": "Session confirmed",
+    "agreedNetShare": "agreed net, for this assignment share",
+    "declinedNetShare": "declined, for this assignment share",
+    "proposedNetShare": "proposed net, for this assignment share",
+    "stepWaiting": "Waiting to start",
+    "stepAwaitingApproval": "Awaiting approval",
+    "steps": "Steps"
   }
 }

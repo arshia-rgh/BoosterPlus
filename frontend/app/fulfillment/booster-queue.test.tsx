@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useNavigate } from "react-router";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import { get } from "../identity/api";
 import { EarningsList } from "../earnings/page";
 import { BoosterQueue } from "./booster-workspace";
@@ -8,40 +8,6 @@ vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
 }));
-// jsdom has no modal dialog; ListFilters opens its Filters dialog with it.
-const originalShow = Object.getOwnPropertyDescriptor(
-  HTMLDialogElement.prototype,
-  "showModal",
-);
-const originalClose = Object.getOwnPropertyDescriptor(
-  HTMLDialogElement.prototype,
-  "close",
-);
-beforeEach(() => {
-  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-    configurable: true,
-    value(this: HTMLDialogElement) {
-      this.setAttribute("open", "");
-    },
-  });
-  Object.defineProperty(HTMLDialogElement.prototype, "close", {
-    configurable: true,
-    value(this: HTMLDialogElement) {
-      this.removeAttribute("open");
-      this.dispatchEvent(new Event("close"));
-    },
-  });
-});
-afterEach(() => {
-  for (const [name, descriptor] of [
-    ["showModal", originalShow],
-    ["close", originalClose],
-  ] as const) {
-    if (descriptor)
-      Object.defineProperty(HTMLDialogElement.prototype, name, descriptor);
-    else Reflect.deleteProperty(HTMLDialogElement.prototype, name);
-  }
-});
 function History() {
   const navigate = useNavigate();
   return <button onClick={() => void navigate(-1)}>Previous filters</button>;
@@ -57,24 +23,18 @@ it("restores visible filters along with applied results through browser history"
     </MemoryRouter>,
   );
   const search = () => screen.getByLabelText("Search game or full order ID");
+  const status = () => screen.getByLabelText("Assignment status");
   expect(search()).toHaveValue("Mobile");
-  expect(
-    screen.getByRole("button", {
-      name: "Remove assignment status filter: In progress",
-    }),
-  ).toBeVisible();
+  expect(status()).toHaveValue("in_progress");
   fireEvent.change(search(), { target: { value: "World" } });
-  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  fireEvent.submit(screen.getByRole("search"));
   await waitFor(() => {
     expect(vi.mocked(get).mock.lastCall?.[0]).toContain(
       "search=World&state=in_progress",
     );
   });
-  fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
-  fireEvent.change(screen.getByLabelText("Assignment status"), {
-    target: { value: "queued" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+  // The status applies on change, keeping the search.
+  fireEvent.change(status(), { target: { value: "queued" } });
   await waitFor(() => {
     expect(vi.mocked(get).mock.lastCall?.[0]).toContain(
       "search=World&state=queued",
@@ -92,11 +52,7 @@ it("restores visible filters along with applied results through browser history"
   await waitFor(() => {
     expect(search()).toHaveValue("Mobile");
   });
-  expect(
-    screen.getByRole("button", {
-      name: "Remove assignment status filter: In progress",
-    }),
-  ).toBeVisible();
+  expect(status()).toHaveValue("in_progress");
   expect(vi.mocked(get).mock.lastCall?.[0]).toContain(
     "search=Mobile&state=in_progress",
   );
@@ -127,8 +83,9 @@ it.each(["assignments", "earnings"])(
     const empty = await screen.findByText(
       view === "assignments" ? /No assignments match/ : /No pay agreements/,
     );
+    // Focus lands on the result: the empty state as a whole, or its title.
     await waitFor(() => {
-      expect(empty).toHaveFocus();
+      expect(empty.closest("[data-list-result]")).toHaveFocus();
     });
     expect(vi.mocked(get).mock.calls.map(([path]) => path)).toEqual(
       Array(3).fill(
