@@ -44,11 +44,12 @@ export function BeforeWorkChecklist({
         defaultValue: "Before work can start",
       })}
     >
-      <h3>
+      {/* Card #713: a sibling of Order details, so h2 like it (D2 look). */}
+      <h2 className="section-heading">
         {t("readiness.beforeWorkCanStart", {
           defaultValue: "Before work can start",
         })}
-      </h3>
+      </h2>
       <ul>
         {blockers.map((blocker) => {
           const item = describe(blocker);

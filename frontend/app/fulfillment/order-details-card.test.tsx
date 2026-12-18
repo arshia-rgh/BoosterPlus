@@ -50,13 +50,15 @@ it("groups answers, hides empty rows and never shows a raw value", () => {
     />,
   );
   const card = screen.getByRole("region", { name: "Order details" });
-  expect(within(card).getByRole("heading", { level: 3 })).toHaveTextContent(
-    "Order details",
-  );
+  // Card #713: h2 under the record's h1, groups h3; both keep their look (D2).
+  const title = within(card).getByRole("heading", { level: 2 });
+  expect(title).toHaveTextContent("Order details");
+  expect(title).toHaveClass("section-heading");
+  expect(within(card).queryAllByRole("heading", { level: 4 })).toEqual([]);
   expect(screen.getByText("Your booster sees these details.")).toBeVisible();
   expect(screen.getByText("Epic III → Legend V")).toBeVisible();
   const headings = within(card)
-    .getAllByRole("heading", { level: 4 })
+    .getAllByRole("heading", { level: 3 })
     .map((heading) => heading.textContent);
   expect(headings).toEqual([
     "The goal",

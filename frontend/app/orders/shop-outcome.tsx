@@ -43,11 +43,12 @@ export default function ShopOutcome({ order }: { order: Order }) {
         defaultValue: "Delivery and refund outcome",
       })}
     >
-      <h3>
+      {/* Card #713: an h2 under the record's h1 (D2); it keeps its h3 look. */}
+      <h2 className="section-heading">
         {order.shop_resolution === "failed"
           ? t("shopOutcome.deliveryFailed", { defaultValue: "Delivery failed" })
           : t("shopOutcome.walletRefund", { defaultValue: "Wallet refund" })}
-      </h3>
+      </h2>
       {order.shop_failure_reason && <p>{order.shop_failure_reason}</p>}
       <p>
         <strong>
