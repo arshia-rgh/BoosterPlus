@@ -66,7 +66,12 @@ export function SectionPicker({
     };
   }, []);
   return (
-    <div className={`section-picker ${className}`.trim()}>
+    // The whole picker is the navigation landmark, so its label and field
+    // are inside one too (axe region, card #586).
+    <nav
+      className={`section-picker ${className}`.trim()}
+      aria-labelledby={`${id}-label`}
+    >
       <span id={`${id}-label`} className="section-picker-label">
         {label}
       </span>
@@ -86,24 +91,22 @@ export function SectionPicker({
         className="section-picker-list"
         popover="auto"
       >
-        <nav className="section-picker-nav" aria-labelledby={`${id}-label`}>
-          <ul>
-            {items.map((item) => (
-              <li key={item.to}>
-                <Link
-                  to={item.to}
-                  className="navl"
-                  aria-current={item.current ? "page" : undefined}
-                  onClick={close}
-                >
-                  {item.label}
-                  {item.current && <Icon name="check" size="sm" />}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <ul>
+          {items.map((item) => (
+            <li key={item.to}>
+              <Link
+                to={item.to}
+                className="navl"
+                aria-current={item.current ? "page" : undefined}
+                onClick={close}
+              >
+                {item.label}
+                {item.current && <Icon name="check" size="sm" />}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </div>
-    </div>
+    </nav>
   );
 }

@@ -106,6 +106,10 @@ it("keeps FazerCards pause available after runtime permission is removed", async
     purchase_allowed: false,
     purchases_enabled: true,
   });
+  // Secondary: Import private catalog is the page's one primary.
+  expect(
+    screen.getByRole("button", { name: "Pause new live purchases" }),
+  ).toHaveAttribute("data-variant", "secondary");
   fireEvent.click(
     screen.getByRole("button", { name: "Pause new live purchases" }),
   );

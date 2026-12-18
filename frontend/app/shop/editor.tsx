@@ -5,7 +5,7 @@ import {
   productActionVerb,
 } from "./labels";
 import { useI18n } from "../i18n/provider";
-import { joinSeparators } from "../ui/separators";
+import { joinSeparators, separator } from "../ui/separators";
 import { useEditorLock } from "../ui/editor-lock";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { LocalTime } from "../ui/local-time";
@@ -49,7 +49,14 @@ import {
 import "../orders/admin-workspace.css";
 import { EditorPriceNotice } from "./price-alerts";
 import { RoutingWorkspace } from "../suppliers/routing-workspace";
+import { Dialog } from "../ui/primitives/dialog";
+import { GameTag } from "../ui/primitives/surfaces";
+import { Icon } from "../ui/icon";
+import { Note } from "../ui/note";
+import "../ui/note.css";
 import "./shop.css";
+import "../admin/staff-page.css";
+import "../admin/shop-pages.css";
 
 const sectionDefaults = [
   { id: "basics", label: "Details" },
@@ -112,22 +119,35 @@ function ProductSession({ id }: { id: string }) {
   if (checking && !resource.loading) setChecking(false);
   if (lost)
     return (
-      <section role="alert">
-        <p>
+      <div className="staff-page">
+        <Note
+          tone="danger"
+          action={
+            <span className="staff-row-buttons">
+              <Link className="btn" data-variant="text" to="/admin/login">
+                {t("editor.adminSignIn", { defaultValue: "Admin sign-in" })}
+              </Link>
+              <button
+                type="button"
+                className="btn"
+                data-variant="secondary"
+                data-size="sm"
+                disabled={resource.loading}
+                onClick={reload}
+              >
+                {t("editor.checkProductAccess", {
+                  defaultValue: "Check product access",
+                })}
+              </button>
+            </span>
+          }
+        >
           {t("editor.productAccessChangedPrivateDetailsAndUnsaved", {
             defaultValue:
               "Product access changed. Private details and unsaved drafts have been cleared.",
           })}
-        </p>
-        <Link to="/admin/login">
-          {t("editor.adminSignIn", { defaultValue: "Admin sign-in" })}
-        </Link>
-        <Action disabled={resource.loading} onClick={reload}>
-          {t("editor.checkProductAccess", {
-            defaultValue: "Check product access",
-          })}
-        </Action>
-      </section>
+        </Note>
+      </div>
     );
   const row = resource.data ?? saved;
   return (
@@ -234,6 +254,8 @@ function Editor({
   }, [blocker.state]);
   // Below 768 the product is for reading (DESIGN §7.4).
   const readOnly = useEditorLock();
+  const notice =
+    error instanceof APIError && error.issues.length ? null : error;
   const stale = row.version > revision,
     locked = readOnly || loading || suspended || busy || stockBusy || stale;
   function reset(next: Draft) {
@@ -245,6 +267,12 @@ function Editor({
     setError(null);
   }
   if (stale && !dirty && !busy) reset(row);
+  // The confirmation lives in Publication: leaving that section drops it, so
+  // a page error shows and the dialog does not reopen on return.
+  const openSection =
+    new URLSearchParams(location.search).get("section") ?? "basics";
+  if (confirmation && !busy && openSection !== "publication")
+    setConfirmation("");
   const change = (next: Definition) => {
     setValue(next);
     setError(null);
@@ -274,6 +302,10 @@ function Editor({
     } catch (cause) {
       if (alive.current) {
         setError(cause);
+        // Field issues show in the summary on the page, which the modal
+        // would cover: close it so the summary and its field links work.
+        if (cause instanceof APIError && cause.issues.length)
+          setConfirmation("");
         if (denied(cause)) accessLost();
       }
     } finally {
@@ -326,40 +358,57 @@ function Editor({
           ? ["resume", "archive"]
           : ["archive"];
   return (
-    <div className="admin-order-workspace shop-editor">
+    <div className="admin-order-workspace shop-editor staff-page shop-product-editor">
       {blocker.state === "blocked" && (
-        <section role="alert" ref={leave} tabIndex={-1}>
-          <h2>
-            {t("editor.keepYourProductDraft", {
-              defaultValue: "Keep your product draft?",
-            })}
-          </h2>
-          <p>
-            {t("editor.leavingDiscardsUnsavedEditsProductSectionsKeep", {
-              defaultValue:
-                "Leaving discards unsaved edits. Product sections keep your draft.",
-            })}
-          </p>
-          <div className="catalog-actions">
-            <Action
-              onClick={() => {
-                blocker.reset();
-              }}
-            >
-              {t("editor.stayWithThisDraft", {
-                defaultValue: "Stay with this draft",
+        <section
+          role="alert"
+          ref={leave}
+          tabIndex={-1}
+          className="ui-note"
+          data-tone="warning"
+        >
+          <Icon name="warning" className="ui-note-icon" />
+          <div className="ui-note-body">
+            <h2 className="staff-h4">
+              {t("editor.keepYourProductDraft", {
+                defaultValue: "Keep your product draft?",
               })}
-            </Action>
-            <Action
-              disabled={busy || stockBusy}
-              onClick={() => {
-                blocker.proceed();
-              }}
-            >
-              {t("editor.discardEditsAndLeave", {
-                defaultValue: "Discard edits and leave",
+            </h2>
+            <span>
+              {t("editor.leavingDiscardsUnsavedEditsProductSectionsKeep", {
+                defaultValue:
+                  "Leaving discards unsaved edits. Product sections keep your draft.",
               })}
-            </Action>
+            </span>
+            <span className="staff-row-buttons shop-note-actions">
+              <button
+                type="button"
+                className="btn"
+                data-variant="secondary"
+                data-size="sm"
+                onClick={() => {
+                  blocker.reset();
+                }}
+              >
+                {t("editor.stayWithThisDraft", {
+                  defaultValue: "Stay with this draft",
+                })}
+              </button>
+              <button
+                type="button"
+                className="btn"
+                data-variant="danger"
+                data-size="sm"
+                disabled={busy || stockBusy}
+                onClick={() => {
+                  blocker.proceed();
+                }}
+              >
+                {t("editor.discardEditsAndLeave", {
+                  defaultValue: "Discard edits and leave",
+                })}
+              </button>
+            </span>
           </div>
         </section>
       )}
@@ -371,29 +420,88 @@ function Editor({
         <RecordShell
           id={row.id}
           title={t("editor.product", { defaultValue: "Product" })}
+          heading={t("editor.shopProductEditor", {
+            defaultValue: "Shop product editor",
+          })}
+          kicker={false}
           workspace="Admin workspace"
           compactReference
           pending={suspended}
           status={
             <>
-              <strong>
-                {row.game} ·{" "}
+              <p className="staff-muted">
+                {/* AB1: a state in plain words, never a raw key. */}
+                <span>
+                  {joinSeparators(
+                    t("editor.stateRevision", {
+                      defaultValue: "{{state}} · Revision {{revision}}",
+                      state: productStateLabel(row.state, t),
+                      revision: formatNumber(revision),
+                    }),
+                  )}
+                </span>
+                <span role="status">
+                  {dirty ? (
+                    <>
+                      {separator}
+                      {t("editor.unsavedChanges", {
+                        defaultValue: "Unsaved changes",
+                      })}
+                    </>
+                  ) : (
+                    <span className="sr-only">
+                      {t("editor.savedRevision", {
+                        defaultValue: "Saved revision {{revision}}",
+                        revision: formatNumber(revision),
+                      })}
+                    </span>
+                  )}
+                </span>
+              </p>
+              <span className="staff-row-buttons shop-editor-actions">
+                <button
+                  type="button"
+                  className="btn"
+                  data-variant="secondary"
+                  disabled={busy || loading}
+                  onClick={changed}
+                >
+                  <Icon name="arrow-u-up-left" />
+                  {t("editor.refreshProduct", {
+                    defaultValue: "Refresh product",
+                  })}
+                </button>
+                <span data-edit-entry>
+                  <button
+                    type="button"
+                    className="btn"
+                    data-variant="primary"
+                    disabled={
+                      locked ||
+                      routingDirty ||
+                      !dirty ||
+                      row.state === "archived"
+                    }
+                    onClick={() => void act("draft")}
+                  >
+                    {t("editor.saveProductDraft", {
+                      defaultValue: "Save product draft",
+                    })}
+                  </button>
+                </span>
+              </span>
+            </>
+          }
+          banner={
+            <div className="shop-editor-card-head">
+              <h2 className="staff-h3">
                 {value.title ||
                   t("editor.untitledProduct", {
                     defaultValue: "Untitled product",
                   })}
-              </strong>
-              <span>
-                {/* AB1: a state in plain words, never a raw key. */}
-                {joinSeparators(
-                  t("editor.stateRevision", {
-                    defaultValue: "{{state}} · Revision {{revision}}",
-                    state: productStateLabel(row.state, t),
-                    revision: formatNumber(revision),
-                  }),
-                )}
-              </span>
-            </>
+              </h2>
+              <GameTag game="">{row.game}</GameTag>
+            </div>
           }
           back={{
             to: back,
@@ -401,18 +509,8 @@ function Editor({
           }}
           sections={
             value.supplier
-              ? sections
-                  .filter((section) => section.id !== "stock")
-                  .map((section) =>
-                    section.id === "variants"
-                      ? {
-                          ...section,
-                          label: t("editor.supplierOffer", {
-                            defaultValue: "Supplier offer",
-                          }),
-                        }
-                      : section,
-                  )
+              ? // The board names this tab Variants for supplier products too.
+                sections.filter((section) => section.id !== "stock")
               : sections
           }
           keepMounted={[
@@ -430,80 +528,52 @@ function Editor({
             <>
               {visible && (
                 <>
-                  <ErrorNotice
-                    error={
-                      error instanceof APIError && error.issues.length
-                        ? null
-                        : error
-                    }
-                  />
+                  {/* A stepped-aside confirmation cannot show its error: show it here. */}
+                  {(!confirmation ||
+                    readOnly ||
+                    blocker.state === "blocked") && (
+                    <ErrorNotice error={notice} />
+                  )}
                   {stale && (
-                    <section role="alert">
-                      <h2 className="section-heading">
-                        {t("editor.aNewerRevisionIsAvailable", {
-                          defaultValue: "A newer revision is available",
-                        })}
-                      </h2>
-                      <p>
-                        {t("editor.yourDraftHasNotBeenOverwrittenReview", {
-                          defaultValue:
-                            "Your draft has not been overwritten. Review the current saved product before replacing your edits.",
-                        })}
-                      </p>
+                    <>
+                      {/* Assertive, as main's alert section was; Note alone is a polite status. */}
+                      <div role="alert">
+                        <Note
+                          tone="warning"
+                          title={t("editor.aNewerRevisionIsAvailable", {
+                            defaultValue: "A newer revision is available",
+                          })}
+                          action={
+                            <button
+                              type="button"
+                              className="btn"
+                              data-variant="secondary"
+                              data-size="sm"
+                              onClick={() => {
+                                reset(row);
+                              }}
+                            >
+                              {t("editor.discardUseRevision", {
+                                defaultValue:
+                                  "Discard my edits and use revision {{revision}}",
+                                revision: formatNumber(row.version),
+                              })}
+                            </button>
+                          }
+                        >
+                          {t("editor.yourDraftHasNotBeenOverwrittenReview", {
+                            defaultValue:
+                              "Your draft has not been overwritten. Review the current saved product before replacing your edits.",
+                          })}
+                        </Note>
+                      </div>
                       <ProductPreview value={row.draft} notices={row.notices} />
-                      <Action
-                        onClick={() => {
-                          reset(row);
-                        }}
-                      >
-                        {t("editor.discardUseRevision", {
-                          defaultValue:
-                            "Discard my edits and use revision {{revision}}",
-                          revision: formatNumber(row.version),
-                        })}
-                      </Action>
-                    </section>
+                    </>
                   )}
                   <EditorPriceNotice
                     review={row.price_review}
                     onChanged={changed}
                   />
-                  <div className="shop-toolbar">
-                    <span role="status">
-                      {dirty
-                        ? t("editor.unsavedChanges", {
-                            defaultValue: "Unsaved changes",
-                          })
-                        : t("editor.savedRevision", {
-                            defaultValue: "Saved revision {{revision}}",
-                            revision: formatNumber(revision),
-                          })}
-                    </span>
-                    <span data-edit-entry>
-                      <Action
-                        disabled={
-                          locked ||
-                          routingDirty ||
-                          !dirty ||
-                          row.state === "archived"
-                        }
-                        onClick={() => void act("draft")}
-                      >
-                        {t("editor.saveProductDraft", {
-                          defaultValue: "Save product draft",
-                        })}
-                      </Action>
-                    </span>
-                    <Action
-                      variant="secondary"
-                      disabled={busy || loading}
-                      onClick={changed}
-                    >
-                      {t("editor.refreshProduct", {
-                        defaultValue: "Refresh product",
-                      })}
-                    </Action>
-                  </div>
                 </>
               )}
               <fieldset
@@ -589,11 +659,18 @@ function Editor({
                         change({ ...value, reviewed });
                       }}
                     />
-                    <Action disabled={dirty} onClick={() => void inspect()}>
+                    <button
+                      type="button"
+                      className="btn"
+                      data-variant="secondary"
+                      data-size="sm"
+                      disabled={dirty}
+                      onClick={() => void inspect()}
+                    >
                       {t("editor.previewSavedRevision", {
                         defaultValue: "Preview saved revision",
                       })}
-                    </Action>
+                    </button>
                     {preview && (
                       <>
                         <ShopIssues issues={preview.issues} />
@@ -609,6 +686,7 @@ function Editor({
                           }
                           onClick={() => {
                             setConfirmation("publish");
+                            setError(null);
                           }}
                         >
                           {t("editor.publishReviewedRevision", {
@@ -631,10 +709,15 @@ function Editor({
                         "Pausing blocks new purchases. Archiving hides the product. Existing orders keep their agreed terms. Restoring a previously published product leaves it paused.",
                     })}
                   </p>
-                  <div className="catalog-actions">
+                  <div className="staff-row-buttons">
                     {actions.map((action) => (
                       <Action
                         key={action}
+                        {...(action === "archive"
+                          ? { variant: "destructive" as const }
+                          : action === "pause"
+                            ? { variant: "secondary" as const }
+                            : {})}
                         disabled={
                           locked ||
                           dirty ||
@@ -642,6 +725,7 @@ function Editor({
                         }
                         onClick={() => {
                           setConfirmation(action);
+                          setError(null);
                         }}
                       >
                         {productActionLabel(action, t)}
@@ -649,14 +733,28 @@ function Editor({
                     ))}
                   </div>
                   {confirmation && (
-                    <section role="alert">
-                      <h3>
-                        {t("editor.confirmAction", {
-                          defaultValue: "Confirm {{action}}",
-                          action: productActionVerb(confirmation, t),
-                        })}
-                      </h3>
-                      <p>
+                    <Dialog
+                      size="md"
+                      className="staff-dialog"
+                      title={t("editor.confirmAction", {
+                        defaultValue: "Confirm {{action}}",
+                        action: productActionVerb(confirmation, t),
+                      })}
+                      closeLabel={t("ui:detailDialog.close", {
+                        defaultValue: "Close",
+                      })}
+                      closeDisabled={busy}
+                      initialFocus="heading"
+                      returnFocus
+                      // R-088: below 768 the record content is hidden; leave the top layer so the page is not inert.
+                      // A blocked leave shows its prompt on the page: step aside for it.
+                      suspended={readOnly || blocker.state === "blocked"}
+                      onCancel={() => {
+                        if (!busy) setConfirmation("");
+                      }}
+                    >
+                      <ErrorNotice error={notice} />
+                      <p className="staff-muted">
                         {t("editor.applyAction", {
                           defaultValue:
                             "Apply {{action}} to {{title}}, revision {{revision}}?",
@@ -669,26 +767,36 @@ function Editor({
                           revision: formatNumber(revision),
                         })}
                       </p>
-                      <Action
-                        disabled={locked || dirty}
-                        onClick={() => void act(confirmation)}
-                      >
-                        {t("editor.confirmAction", {
-                          defaultValue: "Confirm {{action}}",
-                          action: productActionVerb(confirmation, t),
-                        })}
-                      </Action>
-                      <Action
-                        disabled={busy}
-                        onClick={() => {
-                          setConfirmation("");
-                        }}
-                      >
-                        {t("editor.keepCurrentState", {
-                          defaultValue: "Keep current state",
-                        })}
-                      </Action>
-                    </section>
+                      <div className="staff-dialog-foot">
+                        <button
+                          type="button"
+                          className="btn"
+                          data-variant="quiet"
+                          disabled={busy}
+                          onClick={() => {
+                            setConfirmation("");
+                          }}
+                        >
+                          {t("editor.keepCurrentState", {
+                            defaultValue: "Keep current state",
+                          })}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn"
+                          data-variant={
+                            confirmation === "archive" ? "danger" : "primary"
+                          }
+                          disabled={locked || dirty}
+                          onClick={() => void act(confirmation)}
+                        >
+                          {t("editor.confirmAction", {
+                            defaultValue: "Confirm {{action}}",
+                            action: productActionVerb(confirmation, t),
+                          })}
+                        </button>
+                      </div>
+                    </Dialog>
                   )}
                 </>
               )}
@@ -712,7 +820,8 @@ function Editor({
                     })}
                   </p>
                   <Link
-                    className="button"
+                    className="btn"
+                    data-variant="secondary"
                     state={
                       state &&
                       typeof state === "object" &&

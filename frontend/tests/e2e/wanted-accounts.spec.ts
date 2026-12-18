@@ -226,10 +226,18 @@ for (const width of [390, 1440]) {
     await expect(subject).toHaveValue("Account request — Mobile Legends");
     await expect(subject).toBeFocused();
     await expect(subject).toBeInViewport();
+    // Card #568: the request opens the shared start dialog; the account is
+    // described in its first message, under the no-passwords warning.
     const form = page.getByRole("group", { name: "Request an account" });
-    await expect(form).toContainText(
-      "Next, describe the account you want in the chat. Don’t share passwords or codes.",
-    );
+    await expect(form.getByLabel("Conversation subject")).toBeVisible();
+    await expect(
+      page
+        .getByRole("group", { name: "First message" })
+        .getByLabel("Message", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Never send passwords in messages.", { exact: true }),
+    ).toBeVisible();
     await expect(page.getByText(/Questions before you order/)).toHaveCount(0);
     await expect(page.getByText(/use its Messages tab/)).toHaveCount(0);
     expect(await noOverflow(page)).toBe(true);
@@ -325,7 +333,7 @@ test("admin manages wanted accounts by keyboard with announcements", async ({
   await expect(keep).toBeFocused();
   await expect(
     page.getByText(
-      "Delete “Epic account with 50 skins”? This can't be undone.",
+      "Delete “Epic account with 50 skins”? This can’t be undone.",
     ),
   ).toBeVisible();
   await keep.press("Enter");

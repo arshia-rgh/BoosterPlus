@@ -1,13 +1,24 @@
 import type { Translator } from "../i18n/runtime";
 import { percentLabel } from "../ui/price";
 import { useI18n } from "../i18n/provider";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { errorMessage } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { Link, useLocation, useSearchParams } from "../portal-router";
 import { filterQuery } from "../ui/list-navigation";
-import { StatusBadge } from "../ui/primitives";
-import { DataTable, TablePagination, type Column } from "../ui/data-table";
+import { RegionError } from "../ui/feedback";
+import { Icon } from "../ui/icon";
+import { Note } from "../ui/note";
+import { SegmentedControl } from "../ui/primitives/segmented-control";
+import { Select } from "../catalog/controls";
+import {
+  PageLead,
+  Pill,
+  StaffEmpty,
+  StaffPager,
+  ViewTabs,
+} from "../admin/staff-page";
+import { pillTone } from "../admin/badge-tone";
 import {
   dateTime,
   discountListSchema,
@@ -18,8 +29,8 @@ import {
 } from "./admin-model";
 import { useSellerRequestCount } from "./request-count";
 import { SellerRequestQueue } from "./seller-requests";
-import { ListFilters } from "../ui/list-filters";
 import "./discounts.css";
+import "../admin/catalog-pages.css";
 
 const statuses = [
   ["active", "Active"],
@@ -29,7 +40,10 @@ const statuses = [
   ["draft", "Drafts"],
   ["archived", "Archived"],
 ] as const;
-type Tab = (typeof statuses)[number][0] | "requests";
+type Status = (typeof statuses)[number][0];
+type Tab = Status | "requests";
+// Column widths (%) from the AdmDiscounts board, 1280 and up.
+const widths = [22, 20, 12, 16, 10, 12, 8];
 const emptyLabels = new Map(
   Object.entries({
     active: "No active discounts",
@@ -40,7 +54,7 @@ const emptyLabels = new Map(
     archived: "No archived discounts",
   }),
 );
-function empty(tab: Exclude<Tab, "requests">, t: Translator) {
+function empty(tab: Status, t: Translator) {
   return t(`adminList.empty.${tab}`, {
     defaultValue: emptyLabels.get(tab) ?? "",
   });
@@ -57,11 +71,12 @@ export function NewDiscountLink({
   return (
     <Link
       data-edit-entry
-      className="ui-button"
-      data-variant={secondary ? "secondary" : undefined}
+      className="btn"
+      data-variant={secondary ? "secondary" : "primary"}
       to="/admin/discounts/new"
       state={{ discountSearch: location.search.slice(1) }}
     >
+      <Icon name="plus" />
       {t("adminList.newDiscount", { defaultValue: "New discount" })}
     </Link>
   );
@@ -71,10 +86,13 @@ function Rules({
   tab,
   category,
   after,
+  footer,
 }: {
-  tab: Exclude<Tab, "requests">;
+  tab: Status;
   category: string;
   after: string;
+  /** Drawn under the list once it has loaded, so loading never pushes it down (CLS). */
+  footer: ReactNode;
 }) {
   const { t, locale } = useI18n("discounts");
   const location = useLocation();
@@ -86,138 +104,182 @@ function Rules({
     `/admin/discounts?${query.toString()}`,
     discountListSchema,
   );
-  type Rule = NonNullable<typeof resource.data>["items"][number];
-  const columns: Column<Rule>[] = [
-    {
-      key: "name",
-      header: t("adminList.discount", { defaultValue: "Discount" }),
-      cell: (rule) => rule.definition.name,
-    },
-    {
-      key: "scope",
-      header: t("adminList.appliesTo", { defaultValue: "Applies to" }),
-      cell: (rule) => {
-        const [applies, detail] = scopeSummary(rule.definition, t, locale);
-        return (
-          <>
-            {applies}
-            {detail && <small className="data-table-quiet"> {detail}</small>}
-          </>
-        );
-      },
-    },
-    {
-      key: "percent",
-      header: t("adminList.reduction", { defaultValue: "Reduction" }),
-      numeric: true,
-      cell: (rule) => (
-        <span className="discount-percent">
-          {t("adminList.upTo", {
-            defaultValue: "Up to {{percent}}",
-            percent: percentLabel(rule.definition.percent, locale),
-          })}
-        </span>
-      ),
-      sortValue: (rule) => rule.definition.percent,
-    },
-    {
-      key: "schedule",
-      header: t("adminList.schedule", { defaultValue: "Schedule" }),
-      cell: (rule) => {
-        const [range, note] = runsSummary(
-          rule.definition,
-          rule,
-          now,
-          t,
-          locale,
-        );
-        return (
-          <>
-            {range}
-            {note && <small className="data-table-quiet"> {note}</small>}
-          </>
-        );
-      },
-    },
-    {
-      key: "status",
-      header: t("adminList.status", { defaultValue: "Status" }),
-      cell: (rule) => {
-        const status = ruleStatus(rule, t);
-        return <StatusBadge tone={status.tone}>{status.label}</StatusBadge>;
-      },
-    },
-    {
-      key: "edited",
-      header: t("adminList.edited", { defaultValue: "Edited" }),
-      cell: (rule) => (
-        <>
-          {rule.updated_by_name ||
-            t("adminList.staffMember", { defaultValue: "a staff member" })}{" "}
-          ·{" "}
-          <time
-            dateTime={rule.updated_at}
-            title={dateTime(rule.updated_at, locale)}
-          >
-            {shortDate(rule.updated_at, locale)}
-          </time>
-        </>
-      ),
-      sortValue: (rule) => rule.updated_at,
-    },
-  ];
+  const rules = resource.data?.items;
   const state = { discountSearch: location.search.slice(1) };
-  return (
-    <div className="discount-rules">
-      <DataTable<Rule>
-        id="admin-discounts"
-        label={t("adminList.discountRules", { defaultValue: "Discount rules" })}
-        columns={columns}
-        rows={resource.data?.items ?? null}
-        loading={resource.loading}
-        error={
-          resource.error
-            ? t("adminList.filtersKept", {
-                defaultValue: "Your filters are kept. {{error}}",
-                error: errorMessage(resource.error, t, locale),
-              })
-            : null
-        }
-        onRetry={resource.reload}
-        rowKey={(rule) => rule.id}
-        rowName={(rule) => rule.definition.name}
-        rowLink={(rule) => ({
-          to: `/admin/discounts/${encodeURIComponent(rule.id)}`,
-          state,
-          label: rule.definition.name,
+  const heads = [
+    t("adminList.discount", { defaultValue: "Discount" }),
+    t("adminList.appliesTo", { defaultValue: "Applies to" }),
+    t("adminList.reduction", { defaultValue: "Reduction" }),
+    t("adminList.schedule", { defaultValue: "Schedule" }),
+    t("adminList.status", { defaultValue: "Status" }),
+    t("adminList.edited", { defaultValue: "Edited" }),
+  ];
+  if (resource.error)
+    return (
+      <>
+        <RegionError
+          error={resource.error}
+          message={t("adminList.filtersKept", {
+            defaultValue: "Your filters are kept. {{error}}",
+            error: errorMessage(resource.error, t, locale),
+          })}
+          retry={resource.reload}
+          busy={resource.loading}
+        />
+        {footer}
+      </>
+    );
+  if (!rules)
+    return (
+      <p className="staff-panel-line" role="status">
+        {t("adminList.loadingDiscounts", {
+          defaultValue: "Loading discounts…",
         })}
-        rowActions={(rule) => [
-          {
-            label: t("adminList.duplicate", { defaultValue: "Duplicate" }),
-            to: `/admin/discounts/new?duplicate=${encodeURIComponent(rule.id)}`,
-            state,
-          },
-        ]}
-        empty={{
-          title: empty(tab, t),
-          description: t("adminList.createOneToLowerPricesForOneItem", {
+      </p>
+    );
+  if (!rules.length)
+    return (
+      <>
+        <StaffEmpty
+          icon="percent"
+          level={2}
+          title={empty(tab, t)}
+          action={<NewDiscountLink secondary />}
+        >
+          {t("adminList.createOneToLowerPricesForOneItem", {
             defaultValue:
               "Create one to lower prices for one item, a category or everything.",
-          }),
-          action: <NewDiscountLink secondary />,
-        }}
-      />
-      {resource.data && (
-        <TablePagination
-          count={resource.data.items.length}
-          next={resource.data.next}
-          noun={["discount", "discounts"]}
+          })}
+        </StaffEmpty>
+        {/* A later page that emptied still needs its way back. */}
+        <StaffPager
           label={t("adminList.discountPages", {
             defaultValue: "Discount pages",
           })}
+          count={0}
+          next=""
+          nextLabel={t("ui:dataTable.next", { defaultValue: "Next" })}
         />
-      )}
-    </div>
+        {footer}
+      </>
+    );
+  return (
+    <>
+      <div className="staff-table-wrap">
+        <table className="staff-t">
+          <caption>
+            {t("adminList.discountRules", { defaultValue: "Discount rules" })}
+          </caption>
+          <thead>
+            <tr>
+              {heads.map((head, index) => (
+                <th key={head} scope="col" data-w={widths.at(index)}>
+                  {head}
+                </th>
+              ))}
+              <th scope="col" data-end data-w={widths.at(-1)}>
+                <span className="ui-visually-hidden">
+                  {t("ui:dataTable.actions", { defaultValue: "Actions" })}
+                </span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rules.map((rule) => {
+              const [applies, detail] = scopeSummary(
+                rule.definition,
+                t,
+                locale,
+              );
+              const [range, note] = runsSummary(
+                rule.definition,
+                rule,
+                now,
+                t,
+                locale,
+              );
+              const status = ruleStatus(rule, t);
+              return (
+                <tr key={rule.id}>
+                  <td data-label={heads[0]}>
+                    <Link
+                      to={`/admin/discounts/${encodeURIComponent(rule.id)}`}
+                      state={state}
+                    >
+                      {rule.definition.name}
+                    </Link>
+                  </td>
+                  <td data-label={heads[1]}>
+                    {detail ? `${applies} · ${detail}` : applies}
+                  </td>
+                  <td data-label={heads[2]} className="staff-num">
+                    {t("adminList.upTo", {
+                      defaultValue: "Up to {{percent}}",
+                      percent: percentLabel(rule.definition.percent, locale),
+                    })}
+                  </td>
+                  <td data-label={heads[3]}>
+                    <span className="staff-cell">
+                      <span className="staff-small staff-subtle">{range}</span>
+                      {note && <span className="staff-small">{note}</span>}
+                    </span>
+                  </td>
+                  <td data-label={heads[4]}>
+                    <Pill tone={pillTone(status.tone)}>{status.label}</Pill>
+                  </td>
+                  <td data-label={heads[5]}>
+                    <span className="staff-small staff-subtle">
+                      <time
+                        dateTime={rule.updated_at}
+                        title={dateTime(rule.updated_at, locale)}
+                      >
+                        {shortDate(rule.updated_at, locale)}
+                      </time>
+                      {" · "}
+                      {rule.updated_by_name
+                        ? `\u2068${rule.updated_by_name}\u2069`
+                        : t("adminList.staffMember", {
+                            defaultValue: "a staff member",
+                          })}
+                    </span>
+                  </td>
+                  <td data-label="" data-end>
+                    <div className="staff-row-buttons" data-edit-entry>
+                      <Link
+                        className="btn"
+                        data-variant="secondary"
+                        data-size="sm"
+                        to={`/admin/discounts/new?duplicate=${encodeURIComponent(rule.id)}`}
+                        state={state}
+                        aria-label={t("adminList.duplicateNamed", {
+                          defaultValue: "Duplicate {{name}}",
+                          name: rule.definition.name,
+                        })}
+                      >
+                        <span className="staff-btn-text">
+                          {t("adminList.duplicate", {
+                            defaultValue: "Duplicate",
+                          })}
+                        </span>
+                      </Link>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <StaffPager
+        label={t("adminList.discountPages", {
+          defaultValue: "Discount pages",
+        })}
+        count={rules.length}
+        next={resource.data?.next ?? ""}
+        nextLabel={t("ui:dataTable.next", { defaultValue: "Next" })}
+      />
+      {footer}
+    </>
   );
 }
 
@@ -236,7 +298,7 @@ export function DiscountsList() {
     : "";
   const after = params.get("after") ?? "";
   const requests = useSellerRequestCount(true);
-  const tabLink = (key: Tab) => {
+  const tabLink = (key: "rules" | "requests") => {
     const saved = params.get("status");
     const restored =
       saved && statuses.some(([status]) => status === saved) ? saved : "active";
@@ -248,124 +310,120 @@ export function DiscountsList() {
     });
     return next.size ? `?${next.toString()}` : "?";
   };
+  const requestsLabel = t("adminList.sellerRequests", {
+    defaultValue: "Seller requests",
+  });
   return (
-    <div className="discount-list">
-      <div className="discount-list-intro">
-        <p>
-          {t("adminList.automaticOffersAndSellerRequests", {
-            defaultValue: "Automatic offers and seller requests.",
-          })}
-        </p>
-      </div>
-      <nav
-        className="admin-view-nav discount-tabs"
-        aria-label={t("adminList.discountViews", {
+    <div className="staff-page discount-list">
+      <PageLead>
+        {t("adminList.automaticOffersAndSellerRequests", {
+          defaultValue: "Automatic offers and seller requests.",
+        })}
+      </PageLead>
+      <ViewTabs
+        label={t("adminList.discountViews", {
           defaultValue: "Discount views",
         })}
-      >
-        {(
-          [
-            ["active", t("adminList.discounts", { defaultValue: "Discounts" })],
-            [
-              "requests",
-              t("adminList.sellerRequests", {
-                defaultValue: "Seller requests",
-              }),
-            ],
-          ] as const
-        ).map(([key, label]) => (
-          <Link
-            key={key}
-            to={{ search: tabLink(key) }}
-            aria-current={
-              (key === "requests" ? tab === "requests" : tab !== "requests")
-                ? "page"
-                : undefined
-            }
-            aria-label={
-              key === "requests" && requests > 0
-                ? t("adminList.waiting", {
-                    defaultValue: "{{label}}, {{countLabel}} waiting",
-                    label,
-                    count: requests,
-                    countLabel: formatNumber(requests),
-                  })
-                : undefined
-            }
-          >
-            {label}
-            {key === "requests" && requests > 0 && (
-              <span className="discount-tab-count" aria-hidden="true">
-                {formatNumber(requests)}
-              </span>
-            )}
-          </Link>
-        ))}
-      </nav>
-      {tab !== "requests" && (
-        // ListFilters (§6.9): status and category as grouped filters with
-        // removable chips; Active is the default view.
-        <ListFilters
-          title={t("adminList.filterDiscounts", {
-            defaultValue: "Filter discounts",
-          })}
-          values={{ tab, ...(category ? { category } : {}) }}
-          defaults={{ tab: "active" }}
-          fields={[
-            {
-              key: "tab",
-              label: t("adminList.status", { defaultValue: "Status" }),
-              options: statuses.map(
-                ([key, label]) =>
-                  [
-                    key,
-                    t(`adminList.statuses.${key}`, { defaultValue: label }),
-                  ] as const,
-              ),
-            },
-            {
-              key: "category",
-              label: t("adminList.category", { defaultValue: "Category" }),
-              options: [
-                [
-                  "",
-                  t("adminList.allCategories", {
-                    defaultValue: "All categories",
-                  }),
-                ],
-                [
-                  "boost",
-                  t("adminList.boostServices", {
-                    defaultValue: "Boost services",
-                  }),
-                ],
-                ["shop", t("adminList.shop", { defaultValue: "Shop" })],
-                [
-                  "accounts",
-                  t("adminList.accounts", { defaultValue: "Accounts" }),
-                ],
-              ],
-            },
-          ]}
-          apply={(next) => {
-            setParams(
-              filterQuery(params, {
-                tab: !next.tab || next.tab === "active" ? null : next.tab,
-                category: next.category || null,
-              }),
-            );
-          }}
-        />
-      )}
+        items={[
+          {
+            to: tabLink("rules"),
+            label: t("adminList.discounts", { defaultValue: "Discounts" }),
+            current: tab !== "requests",
+          },
+          {
+            to: tabLink("requests"),
+            label: requestsLabel,
+            current: tab === "requests",
+            extra:
+              requests > 0 ? (
+                <>
+                  <span className="staff-tab-count" aria-hidden="true">
+                    {formatNumber(requests)}
+                  </span>
+                  <span className="ui-visually-hidden">
+                    {t("adminList.waitingCount", {
+                      defaultValue: ", {{countLabel}} waiting",
+                      count: requests,
+                      countLabel: formatNumber(requests),
+                    })}
+                  </span>
+                </>
+              ) : undefined,
+          },
+        ]}
+      />
       {tab === "requests" ? (
         <SellerRequestQueue after={after} />
       ) : (
-        <Rules
-          key={`${tab}:${category}:${after}`}
-          tab={tab}
-          category={category}
-          after={after}
-        />
+        <>
+          <div className="staff-filter-row">
+            <SegmentedControl
+              label={t("adminList.discountStatus", {
+                defaultValue: "Discount status",
+              })}
+              value={tab}
+              options={statuses.map(([key, label]) => ({
+                value: key,
+                label: t(`adminList.statuses.${key}`, { defaultValue: label }),
+              }))}
+              onChange={(next) => {
+                setParams(
+                  filterQuery(params, {
+                    tab: next === "active" ? null : next,
+                    after: null,
+                  }),
+                );
+              }}
+            />
+            <div className="staff-filter-end">
+              <Select
+                label={t("adminList.category", { defaultValue: "Category" })}
+                value={category}
+                options={[
+                  [
+                    "",
+                    t("adminList.allCategories", {
+                      defaultValue: "All categories",
+                    }),
+                  ],
+                  [
+                    "boost",
+                    t("adminList.boostServices", {
+                      defaultValue: "Boost services",
+                    }),
+                  ],
+                  ["shop", t("adminList.shop", { defaultValue: "Shop" })],
+                  [
+                    "accounts",
+                    t("adminList.accounts", { defaultValue: "Accounts" }),
+                  ],
+                ]}
+                change={(next) => {
+                  setParams(
+                    filterQuery(params, {
+                      category: next || null,
+                      after: null,
+                    }),
+                  );
+                }}
+              />
+            </div>
+          </div>
+          <Rules
+            key={`${tab}:${category}:${after}`}
+            tab={tab}
+            category={category}
+            after={after}
+            footer={
+              <Note tone="info">
+                {t("adminList.noStackingNote", {
+                  defaultValue:
+                    "The best available price applies. Discounts do not combine. Supplier items never sell below cost; the discount shrinks automatically when the cost rises.",
+                })}
+              </Note>
+            }
+          />
+        </>
       )}
     </div>
   );

@@ -1,9 +1,11 @@
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -14,6 +16,7 @@ import { AuthorizedIdentity } from "../identity/frame";
 import { I18nProvider } from "../i18n/provider";
 import { loadResources } from "../i18n/runtime";
 import { fixtureSession } from "../../tests/fixtures/seller-offer/data";
+import { PageHeader, PageTitleProvider } from "../ui/page-header";
 import { SupplierLibrary } from "./library";
 import "../../tests/dialog";
 import { OfferEditor } from "./editor";
@@ -64,7 +67,10 @@ function mount(locked = false) {
             path: "/admin/shop/suppliers",
             element: (
               <EditorLockContext value={locked}>
-                <SupplierLibrary />
+                <PageTitleProvider>
+                  <PageHeader title="Suppliers" afterSlot />
+                  <SupplierLibrary />
+                </PageTitleProvider>
               </EditorLockContext>
             ),
           },
@@ -83,9 +89,9 @@ it("keeps the library, filters and saved markup readable while write actions are
   expect(screen.getByText("2 imported products · 2 offers")).toBeVisible();
   expect(screen.getByLabelText("Supplier environment")).toBeEnabled();
   expect(screen.getByLabelText("Search supplier products")).toBeEnabled();
-  const settings = screen.getByRole("button", { name: /Connection settings/ });
-  fireEvent.click(settings);
-  expect(settings).toHaveTextContent("15.00% default markup");
+  expect(
+    screen.getByRole("region", { name: "Connection settings" }),
+  ).toHaveTextContent("15.00% default markup");
   expect(
     screen.getByText("Reload saved settings", { selector: "button" }),
   ).toBeEnabled();
@@ -95,9 +101,6 @@ it("keeps the library, filters and saved markup readable while write actions are
       { selector: "button" },
     ),
   ).toBeNull();
-  fireEvent.click(
-    screen.getByRole("button", { name: /Refresh supplier catalog/ }),
-  );
   expect(
     screen
       .getByText("Import private catalog", { selector: "button" })
@@ -113,28 +116,42 @@ it("separates environments, private imports and manual products without a purcha
   expect(screen.getByText("New Sandbox purchases paused")).toBeVisible();
   expect(screen.getByText("2 imported products · 2 offers")).toBeVisible();
   expect(
-    screen.getByRole("button", {
-      name: "Import private catalog",
-      hidden: true,
-    }),
-  ).not.toBeVisible();
-  fireEvent.click(
-    screen.getByRole("button", { name: /Refresh supplier catalog/ }),
-  );
-  expect(
     screen.getByRole("button", { name: "Import private catalog" }),
   ).toBeEnabled();
   expect(
     screen.queryByRole("button", { name: /publish|purchase|buy now/i }),
   ).not.toBeInTheDocument();
 });
+it("limits the supplier search to the 120 characters the API accepts", () => {
+  mount();
+  expect(screen.getByLabelText("Search supplier products")).toHaveAttribute(
+    "maxLength",
+    "120",
+  );
+});
+it("offers Clear filters inside the empty block of a filtered import", () => {
+  data.items = [];
+  mount();
+  fireEvent.click(
+    within(screen.getByRole("group", { name: "PLAYORA drafts" })).getByRole(
+      "button",
+      { name: "Not added to drafts" },
+    ),
+  );
+  expect(
+    screen
+      .getByRole("button", { name: "Clear filters" })
+      .closest(".staff-empty"),
+  ).not.toBeNull();
+});
 it("filters the entire import by draft status and resets pinned pagination", () => {
   data.next = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
   mount();
-  fireEvent.click(screen.getByRole("button", { name: /More filters/ }));
-  fireEvent.change(screen.getByLabelText("PLAYORA drafts"), {
-    target: { value: "not_added" },
-  });
+  const drafts = () =>
+    within(screen.getByRole("group", { name: "PLAYORA drafts" }));
+  fireEvent.click(
+    drafts().getByRole("button", { name: "Not added to drafts" }),
+  );
   expect(useResource).toHaveBeenCalledWith(
     "/admin/shop/suppliers/nexus-sandbox/library?listing=not_added",
     expect.anything(),
@@ -144,9 +161,7 @@ it("filters the entire import by draft status and resets pinned pagination", () 
     `/admin/shop/suppliers/nexus-sandbox/library?listing=not_added&after=${data.next}&import=${importID}`,
     expect.anything(),
   );
-  fireEvent.change(screen.getByLabelText("PLAYORA drafts"), {
-    target: { value: "added" },
-  });
+  fireEvent.click(drafts().getByRole("button", { name: "Already added" }));
   expect(
     vi
       .mocked(useResource)
@@ -235,7 +250,6 @@ it("keeps unsaved edits after conflict and guards return to the library", async 
   fireEvent.click(screen.getByRole("button", { name: "Back to products" }));
   fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
   expect(reload).toHaveBeenCalledTimes(1);
-  fireEvent.click(screen.getByRole("button", { name: /Connection settings/ }));
   fireEvent.click(
     screen.getByRole("button", { name: "Reload saved settings" }),
   );
@@ -244,7 +258,6 @@ it("keeps unsaved edits after conflict and guards return to the library", async 
 });
 it("clears corrected default-markup feedback and reloads saved settings after discard", async () => {
   mount();
-  fireEvent.click(screen.getByRole("button", { name: /Connection settings/ }));
   fireEvent.click(
     screen.getByRole("button", { name: "Default markup: 15.00%" }),
   );
@@ -288,9 +301,6 @@ it("clears costs and unsaved drafts when the admin session changes", () => {
 it("reuses the import request identity after a lost response", async () => {
   mount();
   vi.mocked(post).mockRejectedValue(new APIError("Connection lost"));
-  fireEvent.click(
-    screen.getByRole("button", { name: /Refresh supplier catalog/ }),
-  );
   fireEvent.click(
     screen.getByRole("button", { name: "Import private catalog" }),
   );
@@ -500,8 +510,9 @@ it("preserves an automation draft across connection changes and transient refres
   connectionError = new Error("Temporary connection-list failure");
   rendered.rerender(view());
   expect(
-    screen.getByRole("button", { name: "Retry supplier connections" }),
+    screen.getByText(/Supplier connections could not be loaded/),
   ).toBeVisible();
+  expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
   expect(screen.getByLabelText("Default markup (%)")).toHaveValue("22.50");
   const forbidden = new APIError("Access revoked");
   forbidden.status = 403;
@@ -595,12 +606,11 @@ it("gives supplier amounts the money style and keeps fallbacks and rules neutral
   second.pricing.cost_usd = "";
   second.pricing.preview_amount_minor = "";
   mount();
-  const amount = (label: RegExp) =>
-    screen
-      .getAllByText(label, { selector: "dt" })
-      .map((term) => term.nextElementSibling as HTMLElement);
-  const [cost, missingCost] = amount(/^Supplier unit cost$/);
-  const [preview, missingPreview] = amount(/^Customer preview/);
+  const amount = (label: string) => [
+    ...document.querySelectorAll<HTMLElement>(`td[data-label="${label}"]`),
+  ];
+  const [cost, missingCost] = amount("Supplier unit cost");
+  const [preview, missingPreview] = amount("Customer price");
   expect(cost?.querySelector(".money")).toHaveTextContent(/^USD 10$/);
   expect(preview?.querySelector(".money")).toHaveTextContent(/^USD 11\.50$/);
   expect(missingCost).toHaveTextContent("Unavailable");
@@ -610,14 +620,67 @@ it("gives supplier amounts the money style and keeps fallbacks and rules neutral
   for (const rule of document.querySelectorAll(".supplier-price-rule"))
     expect(rule.querySelector(".money")).toBeNull();
 });
+it("names the default and offer markup rules in complete messages", () => {
+  const [, second] = data.items.flatMap((product) => product.offers);
+  if (!second) throw new Error("fixture needs two offers");
+  second.pricing.markup_bps = 2025;
+  second.pricing.effective_markup_bps = 2025;
+  mount();
+  expect(
+    [...document.querySelectorAll('td[data-label="Pricing"]')].map(
+      (cell) => cell.textContent,
+    ),
+  ).toEqual(["15.00% default markup", "20.25% offer markup"]);
+});
+it("names an unavailable supplier game in a complete message", () => {
+  data.games = [
+    ...data.games,
+    { id: "closed-game", name: "Closed game", closed: true },
+  ];
+  mount();
+  expect(
+    [...screen.getByLabelText("Supplier game").querySelectorAll("option")].map(
+      (option) => option.textContent,
+    ),
+  ).toContain("Closed game · unavailable");
+});
 it("keeps a non-numeric supplier value plain text, not money (AA1)", () => {
   const [first] = data.items.flatMap((product) => product.offers);
   if (!first) throw new Error("fixture needs an offer");
   first.pricing.cost_usd = "Ready";
   mount();
-  const cost = screen.getAllByText(/^Supplier unit cost$/, {
-    selector: "dt",
-  })[0]?.nextElementSibling;
+  const cost = document.querySelector('td[data-label="Supplier unit cost"]');
   expect(cost).toHaveTextContent(/^USD Ready$/);
   expect(cost?.querySelector(".money")).toBeNull();
+});
+
+it("spaces Open listing draft and Refresh draft as one row of buttons", () => {
+  const first = data.items[0];
+  const offer = first?.offers[0];
+  if (!offer) throw new Error("fixture has no offer");
+  offer.pricing.shop_product_id = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  mount();
+  const open = screen.getByRole("link", { name: "Open listing draft" });
+  const refresh = screen.getByRole("button", {
+    name: "Refresh draft from supplier settings",
+  });
+  // The cell's row gap does not reach inside PrepareListing: its own row does.
+  expect(open.parentElement).toHaveClass("staff-row-buttons");
+  expect(refresh.parentElement).toBe(open.parentElement);
+});
+it("lets phones hide the Actions cell only when it holds no listing link", () => {
+  const offer = data.items[0]?.offers[0];
+  if (!offer) throw new Error("fixture has no offer");
+  mount();
+  // Unlinked: every action is an edit entry, so the whole cell is one.
+  const prepare = screen.getAllByRole("button", {
+    name: /Prepare listing draft/,
+  })[0];
+  expect(prepare?.closest("td")).toHaveAttribute("data-edit-entry");
+  cleanup();
+  offer.pricing.shop_product_id = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  mount();
+  expect(
+    screen.getByRole("link", { name: "Open listing draft" }).closest("td"),
+  ).not.toHaveAttribute("data-edit-entry");
 });

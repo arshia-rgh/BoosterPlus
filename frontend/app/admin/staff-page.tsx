@@ -1,7 +1,18 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../i18n/provider";
-import { Link } from "../portal-router";
+import {
+  Link,
+  NavigationType,
+  useLocation,
+  useNavigationType,
+} from "../portal-router";
 import { usePageHeaderActions, usePageHeaderAfter } from "../ui/page-header";
 import { usePageLinks } from "../ui/data-table";
 import { revealInRow } from "../ui/primitives/tabs";
@@ -38,18 +49,22 @@ export function CardHead({
   title,
   note,
   children,
+  level = 2,
 }: {
   id?: string;
   title: ReactNode;
   note?: ReactNode;
   children?: ReactNode;
+  /** Heading level, for a card nested under a section heading. */
+  level?: 2 | 3 | 4;
 }) {
+  const Heading = `h${String(level)}` as "h2" | "h3" | "h4";
   return (
     <div className="staff-card-head">
       <div className="staff-card-title">
-        <h2 id={id} className="staff-h3">
+        <Heading id={id} className="staff-h3">
           {title}
-        </h2>
+        </Heading>
         {note && <p className="staff-small staff-muted">{note}</p>}
       </div>
       {children && <div className="staff-card-tools">{children}</div>}
@@ -87,18 +102,29 @@ export function StaffEmpty({
   icon = "magnifying-glass",
   title,
   children,
+  action,
+  level = 3,
 }: {
   icon?: IconName;
   title: string;
+  /** 2 where the block stands in for a card whose head is an h2. */
+  level?: 2 | 3;
   children?: ReactNode;
+  /** The way forward, drawn inside the empty block (DESIGN §6.6). */
+  action?: ReactNode;
 }) {
   return (
     <div className="staff-empty">
       <span className="staff-empty-icon" aria-hidden="true">
         <Icon name={icon} />
       </span>
-      <h3 className="staff-h3">{title}</h3>
+      {level === 2 ? (
+        <h2 className="staff-h3">{title}</h2>
+      ) : (
+        <h3 className="staff-h3">{title}</h3>
+      )}
       {children && <p className="staff-muted">{children}</p>}
+      {action}
     </div>
   );
 }
@@ -116,22 +142,66 @@ export function StaffFilters({
 }: {
   label: string;
   /** id: an exact identifier (mono, LTR, the boards' 320 px field). */
-  search?: { key: string; label: string; value: string; id?: boolean };
+  search?: {
+    key: string;
+    label: string;
+    value: string;
+    id?: boolean;
+    maxLength?: number;
+  };
   selects: {
     key: string;
     label: string;
     value: string;
     options: readonly (readonly [string, string])[];
+    disabled?: boolean;
   }[];
   apply: (key: string, value: string) => void;
 }) {
   const [query, setQuery] = useState(search?.value ?? "");
   const [shown, setShown] = useState(search?.value ?? "");
-  // A back or forward navigation changes the applied search: follow it.
-  if (search && shown !== search.value) {
-    setShown(search.value);
-    setQuery(search.value);
+  // The search this form sent and the URL has not reached yet.
+  const [sent, setSent] = useState<string | null>(null);
+  // A select changed while that search was loading: callers build the URL
+  // from params that lack it, so hold the choice until the search lands, then
+  // apply it (#658).
+  // shortcut: holds the last select only (the shop list and directory have two); queue them if staff lose a choice made within one search load.
+  const [held, setHeld] = useState<readonly [string, string] | null>(null);
+  const [due, setDue] = useState<readonly [string, string] | null>(null);
+  const { key: at } = useLocation();
+  const navigationType = useNavigationType();
+  const [seen, setSeen] = useState(at);
+  const applied = search?.value ?? "";
+  // Any navigation settles what is pending. Only our own search landing
+  // releases a held choice and keeps what was typed since; anything else (a
+  // back or forward step, a page link) replaced it, so the form follows the
+  // URL and drops what was held.
+  if (seen !== at || shown !== applied) {
+    // Back or Forward to an entry with the same search is not our landing:
+    // releasing then would push straight after it.
+    const ours =
+      sent !== null &&
+      applied === sent &&
+      !(seen !== at && navigationType === NavigationType.Pop);
+    setSeen(at);
+    setShown(applied);
+    // A sent search that never landed was dropped: show what applies.
+    if (!ours && (shown !== applied || sent !== null)) setQuery(applied);
+    // Our search landed: drop the spaces it was sent without.
+    else if (ours && query.trim() === applied) setQuery(applied);
+    setSent(null);
+    setHeld(null);
+    setDue(ours ? held : null);
   }
+  // The released choice reached the URL: stop drawing it over the value.
+  if (due && selects.find((select) => select.key === due[0])?.value === due[1])
+    setDue(null);
+  const release = useEffectEvent((key: string, value: string) => {
+    apply(key, value);
+  });
+  useEffect(() => {
+    if (due) release(...due);
+  }, [due]);
   return (
     <form
       role="search"
@@ -139,7 +209,10 @@ export function StaffFilters({
       className="staff-filters"
       onSubmit={(event) => {
         event.preventDefault();
-        if (search) apply(search.key, query.trim());
+        if (!search) return;
+        const next = query.trim();
+        setSent(next === search.value ? null : next);
+        apply(search.key, next);
       }}
     >
       {search && (
@@ -150,16 +223,33 @@ export function StaffFilters({
               : "staff-filter-search"
           }
         >
-          <Text label={search.label} value={query} change={setQuery} />
+          <Text
+            label={search.label}
+            value={query}
+            change={setQuery}
+            {...(search.maxLength ? { maxLength: search.maxLength } : {})}
+          />
         </div>
       )}
       {selects.map((select) => (
         <div className="staff-filter-select" key={select.key}>
           <Select
             label={select.label}
-            value={select.value}
+            value={
+              held?.[0] === select.key
+                ? held[1]
+                : due?.[0] === select.key
+                  ? due[1]
+                  : select.value
+            }
             options={select.options}
+            disabled={select.disabled ?? false}
             change={(value) => {
+              if (sent !== null) {
+                setHeld([select.key, value]);
+                return;
+              }
+              setDue(null);
               apply(select.key, value);
             }}
           />

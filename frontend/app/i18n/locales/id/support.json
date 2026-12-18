@@ -21,7 +21,6 @@
   },
   "inbox": {
     "filterConversations": "Filter percakapan",
-    "yourConversations": "Percakapan Anda",
     "newConversation": "Percakapan baru",
     "cancel": "Batal",
     "conversationResults": "Hasil percakapan",
@@ -47,7 +46,22 @@
     "rowName": "percakapan {{subject}}",
     "conversation": "percakapan",
     "loadFailure": "Percakapan Anda tidak dapat dimuat.",
-    "conversationsTitle": "Percakapan"
+    "conversationsTitle": "Percakapan",
+    "searchPlaceholder": "Subjek atau referensi",
+    "anyStatus": "Semua status",
+    "kindOrders": "Pesanan",
+    "kindGeneral": "Umum",
+    "updatedAt": "Diperbarui <time/>",
+    "close": "Tutup",
+    "lead": "Percakapan dengan dukungan PLAYORA.",
+    "staffLead": "Percakapan pelanggan, penjual, dan pesanan.",
+    "readAll": "Semua",
+    "anyone": "Siapa saja",
+    "showAllCustomers": "Tampilkan semua pelanggan",
+    "oneCustomer": "Menampilkan percakapan satu pelanggan.",
+    "nothingWaiting": "Tidak ada percakapan yang perlu dibalas staf.",
+    "staffEmptyHint": "Percakapan pelanggan, penjual, dan pesanan muncul di sini.",
+    "customerEmptyHint": "Percakapan Anda dengan PLAYORA muncul di sini."
   },
   "notifications": {
     "manageEmailPreferences": "Kelola preferensi email",
@@ -55,11 +69,16 @@
     "nextNotices": "Pemberitahuan berikutnya",
     "newestActivity": "Aktivitas terbaru",
     "orderReference": " · Pesanan {{id}}",
-    "emailOffNote": ". Pembaruan tetap muncul di sini saat email dinonaktifkan.",
     "loadFailed": "Kami tidak dapat memuat aktivitas Anda.",
-    "unreadSuffix": ", belum dibaca",
     "markingAllRead": "Menandai sebagai dibaca…",
-    "markAllRead": "Tandai semua dibaca"
+    "markAllRead": "Tandai semua dibaca",
+    "reviewReference": "Ulasan {{id}}",
+    "orderLine": "Pesanan {{id}}",
+    "submissionReference": "Pengajuan {{id}}",
+    "emailOffLead": "Pembaruan tetap muncul di sini saat email nonaktif.",
+    "markFailed": "Kami tidak dapat menandai aktivitas Anda sebagai dibaca.",
+    "unread": "Belum dibaca",
+    "pages": "Halaman aktivitas"
   },
   "new": {
     "loading": "Memuat…",
@@ -67,7 +86,14 @@
     "creationWasNotConfirmedKeepThisRequest": "Kami belum bisa memastikan percakapan sudah dibuat. Coba lagi tanpa mengubah apa pun untuk membuka percakapan yang sama.",
     "accountRequestSubject": "Permintaan akun — {{game}}",
     "listingQuestion": "Pertanyaan tentang akun {{listing}}",
-    "orderSubject": "Bantuan pesanan {{name}}"
+    "orderSubject": "Bantuan pesanan {{name}}",
+    "subjectPlaceholder": "Apa yang perlu dibantu?",
+    "firstMessage": "Pesan pertama",
+    "message": "Pesan",
+    "messagePlaceholder": "Ceritakan lebih lanjut",
+    "messageNotConfirmed": "Percakapan Anda sudah dibuka, tetapi kami tidak dapat memastikan pesan Anda terkirim. Coba lagi untuk memeriksa; pesan tidak akan terkirim dua kali.",
+    "openWithoutMessage": "Buka percakapan",
+    "retrySend": "Coba kirim lagi"
   },
   "composer": {
     "messageAudience": "Penerima pesan",
@@ -78,7 +104,8 @@
     "sendNotConfirmedYourMessageIsKept": "Kami belum bisa memastikan pesan Anda terkirim. Pesan masih ada di sini. Coba lagi untuk memeriksa tanpa mengirimnya dua kali.",
     "to": "Kepada: {{audience}}",
     "pressEnter": "Tekan Enter untuk mengirim",
-    "noPasswords": "Jangan pernah mengirim kata sandi dalam pesan."
+    "noPasswords": "Jangan pernah mengirim kata sandi dalam pesan.",
+    "send": "Kirim"
   },
   "staffControls": {
     "manageConversation": "Kelola percakapan",
@@ -91,15 +118,16 @@
     "linkToCustomerOrderID": "Tautkan ke ID pesanan pelanggan",
     "theOrderMustBelongToThisConversationS": "Pesanan harus milik pelanggan percakapan ini. Percakapan asli tetap disimpan.",
     "linkOrder": "Tautkan pesanan",
-    "changed": "Percakapan berubah saat Anda mengedit. Tinjau kontrol terbaru sebelum menyimpan."
+    "changed": "Percakapan berubah saat Anda mengedit. Tinjau kontrol terbaru sebelum menyimpan.",
+    "boosterSharing": "Berbagi dengan booster",
+    "boosterCanRead": "Booster yang ditugaskan dapat membaca obrolan ini.",
+    "sharingPaused": "Berbagi dengan booster dijeda."
   },
   "thread": {
-    "conversationSwitcher": "Pemilih percakapan",
     "inbox": "Kotak masuk",
     "allConversations": "Semua percakapan",
     "loadingInbox": "Memuat kotak masuk…",
     "recentConversations": "Percakapan terbaru",
-    "refreshRecentConversations": "Segarkan percakapan terbaru",
     "chat": "Chat",
     "status": "Status",
     "unread": "Belum dibaca",
@@ -121,7 +149,12 @@
     "added_one": "{{countLabel}} pesan baru dalam percakapan ini.",
     "added_other": "{{countLabel}} pesan baru dalam percakapan ini.",
     "unreadCount": "{{countLabel}} belum dibaca",
-    "newMessagesCount": "Pesan baru ({{countLabel}})"
+    "newMessagesCount": "Pesan baru ({{countLabel}})",
+    "reconnect": "Sambungkan ulang",
+    "breadcrumb": "Jejak navigasi",
+    "messages": "Pesan",
+    "conversation": "Percakapan",
+    "conversationStarted": "Percakapan dimulai · {{when}}"
   },
   "card": {
     "checkAccessAgain": "Periksa akses lagi",
@@ -154,7 +187,7 @@
     "availableUntilTime": "Tersedia hingga {{time}}."
   },
   "create": {
-    "sendAForm": "＋ Kirim formulir",
+    "sendAForm": "Kirim formulir",
     "sendAForm2": "Kirim formulir",
     "steps": "Langkah",
     "1Write": "1. Tulis",
@@ -183,7 +216,7 @@
     "choicesOnePerLine": "Pilihan (satu per baris)",
     "required": "wajib",
     "protectedSensitive": "Terlindungi / sensitif",
-    "addField": "＋ Tambah kolom",
+    "addField": "Tambah kolom",
     "expiresAfterHours": "Kedaluwarsa setelah (jam)",
     "customerFallback": "pelanggan",
     "sentTo": "Formulir dikirim kepada {{recipient}}",
@@ -228,7 +261,6 @@
     "orderSupport": "Bantuan pesanan",
     "preSalesSupport": "Bantuan prapenjualan",
     "waitingForYou": "Menunggu Anda",
-    "withSupport": "Sedang ditangani bantuan",
     "resolved": "Selesai",
     "needsStaffReply": "Perlu balasan staf",
     "waitingForCustomer": "Menunggu pelanggan",
@@ -320,7 +352,6 @@
     "previouslySharedAccess": "Akses yang dibagikan sebelumnya",
     "chooseOneOfTheListedOptions": "Pilih salah satu opsi yang tercantum.",
     "completeThisFieldUsingAtMost2000Characters": "Isi kolom ini dengan maksimal 2.000 karakter.",
-    "closeNewConversation": "Tutup percakapan baru",
     "newConversation": "Percakapan baru",
     "order": "Pesanan",
     "submission": "Pengajuan",
@@ -387,7 +418,6 @@
     "reply": "Balas",
     "separateDraftsAttachmentsResetWhenSwitchingAudience": "Draf terpisah. Lampiran direset saat mengganti penerima.",
     "internalProof": "Bukti internal",
-    "proofImages": "Gambar bukti",
     "retrySameForm": "Coba lagi formulir yang sama",
     "sendForm": "Kirim formulir",
     "shortText": "Teks pendek",
@@ -502,5 +532,10 @@
     "label22": "Bayaran Anda telah dilepas",
     "label23": "Sesi bermain Anda telah dikonfirmasi",
     "label24": "Pekerjaan Anda disetujui"
+  },
+  "status": {
+    "answered": "Dijawab",
+    "open": "Terbuka",
+    "closed": "Ditutup"
   }
 }

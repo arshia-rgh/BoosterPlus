@@ -2,7 +2,6 @@
   "admin": {
     "addAServiceInBoostingFormsBefore": "أضف خدمة في نماذج رفع التصنيف قبل إعداد تقديرها.",
     "afterPayment": "بعد الدفع",
-    "allCatalogDrafts": "كل مسودات الكتالوج",
     "allStates": "كل الحالات",
     "archived": "مؤرشف",
     "archivedGame": "لعبة مؤرشفة",
@@ -14,7 +13,6 @@
     "catalogConfiguration": "إعدادات الكتالوج",
     "catalogEditorPrivateDraft": "محرر الكتالوج · مسودة خاصة",
     "catalogPublished": "نُشر الكتالوج.",
-    "catalogSection": "قسم الكتالوج",
     "catalogSections": "أقسام الكتالوج",
     "catalogState": "حالة الكتالوج",
     "catalogUnavailableRetryLoadingDrafts": "الكتالوج غير متاح. أعد محاولة تحميل المسودات.",
@@ -133,7 +131,15 @@
     "withdrawArt": "سحب اعتماد الصور",
     "artKitOnly": "الصورة في «{{section}}» منفصلة: لا تظهر أبدًا كصورة للعبة.",
     "artApprovedSaved": "اعتُمدت الصور.",
-    "artWithdrawnSaved": "سُحب اعتماد الصور."
+    "artWithdrawnSaved": "سُحب اعتماد الصور.",
+    "artApprovedPill": "الصور معتمدة",
+    "artNotApprovedPill": "غير معتمدة",
+    "artAppliesAtOnce": "يُطبَّق فورًا دون نشر. يتطلب تحققًا حديثًا ويُسجَّل في سجل التدقيق.",
+    "gamesColumnActions": "الإجراءات",
+    "view": "عرض",
+    "edit": "تعديل",
+    "cancel": "إلغاء",
+    "closeEditor": "إغلاق المحرر"
   },
   "articlePromotionTarget": {
     "checkingSelectedArticle": "جارٍ التحقق من المقال المحدد…",
@@ -229,7 +235,6 @@
     "oneCodePerOrderChecksAreProvisional": "رمز واحد لكل طلب. الفحوص مبدئية حتى يحجز طلب قابل للدفع استخدام القسيمة. لا تنشئ الخصومات رصيدًا في المحفظة مطلقًا.",
     "percentage": "نسبة مئوية",
     "perCustomerUsageLimit": "حد الاستخدام لكل عميل",
-    "permanentCode": "الرمز الدائم: {{code}}",
     "fixedWithinStaffLimits": "عدد صحيح موجب بالوحدات الصغرى، لا يتجاوز {{admin}}% من الحد الأدنى للمجموع الفرعي ({{owner}}% للمالك).",
     "refreshCouponList": "تحديث قائمة القسائم",
     "resaleDiscountsMustNotReduceAcceptedSeller": "يجب ألا تقلل خصومات إعادة البيع مستحقات البائع المتفق عليها. يصبح إتمام شراء إعادة البيع متاحًا مع تجارة الحسابات.",
@@ -238,11 +243,9 @@
     "savedPolicySnapshotsExistingAcceptedContractsRetain": "نسخ محفوظة من السياسات؛ تحتفظ العقود المقبولة الحالية بنسخها الخاصة.",
     "selectCurrency": "اختيار العملة",
     "startsAt": "تبدأ في",
-    "statusRevision": "· {{status}} · النسخة {{revision}}",
     "theEndInstantIsExclusiveEnterAn": "لحظة النهاية غير مشمولة. أدخل طابعًا زمنيًا ISO مع المنطقة الزمنية.",
     "yourDraftIsBasedOnTheLatest": "تستند مسودتك إلى أحدث نسخة محفوظة.",
     "zeroMeansUnlimitedHeldAndRedeemedUses": "الصفر يعني بلا حد. تُحسب الاستخدامات المحجوزة والمستعملة عبر جميع المراجعات؛ تعديل القسيمة أو رد قيمتها لا يعيد ضبط استخدامها.",
-    "viewCode": "عرض {{code}}",
     "facts": {
       "all": "الكل",
       "none": "لا شيء",
@@ -258,8 +261,20 @@
       "packages": "الباقات",
       "categories": "الفئات",
       "runs": "فترة السريان",
-      "runsRange": "من <start/> إلى <end/>"
-    }
+      "runsRange": "من <start/> إلى <end/>",
+      "unlimited": "غير محدود"
+    },
+    "couponCategory": "فئة القسيمة",
+    "nameRevision": "{{name}} · النسخة {{revision}}",
+    "limits": "الحدود",
+    "eligibility": "الأهلية",
+    "saving": "جارٍ الحفظ…",
+    "showRevisions": "عرض النسخ",
+    "editLine": "تعديل {{code}} · {{status}} · النسخة {{revision}}",
+    "editLineLatest": "تعديل {{code}} · {{status}} · النسخة {{revision}} · تستند مسودتك إلى أحدث نسخة محفوظة.",
+    "nameStatus": "{{name}} · {{status}}",
+    "codeCannotBeRenamed": "لا يمكن إعادة تسمية الرموز أو إعادة استخدامها.",
+    "chooseACoupon": "اختر قسيمة لعرضها أو تعديلها."
   },
   "couponValidation": {
     "chooseAtLeastOneCategory": "اختر فئة واحدة على الأقل.",
@@ -680,7 +695,7 @@
     "customersSeeOneNRemainingCount": "يرى العميل عدد الوحدات المتبقية. يُعرض له الأصغر من رقمين: الكمية المتبقية في المخزون وما يزال بإمكانه شراؤه ضمن الحد المسموح.",
     "endsAtUTC": "تنتهي في (UTC)",
     "enterTheExactCodeAndCurrentVersion": "أدخل الرمز الدقيق والإصدار الحالي من إدارة القسائم. يجب أن تشمل القسيمة فترة العرض كاملة وهذه الباقة. اتركه فارغًا للسعر المعتاد.",
-    "example20261001T120000Z": "مثال: 2026-10-01T12:00:00Z",
+    "example20261001T120000Z": "مثال: ⁨2026-10-01T12:00:00Z⁩",
     "featuredOffers": "عروض مميزة",
     "firstAccounts": "الحسابات الأولى",
     "includeThisOfferWhenTheCatalogIs": "تضمين هذا العرض عند نشر الكتالوج",

@@ -321,7 +321,10 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
       .getByRole("link", { name: "Messages & proof", exact: true })
       .click();
     // Shop proof is a staff-only record: the customer sees the delivery result.
-    await page.getByLabel("Message audience").selectOption("internal");
+    await page
+      .getByRole("group", { name: "Message audience" })
+      .getByRole("button", { name: "Internal note" })
+      .click();
     await page.getByLabel("Message type").selectOption("proof");
     await page
       .getByLabel("Internal note", { exact: true })

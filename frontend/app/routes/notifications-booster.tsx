@@ -16,6 +16,7 @@ export default function Page() {
   const { t } = useI18n("metadata");
   return (
     <Identity
+      afterSlot
       title={t("notificationsBooster.activity", { defaultValue: "Activity" })}
       capability="booster"
     >

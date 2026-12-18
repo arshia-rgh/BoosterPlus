@@ -2,16 +2,19 @@ import { type Translator } from "../i18n/runtime";
 import { useI18n } from "../i18n/provider";
 import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { RelativeTime } from "../ui/local-time";
-import "../ui/secondary.css";
+import { RegionError } from "../ui/feedback";
+import { PortalLoader } from "../ui/loading";
+import { Icon, type IconName } from "../ui/icon";
 import { useEffect, useRef, useState } from "react";
+import { HeaderActions, HeaderLead } from "./header-slots";
 import { Link, useNavigate, useSearchParams } from "../portal-router";
-import { Action, ErrorNotice } from "../catalog/controls";
 import { command } from "../identity/api";
 import { activePortal } from "../identity/portal";
 import { activityReadEvent } from "../account/activity-count";
 import { useResource } from "../orders/resource";
 import { moneyText } from "../ui/money-text";
 import { z } from "../validation";
+import "./activity.css";
 // Each notice brings its own fixed text. Older rows without one still read well.
 const noticesSchema = z.object({
   notifications: z.array(
@@ -22,10 +25,13 @@ const noticesSchema = z.object({
       read: z.boolean(),
       created_at: z.string(),
       label: z.string().default(""),
+      // Card #568: the thread's subject, on conversation notices only.
+      subject: z.string().optional(),
     }),
   ),
   next: z.string(),
 });
+type Notice = z.infer<typeof noticesSchema>["notifications"][number];
 function noticeFallbacks(t: Translator) {
   return new Map([
     [
@@ -66,16 +72,44 @@ function noticeFallbacks(t: Translator) {
     ],
   ]);
 }
-/** The same short reference the order page uses in its heading. */
-function orderReference(href: string, t: Translator) {
-  const id = /\/orders\/([^/?#]+)/.exec(href)?.[1];
-  return id
-    ? t("support:notifications.orderReference", {
-        defaultValue: "\u00a0· Order {{id}}",
-        id: id.slice(0, 8),
+/** The customer board's tile icon for each notice kind. */
+function noticeIcon(kind: string): IconName {
+  if (kind.startsWith("conversation") || kind.startsWith("coordination"))
+    return "chats-circle";
+  if (kind.startsWith("review")) return "star";
+  if (kind.startsWith("submission")) return "users";
+  if (kind.startsWith("booking")) return "calendar-dots";
+  return "package";
+}
+/**
+ * The line under a notice (boards: "Order [ORDER-REF]", "Review [REF]",
+ * "Submission [REF]", or the conversation's subject). Built only from the
+ * notice's own link and subject; nothing else is looked up.
+ */
+function noticeReference(notice: Notice, t: Translator) {
+  if (notice.subject) return notice.subject;
+  const id = (pattern: RegExp) =>
+    pattern.exec(notice.href)?.[1]?.slice(0, 8) ?? "";
+  const order = id(/\/orders\/([^/?#]+)/);
+  if (notice.kind === "review_customer" && order)
+    return t("support:notifications.reviewReference", {
+      defaultValue: "Review {{id}}",
+      id: order,
+    });
+  if (order)
+    return t("support:notifications.orderLine", {
+      defaultValue: "Order {{id}}",
+      id: order,
+    });
+  const submission = id(/^\/sell\/([^/?#]+)/);
+  return submission
+    ? t("support:notifications.submissionReference", {
+        defaultValue: "Submission {{id}}",
+        id: submission,
       })
     : "";
 }
+
 export default function Notifications() {
   const { t } = useI18n("support");
   const portal = activePortal();
@@ -91,22 +125,26 @@ export default function Notifications() {
       left.current = true;
     };
   }, []);
-  const [params] = useSearchParams(),
-    resource = useResource(
-      "/me/notifications?after=" +
-        encodeURIComponent(params.get("after") ?? ""),
+  const [params] = useSearchParams();
+  const after = params.get("after") ?? "";
+  const resource = useResource(
+      "/me/notifications?after=" + encodeURIComponent(after),
       noticesSchema,
     ),
     [error, setError] = useState<unknown>(null),
     [busy, setBusy] = useState(false);
   useRefreshOnReturn(resource.reload);
-  // R-016: one "Mark all read" for the notices on this page, through the
-  // existing per-notice read call (there is no bulk endpoint).
-  async function readAll(ids: string[]) {
+  const notices = resource.data?.notifications ?? [];
+  const unread = notices.some((notice) => !notice.read);
+  // Card #557: one call marks every notice up to the newest one listed here;
+  // a notice that arrives meanwhile stays unread.
+  async function readAll(upTo: string) {
     setBusy(true);
     setError(null);
     try {
-      for (const id of ids) await command(`/me/notifications/${id}/read`);
+      await command(
+        "/me/notifications/read-all?up_to=" + encodeURIComponent(upTo),
+      );
       window.dispatchEvent(new Event(activityReadEvent));
     } catch (cause) {
       setError(cause);
@@ -115,153 +153,287 @@ export default function Notifications() {
       setBusy(false);
     }
   }
-  const unread =
-    resource.data?.notifications.filter((notice) => !notice.read) ?? [];
-  return (
-    <section>
-      <p>
-        <Link to={`${root}/account/preferences`}>
-          {t("notifications.manageEmailPreferences", {
-            defaultValue: "Manage email preferences",
+  const markAll = () => {
+    if (notices[0]) void readAll(notices[0].id);
+  };
+  const preferences = (
+    <Link
+      to={`${root}/account/preferences`}
+      className={staff ? "btn" : "activity-link"}
+      data-variant={staff ? "quiet" : undefined}
+    >
+      {t("notifications.manageEmailPreferences", {
+        defaultValue: "Manage email preferences",
+      })}
+    </Link>
+  );
+  const marking = t("support:notifications.markingAllRead", {
+    defaultValue: "Marking as read…",
+  });
+  // "All" is honest only on the newest page: up_to marks this notice and every
+  // older one, never the newer ones before it. Unread notices only on older
+  // pages need an unread total from the API (card #659).
+  const markAllButton =
+    unread && !after ? (
+      staff ? (
+        <button
+          type="button"
+          className="btn"
+          data-variant="secondary"
+          disabled={busy || resource.loading}
+          onClick={markAll}
+        >
+          {busy ? (
+            marking
+          ) : (
+            <>
+              <Icon name="check" size="sm" />
+              {t("support:notifications.markAllRead", {
+                defaultValue: "Mark all read",
+              })}
+            </>
+          )}
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="btn"
+          data-variant="secondary"
+          data-size="sm"
+          disabled={busy || resource.loading}
+          onClick={markAll}
+        >
+          {t("support:notifications.markAllRead", {
+            defaultValue: "Mark all read",
           })}
-        </Link>
-        {t("support:notifications.emailOffNote", {
-          defaultValue: ". Updates still appear here when email is off.",
-        })}
-      </p>
-      <ErrorNotice error={resource.error ?? error} />
+        </button>
+      )
+    ) : null;
+  // Staff and booster headers wrap differently per language and width, so
+  // Mark all read lands with the list there instead of pushing it down.
+  const inList = staff;
+  const fallbacks = noticeFallbacks(t);
+  return (
+    <section className="activity-page" data-portal={portal}>
+      {portal === "booster" && (
+        <HeaderLead>
+          {t("support:notifications.emailOffLead", {
+            defaultValue: "Updates still appear here when email is off.",
+          })}
+        </HeaderLead>
+      )}
+      <HeaderActions>
+        {preferences}
+        {!inList && markAllButton}
+      </HeaderActions>
+      {!staff && busy && (
+        <p className="activity-busy" role="status">
+          <PortalLoader className="activity-spinner" />
+          {marking}
+        </p>
+      )}
+      {/* Mark all read lives on the newest page only, and so does its error. */}
+      {error !== null && !after && (
+        <RegionError
+          error={error}
+          message={t("support:notifications.markFailed", {
+            defaultValue: "We couldn't mark your activity as read.",
+          })}
+          retry={markAll}
+          busy={busy}
+        />
+      )}
       {!resource.data ? (
         resource.loading ? (
-          <p role="status">
+          <p className="activity-card activity-state" role="status">
             {t("support:copy.loadingActivity", {
               defaultValue: "Loading activity…",
             })}
           </p>
         ) : (
-          <p role="status">
-            {t("support:notifications.loadFailed", {
+          <RegionError
+            error={resource.error}
+            message={t("support:notifications.loadFailed", {
               defaultValue: "We couldn’t load your activity.",
-            })}{" "}
-            <Action variant="secondary" onClick={resource.reload}>
-              {t("common:retry", { defaultValue: "Try again" })}
-            </Action>
-          </p>
+            })}
+            retry={resource.reload}
+            busy={resource.loading}
+          />
         )
+      ) : notices.length === 0 ? (
+        <p className="activity-card activity-state">
+          {t("notifications.noActivityNoticesYet", {
+            defaultValue: "No activity notices yet.",
+          })}
+        </p>
       ) : (
         <>
-          {resource.data.notifications.length === 0 && (
-            <p>
-              {t("notifications.noActivityNoticesYet", {
-                defaultValue: "No activity notices yet.",
-              })}
-            </p>
+          {inList && markAllButton && (
+            <div className="activity-toolbar">{markAllButton}</div>
           )}
-          {unread.length > 0 && (
-            <div className="activity-actions">
-              <Action
-                variant="secondary"
-                disabled={busy || resource.loading}
-                onClick={() => void readAll(unread.map((notice) => notice.id))}
-              >
-                {busy
-                  ? t("support:notifications.markingAllRead", {
-                      defaultValue: "Marking as read…",
-                    })
-                  : t("support:notifications.markAllRead", {
-                      defaultValue: "Mark all read",
-                    })}
-              </Action>
-            </div>
-          )}
-          <ul className="activity-list">
-            {resource.data.notifications.map((notice) => (
-              <li key={notice.id} data-unread={!notice.read}>
-                <Link
-                  className="activity-row"
-                  data-unread={!notice.read}
-                  to={notice.href}
-                  onClick={(event) => {
-                    if (!staff || notice.read) return;
-                    const plain =
-                      event.button === 0 &&
-                      !event.metaKey &&
-                      !event.ctrlKey &&
-                      !event.shiftKey &&
-                      !event.altKey;
-                    if (plain && opening.current) {
+          <ul
+            className="activity-card activity-list"
+            data-rail={staff || undefined}
+          >
+            {notices.map((notice) => {
+              const label = notice.label
+                ? fixedNotice(notice.label, t)
+                : (fallbacks.get(notice.kind) ??
+                  t("support:copy.newSupportReply", {
+                    defaultValue: "New support reply",
+                  }));
+              const reference = noticeReference(notice, t);
+              return (
+                <li key={notice.id} className="activity-item">
+                  <Link
+                    className="activity-row"
+                    data-rail={staff || undefined}
+                    data-unread={!notice.read || undefined}
+                    to={notice.href}
+                    onClick={(event) => {
+                      if (!staff || notice.read) return;
+                      const plain =
+                        event.button === 0 &&
+                        !event.metaKey &&
+                        !event.ctrlKey &&
+                        !event.shiftKey &&
+                        !event.altKey;
+                      if (plain && opening.current) {
+                        event.preventDefault();
+                        return;
+                      }
+                      // Opening it is reading it. A failed mark just stays unread.
+                      const marked = command(
+                        `/me/notifications/${notice.id}/read`,
+                      )
+                        .then(() => {
+                          window.dispatchEvent(new Event(activityReadEvent));
+                        })
+                        .catch(() => undefined);
+                      if (!plain) {
+                        void marked;
+                        return;
+                      }
+                      // post() abandons a request when the route changes while
+                      // it runs, so the mark has to finish before navigating. A
+                      // slow one must not make the link feel dead.
                       event.preventDefault();
-                      return;
-                    }
-                    // Opening it is reading it. A failed mark just stays unread.
-                    const marked = command(
-                      `/me/notifications/${notice.id}/read`,
-                    )
-                      .then(() => {
-                        window.dispatchEvent(new Event(activityReadEvent));
-                      })
-                      .catch(() => undefined);
-                    if (!plain) {
-                      void marked;
-                      return;
-                    }
-                    // post() abandons a request when the route changes while
-                    // it runs, so the mark has to finish before navigating. A
-                    // slow one must not make the link feel dead.
-                    event.preventDefault();
-                    opening.current = true;
-                    void Promise.race([
-                      marked,
-                      new Promise((resolve) => setTimeout(resolve, 1500)),
-                    ]).then(() => {
-                      // Someone who went elsewhere meanwhile stays there.
-                      if (!left.current) void navigate(notice.href);
-                    });
-                  }}
-                >
-                  <span className="activity-dot" aria-hidden="true" />
-                  <span className="activity-label">
-                    {/* R23 (D1): an amount in a label takes the money style. */}
-                    {moneyText(
-                      notice.label
-                        ? fixedNotice(notice.label, t)
-                        : (noticeFallbacks(t).get(notice.kind) ??
-                            t("support:copy.newSupportReply", {
-                              defaultValue: "New support reply",
-                            })),
-                    )}
-                    {staff && orderReference(notice.href, t)}
-                    {!notice.read && (
-                      <span className="sr-only">
-                        {t("support:notifications.unreadSuffix", {
-                          defaultValue: ", unread",
-                        })}
+                      opening.current = true;
+                      void Promise.race([
+                        marked,
+                        new Promise((resolve) => setTimeout(resolve, 1500)),
+                      ]).then(() => {
+                        // Someone who went elsewhere meanwhile stays there.
+                        if (!left.current) void navigate(notice.href);
+                      });
+                    }}
+                  >
+                    {staff ? (
+                      <span className="activity-dot" aria-hidden="true" />
+                    ) : (
+                      <span className="activity-tile" aria-hidden="true">
+                        <Icon name={noticeIcon(notice.kind)} />
                       </span>
                     )}
-                  </span>
-                  {/* A notification feed: relative under 24 h (R-006). */}
-                  <RelativeTime value={notice.created_at} />
-                </Link>
-              </li>
-            ))}
+                    <span className="activity-text">
+                      <span className="activity-label">
+                        {/* R23 (D1): an amount in a label takes the money style. */}
+                        {moneyText(label)}
+                      </span>
+                      <span className="activity-meta">
+                        {reference && (
+                          <>
+                            {/* A subject is the customer's own words. */}
+                            <bdi>{reference}</bdi>
+                            {" · "}
+                          </>
+                        )}
+                        {/* A notification feed: relative under 24 h (R-006). */}
+                        <RelativeTime value={notice.created_at} />
+                      </span>
+                    </span>
+                    {!notice.read && (
+                      <span className={staff ? "sr-only" : "activity-unread"}>
+                        <span className="sr-only">
+                          {t("support:notifications.unread", {
+                            defaultValue: "Unread",
+                          })}
+                        </span>
+                      </span>
+                    )}
+                    {staff && (
+                      <Icon
+                        name="arrow-right"
+                        directional
+                        className="activity-chevron"
+                      />
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
-          {resource.data.next && (
+        </>
+      )}
+      {(after || resource.data?.next) && (
+        <nav
+          className="activity-pager"
+          aria-label={t("support:notifications.pages", {
+            defaultValue: "Activity pages",
+          })}
+        >
+          {after ? (
             <Link
+              className="btn"
+              data-variant="secondary"
+              data-size="sm"
+              to={`${root}/notifications`}
+            >
+              <Icon name="arrow-left" size="sm" directional />
+              {t("notifications.newestActivity", {
+                defaultValue: "Newest activity",
+              })}
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className="btn"
+              data-variant="secondary"
+              data-size="sm"
+              disabled
+            >
+              <Icon name="arrow-left" size="sm" directional />
+              {t("notifications.newestActivity", {
+                defaultValue: "Newest activity",
+              })}
+            </button>
+          )}
+          {resource.data?.next ? (
+            <Link
+              className="btn"
+              data-variant="secondary"
+              data-size="sm"
               to={
                 `${root}/notifications?after=` +
                 encodeURIComponent(resource.data.next)
               }
             >
               {t("notifications.nextNotices", { defaultValue: "Next notices" })}
+              <Icon name="arrow-right" size="sm" directional />
             </Link>
+          ) : (
+            <button
+              type="button"
+              className="btn"
+              data-variant="secondary"
+              data-size="sm"
+              disabled
+            >
+              {t("notifications.nextNotices", { defaultValue: "Next notices" })}
+              <Icon name="arrow-right" size="sm" directional />
+            </button>
           )}
-        </>
-      )}
-      {params.get("after") && (
-        <Link to={`${root}/notifications`}>
-          {t("notifications.newestActivity", {
-            defaultValue: "Newest activity",
-          })}
-        </Link>
+        </nav>
       )}
     </section>
   );

@@ -85,43 +85,45 @@ export default function IntakeEditor({
           {form.fields.map((field, index) => (
             <Disclosure
               key={index}
-              className="catalog-item"
+              className="catalog-disclosure"
               summary={t("intakeEditor.accountAttribute", {
                 defaultValue: "Account attribute: {{field}}",
-                field: field.label,
+                field: `\u2068${field.label}\u2069`,
               })}
             >
-              <FieldEditor
-                path={`intake.fields.${String(index)}`}
-                intake
-                field={field}
-                service={intakeService(form)}
-                config={config}
-                change={(patch) => {
-                  change({
-                    ...form,
-                    fields: form.fields.map((f, i) =>
-                      i === index ? { ...f, ...patch } : f,
-                    ),
-                  });
-                }}
-              />
-              <Ordering
-                index={index}
-                count={form.fields.length}
-                change={(direction) => {
-                  change({
-                    ...form,
-                    fields: move(form.fields, index, direction),
-                  });
-                }}
-                remove={() => {
-                  change({
-                    ...form,
-                    fields: form.fields.filter((_, i) => i !== index),
-                  });
-                }}
-              />
+              <div className="catalog-disclosure-body">
+                <FieldEditor
+                  path={`intake.fields.${String(index)}`}
+                  intake
+                  field={field}
+                  service={intakeService(form)}
+                  config={config}
+                  change={(patch) => {
+                    change({
+                      ...form,
+                      fields: form.fields.map((f, i) =>
+                        i === index ? { ...f, ...patch } : f,
+                      ),
+                    });
+                  }}
+                />
+                <Ordering
+                  index={index}
+                  count={form.fields.length}
+                  change={(direction) => {
+                    change({
+                      ...form,
+                      fields: move(form.fields, index, direction),
+                    });
+                  }}
+                  remove={() => {
+                    change({
+                      ...form,
+                      fields: form.fields.filter((_, i) => i !== index),
+                    });
+                  }}
+                />
+              </div>
             </Disclosure>
           ))}
           <Action
@@ -144,130 +146,136 @@ export default function IntakeEditor({
             })}
           </Action>
           <Disclosure
-            className="catalog-section"
+            className="catalog-disclosure"
             summary={t("intakeEditor.fieldsForThePublicAccountSummary", {
               defaultValue: "Fields for the public account summary",
             })}
           >
-            <p>
-              {t("intakeEditor.letStaffCopyTheseSellerClaimsInto", {
-                defaultValue:
-                  "Let staff copy these seller claims into a listing for review. Nothing is published automatically.",
-              })}
-            </p>
-            {(
-              [
+            <div className="catalog-disclosure-body">
+              <p>
+                {t("intakeEditor.letStaffCopyTheseSellerClaimsInto", {
+                  defaultValue:
+                    "Let staff copy these seller claims into a listing for review. Nothing is published automatically.",
+                })}
+              </p>
+              {(
                 [
-                  "hero_count",
-                  t("intakeEditor.heroCountField", {
-                    defaultValue: "Hero count field",
-                  }),
-                  "integer",
-                  form.summary?.hero_count ?? "",
-                ],
-                [
-                  "skin_count",
-                  t("intakeEditor.totalSkinsField", {
-                    defaultValue: "Total skins field",
-                  }),
-                  "integer",
-                  form.summary?.skin_count ?? "",
-                ],
-                [
-                  "skin_collection",
-                  t("intakeEditor.skinCollectionField", {
-                    defaultValue: "Skin collection field",
-                  }),
-                  "cosmetics",
-                  form.summary?.skin_collection ?? "",
-                ],
-                [
-                  "selling_point",
-                  t("intakeEditor.sellingPointField", {
-                    defaultValue: "Selling point field",
-                  }),
-                  "short_text",
-                  form.summary?.selling_point ?? "",
-                ],
-                [
-                  "has_skins",
-                  t("intakeEditor.hasSkinsField", {
-                    defaultValue: "Has skins field",
-                  }),
-                  "boolean",
-                  form.summary?.has_skins ?? "",
-                ],
-              ] as const
-            ).map(([key, label, type, selected]) => (
-              <Select
-                key={key}
-                name={`intake.summary.${key}`}
-                label={label}
-                value={selected}
-                options={[
                   [
-                    "",
-                    t("intakeEditor.notMapped", { defaultValue: "Not mapped" }),
+                    "hero_count",
+                    t("intakeEditor.heroCountField", {
+                      defaultValue: "Hero count field",
+                    }),
+                    "integer",
+                    form.summary?.hero_count ?? "",
                   ],
-                  ...form.fields
-                    .filter((f) => f.type === type)
-                    .map((f) => [f.key, f.label] as [string, string]),
-                ]}
-                change={(value) => {
-                  change({
-                    ...form,
-                    summary: {
-                      hero_count: "",
-                      skin_collection: "",
-                      selling_point: "",
-                      has_skins: "",
-                      ...form.summary,
-                      [key]: value,
-                    },
-                  });
-                }}
-              />
-            ))}
+                  [
+                    "skin_count",
+                    t("intakeEditor.totalSkinsField", {
+                      defaultValue: "Total skins field",
+                    }),
+                    "integer",
+                    form.summary?.skin_count ?? "",
+                  ],
+                  [
+                    "skin_collection",
+                    t("intakeEditor.skinCollectionField", {
+                      defaultValue: "Skin collection field",
+                    }),
+                    "cosmetics",
+                    form.summary?.skin_collection ?? "",
+                  ],
+                  [
+                    "selling_point",
+                    t("intakeEditor.sellingPointField", {
+                      defaultValue: "Selling point field",
+                    }),
+                    "short_text",
+                    form.summary?.selling_point ?? "",
+                  ],
+                  [
+                    "has_skins",
+                    t("intakeEditor.hasSkinsField", {
+                      defaultValue: "Has skins field",
+                    }),
+                    "boolean",
+                    form.summary?.has_skins ?? "",
+                  ],
+                ] as const
+              ).map(([key, label, type, selected]) => (
+                <Select
+                  key={key}
+                  name={`intake.summary.${key}`}
+                  label={label}
+                  value={selected}
+                  options={[
+                    [
+                      "",
+                      t("intakeEditor.notMapped", {
+                        defaultValue: "Not mapped",
+                      }),
+                    ],
+                    ...form.fields
+                      .filter((f) => f.type === type)
+                      .map((f) => [f.key, f.label] as [string, string]),
+                  ]}
+                  change={(value) => {
+                    change({
+                      ...form,
+                      summary: {
+                        hero_count: "",
+                        skin_collection: "",
+                        selling_point: "",
+                        has_skins: "",
+                        ...form.summary,
+                        [key]: value,
+                      },
+                    });
+                  }}
+                />
+              ))}
+            </div>
           </Disclosure>
           {form.rules.map((rule, index) => (
             <Disclosure
               key={index}
-              className="catalog-item"
+              className="catalog-disclosure"
               summary={t("intakeEditor.accountRule", {
                 defaultValue: "Account rule: {{key}}",
-                key: rule.key,
+                key: `\u2068${rule.key}\u2069`,
               })}
             >
-              <RuleEditor
-                config={config}
-                path={`intake.rules.${String(index)}`}
-                rule={rule}
-                fields={form.fields}
-                change={(patch) => {
-                  change({
-                    ...form,
-                    rules: form.rules.map((r, i) =>
-                      i === index ? { ...r, ...patch } : r,
-                    ),
-                  });
-                }}
-              />
-              <Ordering
-                index={index}
-                count={form.rules.length}
-                change={(direction) => {
-                  change({
-                    ...form,
-                    rules: move(form.rules, index, direction),
-                  });
-                }}
-                remove={() => {
-                  change({
-                    ...form,
-                    rules: form.rules.filter((_, i) => i !== index),
-                  });
-                }}
-              />
+              <div className="catalog-disclosure-body">
+                <RuleEditor
+                  config={config}
+                  path={`intake.rules.${String(index)}`}
+                  rule={rule}
+                  fields={form.fields}
+                  change={(patch) => {
+                    change({
+                      ...form,
+                      rules: form.rules.map((r, i) =>
+                        i === index ? { ...r, ...patch } : r,
+                      ),
+                    });
+                  }}
+                />
+                <Ordering
+                  index={index}
+                  count={form.rules.length}
+                  change={(direction) => {
+                    change({
+                      ...form,
+                      rules: move(form.rules, index, direction),
+                    });
+                  }}
+                  remove={() => {
+                    change({
+                      ...form,
+                      rules: form.rules.filter((_, i) => i !== index),
+                    });
+                  }}
+                />
+              </div>
             </Disclosure>
           ))}
           <Action
