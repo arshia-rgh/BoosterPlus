@@ -74,6 +74,9 @@ export function validateCatalogs(catalogs) {
       }
     }
     for (const [key, value] of Object.entries(entries)) {
+      // Catalog text is rendered as text, so an entity shows literally (#633).
+      if (/&(?:[a-z][a-z0-9]*|#\d+|#x[\da-f]+);/i.test(value))
+        issues.push(`${locale}:${key}: HTML entity; write the character`);
       const base = key.replace(plural, "");
       const original = source[key] ?? source[`${base}_other`];
       if (!bases.has(base) || original === undefined) {

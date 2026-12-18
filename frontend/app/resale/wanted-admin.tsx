@@ -670,7 +670,7 @@ function Workspace({ gameID }: { gameID: string }) {
                     <p>
                       {t("wantedAdmin.deleteThisCanAposTBeUndone", {
                         defaultValue:
-                          "Delete “{{title}}”? This can&apos;t be undone.",
+                          "Delete “{{title}}”? This can’t be undone.",
                         title: entry.title,
                       })}
                     </p>
