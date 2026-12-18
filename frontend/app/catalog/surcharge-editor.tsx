@@ -41,7 +41,7 @@ export default function SurchargeEditor({
         };
         return (
           <Disclosure
-            className="catalog-section"
+            className="catalog-disclosure"
             key={i}
             summary={
               rule.label ||
@@ -50,150 +50,156 @@ export default function SurchargeEditor({
               })
             }
           >
-            <Text
-              name={`${p}.key`}
-              label={t("surchargeEditor.surchargeKey", {
-                defaultValue: "Surcharge key",
-              })}
-              value={rule.key}
-              change={(key) => {
-                patch({ key });
-              }}
-            />
-            <Text
-              name={`${p}.label`}
-              label={t("surchargeEditor.surchargeBreakdownLabel", {
-                defaultValue: "Surcharge breakdown label",
-              })}
-              value={rule.label}
-              change={(label) => {
-                patch({ label });
-              }}
-            />
-            <Select
-              name={`${p}.kind`}
-              label={t("surchargeEditor.surchargeType", {
-                defaultValue: "Surcharge type",
-              })}
-              value={rule.kind}
-              options={[
-                [
-                  "percentage",
-                  t("surchargeEditor.percentageOfBase", {
-                    defaultValue: "Percentage of base",
-                  }),
-                ],
-                [
-                  "selection_count",
-                  t("surchargeEditor.percentageBySelectedCount", {
-                    defaultValue: "Percentage by selected count",
-                  }),
-                ],
-              ]}
-              change={(kind) => {
-                if (kind === "percentage" || kind === "selection_count")
-                  patch({ kind, value: "", field: "", rates: [] });
-              }}
-            />
-            {rule.kind === "percentage" ? (
+            <div className="catalog-disclosure-body">
               <Text
-                name={`${p}.value`}
-                label={t("surchargeEditor.percentageToAdd", {
-                  defaultValue: "Percentage to add",
+                name={`${p}.key`}
+                label={t("surchargeEditor.surchargeKey", {
+                  defaultValue: "Surcharge key",
                 })}
-                value={rule.value}
-                change={(value) => {
-                  patch({ value });
+                value={rule.key}
+                change={(key) => {
+                  patch({ key });
                 }}
-                help={t("surchargeEditor.forExample200AddsTwiceTheBase", {
-                  defaultValue:
-                    "For example, 200 adds twice the base price. 0–10,000%.",
-                })}
               />
-            ) : (
-              <>
-                <Select
-                  name={`${p}.field`}
-                  label={t("surchargeEditor.countSelectedChoicesIn", {
-                    defaultValue: "Count selected choices in",
+              <Text
+                name={`${p}.label`}
+                label={t("surchargeEditor.surchargeBreakdownLabel", {
+                  defaultValue: "Surcharge breakdown label",
+                })}
+                value={rule.label}
+                change={(label) => {
+                  patch({ label });
+                }}
+              />
+              <Select
+                name={`${p}.kind`}
+                label={t("surchargeEditor.surchargeType", {
+                  defaultValue: "Surcharge type",
+                })}
+                value={rule.kind}
+                options={[
+                  [
+                    "percentage",
+                    t("surchargeEditor.percentageOfBase", {
+                      defaultValue: "Percentage of base",
+                    }),
+                  ],
+                  [
+                    "selection_count",
+                    t("surchargeEditor.percentageBySelectedCount", {
+                      defaultValue: "Percentage by selected count",
+                    }),
+                  ],
+                ]}
+                change={(kind) => {
+                  if (kind === "percentage" || kind === "selection_count")
+                    patch({ kind, value: "", field: "", rates: [] });
+                }}
+              />
+              {rule.kind === "percentage" ? (
+                <Text
+                  name={`${p}.value`}
+                  label={t("surchargeEditor.percentageToAdd", {
+                    defaultValue: "Percentage to add",
                   })}
-                  value={rule.field}
-                  options={[
-                    [
-                      "",
-                      t("surchargeEditor.chooseField", {
-                        defaultValue: "Choose field",
-                      }),
-                    ],
-                    ...counts.map((f) => [f.key, f.label] as [string, string]),
-                  ]}
-                  change={(field) => {
-                    const max =
-                      counts.find((f) => f.key === field)?.max_selections ?? 0;
-                    patch({
-                      field,
-                      rates: Array.from({ length: max }, (_, n) => ({
-                        count: n + 1,
-                        percent: "",
-                      })),
-                    });
+                  value={rule.value}
+                  change={(value) => {
+                    patch({ value });
                   }}
-                />
-                <p className="quiet">
-                  {t("surchargeEditor.noSelectionAddsNothingSetAPercentage", {
+                  help={t("surchargeEditor.forExample200AddsTwiceTheBase", {
                     defaultValue:
-                      "No selection adds nothing. Set a percentage for every selectable count.",
+                      "For example, 200 adds twice the base price. 0–10,000%.",
                   })}
-                </p>
-                {rule.rates.map((rate, j) => (
-                  <Text
-                    key={j}
-                    name={`${p}.rates.${String(j)}.percent`}
-                    label={t("surchargeEditor.selectionPercentage", {
-                      defaultValue: "Percentage to add for {{count}} selected",
-                      count: rate.count,
+                />
+              ) : (
+                <>
+                  <Select
+                    name={`${p}.field`}
+                    label={t("surchargeEditor.countSelectedChoicesIn", {
+                      defaultValue: "Count selected choices in",
                     })}
-                    value={rate.percent}
-                    change={(percent) => {
+                    value={rule.field}
+                    options={[
+                      [
+                        "",
+                        t("surchargeEditor.chooseField", {
+                          defaultValue: "Choose field",
+                        }),
+                      ],
+                      ...counts.map(
+                        (f) => [f.key, f.label] as [string, string],
+                      ),
+                    ]}
+                    change={(field) => {
+                      const max =
+                        counts.find((f) => f.key === field)?.max_selections ??
+                        0;
                       patch({
-                        rates: rule.rates.map((r, k) =>
-                          k === j ? { ...r, percent } : r,
-                        ),
+                        field,
+                        rates: Array.from({ length: max }, (_, n) => ({
+                          count: n + 1,
+                          percent: "",
+                        })),
                       });
                     }}
                   />
-                ))}
-              </>
-            )}
-            <ConditionEditor
-              path={`${p}.when`}
-              label={t("surchargeEditor.applySurchargeWhen", {
-                defaultValue: "Apply surcharge when",
-              })}
-              fields={fields}
-              value={rule.when}
-              change={(when) => {
-                if (when) patch({ when });
-                else
-                  change(
-                    rules.map((r, j) => {
-                      if (i !== j) return r;
-                      const updated = { ...r };
-                      delete updated.when;
-                      return updated;
-                    }),
-                  );
-              }}
-            />
-            <Action
-              onClick={() => {
-                change(rules.filter((_, j) => i !== j));
-              }}
-            >
-              {t("surchargeEditor.removeSurcharge", {
-                defaultValue: "Remove surcharge",
-              })}
-            </Action>
+                  <p className="quiet">
+                    {t("surchargeEditor.noSelectionAddsNothingSetAPercentage", {
+                      defaultValue:
+                        "No selection adds nothing. Set a percentage for every selectable count.",
+                    })}
+                  </p>
+                  {rule.rates.map((rate, j) => (
+                    <Text
+                      key={j}
+                      name={`${p}.rates.${String(j)}.percent`}
+                      label={t("surchargeEditor.selectionPercentage", {
+                        defaultValue:
+                          "Percentage to add for {{count}} selected",
+                        count: rate.count,
+                      })}
+                      value={rate.percent}
+                      change={(percent) => {
+                        patch({
+                          rates: rule.rates.map((r, k) =>
+                            k === j ? { ...r, percent } : r,
+                          ),
+                        });
+                      }}
+                    />
+                  ))}
+                </>
+              )}
+              <ConditionEditor
+                path={`${p}.when`}
+                label={t("surchargeEditor.applySurchargeWhen", {
+                  defaultValue: "Apply surcharge when",
+                })}
+                fields={fields}
+                value={rule.when}
+                change={(when) => {
+                  if (when) patch({ when });
+                  else
+                    change(
+                      rules.map((r, j) => {
+                        if (i !== j) return r;
+                        const updated = { ...r };
+                        delete updated.when;
+                        return updated;
+                      }),
+                    );
+                }}
+              />
+              <Action
+                onClick={() => {
+                  change(rules.filter((_, j) => i !== j));
+                }}
+              >
+                {t("surchargeEditor.removeSurcharge", {
+                  defaultValue: "Remove surcharge",
+                })}
+              </Action>
+            </div>
           </Disclosure>
         );
       })}

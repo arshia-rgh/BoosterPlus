@@ -9,6 +9,10 @@ function shopProducts(page: Page) {
     .getByRole("link", { name: "Shop products", exact: true })
     .filter({ visible: true });
 }
+/** The product list's inline filter form (AdmShop). */
+function productFilters(page: Page) {
+  return page.getByRole("search", { name: "Filter products", exact: true });
+}
 test("administrator authors and reviews a shop product with explicit capacity", async ({
   page,
   request,
@@ -25,9 +29,7 @@ test("administrator authors and reviews a shop product with explicit capacity", 
     // R-088 (round 10, H1): below 768 the admin is for reading. No create
     // entry, and ?new=1 opens no panel. Authoring continues at 768.
     await page.goto("/admin/shop?new=1");
-    await expect(
-      page.getByRole("heading", { name: "Products", exact: true }),
-    ).toBeVisible();
+    await expect(productFilters(page)).toBeVisible();
     await expect(
       page.getByRole("link", { name: "New product draft", exact: true }),
     ).toBeHidden();
@@ -36,18 +38,21 @@ test("administrator authors and reviews a shop product with explicit capacity", 
   }
   await page.goto("/admin/shop");
   await expect(
-    page.getByRole("heading", { name: "Products", exact: true }),
+    page.getByRole("heading", { name: "Shop products", level: 1 }),
   ).toBeVisible();
   await page.screenshot({
     path: `.cache/shop-list-${info.project.name}.png`,
     fullPage: true,
   });
-  const search = page.getByLabel("Search products by title or reference");
+  // AdmShop: the search sits in the "Filter products" form and applies on Enter.
+  const search = productFilters(page).getByLabel(
+    "Search products by title or reference",
+  );
   await search.fill("Synthetic delivery");
-  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await search.press("Enter");
   await expect(page).toHaveURL(/q=Synthetic\+delivery/);
   await search.fill("Other item");
-  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await search.press("Enter");
   await expect(page).toHaveURL(/q=Other\+item/);
   await page.goBack();
   await expect(search).toHaveValue("Synthetic delivery");
@@ -362,10 +367,8 @@ test("administrator authors and reviews a shop product with explicit capacity", 
       exact: true,
     }),
   ).toBeVisible();
-  await page
-    .getByLabel("Search products by title or reference")
-    .fill("Synthetic delivery");
-  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await search.fill("Synthetic delivery");
+  await search.press("Enter");
   await page
     .getByRole("link", { name: "Synthetic delivery item", exact: true })
     .click();

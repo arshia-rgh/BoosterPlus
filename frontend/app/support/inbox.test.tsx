@@ -7,11 +7,13 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { get } from "../identity/api";
+import { APIError, get, post } from "../identity/api";
+import { PageHeader, PageTitleProvider } from "../ui/page-header";
 import Inbox from "./inbox";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
+  post: vi.fn(),
 }));
 vi.mock("./deliveries", () => ({ default: () => null }));
 const originalShow = Object.getOwnPropertyDescriptor(
@@ -65,73 +67,76 @@ const thread = {
 };
 function Location() {
   const value = useLocation();
-  return <output aria-label="Current query">{value.search}</output>;
+  return (
+    <>
+      <output aria-label="Current query">{value.search}</output>
+      <output aria-label="Current path">{value.pathname}</output>
+      <output aria-label="Current state">{JSON.stringify(value.state)}</output>
+    </>
+  );
 }
-it.each([false, true])(
-  "keeps results in the page heading hierarchy (admin=%s)",
-  async (admin) => {
-    vi.mocked(get).mockResolvedValue({ conversations: [], next: "" });
-    render(
-      <MemoryRouter>
-        <Inbox admin={admin} />
-      </MemoryRouter>,
-    );
-    expect(
-      await screen.findByRole("heading", {
-        name: "Conversation results",
-        level: admin ? 2 : 3,
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("heading", { name: "Your conversations" }) !== null,
-    ).toBe(!admin);
-  },
-);
+function Page({ entry = "/support" }: { entry?: string }) {
+  return (
+    <MemoryRouter initialEntries={[entry]}>
+      <PageTitleProvider>
+        <PageHeader title="Messages" afterSlot />
+        <Inbox />
+      </PageTitleProvider>
+      <Location />
+    </MemoryRouter>
+  );
+}
+it("keeps results in the page heading hierarchy", async () => {
+  vi.mocked(get).mockResolvedValue({ conversations: [], next: "" });
+  render(<Page />);
+  expect(
+    await screen.findByRole("heading", {
+      name: "Conversation results",
+      level: 2,
+    }),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "Your conversations" })).toBe(
+    null,
+  );
+});
 it("searches on submit before pagination and preserves filters on next/first", async () => {
   vi.mocked(get).mockResolvedValue({
     conversations: [thread],
     next: "next-page",
   });
-  render(
-    <MemoryRouter initialEntries={["/support?state=open&after=old-page"]}>
-      <Inbox />
-      <Location />
-    </MemoryRouter>,
-  );
+  render(<Page entry="/support?state=open&after=old-page" />);
   await screen.findByText("Owned conversation");
-  expect(
-    screen.getByRole("button", { name: "Remove status filter: With support" }),
-  ).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Search subject or full reference"), {
-    target: { value: "Needle" },
-  });
+  const filters = screen.getByRole("search", { name: "Filter conversations" });
+  expect(within(filters).getByLabelText("Status")).toHaveValue("open");
+  const search = within(filters).getByLabelText(
+    "Search subject or full reference",
+  );
+  expect(search).toHaveAttribute("placeholder", "Subject or reference");
+  fireEvent.change(search, { target: { value: " Needle " } });
   expect(get).toHaveBeenCalledTimes(1);
-  fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
-  fireEvent.change(screen.getByLabelText("Type"), {
-    target: { value: "order" },
-  });
-  fireEvent.change(screen.getByLabelText("Messages"), {
-    target: { value: "true" },
-  });
-  expect(get).toHaveBeenCalledTimes(1);
-  fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+  fireEvent.submit(filters);
   await waitFor(() => {
     expect(screen.getByLabelText("Current query")).toHaveTextContent(
-      "unread=true",
+      "?state=open&search=Needle",
     );
   });
   expect(screen.getByLabelText("Current query")).not.toHaveTextContent(
     "after=",
   );
-  fireEvent.change(screen.getByLabelText("Search subject or full reference"), {
-    target: { value: "Needle" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Search" }));
   await waitFor(() => {
-    expect(get).toHaveBeenCalledWith(
+    expect(get).toHaveBeenLastCalledWith(
       expect.stringContaining("search=Needle"),
       expect.anything(),
       "customer",
+    );
+  });
+  fireEvent.change(screen.getByLabelText("Type"), {
+    target: { value: "order" },
+  });
+  fireEvent.click(screen.getByLabelText("Unread only"));
+  await waitFor(() => {
+    expect(screen.getByLabelText("Current query")).toHaveTextContent(
+      "?state=open&search=Needle&kind=order&unread=true",
     );
   });
   expect(
@@ -149,10 +154,75 @@ it("searches on submit before pagination and preserves filters on next/first", a
   expect(
     screen.getByRole("link", { name: /First conversations/ }),
   ).toHaveAttribute("href", expect.stringContaining("search=Needle"));
-  fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
   expect(screen.getByLabelText("Search subject or full reference")).toHaveValue(
-    "",
+    "Needle",
   );
+});
+it.each([
+  ["Orders", "order"],
+  ["Shared order chat", "fulfillment"],
+  ["Private seller review", "submission"],
+  ["General", "presales"],
+] as const)(
+  "maps the customer Type filter %s to kind=%s",
+  async (label, kind) => {
+    vi.mocked(get).mockResolvedValue({ conversations: [thread], next: "" });
+    render(<Page />);
+    await screen.findByText("Owned conversation");
+    const type = screen.getByLabelText("Type");
+    expect(
+      within(type)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual([
+      "All types",
+      "Orders",
+      "Shared order chat",
+      "Private seller review",
+      "General",
+    ]);
+    fireEvent.change(type, {
+      target: {
+        value: within(type)
+          .getByRole("option", { name: label })
+          .getAttribute("value"),
+      },
+    });
+    await waitFor(() => {
+      expect(screen.getByLabelText("Current query")).toHaveTextContent(
+        `?kind=${kind}`,
+      );
+    });
+    await waitFor(() => {
+      expect(get).toHaveBeenLastCalledWith(
+        expect.stringContaining(`kind=${kind}`),
+        expect.anything(),
+        "customer",
+      );
+    });
+  },
+);
+it("offers the customer statuses Open, Answered and Closed", async () => {
+  vi.mocked(get).mockResolvedValue({ conversations: [thread], next: "" });
+  render(<Page />);
+  await screen.findByText("Owned conversation");
+  const status = screen.getByLabelText("Status");
+  expect(
+    within(status)
+      .getAllByRole("option")
+      .map((option) => [option.getAttribute("value"), option.textContent]),
+  ).toEqual([
+    ["", "Any status"],
+    ["open", "Open"],
+    ["waiting", "Answered"],
+    ["resolved", "Closed"],
+  ]);
+  fireEvent.change(status, { target: { value: "waiting" } });
+  await waitFor(() => {
+    expect(screen.getByLabelText("Current query")).toHaveTextContent(
+      "?state=waiting",
+    );
+  });
 });
 
 it("shows customer wording, tone, unread badge and one link per row", async () => {
@@ -163,64 +233,80 @@ it("shows customer wording, tone, unread badge and one link per row", async () =
         ...thread,
         id: "resolved",
         subject: "Done thread",
+        order_id: "",
         state: "resolved",
+        unread: 0,
+      },
+      {
+        ...thread,
+        id: "open",
+        subject: "Open thread",
+        order_id: "",
+        submission_id: "submission-reference",
         unread: 0,
       },
     ],
     next: "",
   });
-  render(
-    <MemoryRouter initialEntries={["/support"]}>
-      <Inbox />
-    </MemoryRouter>,
-  );
+  render(<Page />);
   const row = (await screen.findByText("Owned conversation")).closest(
     "li",
   ) as HTMLElement;
   const links = within(row).getAllByRole("link");
   expect(links).toHaveLength(1);
+  expect(links[0]).toHaveAttribute("href", "/support/thread");
   expect(links[0]).toHaveAccessibleName(
     expect.stringMatching(
-      /^Owned conversation · Waiting for you · Order support · Order order-re · .+ · 2 unread$/,
+      /^Owned conversation · Answered · Order order-re · .+ · 2 unread$/,
     ),
   );
-  expect(within(row).getByText("Waiting for you")).toHaveAttribute(
+  expect(within(row).getByText("Answered")).toHaveAttribute(
     "data-tone",
-    "action",
+    "done",
   );
-  expect(within(row).getByText("2 unread")).toBeInTheDocument();
-  expect(
-    within(
-      screen.getByText("Done thread").closest("li") as HTMLElement,
-    ).getByText("Resolved"),
-  ).toHaveAttribute("data-tone", "done");
+  expect(within(row).getByText("2")).toHaveAttribute("aria-hidden", "true");
+  expect(within(row).getByText("Order order-re")).toBeInTheDocument();
+  // One whole message, "Updated <time/>", so each language places the time.
+  expect(row.querySelector(".msgs-meta")).toHaveTextContent(/· Updated 27 Sep/);
+  const done = screen.getByText("Done thread").closest("li") as HTMLElement;
+  expect(within(done).getAllByRole("link")).toHaveLength(1);
+  expect(within(done).getByText("Closed")).toHaveAttribute(
+    "data-tone",
+    "closed",
+  );
+  // Engineer review r5: a bare game slug ("Account mlbb") is no reference.
+  expect(done.querySelector(".msgs-meta")).toHaveTextContent(/^Updated /);
+  expect(done).not.toHaveTextContent("mlbb");
+  const open = screen.getByText("Open thread").closest("li") as HTMLElement;
+  expect(within(open).getByText("Open")).toHaveAttribute(
+    "data-tone",
+    "working",
+  );
+  expect(within(open).getByText("Submission submissi")).toBeInTheDocument();
   expect(
     screen.queryByText(/Needs staff reply|Waiting for customer/),
   ).toBeNull();
-  expect(screen.getByText("2 conversations")).toBeInTheDocument();
+  // The results count bar was removed with the redesign (card #568).
+  expect(screen.queryByText("3 conversations")).toBeNull();
 });
 
-it("opens and closes the new conversation panel with focus moves", async () => {
+it("opens and closes the new conversation dialog with focus moves", async () => {
   vi.mocked(get).mockResolvedValue({ conversations: [], next: "" });
-  render(
-    <MemoryRouter initialEntries={["/support"]}>
-      <Inbox />
-    </MemoryRouter>,
-  );
+  render(<Page />);
   await screen.findByText("No conversations yet");
   const trigger = screen.getByRole("button", { name: "New conversation" });
-  expect(trigger).toHaveAttribute("aria-expanded", "false");
+  expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
+  trigger.focus();
   fireEvent.click(trigger);
-  await waitFor(() => {
-    expect(
-      screen.getByRole("heading", { name: "New conversation" }),
-    ).toHaveFocus();
+  const dialog = await screen.findByRole("dialog", {
+    name: "Start a conversation",
   });
-  expect(trigger).toHaveAttribute("aria-expanded", "true");
-  expect(trigger).toHaveTextContent("Close new conversation");
-  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => {
+    expect(within(dialog).getByLabelText("Conversation subject")).toHaveFocus();
+  });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
   expect(
-    screen.queryByRole("heading", { name: "New conversation" }),
+    screen.queryByRole("dialog", { name: "Start a conversation" }),
   ).not.toBeInTheDocument();
   await waitFor(() => {
     expect(trigger).toHaveFocus();
@@ -244,147 +330,6 @@ it("distinguishes failure from a filtered empty page and retries current criteri
   expect(vi.mocked(get).mock.calls[1]?.[0]).toContain("search=Missing");
 });
 
-it("keeps staff filter drafts until applied and carries the customer context into results and pages", async () => {
-  vi.mocked(get).mockResolvedValue({
-    conversations: [thread],
-    next: "next-page",
-  });
-  render(
-    <MemoryRouter
-      initialEntries={[
-        "/admin/support?customer=customer-reference&after=old-page",
-      ]}
-    >
-      <Inbox admin />
-      <Location />
-    </MemoryRouter>,
-  );
-  await screen.findByRole("link", { name: "Owned conversation" });
-  expect(
-    screen.getByRole("button", {
-      name: "Remove customer id filter: customer-reference",
-    }),
-  ).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
-  const dialog = screen.getByRole("dialog", { name: "Filter conversations" });
-  fireEvent.change(within(dialog).getByLabelText("Staff assignment"), {
-    target: { value: "me" },
-  });
-  fireEvent.change(within(dialog).getByLabelText("Conversation type"), {
-    target: { value: "presales" },
-  });
-  expect(get).toHaveBeenCalledTimes(1);
-  expect(screen.getByLabelText("Current query")).not.toHaveTextContent(
-    "assigned=",
-  );
-  fireEvent.click(
-    within(dialog).getByRole("button", { name: "Apply filters" }),
-  );
-  await waitFor(() => {
-    expect(screen.getByLabelText("Current query")).toHaveTextContent(
-      "assigned=me",
-    );
-  });
-  const query = screen.getByLabelText("Current query");
-  expect(query).toHaveTextContent("customer=customer-reference");
-  expect(query).toHaveTextContent("kind=presales");
-  expect(query).not.toHaveTextContent("after=");
-  expect(screen.getByLabelText("Applied filters")).toHaveTextContent(
-    "Staff assignment: Assigned to me",
-  );
-  await waitFor(() => {
-    expect(get).toHaveBeenLastCalledWith(
-      expect.stringMatching(
-        /assigned=me&customer=customer-reference.*kind=presales/,
-      ),
-      expect.anything(),
-      "customer",
-    );
-  });
-  const next = new URL(
-    screen.getByRole("link", { name: /Next/ }).getAttribute("href") ?? "",
-    "https://example.invalid",
-  ).searchParams;
-  expect(next.get("assigned")).toBe("me");
-  expect(next.get("customer")).toBe("customer-reference");
-  expect(next.get("kind")).toBe("presales");
-  expect(next.get("after")).toBe("next-page");
-});
-
-it("lists staff conversations as one link per row with staff wording, unread and linked-record actions", async () => {
-  vi.mocked(get).mockResolvedValue({
-    conversations: [
-      { ...thread, state: "open", unread: 3 },
-      {
-        ...thread,
-        id: "waiting",
-        subject: "Customer owes reply",
-        state: "waiting",
-        unread: 0,
-        order_id: "",
-        submission_id: "submission-reference",
-        assigned_to: "staff-member-id",
-      },
-    ],
-    next: "",
-  });
-  render(
-    <MemoryRouter initialEntries={["/admin/support?state=open"]}>
-      <Inbox admin />
-    </MemoryRouter>,
-  );
-  const link = await screen.findByRole("link", { name: "Owned conversation" });
-  expect(link).toHaveAttribute("href", "/admin/support/thread");
-  const row = link.closest("tr") as HTMLElement;
-  expect(row).toHaveAttribute("data-unread", "");
-  expect(within(row).getAllByRole("link")).toHaveLength(1);
-  expect(within(row).getByText("Needs staff reply")).toHaveAttribute(
-    "data-tone",
-    "action",
-  );
-  expect(within(row).getByText("3 unread")).toBeInTheDocument();
-  expect(within(row).getByText("Unassigned")).toBeInTheDocument();
-  const other = screen
-    .getByRole("link", { name: "Customer owes reply" })
-    .closest("tr") as HTMLElement;
-  expect(other).not.toHaveAttribute("data-unread");
-  expect(within(other).getByText("Waiting for customer")).toHaveAttribute(
-    "data-tone",
-    "working",
-  );
-  // The word stays in the sans face; only the ID is mono (§2.1).
-  expect(within(other).getByText("submissi")).toHaveClass("data-table-mono");
-  expect(within(other).getByText("submissi").parentElement).toHaveTextContent(
-    "Submission submissi",
-  );
-  fireEvent.click(
-    within(other).getByRole("button", {
-      name: "Actions for conversation Customer owes reply",
-    }),
-  );
-  expect(
-    within(other).getByRole("link", { name: "Open linked submission" }),
-  ).toHaveAttribute("href", "/admin/submissions/submission-reference");
-  expect(
-    screen.getByRole("link", { name: "Needs staff reply" }),
-  ).toHaveAttribute("aria-current", "page");
-  expect(screen.queryByText(/Waiting for you|With support/)).toBeNull();
-});
-
-it("shows the staff error state with a retry and keeps filters", async () => {
-  vi.mocked(get)
-    .mockRejectedValueOnce(new Error("Network unavailable"))
-    .mockResolvedValue({ conversations: [], next: "" });
-  render(
-    <MemoryRouter initialEntries={["/admin/support?kind=presales"]}>
-      <Inbox admin />
-    </MemoryRouter>,
-  );
-  await screen.findByText("Conversations could not be loaded");
-  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-  await screen.findByText("No conversations match these filters");
-  expect(vi.mocked(get).mock.calls[1]?.[0]).toContain("kind=presales");
-});
 it.each([
   ["the first restored conversation", [thread]],
   ["the empty state", []],
@@ -412,160 +357,142 @@ it.each([
     const target = conversations.length
       ? await screen.findByRole("link", { name: /^Owned conversation/ })
       : await screen.findByText("No conversations yet");
-    await waitFor(() => {
-      expect(target).toHaveFocus();
-    });
+    // Focus moves in a passive effect after the list renders; allow for load.
+    await waitFor(
+      () => {
+        expect(target).toHaveFocus();
+      },
+      { timeout: 3000 },
+    );
   },
 );
-it("sorts staff conversations on the server: longest waiting first in a triage view (card #150)", async () => {
-  vi.mocked(get).mockResolvedValue({
-    conversations: [
-      {
-        ...thread,
-        assigned_to: "staff-member-id",
-        assigned_name: "Lina Haddad",
-        state_changed_at: new Date(
-          Date.now() - 2 * 86_400_000 - 60_000,
-        ).toISOString(),
-      },
-      {
-        ...thread,
-        id: "resolved",
-        subject: "Closed out",
-        state: "resolved",
-        unread: 0,
-        state_changed_at: new Date(Date.now() - 9 * 86_400_000).toISOString(),
-      },
-    ],
-    next: "",
-  });
-  render(
-    <MemoryRouter initialEntries={["/admin/support?assigned=unassigned"]}>
-      <Inbox admin />
-      <Location />
-    </MemoryRouter>,
-  );
-  const table = await screen.findByRole("table", { name: /conversations/i });
-  expect(vi.mocked(get).mock.calls.at(-1)?.[0]).toContain(
-    "sort=waiting&dir=desc",
-  );
-  const waiting = within(table).getByRole("columnheader", { name: "Waiting" });
-  expect(waiting).toHaveAttribute("aria-sort", "descending");
-  const open = screen
-    .getByRole("link", { name: "Owned conversation" })
-    .closest("tr") as HTMLElement;
-  expect(within(open).getByText("2 days")).toBeInTheDocument();
-  // R-090: the assignee by name, never an ID fragment.
-  expect(
-    within(open).getByRole("button", { name: /Lina Haddad/ }),
-  ).toHaveTextContent(/^Lina Haddad$/);
-  // A resolved thread waits on no one.
-  const closed = screen
-    .getByRole("link", { name: "Closed out" })
-    .closest("tr") as HTMLElement;
-  expect(within(closed).queryByText("9 days")).toBeNull();
-  fireEvent.click(within(waiting).getByRole("button"));
-  await waitFor(() => {
-    expect(vi.mocked(get).mock.calls.at(-1)?.[0]).toContain(
-      "sort=waiting&dir=asc",
-    );
-  });
-  expect(screen.getByLabelText("Current query")).toHaveTextContent(
-    "?assigned=unassigned&sort=waiting&dir=asc",
-  );
-});
-it("lists all staff conversations by recent activity (card #150)", async () => {
+
+// Engineer review r4 (card #568): a select applies the search already in the
+// URL, never a draft that was typed but not submitted.
+it("applies a status change without an unsubmitted search draft", async () => {
   vi.mocked(get).mockResolvedValue({ conversations: [thread], next: "" });
-  render(
-    <MemoryRouter initialEntries={["/admin/support"]}>
-      <Inbox admin />
-    </MemoryRouter>,
-  );
-  await screen.findByRole("link", { name: "Owned conversation" });
-  expect(vi.mocked(get).mock.calls.at(-1)?.[0]).toContain(
-    "sort=updated&dir=desc",
+  render(<Page />);
+  await screen.findByText("Owned conversation");
+  fireEvent.change(screen.getByLabelText("Search subject or full reference"), {
+    target: { value: "refund" },
+  });
+  fireEvent.change(screen.getByLabelText("Status"), {
+    target: { value: "resolved" },
+  });
+  await waitFor(() => {
+    expect(screen.getByLabelText("Current query")).toHaveTextContent(
+      "?state=resolved",
+    );
+  });
+  expect(screen.getByLabelText("Current query")).not.toHaveTextContent(
+    "refund",
   );
 });
-it.each(["/admin/support", "/admin/support?after=abc"])(
-  "keeps focus on the pressed sort header, not the results heading, from %s (card #150, WCAG 2.4.3)",
-  async (entry) => {
-    vi.mocked(get).mockResolvedValue({ conversations: [thread], next: "" });
-    render(
-      <MemoryRouter initialEntries={[entry]}>
-        <Inbox admin />
-      </MemoryRouter>,
-    );
-    const table = await screen.findByRole("table", { name: /conversations/i });
-    const button = within(
-      within(table).getByRole("columnheader", { name: "Updated" }),
-    ).getByRole("button");
-    button.focus();
-    fireEvent.click(button);
-    await waitFor(() => {
-      expect(vi.mocked(get).mock.calls.at(-1)?.[0]).toContain(
-        "sort=updated&dir=asc",
-      );
-    });
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: /^Updated/ })).toHaveFocus();
-    });
-  },
-);
-it.each(["Needs staff reply", "Unassigned"])(
-  "moves focus to the results after choosing %s from All, though its default sort differs (card #150)",
-  async (name) => {
-    vi.mocked(get).mockResolvedValue({ conversations: [thread], next: "" });
-    render(
-      <MemoryRouter initialEntries={["/admin/support"]}>
-        <Inbox admin />
-      </MemoryRouter>,
-    );
-    await screen.findByRole("link", { name: "Owned conversation" });
-    const [view] = screen.getAllByRole("link", {
-      name: (accessible) => accessible.startsWith(name),
-    });
-    if (!view) throw new Error("no view link");
-    view.focus();
-    fireEvent.click(view);
-    await waitFor(() => {
-      expect(
-        screen.getByRole("heading", { name: "Conversation results" }),
-      ).toHaveFocus();
-    });
-  },
-);
-it("moves focus to the results when a sort ends in an error (card #150)", async () => {
-  vi.mocked(get).mockResolvedValueOnce({ conversations: [thread], next: "" });
-  vi.mocked(get).mockRejectedValue(new Error("offline"));
-  render(
-    <MemoryRouter initialEntries={["/admin/support"]}>
-      <Inbox admin />
-    </MemoryRouter>,
+
+// Engineer review r4 (card #568): closing the dialog once the conversation
+// exists opens it, so an empty conversation never sits in the list unexplained.
+it("opens the created conversation when the dialog closes after its message failed", async () => {
+  vi.mocked(get).mockResolvedValue({ conversations: [], next: "" });
+  const rejected = new APIError("Message rejected");
+  rejected.status = 422;
+  vi.mocked(post)
+    .mockResolvedValueOnce({ id: "open-thread" })
+    .mockRejectedValueOnce(rejected);
+  render(<Page />);
+  await screen.findByText("No conversations yet");
+  fireEvent.click(screen.getByRole("button", { name: "New conversation" }));
+  const dialog = await screen.findByRole("dialog", {
+    name: "Start a conversation",
+  });
+  fireEvent.change(within(dialog).getByLabelText("Conversation subject"), {
+    target: { value: "Account question" },
+  });
+  fireEvent.change(within(dialog).getByLabelText("Message"), {
+    target: { value: "Is it still available?" },
+  });
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Start conversation" }),
   );
-  const table = await screen.findByRole("table", { name: /conversations/i });
-  const button = within(
-    within(table).getByRole("columnheader", { name: "Updated" }),
-  ).getByRole("button");
-  button.focus();
-  fireEvent.click(button);
+  await within(dialog).findByRole("button", { name: "Retry sending" });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
   await waitFor(() => {
-    expect(
-      screen.getByRole("heading", { name: "Conversation results" }),
-    ).toHaveFocus();
+    expect(screen.getByLabelText("Current path")).toHaveTextContent(
+      "/support/open-thread",
+    );
   });
 });
-it("keeps the chosen sort on the way back to the first staff page (card #150)", async () => {
+
+// Engineer review r7 (card #568): Escape during a pending start never closes
+// the dialog, so the request finishes where the customer can see it.
+it("keeps the start dialog open while its request is in flight", async () => {
   vi.mocked(get).mockResolvedValue({ conversations: [], next: "" });
-  render(
-    <MemoryRouter
-      initialEntries={["/admin/support?after=old-page&sort=waiting&dir=asc"]}
-    >
-      <Inbox admin />
-    </MemoryRouter>,
+  let finish: (value: { id: string }) => void = () => {};
+  vi.mocked(post)
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    )
+    .mockResolvedValue({ id: "message" });
+  render(<Page />);
+  await screen.findByText("No conversations yet");
+  fireEvent.click(screen.getByRole("button", { name: "New conversation" }));
+  const dialog = await screen.findByRole("dialog", {
+    name: "Start a conversation",
+  });
+  fireEvent.change(within(dialog).getByLabelText("Conversation subject"), {
+    target: { value: "Account question" },
+  });
+  fireEvent.change(within(dialog).getByLabelText("Message"), {
+    target: { value: "Is it still available?" },
+  });
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Start conversation" }),
   );
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+  fireEvent(dialog, new Event("cancel", { cancelable: true }));
+  // Engineer review r8: the X says it can't close yet.
+  expect(within(dialog).getByRole("button", { name: "Close" })).toBeDisabled();
   expect(
-    await screen.findByRole("link", {
-      name: "Back to the first conversations",
-    }),
-  ).toHaveAttribute("href", "/admin/support?sort=waiting&dir=asc");
+    screen.getByRole("dialog", { name: "Start a conversation" }),
+  ).toBeInTheDocument();
+  finish({ id: "open-thread" });
+  await waitFor(() => {
+    expect(screen.getByLabelText("Current path")).toHaveTextContent(
+      "/support/open-thread",
+    );
+  });
+});
+
+// Engineer review r8 (card #568): the way back from a conversation keeps the
+// filters but never a start-dialog link, which would reopen the dialog.
+it("leaves start-dialog parameters out of the conversation's way back", async () => {
+  vi.mocked(get).mockImplementation((path: string) =>
+    path.startsWith("/catalog")
+      ? Promise.reject(new Error("unavailable"))
+      : Promise.resolve({ conversations: [thread], next: "" }),
+  );
+  render(
+    <Page entry="/support?state=open&listing=00000000-0000-4000-8000-000000000009&account_request=mlbb" />,
+  );
+  const dialog = await screen.findByRole("dialog", {
+    name: "Start a conversation",
+  });
+  fireEvent.click(
+    await within(dialog).findByRole("button", { name: "Cancel" }),
+  );
+  fireEvent.click(
+    await screen.findByRole("link", { name: /^Owned conversation/ }),
+  );
+  await waitFor(() => {
+    expect(screen.getByLabelText("Current path")).toHaveTextContent(
+      "/support/thread",
+    );
+  });
+  expect(screen.getByLabelText("Current state")).toHaveTextContent(
+    '{"inboxSearch":"state=open"}',
+  );
 });

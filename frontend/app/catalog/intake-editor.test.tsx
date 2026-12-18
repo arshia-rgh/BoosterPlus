@@ -80,3 +80,13 @@ it("maps the seller's total skins to an integer intake field", () => {
     '"skin_count":"total"',
   );
 });
+it("isolates the staff-typed attribute label in its summary, for Arabic", () => {
+  render(<Editor />);
+  fireEvent.click(screen.getByLabelText("Accept account submissions"));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Add account attribute" }),
+  );
+  expect(screen.getByText(/Account attribute:/).textContent).toMatch(
+    /Account attribute: \u2068.*\u2069$/,
+  );
+});

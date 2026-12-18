@@ -14,13 +14,13 @@ import { answerIssues } from "./forms/model";
 import { fixedNotice } from "./notifications";
 
 const cases: [Locale, string, string, string][] = [
-  ["en", "Send message", "Customer", "Order updated"],
-  ["ar", "إرسال رسالة", "العميل", "تم تحديث الطلب"],
-  ["fr", "Envoyer le message", "Client", "Commande mise à jour"],
-  ["id", "Kirim pesan", "Pelanggan", "Pesanan diperbarui"],
-  ["ja", "メッセージを送信", "顧客", "注文が更新されました"],
-  ["zh-Hans", "发送消息", "客户", "订单已更新"],
-  ["ru", "Отправить сообщение", "Клиент", "Заказ обновлён"],
+  ["en", "Send", "Customer", "Order updated"],
+  ["ar", "إرسال", "العميل", "تم تحديث الطلب"],
+  ["fr", "Envoyer", "Client", "Commande mise à jour"],
+  ["id", "Kirim", "Pelanggan", "Pesanan diperbarui"],
+  ["ja", "送信", "顧客", "注文が更新されました"],
+  ["zh-Hans", "发送", "客户", "订单已更新"],
+  ["ru", "Отправить", "Клиент", "Заказ обновлён"],
 ];
 
 it.each(cases)(
@@ -134,6 +134,6 @@ it("keeps unsent text when the same composer changes language", async () => {
       {composer}
     </I18nProvider>,
   );
-  expect(screen.getByRole("button", { name: "إرسال رسالة" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "إرسال" })).toBeVisible();
   expect(screen.getByRole("textbox")).toHaveValue("Unsent private text שלום");
 });

@@ -14,6 +14,7 @@ import (
 
 	"github.com/arshia-rgh/BoosterPlus/backend/api"
 	d "github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitydelivery"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/conversation"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/notification"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/database"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/fulfillment"
@@ -356,5 +357,93 @@ func TestNotifyAvailabilityMigrationStartupReadiness(t *testing.T) {
 	}
 	if err := r.Down(ctx, 1); err == nil || !strings.Contains(err.Error(), "account preferences are forward-only") {
 		t.Fatal("availability preference rollback must be refused:", err)
+	}
+}
+
+// Card #568: a conversation notice names its thread for the customer who owns
+// it and for staff; never another customer's thread, and never for boosters.
+func TestActivityNoticeSubjectsStayWithTheirReaders(t *testing.T) {
+	f := orderDB(t)
+	ctx := t.Context()
+	buyerToken, buyer := f.auth.login(t, "subject-buyer@example.test")
+	_, other := f.auth.login(t, "subject-other@example.test")
+	_, pendingAdmin := f.auth.staffLogin(t, "subject-admin@example.test", identity.RoleAdmin)
+	_, _, adminToken, admin := f.auth.enrollToken(t, pendingAdmin)
+	_, pendingBooster := f.auth.staffLogin(t, "subject-booster@example.test", identity.RoleBooster)
+	_, _, boosterToken, booster := f.auth.enrollToken(t, pendingBooster)
+
+	thread := func(owner, subject string) string {
+		t.Helper()
+		row, err := f.auth.client.Conversation.Create().SetUserID(owner).SetKind(conversation.KindPresales).
+			SetSubject(subject).SetRequestKey(uuid.NewString()).SetRequestHash("synthetic").SetCreatedBy(owner).Save(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return row.ID
+	}
+	own := thread(buyer.User.ID, "Own synthetic thread")
+	foreign := thread(other.User.ID, "Another customer's thread")
+	tx, err := f.auth.client.Tx(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range []struct{ user, resource, kind string }{
+		{buyer.User.ID, own, "conversation_customer"},
+		// A notice that points at someone else's thread never reveals its subject.
+		{buyer.User.ID, foreign, "conversation_customer"},
+		{buyer.User.ID, uuid.NewString(), "order_customer"},
+		{admin.User.ID, foreign, "conversation_staff"},
+		{booster.User.ID, own, "coordination_booster"},
+	} {
+		if err = notifications.Enqueue(ctx, tx, s.user, s.resource, uuid.NewString(), s.kind, time.Now()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err = tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	store, err := notifications.New(f.auth.client, f.auth.service, "http://localhost")
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := mediaServer(t, f.auth, store.Register)
+	notice := contractSchema(t, "ActivityNotice")
+	subjects := func(portal identity.Portal, token string) map[string]string {
+		t.Helper()
+		// /me routes are shared: staff portals name themselves, as the proxy does.
+		headers := map[string]string{}
+		if portal != identity.PortalCustomer {
+			headers["X-Playora-Portal"] = string(portal)
+		}
+		got := newPortalClient(t, server, portal, token).do(http.MethodGet, "/api/v1/me/notifications", nil, "", headers)
+		if got.status != http.StatusOK {
+			t.Fatal(portal, got.status, string(got.body))
+		}
+		var raw struct{ Notifications []any }
+		if err := json.Unmarshal(got.body, &raw); err != nil {
+			t.Fatal(err)
+		}
+		for _, row := range raw.Notifications {
+			if err := notice.Validate(row); err != nil {
+				t.Fatal("notice breaks the contract", err)
+			}
+		}
+		out := map[string]string{}
+		for _, row := range decodeJSON[notifications.Listing](t, got).Notifications {
+			out[strings.TrimPrefix(row.Href, "/admin")] += row.Subject + "|"
+		}
+		return out
+	}
+	customer := subjects(identity.PortalCustomer, buyerToken)
+	if customer["/support/"+own] != "Own synthetic thread|" || customer["/support/"+foreign] != "|" || len(customer) != 3 {
+		t.Fatal("customer subjects", customer)
+	}
+	if staff := subjects(identity.PortalAdmin, adminToken); staff["/support/"+foreign] != "Another customer's thread|" {
+		t.Fatal("staff subjects", staff)
+	}
+	for href, subject := range subjects(identity.PortalBooster, boosterToken) {
+		if subject != "|" {
+			t.Fatal("booster notice carries a subject", href, subject)
+		}
 	}
 }

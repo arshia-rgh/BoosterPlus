@@ -21,7 +21,6 @@
   },
   "inbox": {
     "filterConversations": "筛选会话",
-    "yourConversations": "您的会话",
     "newConversation": "新会话",
     "cancel": "取消",
     "conversationResults": "会话结果",
@@ -47,7 +46,22 @@
     "rowName": "会话 {{subject}}",
     "conversation": "会话",
     "loadFailure": "无法加载您的会话。",
-    "conversationsTitle": "会话"
+    "conversationsTitle": "会话",
+    "searchPlaceholder": "主题或编号",
+    "anyStatus": "任意状态",
+    "kindOrders": "订单",
+    "kindGeneral": "一般咨询",
+    "updatedAt": "更新于 <time/>",
+    "close": "关闭",
+    "lead": "与 PLAYORA 客服的对话。",
+    "staffLead": "客户、卖家和订单相关的对话。",
+    "readAll": "全部",
+    "anyone": "任何人",
+    "showAllCustomers": "显示所有客户",
+    "oneCustomer": "正在显示一位客户的对话。",
+    "nothingWaiting": "没有需要员工回复的对话。",
+    "staffEmptyHint": "客户、卖家和订单的对话会显示在这里。",
+    "customerEmptyHint": "你与 PLAYORA 的对话会显示在这里。"
   },
   "notifications": {
     "manageEmailPreferences": "管理邮件偏好",
@@ -55,11 +69,16 @@
     "nextNotices": "下一页通知",
     "newestActivity": "最新动态",
     "orderReference": " · 订单 {{id}}",
-    "emailOffNote": "。关闭电子邮件后，更新仍会显示在这里。",
     "loadFailed": "无法加载您的动态。",
-    "unreadSuffix": "，未读",
     "markingAllRead": "正在标记为已读…",
-    "markAllRead": "全部标为已读"
+    "markAllRead": "全部标为已读",
+    "reviewReference": "评价 {{id}}",
+    "orderLine": "订单 {{id}}",
+    "submissionReference": "提交 {{id}}",
+    "emailOffLead": "即使关闭电子邮件，更新仍会显示在这里。",
+    "markFailed": "无法将你的动态标记为已读。",
+    "unread": "未读",
+    "pages": "动态分页"
   },
   "new": {
     "loading": "加载中…",
@@ -67,7 +86,14 @@
     "creationWasNotConfirmedKeepThisRequest": "未能确认会话是否已创建。请保持内容不变并重试，以打开同一个会话。",
     "accountRequestSubject": "账号需求 — {{game}}",
     "listingQuestion": "关于账号 {{listing}} 的问题",
-    "orderSubject": "{{name}} 订单客服"
+    "orderSubject": "{{name}} 订单客服",
+    "subjectPlaceholder": "需要什么帮助？",
+    "firstMessage": "第一条消息",
+    "message": "消息",
+    "messagePlaceholder": "请详细说明",
+    "messageNotConfirmed": "对话已开启，但我们无法确认你的消息是否已发送。请重试以检查；消息不会重复发送。",
+    "openWithoutMessage": "打开对话",
+    "retrySend": "重新发送"
   },
   "composer": {
     "messageAudience": "消息受众",
@@ -78,7 +104,8 @@
     "sendNotConfirmedYourMessageIsKept": "未能确认您的消息是否已发送。内容仍保留在这里。请重试以查看结果，消息不会重复发送。",
     "to": "发送至：{{audience}}",
     "pressEnter": "按 Enter 发送",
-    "noPasswords": "切勿在消息中发送密码。"
+    "noPasswords": "切勿在消息中发送密码。",
+    "send": "发送"
   },
   "staffControls": {
     "manageConversation": "管理对话",
@@ -91,15 +118,16 @@
     "linkToCustomerOrderID": "关联客户订单 ID",
     "theOrderMustBelongToThisConversationS": "订单必须属于此会话的客户。原会话会被保留。",
     "linkOrder": "关联订单",
-    "changed": "编辑时会话已发生变化。请在保存前检查最新控制项。"
+    "changed": "编辑时会话已发生变化。请在保存前检查最新控制项。",
+    "boosterSharing": "与代练共享",
+    "boosterCanRead": "已分配的代练可以查看此聊天。",
+    "sharingPaused": "已暂停与代练共享。"
   },
   "thread": {
-    "conversationSwitcher": "切换会话",
     "inbox": "收件箱",
     "allConversations": "全部会话",
     "loadingInbox": "正在加载收件箱…",
     "recentConversations": "最近会话",
-    "refreshRecentConversations": "刷新最近会话",
     "chat": "聊天",
     "status": "状态",
     "unread": "未读",
@@ -121,7 +149,12 @@
     "added_one": "此会话中有 {{countLabel}} 条新消息。",
     "added_other": "此会话中有 {{countLabel}} 条新消息。",
     "unreadCount": "未读 {{countLabel}}",
-    "newMessagesCount": "新消息（{{countLabel}}）"
+    "newMessagesCount": "新消息（{{countLabel}}）",
+    "reconnect": "重新连接",
+    "breadcrumb": "面包屑导航",
+    "messages": "消息",
+    "conversation": "对话",
+    "conversationStarted": "对话开始于 · {{when}}"
   },
   "card": {
     "checkAccessAgain": "重新检查访问权限",
@@ -154,7 +187,7 @@
     "availableUntilTime": "有效期至 {{time}}。"
   },
   "create": {
-    "sendAForm": "＋ 发送表单",
+    "sendAForm": "发送表单",
     "sendAForm2": "发送表单",
     "steps": "步骤",
     "1Write": "1. 填写",
@@ -183,7 +216,7 @@
     "choicesOnePerLine": "选项（每行一个）",
     "required": "必填",
     "protectedSensitive": "受保护／敏感",
-    "addField": "＋ 添加字段",
+    "addField": "添加字段",
     "expiresAfterHours": "有效期（小时）",
     "customerFallback": "客户",
     "sentTo": "表单已发送给{{recipient}}",
@@ -228,7 +261,6 @@
     "orderSupport": "订单客服",
     "preSalesSupport": "售前客服",
     "waitingForYou": "等待您处理",
-    "withSupport": "客服处理中",
     "resolved": "已解决",
     "needsStaffReply": "需要员工回复",
     "waitingForCustomer": "等待客户",
@@ -320,7 +352,6 @@
     "previouslySharedAccess": "此前分享的访问凭据",
     "chooseOneOfTheListedOptions": "请选择列出的选项之一。",
     "completeThisFieldUsingAtMost2000Characters": "请填写此字段，最多2,000个字符。",
-    "closeNewConversation": "关闭新会话",
     "newConversation": "新会话",
     "order": "订单",
     "submission": "提交记录",
@@ -387,7 +418,6 @@
     "reply": "回复",
     "separateDraftsAttachmentsResetWhenSwitchingAudience": "草稿分别保存。切换受众时附件会重置。",
     "internalProof": "内部凭证",
-    "proofImages": "凭证图片",
     "retrySameForm": "重试同一表单",
     "sendForm": "发送表单",
     "shortText": "短文本",
@@ -502,5 +532,10 @@
     "label22": "您的报酬已释放",
     "label23": "您的游戏场次已确认",
     "label24": "您的工作已获批准"
+  },
+  "status": {
+    "answered": "已回复",
+    "open": "处理中",
+    "closed": "已关闭"
   }
 }

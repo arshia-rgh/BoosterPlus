@@ -96,10 +96,17 @@ for (const width of [320, 390, 768, 1440])
         }),
       ).toBeVisible();
       await expect(page.locator("h1.record-title")).toBeVisible();
+      // AdmShopProduct: the product card names the product and its game.
+      const product = page.locator(".shop-editor-card-head");
       await expect(
-        page.getByText("Mobile Legends · 86 Diamonds · Global", {
+        product.getByRole("heading", {
+          level: 2,
+          name: "86 Diamonds · Global",
           exact: true,
         }),
+      ).toBeVisible();
+      await expect(
+        product.getByText("Mobile Legends", { exact: true }),
       ).toBeVisible();
       await expect(workspace(page)).toBeHidden();
       await expect(
@@ -157,8 +164,9 @@ for (const width of [320, 390, 768, 1440])
     ).toEqual([]);
   });
 // D3 (round 12, L4): exactly one h1 per page state, locked below 768 and
-// editable from 768. It is the record's title, and route focus lands on it
-// after a client-side move into the record.
+// editable from 768. It is the record's heading (AdmShopProduct: "Shop
+// product editor", the product title an h2 in its card), and route focus
+// lands on it after a client-side move into the record.
 for (const width of [390, 1024])
   test(`the product title is the single h1 and takes route focus at ${String(width)}px`, async ({
     page,
@@ -170,8 +178,11 @@ for (const width of [390, 1024])
     await expect(page.locator("h1.record-title")).toBeVisible();
     const heading = page.locator("h1");
     await expect(heading).toHaveCount(1);
-    await expect(heading).toHaveText(/^Product /);
+    await expect(heading).toHaveText("Shop product editor");
     await expect(heading).toBeFocused();
+    await expect(
+      page.getByRole("heading", { level: 2, name: "86 Diamonds · Global" }),
+    ).toBeVisible();
   });
 
 test("the one supplier offer is confirmed before a private save; existing publication is untouched", async ({

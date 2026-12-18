@@ -39,9 +39,13 @@ test("private pre-sales replies recover across reconnects and keep staff notes p
       buyer.getByRole("heading", { name: "Your account", level: 1 }),
     ).toBeVisible();
     await buyer.goto("/support");
-    await buyer.getByText("New conversation", { exact: true }).click();
-    await buyer.getByLabel("Conversation subject").fill(subject);
+    // Card #568: "New conversation" opens the start dialog.
     await buyer
+      .getByRole("button", { name: "New conversation", exact: true })
+      .click();
+    const start = buyer.getByRole("dialog", { name: "Start a conversation" });
+    await start.getByLabel("Conversation subject").fill(subject);
+    await start
       .getByRole("button", { name: "Start conversation", exact: true })
       .click();
     await expect(buyer).toHaveURL(/\/support\/[a-f0-9-]+$/);
@@ -70,7 +74,7 @@ test("private pre-sales replies recover across reconnects and keep staff notes p
       buffer: Buffer.from(png, "base64"),
     });
     await expect(
-      buyer.getByRole("button", { name: "Send message", exact: true }),
+      buyer.getByRole("button", { name: "Send", exact: true }),
     ).toBeDisabled();
     await buyer.route("**/api/v1/media/*/bytes", (route) => route.abort(), {
       times: 1,
@@ -85,9 +89,7 @@ test("private pre-sales replies recover across reconnects and keep staff notes p
     await expect(
       buyer.getByText("Image checked and ready to send."),
     ).toBeVisible({ timeout: 30000 });
-    await buyer
-      .getByRole("button", { name: "Send message", exact: true })
-      .click();
+    await buyer.getByRole("button", { name: "Send", exact: true }).click();
     await expect(buyer.locator(".message-list")).toContainText(
       "Can you help me choose a service?",
     );
@@ -96,24 +98,25 @@ test("private pre-sales replies recover across reconnects and keep staff notes p
     await page
       .getByLabel("Search subject or full reference", { exact: true })
       .fill(subject);
-    await page.getByRole("button", { name: "Search", exact: true }).click();
-    await page.getByRole("button", { name: /^Filters/ }).click();
-    const staffFilters = page.getByRole("dialog", {
-      name: "Filter conversations",
-    });
-    await staffFilters.getByLabel("Conversation type").selectOption("presales");
-    await staffFilters.getByLabel("Read status").selectOption("true");
-    await staffFilters
-      .getByRole("button", { name: "Apply filters", exact: true })
-      .click();
+    // Card #568 (board AdmMessages): the search applies on Enter and each
+    // select as soon as it changes.
+    await page
+      .getByLabel("Search subject or full reference", { exact: true })
+      .press("Enter");
+    await expect(page).toHaveURL(/search=Pre-sales/);
+    await page.getByLabel("Conversation type").selectOption("presales");
     await expect(page).toHaveURL(/kind=presales/);
-    await expect(page.locator(".staff-inbox tbody tr")).toHaveCount(1);
-    const inboxRow = page.locator(".staff-inbox tbody tr");
+    await page.getByLabel("Read status").selectOption("true");
+    await expect(page).toHaveURL(/unread=true/);
+    await expect(page.locator(".msgs-staff tbody tr")).toHaveCount(1);
+    const inboxRow = page.locator(".msgs-staff tbody tr");
     await expect(inboxRow).toHaveAttribute("data-unread", "");
+    // A pre-sales thread links no record: the subject is the row's one link,
+    // underlined like every in-table link on the board.
     await expect(inboxRow.getByRole("link")).toHaveCount(1);
     await expect(inboxRow.getByRole("link")).toHaveCSS(
       "text-decoration-line",
-      "none",
+      "underline",
     );
     expect((await inboxRow.boundingBox())?.height).toBeGreaterThanOrEqual(40);
     await accessible(page);
@@ -153,7 +156,8 @@ test("private pre-sales replies recover across reconnects and keep staff notes p
       `.cache/di07-support-fixture-${info.project.name}.json`,
       JSON.stringify(fixtureData),
     );
-    await page.getByLabel("Message audience").selectOption("internal");
+    const audience = page.getByRole("group", { name: "Message audience" });
+    await audience.getByRole("button", { name: "Internal note" }).click();
     await page
       .getByLabel("Internal note", { exact: true })
       .fill("Private staff-only evaluation");
@@ -217,7 +221,7 @@ test("private pre-sales replies recover across reconnects and keep staff notes p
           message.sender_id === undefined && message.visibility === "public",
       ),
     ).toBe(true);
-    await page.getByLabel("Message audience").selectOption("public");
+    await audience.getByRole("button", { name: "Reply" }).click();
     await page
       .getByLabel("Message", { exact: true })
       .fill("We can review your preferred game and rank.");
@@ -247,19 +251,20 @@ test("private pre-sales replies recover across reconnects and keep staff notes p
       { timeout: 20000 },
     );
     await expect(buyer.locator(".message-list li")).toHaveCount(3);
-    await page.getByText("Details & actions", { exact: true }).click();
+    // Card #568 (board AdmConversation): the controls are always shown.
+    await expect(
+      page.getByRole("complementary", { name: "Details & actions" }),
+    ).toBeVisible();
     await page.getByLabel("Set conversation status").selectOption("resolved");
     await page
       .getByRole("button", { name: "Save conversation status", exact: true })
       .click();
-    await expect(buyer.locator(".chat-title")).toContainText("Resolved");
+    await expect(buyer.locator(".conv-card-head")).toContainText("Closed");
     await buyer
       .getByLabel("Message", { exact: true })
       .fill("One follow-up question");
-    await buyer
-      .getByRole("button", { name: "Send message", exact: true })
-      .click();
-    await expect(page.locator(".chat-title")).toContainText(
+    await buyer.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(page.locator(".conv-card-head")).toContainText(
       "Needs staff reply",
     );
     await page.screenshot({
@@ -267,14 +272,10 @@ test("private pre-sales replies recover across reconnects and keep staff notes p
       fullPage: true,
     });
     await accessible(page);
-    if ((info.project.use.viewport?.width ?? 1440) > 1150)
-      await expect(
-        buyer.getByRole("navigation", { name: "Recent conversations" }),
-      ).toBeVisible();
-    else
-      await expect(
-        buyer.getByRole("link", { name: "← Inbox", exact: true }),
-      ).toBeVisible();
+    // Card #568: the rail shows at every width (stacked under 1024).
+    await expect(
+      buyer.getByRole("navigation", { name: "Recent conversations" }),
+    ).toBeVisible();
     await buyer.evaluate(() => {
       window.scrollTo(0, 0);
     });
@@ -284,13 +285,11 @@ test("private pre-sales replies recover across reconnects and keep staff notes p
     });
     await accessible(buyer);
     await buyer.goto("/notifications");
-    // R-016 (BT-02): one row pattern. The whole row is the link, unread is a
-    // dot with ", unread" for screen readers (was "· Unread" text).
+    // R-016 (BT-02): one row pattern. The whole row is the link; its name
+    // ends with the screen-reader "Unread" while unread (card #568).
     const replies = buyer.getByRole("link", { name: /^New support reply\b/ });
-    // The link's name joins its parts: "New support reply , unread 27 Nov,
-    // 13:04" (label, the screen-reader ", unread", then the full time).
     const unreadReplies = buyer.getByRole("link", {
-      name: /^New support reply\b.*, unread\b/,
+      name: /^New support reply\b.*\bUnread$/,
     });
     await expect(unreadReplies).toHaveCount(2);
     await accessible(buyer);
