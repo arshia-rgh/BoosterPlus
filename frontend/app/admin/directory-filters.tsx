@@ -40,8 +40,20 @@ export function useDirectoryFilters() {
         return next;
       });
     },
-    apply: (customer: string, state: string) => {
-      setParams(new URLSearchParams({ customer, state }));
+    /** Set one filter, on the latest URL: a pending search stays (#658). */
+    apply: (key: "customer" | "state", value: string) => {
+      setParams((previous) => {
+        const next = new URLSearchParams({
+          // Raw, as typed: an incomplete ID stays to be named as incomplete.
+          customer: previous.get("customer") ?? "",
+          state:
+            new URLSearchParams(directorySearch(previous.toString())).get(
+              "state",
+            ) ?? "",
+        });
+        next.set(key, value);
+        return next;
+      });
     },
   };
 }
