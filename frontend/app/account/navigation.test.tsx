@@ -104,11 +104,9 @@ it("gives the same destinations to the Account section picker, naming the curren
   expect(
     screen.getByRole("button", { name: "Account section Saved items" }),
   ).toBeInTheDocument();
-  // The list is a closed popover until the field opens it.
-  const picker = screen.getByRole("navigation", {
-    name: "Account section",
-    hidden: true,
-  });
+  // The picker is the landmark (card #586); its list is a closed popover
+  // until the field opens it.
+  const picker = screen.getByRole("navigation", { name: "Account section" });
   expect(
     within(picker)
       .getAllByRole("link", { hidden: true })

@@ -36577,6 +36577,10 @@
           "label": {
             "type": "string",
             "description": "Fixed activity text. Never contains pay amounts, reasons or other private detail."
+          },
+          "subject": {
+            "type": "string",
+            "description": "The conversation subject, on conversation notices the reader may open (customer: own threads; staff: any). Never on booster notices."
           }
         }
       },

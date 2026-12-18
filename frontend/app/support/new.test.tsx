@@ -12,15 +12,22 @@ vi.mock("../identity/api", async (original) => ({
 afterEach(() => {
   vi.resetAllMocks();
 });
+function Location() {
+  return <output aria-label="Location">{useLocation().pathname}</output>;
+}
+function start() {
+  return render(
+    <MemoryRouter>
+      <NewSupport />
+      <Location />
+    </MemoryRouter>,
+  );
+}
 it("locks an uncertain creation and retries the exact request without editing or double submit", async () => {
   vi.mocked(post)
     .mockRejectedValueOnce(new Error("Connection interrupted"))
     .mockResolvedValue({ id: "same-thread" });
-  render(
-    <MemoryRouter>
-      <NewSupport />
-    </MemoryRouter>,
-  );
+  start();
   fireEvent.change(screen.getByLabelText("Conversation subject"), {
     target: { value: "A private question" },
   });
@@ -33,9 +40,74 @@ it("locks an uncertain creation and retries the exact request without editing or
   fireEvent.click(
     screen.getByRole("button", { name: "Retry same conversation" }),
   );
-  await screen.findByRole("button", { name: "Retry same conversation" });
+  await screen.findByText("/support/same-thread");
   expect(post).toHaveBeenCalledTimes(2);
   expect(vi.mocked(post).mock.calls[0]).toEqual(vi.mocked(post).mock.calls[1]);
+});
+it("creates the conversation, then posts the first message with its own request key, then opens it", async () => {
+  vi.mocked(post).mockResolvedValueOnce({ id: "new-thread" });
+  vi.mocked(post).mockResolvedValueOnce({ id: "first-message" });
+  start();
+  fireEvent.change(screen.getByLabelText("Conversation subject"), {
+    target: { value: "Rank boost question" },
+  });
+  fireEvent.change(screen.getByLabelText("Message"), {
+    target: { value: "Can you start tonight?" },
+  });
+  expect(screen.getByText("Never send passwords in messages.")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Start conversation" }));
+  await screen.findByText("/support/new-thread");
+  const [create, message] = vi.mocked(post).mock.calls;
+  expect(create?.[0]).toBe("/conversations");
+  expect(create?.[1]).toMatchObject({
+    kind: "presales",
+    subject: "Rank boost question",
+  });
+  expect(message?.[0]).toBe("/conversations/new-thread/messages");
+  expect(message?.[1]).toMatchObject({
+    purpose: "message",
+    visibility: "public",
+    body: "Can you start tonight?",
+    attachments: [],
+  });
+  const keys = [create, message].map(
+    (call) => (call?.[1] as { request_key: string }).request_key,
+  );
+  expect(keys[0]).toBeTruthy();
+  expect(keys[1]).toBeTruthy();
+  expect(keys[0]).not.toBe(keys[1]);
+});
+it("retries only an unconfirmed first message and never creates the conversation again", async () => {
+  vi.mocked(post)
+    .mockResolvedValueOnce({ id: "open-thread" })
+    .mockRejectedValueOnce(new TypeError("transport lost"))
+    .mockResolvedValueOnce({ id: "first-message" });
+  start();
+  fireEvent.change(screen.getByLabelText("Conversation subject"), {
+    target: { value: "Account question" },
+  });
+  fireEvent.change(screen.getByLabelText("Message"), {
+    target: { value: "Is it still available?" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Start conversation" }));
+  await screen.findByRole("button", { name: "Retry sending" });
+  expect(
+    screen.getByText(
+      /Your conversation is open, but we couldn’t confirm your message was sent/,
+    ),
+  ).toBeVisible();
+  expect(screen.getByLabelText("Conversation subject")).toBeDisabled();
+  expect(screen.getByLabelText("Message")).toBeDisabled();
+  expect(
+    screen.getByRole("button", { name: "Open conversation" }),
+  ).toBeVisible();
+  expect(screen.getByLabelText("Location")).toHaveTextContent(/^\/$/);
+  fireEvent.click(screen.getByRole("button", { name: "Retry sending" }));
+  await screen.findByText("/support/open-thread");
+  const calls = vi.mocked(post).mock.calls;
+  expect(calls).toHaveLength(3);
+  expect(calls.filter(([path]) => path === "/conversations")).toHaveLength(1);
+  expect(calls[2]).toEqual(calls[1]);
 });
 it("keeps invalid subjects from submitting and permits correction after a definite rejection", async () => {
   const error = new APIError("Check your subject");
@@ -140,5 +212,54 @@ it("opens the returned conversation in the language selected while its request w
   expect(post).toHaveBeenCalledTimes(1);
   expect(vi.mocked(post).mock.calls[0]?.[1]).toMatchObject({
     subject: "Assistance pour la commande MLBB",
+  });
+});
+
+// Engineer review r2 (card #568): once the conversation exists, the button
+// only sends the message, so it never reads "Start conversation" again.
+it("says Retry sending after a definite first-message failure", async () => {
+  const rejected = new APIError("Message rejected");
+  rejected.status = 422;
+  vi.mocked(post)
+    .mockResolvedValueOnce({ id: "open-thread" })
+    .mockRejectedValueOnce(rejected);
+  start();
+  fireEvent.change(screen.getByLabelText("Conversation subject"), {
+    target: { value: "Account question" },
+  });
+  fireEvent.change(screen.getByLabelText("Message"), {
+    target: { value: "Is it still available?" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Start conversation" }));
+  expect(
+    await screen.findByRole("button", { name: "Retry sending" }),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Start conversation" }),
+  ).toBeNull();
+});
+
+// Engineer review r3 (card #568): the message endpoint's "body" issues land
+// on this dialog's Message field.
+it("puts a rejected first message's issue on the Message field", async () => {
+  const rejected = new APIError("Check the message");
+  rejected.status = 422;
+  rejected.issues = [{ path: "body", message: "Message is too long." }];
+  vi.mocked(post)
+    .mockResolvedValueOnce({ id: "open-thread" })
+    .mockRejectedValueOnce(rejected);
+  start();
+  fireEvent.change(screen.getByLabelText("Conversation subject"), {
+    target: { value: "Account question" },
+  });
+  fireEvent.change(screen.getByLabelText("Message"), {
+    target: { value: "Is it still available?" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Start conversation" }));
+  await waitFor(() => {
+    expect(screen.getByLabelText("Message")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
   });
 });
