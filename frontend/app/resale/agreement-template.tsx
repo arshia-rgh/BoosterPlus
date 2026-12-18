@@ -54,7 +54,7 @@ export function AgreementTemplate({
     <div>
       <button
         type="button"
-        className="button compact"
+        className="button compact secondary"
         aria-disabled={busy}
         aria-busy={busy}
         onClick={() => void load()}

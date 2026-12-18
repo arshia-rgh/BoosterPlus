@@ -308,6 +308,7 @@ function Editor({ value, reload }: { value: OrderReview; reload: () => void }) {
             change={setAccepted}
           />
           <Action
+            variant="primary"
             disabled={busy}
             onClick={() => {
               void save();

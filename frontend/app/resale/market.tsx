@@ -555,6 +555,7 @@ function Purchase({
           </span>
         </p>
         <Action
+          variant="primary"
           size="lg"
           onClick={() => {
             step("review");
@@ -726,7 +727,7 @@ function Purchase({
               ) : (
                 <ErrorNotice error={error} />
               )}
-              <Action onClick={() => void reserve()}>
+              <Action variant="primary" onClick={() => void reserve()}>
                 {busy
                   ? t("market.placingOrder", { defaultValue: "Placing order…" })
                   : t("market.continueToPayment", {

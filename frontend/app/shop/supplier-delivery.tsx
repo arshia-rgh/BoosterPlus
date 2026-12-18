@@ -461,7 +461,11 @@ function PrivateDelivery({
             data.state === "pending" &&
             !action &&
             !data.supplier?.needs_review && (
-              <Action disabled={busy} onClick={() => void reveal("action")}>
+              <Action
+                variant="primary"
+                disabled={busy}
+                onClick={() => void reveal("action")}
+              >
                 {t("supplierDelivery.checkRequiredAction", {
                   defaultValue: "Check required action",
                 })}

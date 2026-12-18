@@ -67,7 +67,7 @@ beforeEach(() => {
   }));
 });
 afterEach(() => vi.clearAllMocks());
-function mount() {
+function mount(section = "details") {
   const router = createMemoryRouter(
     [
       { path: "/admin/accounts/:id", element: <InventoryDetail /> },
@@ -80,7 +80,7 @@ function mount() {
       initialEntries: [
         {
           pathname: `/admin/accounts/${id}`,
-          search: "?section=details",
+          search: `?section=${section}`,
           state: { inventorySearch: "state=draft&after=cursor" },
         },
       ],
@@ -101,6 +101,15 @@ it("keeps Save account listing primary while editing listing details", () => {
     screen.getByRole("button", { name: "Mark skin details as not known" }),
   );
   expect(primaries()).toEqual([save]);
+});
+it("makes Publish the primary on a clean publication section (#636)", () => {
+  mount("publication");
+  expect(
+    screen.getByRole("button", { name: "Publish account listing" }),
+  ).not.toHaveClass("secondary");
+  expect(
+    screen.getByRole("button", { name: "Save account listing" }),
+  ).toHaveClass("secondary");
 });
 it("keeps the edited base and one validation summary when the server rejects a consignment reprice", async () => {
   row.draft.dispute_hours = 168;

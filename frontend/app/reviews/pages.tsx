@@ -677,6 +677,7 @@ function Moderation({
           />
           {state !== "published" && (
             <Action
+              variant="primary"
               disabled={busy}
               onClick={() => {
                 void change("publish");
@@ -822,6 +823,7 @@ function Moderation({
                 change={setResponse}
               />
               <Action
+                variant="primary"
                 disabled={busy}
                 onClick={() => {
                   void change("respond");

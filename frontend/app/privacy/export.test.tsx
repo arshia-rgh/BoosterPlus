@@ -77,3 +77,23 @@ it.each(SUPPORTED_LOCALES)(
     expect(contents).toBe(JSON.stringify(page, null, 2) + "\n");
   },
 );
+
+// One primary per view: the booster wallet's Withdraw holds it (#636).
+it("draws the export submit primary on its own page, secondary on the booster wallet", async () => {
+  const resources = await loadResources("en", ["privacy", "ui", "common"]);
+  const view = render(
+    <I18nProvider locale="en" resources={resources}>
+      <DataExport />
+    </I18nProvider>,
+  );
+  expect(screen.getByRole("button")).toHaveAttribute("data-variant", "primary");
+  view.rerender(
+    <I18nProvider locale="en" resources={resources}>
+      <DataExport booster />
+    </I18nProvider>,
+  );
+  expect(screen.getByRole("button")).toHaveAttribute(
+    "data-variant",
+    "secondary",
+  );
+});

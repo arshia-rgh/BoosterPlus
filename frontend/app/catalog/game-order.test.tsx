@@ -1,5 +1,6 @@
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   within,
@@ -567,4 +568,44 @@ it("creates a draft from the dialog and opens it under the game list (AdmCatalog
   expect(
     screen.queryByRole("dialog", { name: "Create a game draft" }),
   ).not.toBeInTheDocument();
+});
+
+it("draws Create a game draft secondary while an editor is open (#636)", () => {
+  vi.mocked(get).mockReturnValue(new Promise(() => {}));
+  mount("/admin/catalog");
+  const create = () =>
+    screen.getByRole("button", { name: "Create a game draft" });
+  expect(create()).toHaveAttribute("data-variant", "primary");
+  cleanup();
+  mount("/admin/catalog?game=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
+  expect(create()).toHaveAttribute("data-variant", "secondary");
+});
+
+it("hands the primary to Publish catalog on a clean Review & publish (#636)", async () => {
+  const id = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  vi.mocked(get).mockResolvedValue({
+    id,
+    slug: "dota-2",
+    revision: 4,
+    published: true,
+    paused: false,
+    archived: false,
+    current_release: "release",
+    display_order: 100,
+    configuration: emptyConfiguration("Dota 2"),
+  } satisfies Draft);
+  mount(`/admin/catalog?game=${id}&section=catalog-basics`);
+  const save = await screen.findByRole("button", { name: "Save changes" });
+  expect(save).toHaveAttribute("data-variant", "primary");
+  cleanup();
+  mount(`/admin/catalog?game=${id}&section=catalog-publish`);
+  expect(
+    await screen.findByRole("button", { name: "Save changes" }),
+  ).toHaveAttribute("data-variant", "secondary");
+  const publish = screen.getByRole("button", { name: "Publish catalog" });
+  expect(publish).toHaveAttribute("data-variant", "primary");
+  // With unsaved edits (the review tick is a draft change) Save leads and
+  // Publish steps back.
+  fireEvent.click(screen.getAllByRole("checkbox")[0] as HTMLElement);
+  expect(publish).toHaveAttribute("data-variant", "secondary");
 });

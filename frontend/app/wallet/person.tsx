@@ -283,6 +283,7 @@ function GrantCredit({
       <PhoneEditNote />
       <span data-edit-entry>
         <Action
+          variant="primary"
           onClick={() => {
             setOpen(true);
           }}
@@ -450,7 +451,11 @@ function GrantCredit({
               )}
             </div>
           )}
-          <Action disabled={busy || !confirmed} onClick={() => void submit()}>
+          <Action
+            variant="primary"
+            disabled={busy || !confirmed}
+            onClick={() => void submit()}
+          >
             {busy
               ? t("person.recordingCredit", {
                   defaultValue: "Recording credit…",

@@ -526,6 +526,7 @@ export default function QuoteEditor({
               change={setApproved}
             />
             <Action
+              variant="primary"
               disabled={busy || unknown || stale || !approved}
               onClick={() => void issue()}
             >

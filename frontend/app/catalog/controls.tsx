@@ -312,7 +312,8 @@ export function Action({
   children: ReactNode;
   onClick: () => void;
   disabled?: boolean;
-  variant?: "secondary" | "destructive";
+  /** Secondary unless set: mark only the view's one main action "primary" (DESIGN §6.1). */
+  variant?: "primary" | "secondary" | "destructive";
   /** "lg" (52 px) for purchase-step primaries (DESIGN §6.1). */
   size?: "lg";
 }) {
@@ -337,7 +338,7 @@ export function Action({
         id={id}
         ref={fieldRef}
         type="button"
-        className={`button compact${variant === "secondary" ? " secondary" : ""}`}
+        className={`button compact${variant === "primary" || variant === "destructive" ? "" : " secondary"}`}
         data-variant={variant === "destructive" ? "destructive" : undefined}
         data-size={size}
         onClick={onClick}

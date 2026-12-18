@@ -189,6 +189,7 @@ export function LaterShopRefund({
       {!open && !saved && resource.data?.eligible && (
         <span data-edit-entry>
           <Action
+            variant="primary"
             onClick={() => {
               setOpen(true);
             }}
@@ -269,6 +270,7 @@ export function LaterShopRefund({
               </Action>
             )}
             <Action
+              variant="primary"
               disabled={
                 busy || (!saved && (!reviewed || !resource.data?.eligible))
               }

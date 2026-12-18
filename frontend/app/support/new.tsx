@@ -68,7 +68,7 @@ function OrderSupportButton({ id, name, admin = false }: OrderSupportProps) {
   }
   return (
     <div>
-      <Action disabled={busy} onClick={() => void open()}>
+      <Action variant="primary" disabled={busy} onClick={() => void open()}>
         {busy
           ? t("support:copy.opening", { defaultValue: "Opening…" })
           : t("support:copy.openOrderConversation", {

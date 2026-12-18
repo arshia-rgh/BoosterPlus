@@ -81,7 +81,11 @@ function UnsubscribeLink({ fragment }: { fragment: string }) {
                 "Confirm to stop availability emails for the package in this link. Your order update emails aren’t affected.",
             })}
           </p>
-          <Action disabled={busy} onClick={() => void confirm()}>
+          <Action
+            variant="primary"
+            disabled={busy}
+            onClick={() => void confirm()}
+          >
             {t("unsubscribe.stopTheseAvailabilityEmails", {
               defaultValue: "Stop these availability emails",
             })}

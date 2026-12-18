@@ -228,6 +228,7 @@ export function OfferEditor({
               {t("editor.keepEditing", { defaultValue: "Keep editing" })}
             </Action>
             <Action
+              variant="destructive"
               onClick={() => {
                 close(false);
               }}

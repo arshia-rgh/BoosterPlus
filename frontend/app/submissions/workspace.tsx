@@ -509,7 +509,11 @@ function Session({ admin }: { admin: boolean }) {
                 "Details are hidden until the connection recovers. Ordinary drafts stay in this tab.",
             })}
           </p>
-          <Action disabled={resource.loading} onClick={reload}>
+          <Action
+            variant="primary"
+            disabled={resource.loading}
+            onClick={reload}
+          >
             {t("workspace.retrySubmission", {
               defaultValue: "Retry submission",
             })}

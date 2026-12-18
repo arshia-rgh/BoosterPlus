@@ -106,7 +106,11 @@ export function Subscribe({
               value={accept}
               change={setAccept}
             />
-            <Action disabled={!accept || busy} onClick={() => void save()}>
+            <Action
+              variant="primary"
+              disabled={!accept || busy}
+              onClick={() => void save()}
+            >
               {t("pages.enableAvailabilityEmails", {
                 defaultValue: "Enable availability emails",
               })}

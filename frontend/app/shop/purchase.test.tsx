@@ -178,7 +178,10 @@ it("locks an uncertain reservation and retries exactly once with its original ke
   const { router } = mount();
   await review();
   fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
-  await screen.findByRole("button", { name: "Retry reservation" });
+  // #636: retrying is the uncertain state's one main action.
+  expect(
+    await screen.findByRole("button", { name: "Retry reservation" }),
+  ).not.toHaveClass("secondary");
   await waitFor(() =>
     expect(
       screen.getByRole("region", { name: "Reservation recovery" }),

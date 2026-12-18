@@ -651,6 +651,7 @@ export default function AccountDelivery({
                   change={setAccept}
                 />
                 <Action
+                  variant="primary"
                   disabled={!accept || row.secret.state !== "active"}
                   onClick={() => void act()}
                 >
@@ -889,7 +890,7 @@ export default function AccountDelivery({
                       value={accept}
                       change={setAccept}
                     />
-                    <Action onClick={() => void act()}>
+                    <Action variant="primary" onClick={() => void act()}>
                       {t("delivery.acknowledgeAccountReceived", {
                         defaultValue: "Acknowledge account received",
                       })}

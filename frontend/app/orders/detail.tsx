@@ -157,6 +157,10 @@ function OrderSession() {
             </Link>
           )}
           <Action
+            // A recent-sign-in check draws its own jade Verify button.
+            variant={
+              verification === "recent_auth_required" ? "secondary" : "primary"
+            }
             disabled={resource.loading || session.loading}
             onClick={reload}
           >
@@ -193,6 +197,7 @@ function OrderSession() {
               })}
             </p>
             <Action
+              variant="primary"
               disabled={resource.loading || session.loading}
               onClick={reload}
             >

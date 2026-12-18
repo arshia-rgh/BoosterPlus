@@ -117,3 +117,26 @@ it("focuses incomplete availability and rejects an invalid UTC duration without 
   expect(post).not.toHaveBeenCalled();
   expect(screen.getByLabelText("Window start")).toHaveValue("2099-01-01T12:00");
 });
+
+it("steps both of its actions back while another section holds the primary (#636)", () => {
+  render(
+    <AvailabilityEditor
+      base="/booster/calendar"
+      zone="UTC"
+      reload={vi.fn()}
+      primary={false}
+    />,
+  );
+  const review = screen.getByRole("button", { name: "Review dates" });
+  expect(review).toHaveAttribute("data-variant", "secondary");
+  fireEvent.change(screen.getByLabelText("Window start"), {
+    target: { value: "2026-10-01T12:00" },
+  });
+  fireEvent.change(screen.getByLabelText("Window end"), {
+    target: { value: "2026-10-01T13:00" },
+  });
+  fireEvent.click(review);
+  expect(
+    screen.getByRole("button", { name: "Publish reviewed availability" }),
+  ).toHaveClass("secondary");
+});

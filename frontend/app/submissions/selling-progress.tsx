@@ -568,7 +568,7 @@ export function PrepareListing({
   return (
     <div>
       <ErrorNotice error={error} />
-      <Action disabled={busy} onClick={() => void open()}>
+      <Action variant="primary" disabled={busy} onClick={() => void open()}>
         {t("sellingProgress.prepareListing", {
           defaultValue: "Prepare listing",
         })}
@@ -698,7 +698,9 @@ export function SaleProgress({
             phone (the hiding rule is the admin shell's, so sellers keep it). */}
         <span data-edit-entry>
           {edit && next.section === "details" ? (
-            <Action onClick={edit}>{next.label}</Action>
+            <Action variant="primary" onClick={edit}>
+              {next.label}
+            </Action>
           ) : next.section === "listing" && admin && !p.listing_id ? (
             <PrepareListing offerID={p.offer_id} submissionID={id} />
           ) : (

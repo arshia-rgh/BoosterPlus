@@ -90,6 +90,7 @@ function PolicyLeaveGuard({ dirty, busy }: { dirty: boolean; busy: boolean }) {
               })}
             </Action>
             <Action
+              variant="destructive"
               disabled={busy}
               onClick={() => {
                 blocker.proceed();
@@ -351,7 +352,11 @@ export default function PaymentPolicyEditor({
               defaultValue: "Payment policy actions",
             })}
           >
-            <Action disabled={!dirty} onClick={() => void save("save")}>
+            <Action
+              variant="primary"
+              disabled={!dirty}
+              onClick={() => void save("save")}
+            >
               {t("policyEditor.savePolicyDraft", {
                 defaultValue: "Save policy draft",
               })}
@@ -599,7 +604,11 @@ export default function PaymentPolicyEditor({
                 value={reviewed}
                 change={setReviewed}
               />
-              <Action disabled={!reviewed} onClick={() => void save("publish")}>
+              <Action
+                variant="primary"
+                disabled={!reviewed}
+                onClick={() => void save("publish")}
+              >
                 {t("policyEditor.publishPaymentPolicy", {
                   defaultValue: "Publish payment policy",
                 })}

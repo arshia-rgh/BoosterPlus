@@ -679,6 +679,7 @@ function Editor({
                           notices={preview.draft.notices}
                         />
                         <Action
+                          variant="primary"
                           disabled={
                             dirty ||
                             preview.issues.length > 0 ||
@@ -1032,6 +1033,7 @@ function StockEditor({
         change={setConfirmed}
       />
       <Action
+        variant="primary"
         disabled={
           stale ||
           !confirmed ||

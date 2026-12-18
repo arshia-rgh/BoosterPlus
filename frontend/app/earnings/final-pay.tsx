@@ -383,6 +383,7 @@ export function FinalPayPanel({
             {summary && <p className="final-pay-summary">{summary}</p>}
             {fieldless && <ErrorNotice error={error} />}
             <Action
+              variant="primary"
               onClick={() => {
                 try {
                   check();
@@ -460,7 +461,11 @@ export function FinalPayPanel({
                   )}
             </p>
             <div className="catalog-actions">
-              <Action disabled={busy} onClick={() => void send()}>
+              <Action
+                variant="primary"
+                disabled={busy}
+                onClick={() => void send()}
+              >
                 {busy
                   ? t("earnings:copy.saving", { defaultValue: "Saving…" })
                   : zero

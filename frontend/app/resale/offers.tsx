@@ -376,7 +376,11 @@ function Proposal({
         <div ref={feedback} tabIndex={-1}>
           <SellerOfferError error={error} hideIssues proposal />
         </div>
-        <Action disabled={busy} onClick={() => void propose()}>
+        <Action
+          variant="primary"
+          disabled={busy}
+          onClick={() => void propose()}
+        >
           {t("offers.proposeExactSellerTerms", {
             defaultValue: "Propose exact seller terms",
           })}
@@ -787,6 +791,7 @@ function OfferRecord({
               <div className="ui-state-actions">
                 {!admin && (
                   <Action
+                    variant="primary"
                     disabled={expired || !walletOffer}
                     onClick={() => void act("accept")}
                   >

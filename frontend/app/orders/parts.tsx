@@ -492,6 +492,7 @@ export function Decisions({
                 }}
               />
               <Action
+                variant="primary"
                 disabled={!termsValid || expired}
                 onClick={() => void act("accept")}
               >

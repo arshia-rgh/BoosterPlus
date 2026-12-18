@@ -185,7 +185,7 @@ function ReleaseLoader({
     ) : (
       <section className="catalog-section">
         <ErrorNotice error={resource.error} />
-        <Action onClick={resource.reload}>
+        <Action variant="primary" onClick={resource.reload}>
           {t("pages.retryAccountIntake", {
             defaultValue: "Try again",
           })}
@@ -238,7 +238,7 @@ function DraftLoader({
     return (
       <section className="catalog-section">
         <ErrorNotice error={resource.error} />
-        <Action onClick={resource.reload}>
+        <Action variant="primary" onClick={resource.reload}>
           {t("pages.retrySubmission", { defaultValue: "Retry submission" })}
         </Action>
       </section>
@@ -414,7 +414,11 @@ function SellStart() {
           </p>
         )}
         {!!resource.error && (
-          <Action onClick={resource.reload}>
+          <Action
+            // "Sign in to this workspace" is the jade step once access is lost.
+            variant={lost ? "secondary" : "primary"}
+            onClick={resource.reload}
+          >
             {t("pages.retryAvailableGames", {
               defaultValue: "Retry available games",
             })}

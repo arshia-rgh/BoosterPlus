@@ -112,7 +112,7 @@ export default function SelectedGrant({
         <GrantReceipt grant={resource.data} />
       )}
       {!!resource.error && (
-        <Action onClick={resource.reload}>
+        <Action variant="primary" onClick={resource.reload}>
           {t("grantReceipt.checkThisCreditReceiptAgain", {
             defaultValue: "Check this credit receipt again",
           })}

@@ -158,6 +158,7 @@ export function CustomerSecret({ work }: { work: Work }) {
             </p>
           </div>
           <Action
+            variant="primary"
             disabled={busy || !value.trim() || !status.data || !!status.error}
             onClick={() => {
               void submit();

@@ -189,6 +189,7 @@ function CreateForm({ search, close }: { search: string; close: () => void }) {
                 {t("list.keepNewArticle", { defaultValue: "Keep new article" })}
               </Action>
               <Action
+                variant="destructive"
                 disabled={busy}
                 onClick={() => {
                   if (blocker.state === "blocked") blocker.proceed();

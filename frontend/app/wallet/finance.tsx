@@ -206,7 +206,11 @@ function SettingsForm({
             edit({ min_withdraw_minor: v });
           }}
         />
-        <Action disabled={busy || !dirty} onClick={() => void save()}>
+        <Action
+          variant="primary"
+          disabled={busy || !dirty}
+          onClick={() => void save()}
+        >
           {busy
             ? t("finance.saving", { defaultValue: "Saving…" })
             : t("finance.saveWalletSettings", {
@@ -338,6 +342,7 @@ function Takeover({
           {t("finance.cancelTakeover", { defaultValue: "Cancel takeover" })}
         </Action>
         <Action
+          variant="primary"
           disabled={busy || !reviewed || reason.trim().length < 10}
           onClick={() => void takeover()}
         >
@@ -680,7 +685,11 @@ function WithdrawalReview({
           />
         )}
         {pending && (
-          <Action disabled={busy} onClick={() => void update("claim")}>
+          <Action
+            variant="primary"
+            disabled={busy}
+            onClick={() => void update("claim")}
+          >
             {t("finance.claimForManualTransfer", {
               defaultValue: "Claim for manual transfer",
             })}
@@ -690,6 +699,7 @@ function WithdrawalReview({
           <div className="wallet-actions">
             {mine && (
               <Action
+                variant="primary"
                 disabled={busy}
                 onClick={() => {
                   setMode("completed");

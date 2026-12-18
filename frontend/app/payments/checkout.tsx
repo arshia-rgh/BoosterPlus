@@ -477,7 +477,12 @@ function PayFromWallet({
         </p>
         <Skeleton label="" lines={2} />
         <PayBar amount={total}>
-          <Action size="lg" disabled onClick={() => undefined}>
+          <Action
+            variant="primary"
+            size="lg"
+            disabled
+            onClick={() => undefined}
+          >
             {t("checkout.payAmount", {
               defaultValue: "Pay {{amount}}",
               amount: total,
@@ -679,7 +684,12 @@ function PayFromWallet({
         </p>
       )}
       <PayBar amount={total}>
-        <Action size="lg" disabled={blocked} onClick={() => void pay()}>
+        <Action
+          variant="primary"
+          size="lg"
+          disabled={blocked}
+          onClick={() => void pay()}
+        >
           {submitted
             ? t("checkout.paymentRecorded", {
                 defaultValue: "Payment recorded",
@@ -1211,7 +1221,12 @@ export default function Checkout({
                 detail.contract.data.currency,
               )}
             >
-              <Action size="lg" disabled onClick={() => undefined}>
+              <Action
+                variant="primary"
+                size="lg"
+                disabled
+                onClick={() => undefined}
+              >
                 {t("checkout.payAmount", {
                   defaultValue: "Pay {{amount}}",
                   amount: formatMoney(

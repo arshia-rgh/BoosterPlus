@@ -288,6 +288,7 @@ export function ReviewActions({
                   })}
                 </p>
                 <Action
+                  variant="primary"
                   onClick={() => {
                     void change("withdraw");
                   }}

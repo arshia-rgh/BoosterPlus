@@ -845,6 +845,8 @@ function PrivateWorkspace({
             )}
             <div className="catalog-actions">
               <Action
+                // A saved, clean offer's next step is Apply (#636).
+                variant={catalog.saved && !dirty ? "secondary" : "primary"}
                 disabled={
                   !dirty ||
                   sources.length !== 1 ||
@@ -908,6 +910,7 @@ function PrivateWorkspace({
                   change={setAdoptConsent}
                 />
                 <Action
+                  variant={dirty ? "secondary" : "primary"}
                   disabled={
                     dirty ||
                     sources.length !== 1 ||
