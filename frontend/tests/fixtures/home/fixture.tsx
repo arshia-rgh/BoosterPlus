@@ -8,7 +8,8 @@ import "../../../app/ui/site-chrome.css";
 // Mobile Legends is open (the prepared MLBB catalog), Dota 2 is not open and
 // World of Warcraft is paused. `?game=` selects as the loader does, `?lang=`
 // picks the language and `?priced` lets the ranks alone price the climb
-// (R-044). "Build this climb" lands on the real configurator. No network:
+// (R-044). `?footer` adds the site footer (card #639). "Build this climb"
+// lands on the real configurator. No network:
 // the spec answers every API read.
 import { createRoot } from "react-dom/client";
 import {
@@ -24,6 +25,7 @@ import { ServicePage } from "../../../app/catalog/public";
 import { StaffSlotsContext } from "../../../app/portal/staff-slots";
 import { staffSlots } from "../../../app/admin/staff-slots";
 import { HomePage, type HomeData } from "../../../app/home/page";
+import { SiteFooter } from "../../../app/ui/site-chrome";
 import { homeLadder } from "../../../app/home/ladder.server";
 import { selectedHomeGame, serviceState } from "../../../app/home/home-games";
 import { defaultHome } from "../../../app/site/content";
@@ -122,7 +124,12 @@ function homeData(request: Request): HomeData {
   };
 }
 function Home() {
-  return <HomePage loaderData={useLoaderData<HomeData>()} />;
+  return (
+    <>
+      <HomePage loaderData={useLoaderData<HomeData>()} />
+      {query.has("footer") && <SiteFooter />}
+    </>
+  );
 }
 function Elsewhere() {
   return (
@@ -155,6 +162,7 @@ const resources = await loadResources(locale, [
   "catalog",
   "common",
   "experience",
+  "ui",
 ]);
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing fixture root");

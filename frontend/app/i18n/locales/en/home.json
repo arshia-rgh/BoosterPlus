@@ -45,6 +45,7 @@
     "openNow": "Open now",
     "buildClimb": "Build a climb",
     "games": "Games",
+    "chooseGame": "Choose a game",
     "lead": "Choose a rank, a pack or a ready account. Pay from your PLAYORA wallet and follow every step in your order chat.",
     "paused": "{{game}} is paused for now.",
     "notOpen": "{{game}} is not open yet.",
