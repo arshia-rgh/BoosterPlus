@@ -11,7 +11,8 @@ const states = () =>
   );
 
 // Card #566 (canvas OrderDetail): finished steps are ringed, the step under
-// way is filled; a reached "In progress" is still under way. Assistive
+// way is filled; a reached "In progress" (and a custom boost's reached
+// "Paid", card #645) is still under way. Assistive
 // technology hears the step the order has reached.
 it.each([
   [0, false, ["done", "on", "todo", "todo"], "Paid"],
@@ -19,7 +20,11 @@ it.each([
   [2, false, ["done", "done", "on", "todo"], "In progress"],
   [3, false, ["done", "done", "done", "done"], null],
   [0, true, ["done", "on", "todo", "todo"], "Price accepted"],
-  [2, true, ["done", "done", "done", "on"], "Done"],
+  [1, true, ["done", "done", "on", "todo"], "Paid"],
+  // Card #645: a paid custom boost still being worked on keeps Paid
+  // current; Done is reached only once the order is completed.
+  [2, true, ["done", "done", "on", "todo"], "Paid"],
+  [3, true, ["done", "done", "done", "done"], null],
 ] as const)(
   "marks reached step %i (custom %s) as the canvas draws it",
   (reached, custom, expected, current) => {
