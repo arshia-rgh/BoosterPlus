@@ -1,3 +1,4 @@
+import { Icon } from "../../ui/icon";
 import type { FieldIssue } from "../../ui/form-validation";
 import type { Locale } from "../../i18n/locale";
 import { formatDate, useTimeZone } from "../../ui/format";
@@ -196,12 +197,20 @@ export function ChatFormCard({
       {row ? (
         <>
           <div>
-            <strong>{row.title}</strong>
+            <strong className="chat-form-card-title">
+              {row.purpose !== "information" && (
+                <Icon name="lock-simple" size="sm" />
+              )}
+              {row.title}
+            </strong>
             <span className="form-state">{stateWording(row, viewer, t)}</span>
           </div>
           <p>{audienceWording(row, viewer, t).card}</p>
           <button
-            className="button compact secondary"
+            type="button"
+            className="btn"
+            data-variant="secondary"
+            data-size="sm"
             onClick={() => {
               setOpen(true);
             }}

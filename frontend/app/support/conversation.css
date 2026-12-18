@@ -1,0 +1,671 @@
+/* Conversation and AdmConversation: the canvas boards (card #568). The
+   bubble, form and composer looks also apply to chats inside order records. */
+@layer features {
+  .conv-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-inline-size: 0;
+  }
+  .conv-head {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .conv-crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .conv-crumbs a {
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+  @media (hover: hover) {
+    .conv-crumbs a:hover {
+      color: var(--action-hover);
+    }
+  }
+  .conv-head .conv-title {
+    margin: 0;
+    font-size: var(--fs-h2);
+    overflow-wrap: anywhere;
+  }
+
+  /* Customer: rail card beside the chat card; stacked below 1024. */
+  .conv-grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 20px;
+  }
+  .conv-rail {
+    display: flex;
+    flex: 1 1 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .conv-rail-heading {
+    margin: 0;
+    text-align: start;
+    padding: var(--space-1) var(--space-2);
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .conv-rail-row {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: start;
+    justify-content: center;
+    gap: 2px;
+    min-block-size: 56px;
+    padding: var(--space-1) 14px;
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    text-decoration: none;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+  .conv-rail-row[aria-current="page"] {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  @media (hover: hover) {
+    .conv-rail-row:hover {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+  }
+  .conv-rail-subject {
+    color: var(--text);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .conv-rail-meta {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .conv-rail-meta time {
+    white-space: nowrap;
+  }
+  /* The customer list's unread badge (.msgs-badge), beside the time. */
+  .conv-rail-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 20px;
+    block-size: 20px;
+    margin-inline-start: var(--space-2);
+    padding-inline: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--action);
+    color: var(--on-action);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    vertical-align: middle;
+  }
+  .conv-card {
+    display: flex;
+    flex: 3 1 480px;
+    flex-direction: column;
+    gap: 14px;
+    min-inline-size: 0;
+    padding: var(--space-6);
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  /* The legacy `.chat-room` frame (fixed height, grid, surface-2 border) is
+     the order-record chat's; the page card flows. */
+  .conv-card.chat-room {
+    block-size: auto;
+    border: 0;
+  }
+  /* Stacked, the rail shows the board's rows; beside the chat, all of them. */
+  .conv-rail-row[data-overflow] {
+    display: none;
+  }
+  /* Underlined like "View linked order" (.conv-link); starts with the rows. */
+  .conv-rail-all {
+    align-self: flex-start;
+    padding: var(--space-1) 14px;
+    font-size: var(--fs-small);
+  }
+  @media (min-width: 1024px) {
+    .conv-rail {
+      flex: 0 1 260px;
+    }
+    .conv-rail-row[data-overflow] {
+      display: flex;
+    }
+    .conv-rail .conv-rail-all {
+      display: none;
+    }
+  }
+
+  /* Staff: switcher, chat card and controls in three columns from 1280. */
+  .conv-staff .conv-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-6);
+  }
+  .conv-staff .conv-rail {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .conv-staff .conv-rail-heading {
+    padding: 12px 14px var(--space-1) var(--space-2);
+    font-size: var(--fs-micro);
+  }
+  .conv-rail-inbox {
+    align-self: flex-start;
+  }
+  .conv-staff .conv-rail-row {
+    min-block-size: 0;
+    padding: var(--space-2);
+    border-radius: var(--radius-md);
+    color: var(--text);
+  }
+  .conv-staff .conv-rail-subject {
+    font-weight: 400;
+  }
+  .conv-staff :is([aria-current="page"], [data-unread]) > .conv-rail-subject {
+    font-weight: 600;
+  }
+  .conv-staff .conv-card {
+    gap: var(--space-4);
+  }
+  @media (min-width: 1024px) {
+    .conv-staff .conv-rail-row[data-overflow] {
+      display: none;
+    }
+  }
+  @media (min-width: 1280px) {
+    .conv-staff .conv-grid {
+      grid-template-columns: 220px minmax(0, 1fr) 280px;
+    }
+    .conv-staff .conv-rail-row[data-overflow] {
+      display: flex;
+    }
+  }
+
+  .conv-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .conv-share-note {
+    display: flex;
+    gap: var(--space-2);
+    align-items: flex-start;
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .conv-card-title {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-inline-size: 0;
+  }
+  .conv-card-title h2 {
+    margin: 0;
+    font-size: var(--fs-h3);
+    overflow-wrap: anywhere;
+  }
+  .conv-ref {
+    color: var(--text-subtle);
+    font-family: var(--font-mono);
+    font-size: var(--fs-small);
+    overflow-wrap: anywhere;
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+  /* At least 24 px tall (WCAG 2.5.8), room for a trailing arrow. */
+  .conv-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-block-size: 24px;
+    color: var(--action);
+    font-size: var(--fs-small);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  @media (hover: hover) {
+    .conv-link:hover {
+      color: var(--action-hover);
+    }
+  }
+  .conv-controls h2 {
+    margin: 0;
+    font-size: var(--fs-h3);
+  }
+  .conv-controls hr {
+    inline-size: 100%;
+    margin: 0;
+    border: 0;
+    border-block-start: 1px solid var(--line);
+  }
+  .conv-links {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    font-size: var(--fs-small);
+  }
+  .chat-staff-controls fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+  }
+  .staff-control {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+  .staff-control > :is(.catalog-label, div) {
+    align-self: stretch;
+    margin: 0;
+  }
+  .staff-control-label {
+    font-size: var(--fs-small);
+    font-weight: 500;
+  }
+  .staff-control-note {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .staff-control-note[data-tone="warning"] {
+    color: var(--warning);
+  }
+  .staff-control-link input {
+    direction: ltr;
+    font-family: var(--font-mono);
+  }
+  .staff-controls-conflict {
+    margin: 0;
+    color: var(--warning);
+    font-size: var(--fs-small);
+  }
+
+  /* Messages (board `.msgs`). */
+  /* The frame follows its history (no fixed phone height, no gap). */
+  .conv-card .chat-history-frame {
+    position: relative;
+    block-size: auto;
+  }
+  /* Long chats keep their own scroll (reading position, unread jump); the
+     top edge fades so no bubble is ever cut hard against it. */
+  .conv-card .chat-history {
+    max-block-size: max(320px, calc(var(--chat-height, 70dvh) - 240px));
+    padding: var(--space-5) 0 var(--space-1);
+    overflow-y: auto;
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      var(--surface-1) var(--space-5)
+    );
+  }
+  /* The mask would hide the ring's top edge: ring the frame instead. */
+  .conv-card .chat-history:focus-visible {
+    outline: none;
+  }
+  .conv-card :has(> .chat-history:focus-visible) {
+    border-radius: var(--radius-sm);
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  :is(.conv-card, .chat-workspace) .message-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* max-inline-size: the legacy storefront .message is 96% wide. */
+  :is(.conv-card, .chat-workspace) .message-list > .message {
+    max-inline-size: none;
+    display: flex;
+    flex-direction: column;
+    min-block-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  :is(.conv-card, .chat-workspace) .message-list > .grouped-message {
+    margin-block-start: -8px;
+  }
+  :is(.conv-card, .chat-workspace) .chat-day {
+    display: flex;
+    align-items: center;
+    align-self: center;
+    gap: var(--space-2);
+    margin: 0 0 14px;
+    color: var(--text-subtle);
+    font-size: var(--fs-micro);
+  }
+  /* Embedded chats sit on the same ground as the standalone card, so an
+     incoming --surface-2 bubble stays visible against it. */
+  .chat-workspace .chat-room {
+    background: var(--surface-1);
+  }
+  :is(.conv-card, .chat-workspace) .message-bubble {
+    align-self: flex-start;
+    inline-size: fit-content;
+    /* Phones: room for the sender name and time on one line. */
+    max-inline-size: 85%;
+    margin: 0;
+    padding: 12px var(--space-4);
+    border: 0;
+    border-radius: var(--radius-bubble);
+    border-end-start-radius: var(--radius-bubble-tail);
+    background: var(--surface-2);
+    font-size: var(--fs-control);
+    line-height: 1.5;
+  }
+  :is(.conv-card, .chat-workspace) .outgoing-message .message-bubble {
+    align-self: flex-end;
+    margin-inline-start: auto;
+    border-radius: var(--radius-bubble);
+    border-end-end-radius: var(--radius-bubble-tail);
+    background: var(--chat-own);
+  }
+  :is(.conv-card, .chat-workspace) .internal-note .message-bubble {
+    background: var(--surface-3);
+  }
+  /* A form in the thread is a locked block across the chat (board `.msg-lock`). */
+  :is(.conv-card, .chat-workspace) .form-message .message-bubble {
+    align-self: stretch;
+    /* An outgoing form spans too: the own-bubble auto margin would shrink it. */
+    margin-inline: 0;
+    inline-size: auto;
+    max-inline-size: none;
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+  }
+  /* Name and time share one line; a long name wraps inside itself. */
+  :is(.conv-card, .chat-workspace) .message-meta {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-end: var(--space-1);
+    color: var(--text-subtle);
+    font-size: var(--fs-micro);
+  }
+  :is(.conv-card, .chat-workspace) .message-meta strong {
+    min-inline-size: 0;
+    color: var(--text-subtle);
+    font-size: var(--fs-micro);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+  :is(.conv-card, .chat-workspace) .message-meta time {
+    flex: none;
+    margin-inline-start: auto;
+    color: var(--text-subtle);
+    font-size: var(--fs-micro);
+  }
+  .message-avatar {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: 24px;
+    block-size: 24px;
+    border-radius: 50%;
+    background: var(--surface-3);
+    color: var(--text);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+  }
+  :is(.conv-card, .chat-workspace) .message-bubble p {
+    margin: 0;
+    color: var(--text);
+    font-size: var(--fs-control);
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .conv-card .chat-earlier {
+    align-self: flex-start;
+    margin-block-end: 14px;
+  }
+  .conv-card .chat-empty {
+    padding: var(--space-6) var(--space-4);
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  /* Composer (board `.composer`). */
+  :is(.conv-card, .chat-workspace) .chat-composer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .conv-card .chat-composer {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .composer-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+  }
+  /* Legacy `.identity-page button { font: inherit }` would undo the sm size. */
+  .composer-tools .btn[data-size="sm"],
+  .chat-form-card .btn[data-size="sm"] {
+    font: 500 var(--fs-small) / 1.2 var(--font-sans);
+  }
+  .composer-tools .chat-form-toolbar {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .composer-seg {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    max-inline-size: 100%;
+    padding: var(--space-1);
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .composer-seg button {
+    min-block-size: 38px;
+    padding: 6px var(--space-4);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: var(--fs-control);
+    cursor: pointer;
+    transition:
+      background-color var(--dur-base) var(--ease-out),
+      color var(--dur-base) var(--ease-out);
+  }
+  .composer-seg button[aria-pressed="true"] {
+    background: var(--surface-3);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    color: var(--text);
+    font-weight: 600;
+  }
+  .composer-type {
+    inline-size: 170px;
+  }
+  .composer-type .catalog-label {
+    margin: 0;
+  }
+  .composer-box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    padding: 12px;
+    border-radius: var(--radius-lg);
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--line-control);
+  }
+  .composer-box:focus-within {
+    box-shadow: inset 0 0 0 2px var(--action);
+  }
+  :is(.conv-card, .chat-workspace) .composer-box textarea {
+    flex: 1 1 100%;
+    min-block-size: 44px;
+    max-block-size: 160px;
+    padding: 10px var(--space-1);
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--fs-body);
+    resize: none;
+  }
+  .composer-box textarea:focus-visible {
+    outline: none;
+  }
+  .composer-attach {
+    inline-size: var(--control-h-md);
+    padding: 0;
+  }
+  /* The lock stays on the first line when the help wraps. */
+  :is(.conv-card, .chat-workspace) .composer-help {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 0;
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  /* Help line, the Enter preference and the count on one wrapping row. */
+  .composer-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+  }
+  .composer-foot > .composer-help {
+    flex: 1 1 240px;
+  }
+  .composer-enter-preference {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .composer-count {
+    margin-inline-start: auto;
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .composer-recipients {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .composer-attachment-panel:not([hidden]) {
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+  }
+  .conv-card .composer-attachment-panel {
+    position: static;
+  }
+
+  /* Send a form footer (board `.dlg`): Cancel, then the action, at the end. */
+  /* DESIGN §6.4: phone dialogs stack their actions full width, primary first. */
+  .chat-form-dialog .form-actions-end {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  @media (min-width: 480px) {
+    .chat-form-dialog .form-actions-end {
+      flex-direction: row;
+      align-items: center;
+      justify-content: flex-end;
+    }
+  }
+
+  /* Embedded thread header: below about 16rem beside "Details" the title
+     (subject, participants, status) takes its own full row. */
+  .chat-workspace .chat-title {
+    flex: 1 1 16rem;
+  }
+  .chat-workspace .chat-title > .chat-state {
+    display: inline-flex;
+    margin-inline-start: var(--space-2);
+    vertical-align: middle;
+  }
+  /* Embedded history sizes to its messages, up to the old fixed height,
+     then scrolls; a short chat leaves no empty band above the composer. */
+  .embedded-chat .chat-history-frame {
+    block-size: auto;
+    max-block-size: clamp(18rem, calc(100dvh - 21rem), 48rem);
+  }
+
+  @media (min-width: 768px) {
+    :is(.conv-card, .chat-workspace) .message-bubble {
+      max-inline-size: 72%;
+    }
+  }
+  /* A protected form's lock sits before its title (board .msg-lock). */
+  .chat-form-card-title {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  /* Send a form: the choices start on the heading's edge. */
+  .chat-form-dialog fieldset {
+    margin: 0;
+  }
+  .chat-form-dialog .form-choices {
+    padding: 0;
+    border: 0;
+  }
+  /* Arabic script is hard to read at 12 px: role and note tags grow. */
+  :is(.conv-card, .chat-workspace):lang(ar) :is(.message-role, .message-tag) {
+    font-size: var(--fs-micro);
+  }
+  .chat-text-button:has(> .icon) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+}

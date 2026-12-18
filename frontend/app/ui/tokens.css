@@ -137,6 +137,8 @@
     --google-text: #e3e3e3;
     --qr-quiet-zone: #fff;
     --mask-solid: #000;
+    /* The canvas's own-message chat bubble (card #568, DESIGN §3.2). */
+    --chat-own: #163a2b;
     /* Text selection: visible on every surface of the ladder (text on it
        ≥ 7:1), never jade or champagne (07 review R8). */
     --selection: var(--green-600);
@@ -206,6 +208,9 @@
     --radius-aperture-thumb: var(--radius-md);
     /* P-4: the homepage portal's corner (owner, 28 px). */
     --radius-portal: 28px;
+    /* Chat bubbles (Conversation board): 18 px, with a 6 px tail corner. */
+    --radius-bubble: 18px;
+    --radius-bubble-tail: 6px;
     /* §5.5 jade rim, only for real art through a portal (P-4, P-5). */
     --rim-aperture:
       inset 0 0 0 1px rgb(91 227 160 / 60%), inset 0 0 0 3px rgb(6 17 13 / 90%);

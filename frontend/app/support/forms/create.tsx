@@ -29,6 +29,7 @@ import {
   type FormOptions,
 } from "./model";
 import "./forms.css";
+import { Icon } from "../../ui/icon";
 import { Disclosure } from "../../ui/primitives/disclosure";
 const blank = (key: string): FormField => ({
   key,
@@ -176,14 +177,17 @@ export function CreateChatForm({
     <>
       <button
         type="button"
-        className="chat-text-button"
+        className="btn"
+        data-variant="secondary"
+        data-size="sm"
         onClick={() => {
           setPreset("");
           setSent("");
           setOpen(true);
         }}
       >
-        {t("create.sendAForm", { defaultValue: "＋ Send a form" })}
+        <Icon name="plus" size="sm" />
+        {t("create.sendAForm", { defaultValue: "Send a form" })}
       </button>
       <span role="status" className="form-sent">
         {sent}
@@ -503,89 +507,106 @@ function FormEditor({
           </li>
         </ol>
       }
+      // No footer until the form can be sent (loading, failed, closed).
       footer={
-        ready ? (
-          <FieldValidation value={validation.validation}>
-            {connectionLost ? (
-              <p role="alert">
-                {t("create.connectionLostYourDraftIsSafeSend", {
-                  defaultValue:
-                    "Connection lost. Your draft is safe. Send it again to check; this won’t create a second copy.",
-                })}
-              </p>
-            ) : (
-              <>
-                <ErrorNotice error={error} />
-                {unknown && (
-                  <p>
-                    {t("create.yourDraftIsSafeSendItAgain", {
+        ready
+          ? (cancel: () => void) => (
+              <FieldValidation value={validation.validation}>
+                {connectionLost ? (
+                  <p role="alert">
+                    {t("create.connectionLostYourDraftIsSafeSend", {
                       defaultValue:
-                        "Your draft is safe. Send it again to check; this won’t create a second copy.",
+                        "Connection lost. Your draft is safe. Send it again to check; this won’t create a second copy.",
                     })}
                   </p>
+                ) : (
+                  <>
+                    <ErrorNotice error={error} />
+                    {unknown && (
+                      <p>
+                        {t("create.yourDraftIsSafeSendItAgain", {
+                          defaultValue:
+                            "Your draft is safe. Send it again to check; this won’t create a second copy.",
+                        })}
+                      </p>
+                    )}
+                  </>
                 )}
-              </>
-            )}
-            {!!options.error && (
-              <p className="form-quiet-retry">
-                {t("support:create.refreshFailed", {
-                  defaultValue:
-                    "Couldn’t refresh the form choices. Your draft is safe.",
-                })}{" "}
-                <button
-                  type="button"
-                  className="chat-text-button"
-                  onClick={options.reload}
-                >
-                  {t("create.tryAgain", { defaultValue: "Try again" })}
-                </button>
-              </p>
-            )}
-            <div className="form-actions">
-              {preview ? (
-                <>
-                  <button
-                    className="button"
-                    type="submit"
-                    form={formID}
-                    disabled={busy}
-                  >
-                    {busy
-                      ? t("support:copy.sending", { defaultValue: "Sending…" })
-                      : unknown
-                        ? t("support:copy.retrySameForm", {
-                            defaultValue: "Retry same form",
-                          })
-                        : t("support:copy.sendForm", {
-                            defaultValue: "Send form",
-                          })}
-                  </button>
-                  <button
-                    className="chat-text-button"
-                    type="button"
-                    disabled={unknown || busy}
-                    onClick={() => {
-                      setPreview(false);
-                      requestAnimationFrame(() =>
-                        editorForm.current
-                          ?.querySelector<HTMLElement>('[name="title"]')
-                          ?.focus(),
-                      );
-                      key.current = crypto.randomUUID();
-                      expires.current = "";
-                    }}
-                  >
-                    {t("create.editForm", { defaultValue: "Edit form" })}
-                  </button>
-                </>
-              ) : (
-                <button className="button" type="submit" form={formID}>
-                  {t("create.checkAndSend", { defaultValue: "Check and send" })}
-                </button>
-              )}
-            </div>
-          </FieldValidation>
-        ) : undefined
+                {!!options.error && (
+                  <p className="form-quiet-retry">
+                    {t("support:create.refreshFailed", {
+                      defaultValue:
+                        "Couldn’t refresh the form choices. Your draft is safe.",
+                    })}{" "}
+                    <button
+                      type="button"
+                      className="chat-text-button"
+                      onClick={options.reload}
+                    >
+                      {t("create.tryAgain", { defaultValue: "Try again" })}
+                    </button>
+                  </p>
+                )}
+                <div className="form-actions form-actions-end">
+                  {preview ? (
+                    <>
+                      <button
+                        className="button"
+                        type="submit"
+                        form={formID}
+                        disabled={busy}
+                      >
+                        {busy
+                          ? t("support:copy.sending", {
+                              defaultValue: "Sending…",
+                            })
+                          : unknown
+                            ? t("support:copy.retrySameForm", {
+                                defaultValue: "Retry same form",
+                              })
+                            : t("support:copy.sendForm", {
+                                defaultValue: "Send form",
+                              })}
+                      </button>
+                      <button
+                        className="chat-text-button"
+                        type="button"
+                        disabled={unknown || busy}
+                        onClick={() => {
+                          setPreview(false);
+                          requestAnimationFrame(() =>
+                            editorForm.current
+                              ?.querySelector<HTMLElement>('[name="title"]')
+                              ?.focus(),
+                          );
+                          key.current = crypto.randomUUID();
+                          expires.current = "";
+                        }}
+                      >
+                        {t("create.editForm", { defaultValue: "Edit form" })}
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        className="btn"
+                        data-variant="secondary"
+                        type="button"
+                        onClick={cancel}
+                      >
+                        {t("inbox.cancel", { defaultValue: "Cancel" })}
+                      </button>
+                      <button className="button" type="submit" form={formID}>
+                        {t("create.checkAndSend", {
+                          defaultValue: "Check and send",
+                        })}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </FieldValidation>
+            )
+          : undefined
       }
     >
       <DraftGuard
@@ -629,6 +650,9 @@ function FormEditor({
             autoComplete="off"
             onSubmit={(e) => {
               e.preventDefault();
+              // The dialog is portalled, but React still bubbles its submit to
+              // an enclosing composer form, which would send the draft.
+              e.stopPropagation();
               if (!validate()) return;
               if (preview) void send();
               else setPreview(true);
@@ -1006,7 +1030,8 @@ function FormEditor({
                         setFields([...fields, blank(nextKey("field", fields))]);
                       }}
                     >
-                      {t("create.addField", { defaultValue: "＋ Add field" })}
+                      <Icon name="plus" size="sm" />
+                      {t("create.addField", { defaultValue: "Add field" })}
                     </button>
                   </div>
                   <Disclosure

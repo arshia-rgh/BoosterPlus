@@ -23,6 +23,7 @@ export const staffModules = [
   "app/shop/wallet-refund-admin*",
   "app/submissions/admin-*",
   "app/support/staff-controls*",
+  "app/support/admin-*",
   "app/routes/*admin*",
   "app/routes/booster-*",
   "app/routes/*-booster*",

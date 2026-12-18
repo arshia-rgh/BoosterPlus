@@ -12,6 +12,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -42,16 +43,23 @@ import { CreateChatForm } from "./forms/create";
 import { useStaffSlots } from "../portal/staff-slots";
 import { Disclosure } from "../ui/primitives/disclosure";
 import "./chat.css";
+import "./conversation.css";
+import { ListPill, type ListTone } from "../ui/list-rows";
+import { RelativeTime } from "../ui/local-time";
+import { Note } from "../ui/note";
 import { motionReduced } from "../ui/reduced-motion";
 
+/** Board Conversation (card rail) and AdmConversation (plain switcher). */
 function ConversationRail({
   current,
   admin,
   active,
+  inbox,
 }: {
   current: string;
   admin: boolean;
   active: Conversation | null;
+  inbox: string;
 }) {
   const { t, formatNumber } = useI18n("support");
   const prefix = admin ? "/admin" : "";
@@ -59,72 +67,91 @@ function ConversationRail({
   const origin = z
     .object({ inboxSearch: z.string().max(2048) })
     .safeParse(location.state);
-  const inbox =
-    prefix +
-    "/support" +
-    (origin.success
-      ? "?" + new URLSearchParams(origin.data.inboxSearch).toString()
-      : "");
   const resource = useResource(prefix + "/conversations", conversationsSchema);
+  const headingID = useId();
+  // While stacked above the chat, the rail shows the board's rows (3, staff 4)
+  // and always the current conversation, so the chat stays near the top.
+  const rows = resource.data?.conversations ?? [];
+  const limit = admin ? 4 : 3;
+  const at = rows.findIndex((item) => item.id === current);
+  const kept = (index: number, id: string) =>
+    id === current || index < (at >= limit ? limit - 1 : limit);
+  const heading = t("thread.recentConversations", {
+    defaultValue: "Recent conversations",
+  });
   return (
-    <aside
-      className="chat-rail"
-      aria-label={t("thread.conversationSwitcher", {
-        defaultValue: "Conversation switcher",
-      })}
-    >
-      <div className="chat-rail-heading">
-        <strong>{t("thread.inbox", { defaultValue: "Inbox" })}</strong>
-        <Link to={inbox}>
-          {t("thread.allConversations", { defaultValue: "All conversations" })}
+    // Named by its visible heading, so the spoken name matches the screen.
+    <nav className="conv-rail" aria-labelledby={headingID}>
+      {admin && (
+        <Link
+          className="btn conv-rail-inbox"
+          data-variant="quiet"
+          data-size="sm"
+          to={inbox}
+        >
+          <Icon name="arrow-left" size="sm" directional />
+          {t("thread.inbox", { defaultValue: "Inbox" })}
         </Link>
-      </div>
+      )}
+      <span className="conv-rail-heading" id={headingID}>
+        {heading}
+      </span>
       <ErrorNotice error={resource.error} />
       {resource.loading && (
-        <p role="status">
+        <p role="status" className="conv-rail-heading">
           {t("thread.loadingInbox", { defaultValue: "Loading inbox…" })}
         </p>
       )}
-      <nav
-        aria-label={t("thread.recentConversations", {
-          defaultValue: "Recent conversations",
-        })}
-      >
-        {resource.data?.conversations.map((item) => {
-          const thread = item.id === current && active ? active : item;
-          return (
-            <Link
-              key={thread.id}
-              to={`${prefix}/support/${thread.id}`}
-              state={origin.success ? origin.data : null}
-              aria-current={current === thread.id ? "page" : undefined}
-            >
-              <strong>{thread.subject}</strong>
-              <small>
-                {viewerStateLabel(
-                  thread.state,
-                  admin ? "admin" : "customer",
-                  t,
-                )}
-              </small>
+      {rows.map((item, index) => {
+        const thread = item.id === current && active ? active : item;
+        return (
+          <Link
+            key={thread.id}
+            className="conv-rail-row"
+            data-unread={thread.unread ? "" : undefined}
+            data-overflow={kept(index, thread.id) ? undefined : ""}
+            to={`${prefix}/support/${thread.id}`}
+            state={origin.success ? origin.data : null}
+            aria-current={current === thread.id ? "page" : undefined}
+          >
+            <span className="conv-rail-subject">
+              <bdi>{thread.subject}</bdi>
+            </span>
+            <span className="conv-rail-meta">
+              {admin && thread.customer_name && (
+                <>
+                  <bdi>{thread.customer_name}</bdi>
+                  {" · "}
+                </>
+              )}
+              <RelativeTime value={thread.updated_at} />
+              {/* Customers see the count as in their list; staff rows bold instead. */}
+              {!!thread.unread && !admin && (
+                <span className="conv-rail-badge" aria-hidden="true">
+                  {formatNumber(thread.unread)}
+                </span>
+              )}
               {!!thread.unread && (
-                <span className="chat-unread">
+                <span className="sr-only">
+                  {", "}
                   {t("support:thread.unreadCount", {
                     defaultValue: "{{countLabel}} unread",
                     countLabel: formatNumber(thread.unread),
                   })}
                 </span>
               )}
-            </Link>
-          );
-        })}
-      </nav>
-      <Action variant="secondary" onClick={resource.reload}>
-        {t("thread.refreshRecentConversations", {
-          defaultValue: "Refresh recent conversations",
-        })}
-      </Action>
-    </aside>
+            </span>
+          </Link>
+        );
+      })}
+      {!admin && rows.some((item, index) => !kept(index, item.id)) && (
+        <Link className="conv-link conv-rail-all" to={inbox}>
+          {t("support:thread.allConversations", {
+            defaultValue: "All conversations",
+          })}
+        </Link>
+      )}
+    </nav>
   );
 }
 function ContextLinks({
@@ -470,6 +497,7 @@ function ThreadSession({
     savedPosition,
   ]);
   // Images, form cards and a growing composer all move the end; stay on it.
+  const hasMessages = chat.messages.length > 0;
   useEffect(() => {
     const box = history.current;
     if (!box || !visible || typeof ResizeObserver === "undefined") return;
@@ -482,8 +510,9 @@ function ThreadSession({
     return () => {
       observer.disconnect();
     };
-  }, [chat.thread?.id, visible, toBottom]);
-  // A blip stays silent. A manual refresh that fails says so at once.
+    // hasMessages: the list may render after the thread; watch it once it does.
+  }, [chat.thread?.id, visible, toBottom, hasMessages]);
+  // A blip stays silent; a lasting failure says so.
   const troubled = !!chat.error;
   const [showTrouble, setShowTrouble] = useState(false);
   useEffect(() => {
@@ -603,13 +632,542 @@ function ThreadSession({
     : "";
   const { ThreadControls, mediaReturn, CustomerLink } = useStaffSlots();
   const mediaBack = admin ? (mediaReturn?.(location.state) ?? null) : null;
+  // An order list's filters travel to the linked order, as from the Details links.
+  const orderListState = z
+    .object({ orderListSearch: z.string().max(2048) })
+    .safeParse(location.state);
+  const orderState = orderListState.success ? orderListState.data : null;
   const viewer = admin ? "admin" : booster ? "booster" : "customer";
   const status = chat.thread
     ? viewerStateLabel(chat.thread.state, viewer, t)
     : "";
-  const back = booster
-    ? "/booster/orders"
-    : (mediaBack ?? (admin ? "/admin" : "") + "/support" + inboxSearch);
+  // The rail's "Inbox" is always the inbox, even when "back" is the media directory.
+  const inbox = (admin ? "/admin" : "") + "/support" + inboxSearch;
+  const back = booster ? "/booster/orders" : (mediaBack ?? inbox);
+  const standalone = !booster && !embedded;
+  const order = chat.thread
+    ? chat.thread.order_id || chat.thread.linked_order_id
+    : "";
+  const tone = chat.thread
+    ? admin
+      ? staffPillTone(chat.thread.state)
+      : customerPillTone(chat.thread.state)
+    : "closed";
+  const backLabel = booster
+    ? t("support:copy.assignedWork", { defaultValue: "Assigned work" })
+    : mediaBack
+      ? t("support:copy.mediaDirectory", { defaultValue: "Media directory" })
+      : t("support:copy.inbox", { defaultValue: "Inbox" });
+  const connection = troubled && showTrouble && (
+    <Note
+      tone="warning"
+      action={
+        <button
+          type="button"
+          className="btn"
+          data-variant="secondary"
+          data-size="sm"
+          onClick={retry}
+        >
+          {t("thread.reconnect", { defaultValue: "Reconnect" })}
+        </button>
+      }
+    >
+      {t("thread.connectionLostYourDraftIsSafe", {
+        defaultValue: "Connection lost. Your draft is safe.",
+      })}
+    </Note>
+  );
+  const history_ = chat.thread && (
+    <>
+      {/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- This history scroller must receive focus for native Arrow/Page scrolling. */}
+      <div className="chat-history-frame">
+        <div
+          ref={history}
+          className="chat-history"
+          tabIndex={0}
+          role="region"
+          aria-label={t("thread.conversationMessages", {
+            defaultValue: "Conversation messages",
+          })}
+          onScroll={scrolled}
+        >
+          {/* R-080: a quiet button; "Send" stays the conversation's one primary. */}
+          {!!chat.earlier && (
+            <button
+              type="button"
+              className="btn chat-earlier"
+              data-variant="quiet"
+              data-size="sm"
+              disabled={chat.olderBusy}
+              onClick={() => {
+                void earlier();
+              }}
+            >
+              {chat.olderBusy
+                ? t("support:copy.loadingEarlierMessages", {
+                    defaultValue: "Loading earlier messages…",
+                  })
+                : t("support:copy.showEarlierMessages", {
+                    defaultValue: "Show earlier messages",
+                  })}
+            </button>
+          )}
+          {chat.catchingUp && (
+            <p role="status">
+              {t("support:thread.catchingUp", {
+                defaultValue: "Catching up with recent messages…",
+              })}{" "}
+              <Action
+                onClick={() => {
+                  void refresh();
+                }}
+              >
+                {t("thread.continueUpdating", {
+                  defaultValue: "Continue updating",
+                })}
+              </Action>
+            </p>
+          )}
+          {!chat.messages.length && (
+            <div className="chat-empty">
+              <strong>
+                {t("thread.startTheConversation", {
+                  defaultValue: "Start the conversation",
+                })}
+              </strong>
+              <p>
+                {t("thread.askYourQuestionBelowRepliesAndShared", {
+                  defaultValue:
+                    "Ask your question below. Replies and shared files will appear here.",
+                })}
+              </p>
+            </div>
+          )}
+          <ol className="message-list">
+            {chat.messages.map((message, index) => {
+              const started =
+                !chat.earlier && standalone && !admin ? chat.thread : null;
+              const previous = chat.messages[index - 1];
+              const date = new Date(message.created_at);
+              // Day and time in the viewer's zone (§2.4).
+              const day = formatDate(date, {
+                style: "date",
+                timeZone,
+                locale,
+              });
+              const nextDay =
+                !previous ||
+                formatDate(previous.created_at, {
+                  style: "date",
+                  timeZone,
+                  locale,
+                }) !== day;
+              const unreadStart = message.sequence === chat.firstUnread;
+              // Proof always keeps its header: its label says who can see it.
+              const grouped =
+                !nextDay &&
+                !unreadStart &&
+                message.purpose !== "proof" &&
+                senderIdentity(previous) === senderIdentity(message) &&
+                previous.visibility === message.visibility &&
+                date.getTime() - new Date(previous.created_at).getTime() <
+                  300000;
+              const internal = message.visibility === "internal";
+              const sender = senderLabel(message, t);
+              const time = formatDate(date, {
+                style: "time",
+                timeZone,
+                locale,
+              });
+              return (
+                <li
+                  key={message.id}
+                  data-sequence={message.sequence}
+                  className={
+                    "message" +
+                    (internal ? " internal-note" : "") +
+                    (message.mine ? " outgoing-message" : "") +
+                    (message.form_id ? " form-message" : "") +
+                    (grouped ? " grouped-message" : "")
+                  }
+                >
+                  {/* Board Conversation: the customer page opens with when it
+                      began; a first message on a later day still gets its day. */}
+                  {started && index === 0 && (
+                    <div className="chat-day">
+                      <Icon name="shield-check" size="sm" />
+                      {t("thread.conversationStarted", {
+                        defaultValue: "Conversation started · {{when}}",
+                        when: stamp(new Date(started.created_at)),
+                      })}
+                    </div>
+                  )}
+                  {nextDay &&
+                    !(
+                      started &&
+                      index === 0 &&
+                      formatDate(started.created_at, {
+                        style: "date",
+                        timeZone,
+                        locale,
+                      }) === day
+                    ) && (
+                      <div className="chat-day">
+                        {index === 0 && !chat.earlier && !started && (
+                          <Icon name="shield-check" size="sm" />
+                        )}
+                        {day}
+                      </div>
+                    )}
+                  {unreadStart && (
+                    <div className="chat-unread-divider">
+                      {t("thread.unreadMessages", {
+                        defaultValue: "Unread messages",
+                      })}
+                    </div>
+                  )}
+                  <article
+                    className="message-bubble"
+                    title={grouped ? stamp(date) : undefined}
+                  >
+                    {grouped ? (
+                      <>
+                        <span className="sr-only">
+                          {sender.name}
+                          {sender.role ? `, ${sender.role}` : ""}, {time}
+                        </span>
+                        {internal && (
+                          <div className="message-meta">
+                            <span className="list-pill" data-tone="action">
+                              {t("thread.internalStaffOnly", {
+                                defaultValue: "Internal · staff only",
+                              })}
+                            </span>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <div className="message-meta">
+                        {!message.mine && !admin && (
+                          <span className="message-avatar" aria-hidden="true">
+                            {Array.from(sender.name)[0] ?? ""}
+                          </span>
+                        )}
+                        {/* User-chosen names keep their own direction (card 526). */}
+                        <strong dir="auto">{sender.name}</strong>
+                        {sender.role && (
+                          <span className="message-role">{sender.role}</span>
+                        )}
+                        {internal && (
+                          <span className="list-pill" data-tone="action">
+                            {t("thread.internalStaffOnly", {
+                              defaultValue: "Internal · staff only",
+                            })}
+                          </span>
+                        )}
+                        {message.purpose === "proof" && (
+                          <span className="list-pill" data-tone="closed">
+                            {internal
+                              ? t("support:copy.staffProofInternal", {
+                                  defaultValue: "Staff proof · internal",
+                                })
+                              : t("support:copy.publishedProof", {
+                                  defaultValue: "Published proof",
+                                })}
+                          </span>
+                        )}
+                        <time
+                          dateTime={message.created_at}
+                          title={stamp(date)}
+                          aria-label={stamp(date)}
+                        >
+                          {time}
+                        </time>
+                      </div>
+                    )}
+                    {message.form_id ? (
+                      <ChatFormCard
+                        base={base}
+                        id={message.form_id}
+                        viewer={viewer}
+                        revision={chat.thread?.sequence ?? 0}
+                        changed={() => {
+                          void refresh();
+                        }}
+                      />
+                    ) : (
+                      <p dir="auto">{message.body}</p>
+                    )}
+                    {message.attachments?.map((file) => (
+                      <DownloadImage key={file} id={file} admin={admin} />
+                    ))}
+                  </article>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+        {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
+        {!!newCount && (
+          <button className="chat-new-messages" onClick={newest}>
+            {t("support:thread.newMessagesCount", {
+              defaultValue: "New messages ({{countLabel}})",
+              countLabel: formatNumber(newCount),
+            })}{" "}
+            ↓
+          </button>
+        )}
+      </div>
+      <span className="sr-only" role="status">
+        {resolveLocalizedText(announcement, t, locale)}
+      </span>
+    </>
+  );
+  const formTool = admin && chat.thread && (
+    <div className="chat-form-toolbar" hidden={!visible}>
+      <CreateChatForm
+        base={base}
+        suspended={!visible}
+        customer={chat.thread.kind === "submission" ? "seller" : "customer"}
+        changed={() => {
+          pinned.current = true;
+          void refresh();
+        }}
+      />
+    </div>
+  );
+  const composer = chat.thread && (
+    <Composer
+      base={base}
+      admin={admin}
+      audience={composerAudience(chat.thread, chat.messages, viewer, t)}
+      showAudience={!standalone}
+      tools={standalone ? formTool : undefined}
+      proofVisibility={
+        admin && shopProof && chat.thread.kind === "order"
+          ? "internal"
+          : "public"
+      }
+      proofAllowed={
+        ((admin || booster) && chat.thread.kind === "fulfillment") ||
+        (admin && shopProof && chat.thread.kind === "order")
+      }
+      unavailable={!visible}
+      fail={fail}
+      done={(message) => {
+        pinned.current = true;
+        chat.add(message);
+        void refresh();
+      }}
+    />
+  );
+  const access = (
+    <section className="chat-access">
+      {!embedded && !standalone && (
+        <RecordReturn to={back}>
+          <Icon name="arrow-left" directional />{" "}
+          {booster
+            ? t("support:copy.assignedWork", { defaultValue: "Assigned work" })
+            : t("support:copy.conversations", {
+                defaultValue: "Conversations",
+              })}
+        </RecordReturn>
+      )}
+      <ErrorNotice error={chat.error} />
+      <p role="status">
+        {chat.error
+          ? t("support:copy.conversationAccessIsUnavailable", {
+              defaultValue: "Conversation access is unavailable.",
+            })
+          : t("support:copy.loadingConversation", {
+              defaultValue: "Loading conversation…",
+            })}
+      </p>
+      {!!chat.error && (
+        <Action
+          onClick={() => {
+            void refresh(true);
+          }}
+        >
+          {t("thread.retryConversationAccess", {
+            defaultValue: "Retry conversation access",
+          })}
+        </Action>
+      )}
+    </section>
+  );
+  if (standalone)
+    return (
+      <div className={"conv-page" + (admin ? " conv-staff" : "")}>
+        {!admin && (
+          <div className="conv-head">
+            <nav
+              className="conv-crumbs"
+              aria-label={t("thread.breadcrumb", {
+                defaultValue: "Breadcrumb",
+              })}
+            >
+              <Link to={back}>
+                {t("thread.messages", { defaultValue: "Messages" })}
+              </Link>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page">
+                {t("thread.conversation", { defaultValue: "Conversation" })}
+              </span>
+            </nav>
+            {chat.thread && (
+              // Round 12 (L4): on its own page the subject is the page's h1.
+              <OwnedPageTitle className="conv-title">
+                <bdi>{chat.thread.subject}</bdi>
+              </OwnedPageTitle>
+            )}
+          </div>
+        )}
+        {admin && mediaBack && (
+          // Staff who came from the media directory go back to its filters.
+          <RecordReturn className="conv-media-return" to={mediaBack}>
+            <Icon name="arrow-left" directional /> {backLabel}
+          </RecordReturn>
+        )}
+        <div className="conv-grid">
+          <ConversationRail
+            current={id}
+            admin={admin}
+            active={chat.thread}
+            inbox={inbox}
+          />
+          {!chat.thread ? (
+            <div className="conv-card">{access}</div>
+          ) : (
+            <section
+              ref={room}
+              className="conv-card chat-room"
+              aria-label={admin ? undefined : chat.thread.subject}
+              aria-labelledby={admin ? id + "-subject" : undefined}
+            >
+              {admin ? (
+                <div className="conv-card-head">
+                  <div className="conv-card-title">
+                    <h2 id={id + "-subject"}>
+                      <bdi>{chat.thread.subject}</bdi>
+                    </h2>
+                    <span className="conv-ref">{chat.thread.id}</span>
+                  </div>
+                  {!!status && <ListPill tone={tone}>{status}</ListPill>}
+                </div>
+              ) : (
+                <div className="conv-card-head">
+                  {order ? (
+                    <Link
+                      className="conv-link"
+                      to={"/orders/" + order}
+                      state={orderState}
+                    >
+                      {t("thread.viewLinkedOrder", {
+                        defaultValue: "View linked order",
+                      })}
+                    </Link>
+                  ) : chat.thread.submission_id ? (
+                    <Link
+                      className="conv-link"
+                      to={"/sell/" + chat.thread.submission_id}
+                    >
+                      {t("thread.viewAccountSubmission", {
+                        defaultValue: "View account submission",
+                      })}
+                    </Link>
+                  ) : (
+                    <span />
+                  )}
+                  {!!status && <ListPill tone={tone}>{status}</ListPill>}
+                </div>
+              )}
+              {!admin && chat.thread.kind === "fulfillment" && (
+                // Privacy: customers are told who else can read this chat.
+                <p className="conv-share-note">
+                  <Icon name="lock-simple" size="sm" />
+                  <span>
+                    {chat.thread.booster_shared
+                      ? t(
+                          "support:copy.theCurrentlyAssignedBoosterCanReadSharedMessagesAndProofInternalNotesStayRestrictedToAdministrators",
+                          {
+                            defaultValue:
+                              "The currently assigned booster can read shared messages and proof. Internal notes stay restricted to administrators.",
+                          },
+                        )
+                      : t(
+                          "support:copy.boosterSharingIsPausedCustomerAndAdministratorHistoryIsRetained",
+                          {
+                            defaultValue:
+                              "Booster sharing is paused. Customer and administrator history is retained.",
+                          },
+                        )}
+                  </span>
+                </p>
+              )}
+              {connection}
+              {history_}
+              <LegacyChatAccess base={base} />
+              {composer}
+            </section>
+          )}
+          {admin && chat.thread && (
+            <aside
+              className="conv-card conv-controls"
+              aria-label={t("support:copy.detailsActions", {
+                defaultValue: "Details & actions",
+              })}
+            >
+              <h2>
+                {t("staffControls.staffControls", {
+                  defaultValue: "Staff controls",
+                })}
+              </h2>
+              {ThreadControls && (
+                <ThreadControls
+                  thread={chat.thread}
+                  done={() => {
+                    void refresh();
+                  }}
+                />
+              )}
+              <hr />
+              <div className="conv-links">
+                {CustomerLink && !!chat.thread.customer_id && (
+                  <CustomerLink
+                    id={chat.thread.customer_id}
+                    name={chat.thread.customer_name}
+                  />
+                )}
+                {order && (
+                  <Link
+                    className="conv-link"
+                    to={"/admin/orders/" + order}
+                    state={orderState}
+                  >
+                    {t("thread.viewLinkedOrder", {
+                      defaultValue: "View linked order",
+                    })}
+                    <Icon name="arrow-right" size="sm" directional />
+                  </Link>
+                )}
+                {chat.thread.submission_id && (
+                  <Link
+                    className="conv-link"
+                    to={"/admin/submissions/" + chat.thread.submission_id}
+                  >
+                    {t("thread.viewAccountSubmission", {
+                      defaultValue: "View account submission",
+                    })}
+                  </Link>
+                )}
+              </div>
+            </aside>
+          )}
+        </div>
+      </div>
+    );
   return (
     <div
       className={
@@ -618,49 +1176,8 @@ function ThreadSession({
         (embedded ? " embedded-chat" : "")
       }
     >
-      {!booster && !embedded && (
-        <ConversationRail current={id} admin={admin} active={chat.thread} />
-      )}
       {!chat.thread ? (
-        <section className="chat-access">
-          {!embedded && (
-            <RecordReturn to={back}>
-              <Icon name="arrow-left" directional />{" "}
-              {booster
-                ? t("support:copy.assignedWork", {
-                    defaultValue: "Assigned work",
-                  })
-                : mediaBack
-                  ? t("support:copy.mediaDirectory", {
-                      defaultValue: "Media directory",
-                    })
-                  : t("support:copy.conversations", {
-                      defaultValue: "Conversations",
-                    })}
-            </RecordReturn>
-          )}
-          <ErrorNotice error={chat.error} />
-          <p role="status">
-            {chat.error
-              ? t("support:copy.conversationAccessIsUnavailable", {
-                  defaultValue: "Conversation access is unavailable.",
-                })
-              : t("support:copy.loadingConversation", {
-                  defaultValue: "Loading conversation…",
-                })}
-          </p>
-          {!!chat.error && (
-            <Action
-              onClick={() => {
-                void refresh(true);
-              }}
-            >
-              {t("thread.retryConversationAccess", {
-                defaultValue: "Retry conversation access",
-              })}
-            </Action>
-          )}
-        </section>
+        access
       ) : (
         <div
           ref={room}
@@ -670,24 +1187,13 @@ function ThreadSession({
           <header className="chat-room-header">
             {!embedded && (
               <RecordReturn className="chat-back" to={back}>
-                <Icon name="arrow-left" directional />{" "}
-                {booster
-                  ? t("support:copy.assignedWork", {
-                      defaultValue: "Assigned work",
-                    })
-                  : mediaBack
-                    ? t("support:copy.mediaDirectory", {
-                        defaultValue: "Media directory",
-                      })
-                    : t("support:copy.inbox", { defaultValue: "Inbox" })}
+                <Icon name="arrow-left" directional /> {backLabel}
               </RecordReturn>
             )}
             <div className="chat-title">
               {embedded ? (
                 <h2>{chat.thread.subject}</h2>
               ) : (
-                // Round 12 (L4): on its own page the subject is the page's
-                // h1; inside an order record it stays an h2.
                 <OwnedPageTitle>{chat.thread.subject}</OwnedPageTitle>
               )}
               <span className="chat-participants">
@@ -699,7 +1205,13 @@ function ThreadSession({
                   name={chat.thread.customer_name}
                 />
               )}
-              {!!status && <span className="chat-state">{status}</span>}
+              {/* DESIGN.md §3.6: a status is a pill. A booster's label is
+                  information, never the customer's or staff's turn. */}
+              {!!status && (
+                <span className="chat-state">
+                  <ListPill tone={booster ? "closed" : tone}>{status}</ListPill>
+                </span>
+              )}
             </div>
             <Disclosure
               className="chat-details"
@@ -734,266 +1246,24 @@ function ThreadSession({
               </div>
             </Disclosure>
           </header>
-          <div className="chat-history-frame">
-            {troubled && showTrouble && (
-              <div className="chat-connection">
-                <span role="status">
-                  {t("thread.connectionLostYourDraftIsSafe", {
-                    defaultValue: "Connection lost. Your draft is safe.",
-                  })}
-                </span>
-                <button className="chat-text-button" onClick={retry}>
-                  {t("thread.tryAgain", { defaultValue: "Try again" })}
-                </button>
-              </div>
-            )}
-            {/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- This history scroller must receive focus for native Arrow/Page scrolling. */}
-            <div
-              ref={history}
-              className="chat-history"
-              tabIndex={0}
-              role="region"
-              aria-label={t("thread.conversationMessages", {
-                defaultValue: "Conversation messages",
-              })}
-              onScroll={scrolled}
-            >
-              {/* R-080: a quiet centred text button; "Send message" stays
-                  the conversation's one primary. */}
-              {!!chat.earlier && (
-                <button
-                  type="button"
-                  className="chat-earlier"
-                  disabled={chat.olderBusy}
-                  onClick={() => {
-                    void earlier();
-                  }}
-                >
-                  {chat.olderBusy
-                    ? t("support:copy.loadingEarlierMessages", {
-                        defaultValue: "Loading earlier messages…",
-                      })
-                    : t("support:copy.showEarlierMessages", {
-                        defaultValue: "Show earlier messages",
-                      })}
-                </button>
-              )}
-              {chat.catchingUp && (
-                <p role="status">
-                  {t("support:thread.catchingUp", {
-                    defaultValue: "Catching up with recent messages…",
-                  })}{" "}
-                  <Action
-                    onClick={() => {
-                      void refresh();
-                    }}
-                  >
-                    {t("thread.continueUpdating", {
-                      defaultValue: "Continue updating",
-                    })}
-                  </Action>
-                </p>
-              )}
-              {!chat.messages.length && (
-                <div className="chat-empty">
-                  <strong>
-                    {t("thread.startTheConversation", {
-                      defaultValue: "Start the conversation",
-                    })}
-                  </strong>
-                  <p>
-                    {t("thread.askYourQuestionBelowRepliesAndShared", {
-                      defaultValue:
-                        "Ask your question below. Replies and shared files will appear here.",
-                    })}
-                  </p>
-                </div>
-              )}
-              <ol className="message-list">
-                {chat.messages.map((message, index) => {
-                  const previous = chat.messages[index - 1];
-                  const date = new Date(message.created_at);
-                  // Day and time in the viewer's zone (§2.4).
-                  const day = formatDate(date, {
-                    style: "date",
-                    timeZone,
-                    locale,
-                  });
-                  const nextDay =
-                    !previous ||
-                    formatDate(previous.created_at, {
-                      style: "date",
-                      timeZone,
-                      locale,
-                    }) !== day;
-                  const unreadStart = message.sequence === chat.firstUnread;
-                  // Proof always keeps its header: its label says who can see it.
-                  const grouped =
-                    !nextDay &&
-                    !unreadStart &&
-                    message.purpose !== "proof" &&
-                    senderIdentity(previous) === senderIdentity(message) &&
-                    previous.visibility === message.visibility &&
-                    date.getTime() - new Date(previous.created_at).getTime() <
-                      300000;
-                  const internal = message.visibility === "internal";
-                  const sender = senderLabel(message, t);
-                  const time = formatDate(date, {
-                    style: "time",
-                    timeZone,
-                    locale,
-                  });
-                  return (
-                    <li
-                      key={message.id}
-                      data-sequence={message.sequence}
-                      className={
-                        "message" +
-                        (internal ? " internal-note" : "") +
-                        (message.mine ? " outgoing-message" : "") +
-                        (grouped ? " grouped-message" : "")
-                      }
-                    >
-                      {nextDay && <div className="chat-day">{day}</div>}
-                      {unreadStart && (
-                        <div className="chat-unread-divider">
-                          {t("thread.unreadMessages", {
-                            defaultValue: "Unread messages",
-                          })}
-                        </div>
-                      )}
-                      <article
-                        className="message-bubble"
-                        title={grouped ? stamp(date) : undefined}
-                      >
-                        {grouped ? (
-                          <>
-                            <span className="sr-only">
-                              {sender.name}
-                              {sender.role ? `, ${sender.role}` : ""}, {time}
-                            </span>
-                            {internal && (
-                              <div className="message-meta">
-                                <span className="message-tag">
-                                  {t("thread.internalStaffOnly", {
-                                    defaultValue: "Internal · staff only",
-                                  })}
-                                </span>
-                              </div>
-                            )}
-                          </>
-                        ) : (
-                          <div className="message-meta">
-                            {/* User-chosen names keep their own direction (card 526). */}
-                            <strong dir="auto">{sender.name}</strong>
-                            {sender.role && (
-                              <span className="message-role">
-                                {sender.role}
-                              </span>
-                            )}
-                            {internal && (
-                              <span className="message-tag">
-                                {t("thread.internalStaffOnly", {
-                                  defaultValue: "Internal · staff only",
-                                })}
-                              </span>
-                            )}
-                            {message.purpose === "proof" && (
-                              <span className="message-tag">
-                                {internal
-                                  ? t("support:copy.staffProofInternal", {
-                                      defaultValue: "Staff proof · internal",
-                                    })
-                                  : t("support:copy.publishedProof", {
-                                      defaultValue: "Published proof",
-                                    })}
-                              </span>
-                            )}
-                            <time
-                              dateTime={message.created_at}
-                              title={stamp(date)}
-                              aria-label={stamp(date)}
-                            >
-                              {time}
-                            </time>
-                          </div>
-                        )}
-                        {message.form_id ? (
-                          <ChatFormCard
-                            base={base}
-                            id={message.form_id}
-                            viewer={viewer}
-                            revision={chat.thread?.sequence ?? 0}
-                            changed={() => {
-                              void refresh();
-                            }}
-                          />
-                        ) : (
-                          <p dir="auto">{message.body}</p>
-                        )}
-                        {message.attachments?.map((file) => (
-                          <DownloadImage key={file} id={file} admin={admin} />
-                        ))}
-                      </article>
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
-            {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
-            {!!newCount && (
-              <button className="chat-new-messages" onClick={newest}>
-                {t("support:thread.newMessagesCount", {
-                  defaultValue: "New messages ({{countLabel}})",
-                  countLabel: formatNumber(newCount),
-                })}{" "}
-                ↓
-              </button>
-            )}
-          </div>
-          <span className="sr-only" role="status">
-            {resolveLocalizedText(announcement, t, locale)}
-          </span>
-          {admin && (
-            <div className="chat-form-toolbar" hidden={!visible}>
-              <CreateChatForm
-                base={base}
-                suspended={!visible}
-                customer={
-                  chat.thread.kind === "submission" ? "seller" : "customer"
-                }
-                changed={() => {
-                  pinned.current = true;
-                  void refresh();
-                }}
-              />
-            </div>
-          )}
-          <Composer
-            base={base}
-            admin={admin}
-            audience={composerAudience(chat.thread, chat.messages, viewer, t)}
-            proofVisibility={
-              admin && shopProof && chat.thread.kind === "order"
-                ? "internal"
-                : "public"
-            }
-            proofAllowed={
-              ((admin || booster) && chat.thread.kind === "fulfillment") ||
-              (admin && shopProof && chat.thread.kind === "order")
-            }
-            unavailable={!visible}
-            fail={fail}
-            done={(message) => {
-              pinned.current = true;
-              chat.add(message);
-              void refresh();
-            }}
-          />
+          {connection}
+          {history_}
+          {formTool}
+          {composer}
         </div>
       )}
     </div>
   );
+}
+
+/** Customer pill (board Messages): Open info, Answered jade, Closed neutral. */
+function customerPillTone(state: string): ListTone {
+  if (state === "resolved") return "closed";
+  return state === "waiting" ? "done" : "working";
+}
+/** Staff pill (board AdmMessages): Needs staff reply amber, else neutral. */
+function staffPillTone(state: string): ListTone {
+  return state === "open" ? "action" : "closed";
 }
 export default function Thread({
   admin = false,

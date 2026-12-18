@@ -21,7 +21,6 @@
   },
   "inbox": {
     "filterConversations": "تصفية المحادثات",
-    "yourConversations": "محادثاتك",
     "newConversation": "محادثة جديدة",
     "cancel": "إلغاء",
     "conversationResults": "نتائج المحادثات",
@@ -47,7 +46,22 @@
     "rowName": "محادثة {{subject}}",
     "conversation": "محادثة",
     "loadFailure": "تعذر تحميل محادثاتك.",
-    "conversationsTitle": "المحادثات"
+    "conversationsTitle": "المحادثات",
+    "searchPlaceholder": "الموضوع أو المرجع",
+    "anyStatus": "أي حالة",
+    "kindOrders": "الطلبات",
+    "kindGeneral": "عام",
+    "updatedAt": "آخر تحديث <time/>",
+    "close": "إغلاق",
+    "lead": "محادثاتك مع دعم PLAYORA.",
+    "staffLead": "محادثات العملاء والبائعين والطلبات.",
+    "readAll": "الكل",
+    "anyone": "أي شخص",
+    "showAllCustomers": "عرض كل العملاء",
+    "oneCustomer": "تُعرض محادثات عميل واحد.",
+    "nothingWaiting": "لا توجد محادثة تحتاج إلى رد من الفريق.",
+    "staffEmptyHint": "تظهر هنا محادثات العملاء والبائعين والطلبات.",
+    "customerEmptyHint": "تظهر محادثاتك مع PLAYORA هنا."
   },
   "notifications": {
     "manageEmailPreferences": "إدارة تفضيلات البريد",
@@ -55,11 +69,16 @@
     "nextNotices": "الإشعارات التالية",
     "newestActivity": "أحدث نشاط",
     "orderReference": " · الطلب {{id}}",
-    "emailOffNote": ". تظل التحديثات تظهر هنا عند إيقاف البريد الإلكتروني.",
     "loadFailed": "تعذّر تحميل نشاطك.",
-    "unreadSuffix": "، غير مقروء",
     "markingAllRead": "جارٍ التعليم كمقروء…",
-    "markAllRead": "تعليم الكل كمقروء"
+    "markAllRead": "تعليم الكل كمقروء",
+    "reviewReference": "التقييم {{id}}",
+    "orderLine": "الطلب {{id}}",
+    "submissionReference": "الطلب المقدَّم {{id}}",
+    "emailOffLead": "تظل التحديثات تظهر هنا حتى عند إيقاف البريد الإلكتروني.",
+    "markFailed": "تعذّر علينا تعليم نشاطك كمقروء.",
+    "unread": "غير مقروء",
+    "pages": "صفحات النشاط"
   },
   "new": {
     "loading": "جارٍ التحميل…",
@@ -67,7 +86,14 @@
     "creationWasNotConfirmedKeepThisRequest": "تعذّر التأكد من إنشاء المحادثة. حاول مجددًا دون تغيير أي شيء لفتح المحادثة نفسها.",
     "accountRequestSubject": "طلب حساب — {{game}}",
     "listingQuestion": "سؤال عن الحساب {{listing}}",
-    "orderSubject": "دعم طلب {{name}}"
+    "orderSubject": "دعم طلب {{name}}",
+    "subjectPlaceholder": "بماذا تحتاج إلى المساعدة؟",
+    "firstMessage": "الرسالة الأولى",
+    "message": "الرسالة",
+    "messagePlaceholder": "أخبرنا بالمزيد",
+    "messageNotConfirmed": "محادثتك مفتوحة، لكننا لم نتمكن من التأكد من إرسال رسالتك. أعد المحاولة للتحقق؛ لن تُرسل مرتين.",
+    "openWithoutMessage": "فتح المحادثة",
+    "retrySend": "إعادة محاولة الإرسال"
   },
   "composer": {
     "messageAudience": "مستلمو الرسالة",
@@ -78,7 +104,8 @@
     "sendNotConfirmedYourMessageIsKept": "تعذّر تأكيد إرسال رسالتك. ما زالت هنا. حاول مجددًا للتحقّق؛ لن تُرسل مرتين.",
     "to": "إلى: {{audience}}",
     "pressEnter": "اضغط Enter للإرسال",
-    "noPasswords": "لا ترسل كلمات المرور في الرسائل أبدًا."
+    "noPasswords": "لا ترسل كلمات المرور في الرسائل أبدًا.",
+    "send": "إرسال"
   },
   "staffControls": {
     "manageConversation": "إدارة المحادثة",
@@ -91,15 +118,16 @@
     "linkToCustomerOrderID": "ربط بمعرّف طلب العميل",
     "theOrderMustBelongToThisConversationS": "يجب أن يكون الطلب لعميل هذه المحادثة. تبقى المحادثة الأصلية محفوظة.",
     "linkOrder": "ربط الطلب",
-    "changed": "تغيرت المحادثة أثناء التحرير. راجع أدوات التحكم المحدثة قبل الحفظ."
+    "changed": "تغيرت المحادثة أثناء التحرير. راجع أدوات التحكم المحدثة قبل الحفظ.",
+    "boosterSharing": "المشاركة مع المعزِّز",
+    "boosterCanRead": "يمكن للمعزِّز المكلَّف قراءة هذه المحادثة.",
+    "sharingPaused": "المشاركة مع المعزِّز متوقفة مؤقتًا."
   },
   "thread": {
-    "conversationSwitcher": "تبديل المحادثات",
     "inbox": "صندوق الوارد",
     "allConversations": "كل المحادثات",
     "loadingInbox": "جارٍ تحميل صندوق الوارد…",
     "recentConversations": "المحادثات الأخيرة",
-    "refreshRecentConversations": "تحديث المحادثات الأخيرة",
     "chat": "محادثة",
     "status": "الحالة",
     "unread": "غير مقروء",
@@ -125,7 +153,12 @@
     "added_zero": "رسائل جديدة في هذه المحادثة: {{countLabel}}.",
     "added_two": "رسائل جديدة في هذه المحادثة: {{countLabel}}.",
     "added_few": "رسائل جديدة في هذه المحادثة: {{countLabel}}.",
-    "added_many": "رسائل جديدة في هذه المحادثة: {{countLabel}}."
+    "added_many": "رسائل جديدة في هذه المحادثة: {{countLabel}}.",
+    "reconnect": "إعادة الاتصال",
+    "breadcrumb": "مسار التنقل",
+    "messages": "الرسائل",
+    "conversation": "المحادثة",
+    "conversationStarted": "بدأت المحادثة · {{when}}"
   },
   "card": {
     "checkAccessAgain": "التحقق من الوصول مجددًا",
@@ -158,7 +191,7 @@
     "availableUntilTime": "متاح حتى {{time}}."
   },
   "create": {
-    "sendAForm": "＋ إرسال نموذج",
+    "sendAForm": "إرسال نموذج",
     "sendAForm2": "إرسال نموذج",
     "steps": "الخطوات",
     "1Write": "1. كتابة",
@@ -187,7 +220,7 @@
     "choicesOnePerLine": "الخيارات (واحد في كل سطر)",
     "required": "مطلوب",
     "protectedSensitive": "محمي / حساس",
-    "addField": "＋ إضافة حقل",
+    "addField": "إضافة حقل",
     "expiresAfterHours": "تنتهي الصلاحية بعد (ساعات)",
     "customerFallback": "العميل",
     "sentTo": "أُرسل النموذج إلى {{recipient}}",
@@ -232,7 +265,6 @@
     "orderSupport": "دعم الطلب",
     "preSalesSupport": "دعم ما قبل البيع",
     "waitingForYou": "بانتظارك",
-    "withSupport": "لدى الدعم",
     "resolved": "تم الحل",
     "needsStaffReply": "يحتاج رد الموظفين",
     "waitingForCustomer": "بانتظار العميل",
@@ -324,7 +356,6 @@
     "previouslySharedAccess": "بيانات دخول تمت مشاركتها سابقًا",
     "chooseOneOfTheListedOptions": "اختر أحد الخيارات المدرجة.",
     "completeThisFieldUsingAtMost2000Characters": "أكمل هذا الحقل بما لا يتجاوز 2,000 حرف.",
-    "closeNewConversation": "إغلاق المحادثة الجديدة",
     "newConversation": "محادثة جديدة",
     "order": "الطلب",
     "submission": "طلب بيع",
@@ -391,7 +422,6 @@
     "reply": "رد",
     "separateDraftsAttachmentsResetWhenSwitchingAudience": "مسودات منفصلة. تُزال المرفقات عند تبديل الجمهور.",
     "internalProof": "إثبات داخلي",
-    "proofImages": "صور الإثبات",
     "retrySameForm": "إعادة محاولة النموذج نفسه",
     "sendForm": "إرسال النموذج",
     "shortText": "نص قصير",
@@ -506,5 +536,10 @@
     "label22": "تم تحرير أجرك",
     "label23": "تم تأكيد جلسة اللعب",
     "label24": "تمت الموافقة على عملك"
+  },
+  "status": {
+    "answered": "تم الرد",
+    "open": "مفتوحة",
+    "closed": "مغلقة"
   }
 }
