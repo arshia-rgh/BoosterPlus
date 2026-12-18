@@ -58,6 +58,10 @@ it("offers the sign-in action once pay is settled", () => {
     </MemoryRouter>,
   );
   expect(screen.getByRole("link", { name: "Send sign-in form" })).toBeVisible();
+  // Card #713: an h2 beside Order details on the record overview (D2 look).
+  expect(
+    screen.getByRole("heading", { level: 2, name: "Before work can start" }),
+  ).toHaveClass("section-heading");
 });
 
 it("doesn't repeat a lone blocker the banner already states", () => {

@@ -59,39 +59,44 @@ export function OrderDetailsCard({
         defaultValue: "Order details",
       })}
     >
-      <h3>
+      {/* Card #713: an h2 under the record's h1 (D2); it keeps its h3 look. */}
+      <h2 className="section-heading">
         {t("orderDetailsCard.orderDetails", { defaultValue: "Order details" })}
-      </h3>
+      </h2>
       {caption && <p className="order-details-caption">{caption}</p>}
       {!!goal.length && (
         <div className="order-details-group">
-          <h4>{t("orderDetailsCard.theGoal", { defaultValue: "The goal" })}</h4>
+          <h3 className="subsection-heading">
+            {t("orderDetailsCard.theGoal", { defaultValue: "The goal" })}
+          </h3>
           <p className="order-goal">{goalLine(goal, locale)}</p>
         </div>
       )}
       {!!player.length && (
         <div className="order-details-group">
-          <h4>{t("orderDetailsCard.player", { defaultValue: "Player" })}</h4>
+          <h3 className="subsection-heading">
+            {t("orderDetailsCard.player", { defaultValue: "Player" })}
+          </h3>
           <Facts fields={player} />
         </div>
       )}
       {!!options.length && (
         <div className="order-details-group">
-          <h4>
+          <h3 className="subsection-heading">
             {t("orderDetailsCard.optionsAndAddOns", {
               defaultValue: "Options and add-ons",
             })}
-          </h4>
+          </h3>
           <Facts fields={options} />
         </div>
       )}
       {!!notes.length && (
         <div className="order-details-group">
-          <h4>
+          <h3 className="subsection-heading">
             {t("orderDetailsCard.customerSNotes", {
               defaultValue: "Customer's notes",
             })}
-          </h4>
+          </h3>
           {notes.map((field) => (
             <p className="order-details-note preserve-lines" key={field.key}>
               {field.display}
