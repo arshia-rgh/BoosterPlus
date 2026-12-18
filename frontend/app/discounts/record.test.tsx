@@ -8,8 +8,14 @@ import {
   within,
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { APIError, get, post, sessionSchema } from "../identity/api";
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
+import {
+  actionVerifiedEvent,
+  APIError,
+  get,
+  post,
+  sessionSchema,
+} from "../identity/api";
 import { EditorLockContext } from "../ui/editor-lock";
 import { AuthorizedIdentity } from "../identity/frame";
 import { DiscountRecord, NewDiscount } from "./record";
@@ -495,6 +501,117 @@ it("starts a scheduled rule now after a fresh server preview", async () => {
     version: 3,
     preview_hash: "hash-start",
   });
+});
+
+it.each([
+  ["a phone (locked editor)", true],
+  ["a wide screen", false],
+])(
+  "shows revisions newer than its first load after a reload on %s, with older pages open (#665)",
+  async (_, locked) => {
+    const current = rule();
+    const revision = (version: number, actor = "Sara") => ({
+      version,
+      status: "active",
+      action: "updated",
+      definition: { ...current.definition, percent: 10 + (version % 5) },
+      actor_id: "staff",
+      actor_name: actor,
+      created_at: iso(-30 + version),
+    });
+    // Another staff member's revision 23 exists only after the reload.
+    let newest = 22;
+    serveGet((path) => {
+      if (path === `/admin/discounts/${current.id}`) return current;
+      if (path.startsWith(`/admin/discounts/${current.id}/history?before=`))
+        return { revisions: [revision(2), revision(1)] };
+      if (path.startsWith(`/admin/discounts/${current.id}/history`))
+        return {
+          revisions: Array.from({ length: 20 }, (_, i) =>
+            revision(newest - i, newest - i === 23 ? "Nadia" : "Sara"),
+          ),
+        };
+      return undefined;
+    });
+    // Resources listen for checks on the portal they were read from.
+    document.body.dataset.portal = "admin";
+    onTestFinished(() => {
+      delete document.body.dataset.portal;
+    });
+    // The locked (phone) layout keeps the card outside the editor (R-088).
+    open(`/admin/discounts/${current.id}`, "administrator", locked);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Older activity" }),
+    );
+    const timeline = () =>
+      document.querySelector(".discount-timeline") as HTMLElement;
+    await waitFor(() => {
+      expect(timeline().children).toHaveLength(22);
+    });
+    newest = 23;
+    // An authenticator check on the staff portal rereads its resources.
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent(actionVerifiedEvent, { detail: { portal: "admin" } }),
+      );
+    });
+    await waitFor(() => {
+      expect(within(timeline()).getByText(/Nadia/)).toBeInTheDocument();
+    });
+    expect(timeline().firstElementChild).toHaveTextContent("Nadia");
+    // Older pages start again from the newest, without repeated entries.
+    expect(timeline().children).toHaveLength(20);
+    expect(
+      screen.getByRole("button", { name: "Older activity" }),
+    ).toBeInTheDocument();
+  },
+);
+
+it("starts again from the newest revisions when a check lands while an older page loads (#665)", async () => {
+  const current = rule();
+  const revision = (version: number, actor = "Sara") => ({
+    version,
+    status: "active",
+    action: "updated",
+    definition: { ...current.definition, percent: 10 + (version % 5) },
+    actor_id: "staff",
+    actor_name: actor,
+    created_at: iso(-30 + version),
+  });
+  let newest = 22;
+  serveGet((path) => {
+    if (path === `/admin/discounts/${current.id}`) return current;
+    // The older page never answers: the check lands while it loads.
+    if (path.startsWith(`/admin/discounts/${current.id}/history?before=`))
+      return new Promise(() => undefined);
+    if (path.startsWith(`/admin/discounts/${current.id}/history`))
+      return {
+        revisions: Array.from({ length: 20 }, (_, i) =>
+          revision(newest - i, newest - i === 23 ? "Nadia" : "Sara"),
+        ),
+      };
+    return undefined;
+  });
+  document.body.dataset.portal = "admin";
+  onTestFinished(() => {
+    delete document.body.dataset.portal;
+  });
+  open(`/admin/discounts/${current.id}`, "administrator", true);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Older activity" }),
+  );
+  newest = 23;
+  act(() => {
+    window.dispatchEvent(
+      new CustomEvent(actionVerifiedEvent, { detail: { portal: "admin" } }),
+    );
+  });
+  const timeline = () =>
+    document.querySelector(".discount-timeline") as HTMLElement;
+  await waitFor(() => {
+    expect(timeline().firstElementChild).toHaveTextContent("Nadia");
+  });
+  expect(timeline().children).toHaveLength(20);
 });
 
 it("keeps focus in the activity once Older activity loads the last page", async () => {

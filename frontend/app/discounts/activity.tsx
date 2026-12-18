@@ -3,8 +3,9 @@ import { createFormatters } from "../i18n/format";
 import type { Locale } from "../i18n/locale";
 import { percentLabel } from "../ui/price";
 import { useI18n } from "../i18n/provider";
-import { useLayoutEffect, useRef, useState } from "react";
-import { errorMessage } from "../identity/api";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { actionVerifiedEvent, errorMessage } from "../identity/api";
+import { activePortal } from "../identity/portal";
 import { useResource } from "../orders/resource";
 import { Button } from "../ui/primitives";
 import { CardHead } from "../admin/staff-page";
@@ -212,6 +213,29 @@ export function Activity({ rule }: { rule: Discount }) {
     const loaded = resource.data.revisions;
     setPages((old) => new Map(old).set(page, loaded));
   }
+  // The resource rereads only its current (oldest) page after an
+  // authenticator check: start again from the newest, which may hold new
+  // revisions. Older pages go, as new entries shift the page edges (#665).
+  useEffect(() => {
+    const portal = activePortal();
+    const verified = (event: Event) => {
+      const detail: unknown =
+        event instanceof CustomEvent ? event.detail : null;
+      if (
+        typeof detail === "object" &&
+        detail !== null &&
+        "portal" in detail &&
+        detail.portal === portal
+      ) {
+        setBefore([]);
+        setPages((old) => new Map(old.has(0) ? [[0, old.get(0) ?? []]] : []));
+      }
+    };
+    window.addEventListener(actionVerifiedEvent, verified);
+    return () => {
+      window.removeEventListener(actionVerifiedEvent, verified);
+    };
+  }, []);
   const revisions = [0, ...before].flatMap((key) => pages.get(key) ?? []);
   const oldest = revisions.at(-1);
   // Judge "more" on the last page loaded, so the button stays (busy) while the
