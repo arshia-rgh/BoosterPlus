@@ -8,7 +8,13 @@ import {
 } from "../ui/form-validation";
 import { couponIssues } from "./coupon-validation";
 import "../ui/secondary.css";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useBlocker } from "../portal-router";
 import { z } from "../validation";
 import { APIError, get, post } from "../identity/api";
@@ -117,8 +123,29 @@ function CSV({
 
 /** A coupon's terms, read-only: the phone's "View" (R-088). */
 function CouponFacts({ coupon }: { coupon: Coupon }) {
-  const { t, i18n, locale, formatNumber } = useI18n("catalogAdmin");
+  const { t, i18n, locale, formatNumber, formatMoney } =
+    useI18n("catalogAdmin");
   const d = coupon.definition;
+  // Every amount is whole minor units of the coupon's own currency. Both
+  // validators also accept a zero fraction ("1000.00").
+  const amount = (minor: string) => {
+    const [whole = "", fraction = "", ...rest] = minor.split(".");
+    const exact =
+      !rest.length && /^-?\d+$/.test(whole) && /^0*$/.test(fraction);
+    // The two-decimal currencies the backend allows for coupons; the shared
+    // formatter is exact for them. Intl would also call BTC two-decimal.
+    if (exact && ["USD", "EUR", "GBP"].includes(d.currency))
+      return (
+        <span className="staff-money">{formatMoney(whole, d.currency)}</span>
+      );
+    // shortcut: any other currency shows its stored minor units, labelled so
+    // they never read as an amount; format them once #706 gives the exponent.
+    return t("coupons.facts.fixedAmount", {
+      defaultValue: "{{value}} minor units {{currency}}",
+      value: minor,
+      currency: d.currency,
+    }).trim();
+  };
   const list = (values: readonly string[]) =>
     values.length
       ? new Intl.ListFormat(locale, { type: "unit" }).format(values)
@@ -129,7 +156,7 @@ function CouponFacts({ coupon }: { coupon: Coupon }) {
     value === 0
       ? t("coupons.facts.unlimited", { defaultValue: "Unlimited" })
       : formatNumber(value);
-  const facts: [string, string, string][] = [
+  const facts: [string, string, ReactNode][] = [
     ["name", t("coupons.facts.name", { defaultValue: "Name" }), d.name || none],
     [
       "status",
@@ -150,25 +177,21 @@ function CouponFacts({ coupon }: { coupon: Coupon }) {
             style: "percent",
             maximumFractionDigits: 6,
           })
-        : t("coupons.facts.fixedAmount", {
-            defaultValue: "{{value}} minor units {{currency}}",
-            value: d.value,
-            currency: d.currency,
-          }).trim(),
+        : amount(d.value),
     ],
     [
       "minimum",
       t("coupons.facts.minimumSubtotal", {
-        defaultValue: "Minimum subtotal (minor units)",
+        defaultValue: "Minimum subtotal",
       }),
-      d.minimum_subtotal || "0",
+      amount(d.minimum_subtotal || "0"),
     ],
     [
       "maximum",
       t("coupons.facts.maximumDiscount", {
-        defaultValue: "Maximum discount (minor units)",
+        defaultValue: "Maximum discount",
       }),
-      d.maximum_discount || none,
+      d.maximum_discount ? amount(d.maximum_discount) : none,
     ],
     [
       "global",

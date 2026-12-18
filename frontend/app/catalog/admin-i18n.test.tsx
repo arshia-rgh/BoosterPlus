@@ -17,6 +17,7 @@ import {
   withDeliveryHours,
 } from "./delivery-hours";
 import { Text } from "./controls";
+import { History } from "./admin";
 
 const service = serviceSchema.parse({
   key: "boost",
@@ -211,3 +212,57 @@ it("keeps explicit protocol input direction through both shared text controls", 
   expect(screen.getByLabelText("Address")).toHaveAttribute("dir", "ltr");
   expect(screen.getByLabelText("Memo")).toHaveAttribute("dir", "ltr");
 });
+
+it.each(SUPPORTED_LOCALES)(
+  "names the release time zone through the formatter in %s (#652)",
+  async (locale: Locale) => {
+    const resources = await loadResources(locale, ["catalogAdmin"]);
+    const t = createTranslator(locale, resources, "catalogAdmin");
+    render(
+      <I18nProvider locale={locale} resources={resources}>
+        <History
+          entries={[
+            {
+              id: "release-3",
+              game_id: "game",
+              slug: "synthetic-game",
+              version: 3,
+              paused: false,
+              created_at: "2026-12-10T14:05:00Z",
+              configuration: emptyConfiguration("Synthetic game"),
+            },
+          ]}
+          more={() => undefined}
+          busy={false}
+          hasMore={false}
+        />
+      </I18nProvider>,
+    );
+    const parts = new Intl.DateTimeFormat(locale, {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZone: "UTC",
+      timeZoneName: "short",
+    }).formatToParts(new Date("2026-12-10T14:05:00Z"));
+    expect(parts.some((part) => part.type === "timeZoneName")).toBe(true);
+    expect(
+      screen.getByText(
+        t("admin.releaseSummary", {
+          version: new Intl.NumberFormat(locale).format(3),
+          date: parts.map((part) => part.value).join(""),
+        }),
+      ),
+    ).toBeInTheDocument();
+    if (locale === "en")
+      expect(
+        screen.getByText("Release 3 · Dec 10, 2026, 14:05 UTC"),
+      ).toBeInTheDocument();
+    // Chinese names the zone before the time: no "UTC" glued on the end.
+    if (locale === "zh-Hans")
+      expect(screen.getByText(/UTC 14:05/)).toBeInTheDocument();
+  },
+);
