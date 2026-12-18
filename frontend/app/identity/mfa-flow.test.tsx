@@ -258,3 +258,41 @@ it("keeps one-time codes in page memory when closed, then clears them on page ex
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(fixture.container.innerHTML).not.toContain("A".repeat(25));
 });
+
+it("keeps focus on the busy Set up authenticator submit (#637)", async () => {
+  const fixture = start("customer");
+  const button = await screen.findByRole("button", {
+    name: "Set up authenticator",
+  });
+  const original = fixture.fetcher.getMockImplementation();
+  let release: () => void = () => undefined;
+  fixture.fetcher.mockImplementation((path: string) =>
+    path.endsWith("/mfa/enroll")
+      ? new Promise<Response>((resolve, reject) => {
+          release = () => {
+            original?.(path).then(resolve, reject);
+          };
+        })
+      : (original?.(path) ?? Promise.reject(new Error("no fetcher"))),
+  );
+  button.focus();
+  fireEvent.click(button);
+  await waitFor(() => {
+    expect(button).toHaveAttribute("aria-busy", "true");
+  });
+  expect(button).not.toBeDisabled();
+  expect(button).toHaveFocus();
+  // Clicks, submits and requestSubmit while busy start no second enrollment.
+  const enrolls = () =>
+    fixture.fetcher.mock.calls.filter(([path]) => path.endsWith("/mfa/enroll"))
+      .length;
+  const form = button.closest("form");
+  if (!form) throw new Error("Setup form missing");
+  fireEvent.click(button);
+  fireEvent.submit(form);
+  form.requestSubmit();
+  expect(enrolls()).toBe(1);
+  release();
+  expect(await screen.findByRole("img", { name: qrName })).toBeVisible();
+  expect(enrolls()).toBe(1);
+});

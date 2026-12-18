@@ -113,6 +113,27 @@
     justify-content: center;
     gap: 10px;
   }
+  /* The ring moves above its words only when ring and longest word can't
+     share a line, so no word breaks (#637). */
+  .ui-button-busy {
+    flex-wrap: wrap;
+    /* The busy copy never widens the shared cell; the idle label sets its
+       floor, as before (#637). */
+    min-inline-size: 0;
+  }
+  .ui-button-busy-text {
+    /* The label's own layout, so a busy icon or image keeps its gap. */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: inherit;
+    flex: 1 1 min-content;
+    min-inline-size: 0;
+    max-inline-size: max-content;
+    /* break-word, unlike an inherited anywhere, keeps whole words in
+       min-content, so the ring wraps before a word does. */
+    overflow-wrap: break-word;
+  }
   .ui-button-label[data-visible="false"] {
     visibility: hidden;
   }
@@ -133,5 +154,13 @@
   }
   .ui-confirmation .field-error {
     margin: 0.45rem 0 0;
+  }
+}
+/* The identity Form's inner fieldset locks only its fields while it sends,
+   so its busy submit keeps focus (#637). It adds no box: the fields stay
+   items of the outer layout, above the `features` fieldset rules. */
+@layer overrides {
+  .identity-fields {
+    display: contents;
   }
 }

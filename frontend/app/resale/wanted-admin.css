@@ -127,7 +127,7 @@
     background: transparent;
     color: var(--accent);
   }
-  .wanted-admin .button.secondary:hover:not(:disabled) {
+  .wanted-admin .button.secondary:hover:not(:disabled, [aria-disabled="true"]) {
     background: var(--line);
     color: var(--text);
   }
@@ -136,10 +136,14 @@
     background: var(--danger-bg);
     color: var(--text);
   }
-  .wanted-admin .button[data-variant="destructive"]:hover:not(:disabled) {
+  .wanted-admin
+    .button[data-variant="destructive"]:hover:not(
+      :disabled,
+      [aria-disabled="true"]
+    ) {
     background: var(--danger-bg);
   }
-  .wanted-admin .button:disabled {
+  .wanted-admin .button:is(:disabled, [aria-disabled="true"]) {
     opacity: 0.45;
     cursor: not-allowed;
   }

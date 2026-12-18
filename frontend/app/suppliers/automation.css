@@ -72,8 +72,10 @@
     background: transparent;
     color: var(--accent, var(--action-hover));
   }
-  .shop-automation .button.secondary:hover:not(:disabled),
-  .supplier-template-dialog .button.secondary:hover:not(:disabled) {
+  .shop-automation
+    .button.secondary:hover:not(:disabled, [aria-disabled="true"]),
+  .supplier-template-dialog
+    .button.secondary:hover:not(:disabled, [aria-disabled="true"]) {
     background: var(--surface-3);
     color: var(--text);
   }

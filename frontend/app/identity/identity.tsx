@@ -216,7 +216,14 @@ export function Form({
     if (entryMethod && entry?.checkConsent && !entry.checkConsent()) return;
     if (entry && !entry.acquire()) return;
     lock.current = true;
-    const data = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    // The fields lock while sending: Enter in one moves focus to the busy
+    // submit, which stays focusable (#637).
+    if (
+      form.querySelector(".identity-fields")?.contains(document.activeElement)
+    )
+      form.querySelector<HTMLElement>('button[type="submit"]')?.focus();
     setBusy(true);
     setMessage("");
     setFailed(false);
@@ -295,9 +302,17 @@ export function Form({
             {title}
           </h2>
         )}
-        <fieldset disabled={busy || entry?.busy || disabled}>
+        {/* While this form sends, only its fields lock: its busy submit keeps
+            focus (#637). Another sign-in method sending locks it whole. */}
+        <fieldset disabled={(entry?.busy && !busy) || disabled}>
           {submitPosition === "start" && submitButton}
-          {children}
+          <fieldset
+            className="identity-fields"
+            role="presentation"
+            disabled={busy || entry?.busy}
+          >
+            {children}
+          </fieldset>
           {submitPosition === "end" && submitButton}
         </fieldset>
         {footer}

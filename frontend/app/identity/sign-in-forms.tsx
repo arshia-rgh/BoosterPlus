@@ -455,7 +455,8 @@ function EmailFormFields({
               className="button"
               type="button"
               busy={sending}
-              disabled={retrySeconds > 0 || entry?.busy || sending}
+              // Sending is busy (focusable, clicks ignored), not disabled (#637).
+              disabled={retrySeconds > 0 || (entry?.busy && !sending)}
               onClick={() => {
                 void resend();
               }}

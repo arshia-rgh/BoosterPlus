@@ -339,7 +339,12 @@ it("edits a live rule with a fresh preview hash and shows the live warning", asy
     }),
   ).toBeVisible();
   expect(screen.getByRole("button", { name: "Pause" })).toBeEnabled();
-  expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+  const save = screen.getByRole("button", { name: "Save changes" });
+  expect(save).toBeDisabled();
+  // #637: the hidden busy copy already reads "Saving…", so the width holds.
+  expect(
+    save.querySelector('.ui-button-label[data-visible="false"]'),
+  ).toHaveTextContent("Saving…");
   // Activity appears once the first preview settles (no layout shift).
   expect(
     await screen.findByRole("heading", { name: "Activity" }),
@@ -744,4 +749,64 @@ it("lets a later Older activity press, not a failed Try again, decide the focus"
   // A full page: the button stays, and so does focus.
   expect(older).toBeInTheDocument();
   expect(older).toHaveFocus();
+});
+
+it.each([
+  ["live", {}],
+  ["scheduled", { phase: "scheduled" }],
+] as const)(
+  "keeps focus in the status actions, off the opposite action, after Pause on a %s rule (#637)",
+  async (_, overrides) => {
+    const shown = rule(overrides);
+    serveRecord(shown);
+    vi.mocked(post).mockImplementation((path: string) =>
+      Promise.resolve(
+        path.endsWith("/preview")
+          ? preview()
+          : rule({ status: "paused", version: 4 }),
+      ),
+    );
+    open(`/admin/discounts/${shown.id}`);
+    const pause = await screen.findByRole("button", { name: "Pause" });
+    pause.focus();
+    fireEvent.click(pause);
+    expect(await screen.findByText("Discount paused.")).toBeVisible();
+    expect(
+      screen.getByRole("group", { name: "Discount status actions" }),
+    ).toHaveFocus();
+  },
+);
+
+it("keeps focus on End now while ending and then moves it to the status actions (#637)", async () => {
+  serveRecord();
+  let finish: (value: unknown) => void = () => undefined;
+  vi.mocked(post).mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  open(`/admin/discounts/${rule().id}`);
+  const opener = await screen.findByRole("button", { name: "End now" });
+  opener.focus();
+  fireEvent.click(opener);
+  fireEvent.click(
+    within(
+      screen.getByRole("dialog", {
+        name: "End \u2068Autumn boost sale\u2069 now?",
+      }),
+    ).getByRole("button", { name: "End now" }),
+  );
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+  const ending = screen.getByRole("button", { name: "Ending…" });
+  expect(ending).toHaveAttribute("aria-busy", "true");
+  expect(ending).not.toBeDisabled();
+  expect(ending).toHaveFocus();
+  finish(rule({ version: 4, status: "ended" }));
+  expect(await screen.findByText("Discount ended.")).toBeVisible();
+  expect(
+    screen.getByRole("group", { name: "Discount status actions" }),
+  ).toHaveFocus();
 });

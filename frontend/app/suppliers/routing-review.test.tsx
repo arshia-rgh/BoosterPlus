@@ -700,7 +700,9 @@ it("allows one save at a time, announces stale revisions and retains review sele
   render(<RoutingReview {...props} />);
   reviewPrice();
   save();
-  expect(screen.getByRole("button", { name: "Saving review…" })).toBeDisabled();
+  expect(
+    screen.getByRole("button", { name: "Saving review…" }),
+  ).toHaveAttribute("aria-disabled", "true");
   fireEvent.click(screen.getByRole("button", { name: "Saving review…" }));
   expect(props.onSave).toHaveBeenCalledOnce();
   await act(async () => {
