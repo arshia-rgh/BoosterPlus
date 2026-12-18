@@ -238,7 +238,7 @@ it.each(SUPPORTED_LOCALES)(
         />
       </I18nProvider>,
     );
-    const parts = new Intl.DateTimeFormat(locale, {
+    const releaseDate = new Intl.DateTimeFormat(locale, {
       year: "numeric",
       month: "short",
       day: "numeric",
@@ -247,17 +247,24 @@ it.each(SUPPORTED_LOCALES)(
       hourCycle: "h23",
       timeZone: "UTC",
       timeZoneName: "short",
-    }).formatToParts(new Date("2026-12-10T14:05:00Z"));
-    expect(parts.some((part) => part.type === "timeZoneName")).toBe(true);
-    // Built from the same Intl call the formatter makes, so it holds on any ICU.
+    });
+    const created = new Date("2026-12-10T14:05:00Z");
+    expect(
+      releaseDate
+        .formatToParts(created)
+        .some((part) => part.type === "timeZoneName"),
+    ).toBe(true);
+    // The exact format() call formatDate makes, so the runtime's ICU sets the
+    // expected text. formatToParts() can differ from format() in spacing.
     expect(
       document.querySelector(".coupon-history-head > span")?.textContent,
     ).toBe(
       t("admin.releaseSummary", {
         version: new Intl.NumberFormat(locale).format(3),
-        date: parts.map((part) => part.value).join(""),
+        date: releaseDate.format(created),
       }),
     );
+    // These two pin the house form on the CI runtime (Node in .node-version).
     if (locale === "en")
       expect(
         screen.getByText("Release 3 · Dec 10, 2026, 14:05 UTC"),
