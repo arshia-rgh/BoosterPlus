@@ -20,6 +20,7 @@ import {
 } from "../ui/form-validation";
 import { Button } from "../ui/primitives";
 import { useRecordDraft } from "../ui/record-drafts";
+import { percentLabel } from "../ui/price";
 import {
   buildDefinition,
   categoryHint,
@@ -47,7 +48,8 @@ import {
 import { PreviewPanel, type PreviewState } from "./preview";
 import { TargetPicker } from "./target-picker";
 import "./discounts.css";
-import { Disclosure } from "../ui/primitives/disclosure";
+import "../admin/catalog-pages.css";
+import { Pill } from "../admin/staff-page";
 
 /** Loads every catalog game page once for the optional game restriction. */
 export function useGames() {
@@ -154,9 +156,7 @@ function PercentField({
       <p className="ui-field-help" id={`${id}-help`}>
         {owner
           ? t("editor.ownerRange", { defaultValue: "1–90%." })
-          : t("editor.adminRange", {
-              defaultValue: "1–50%. Above 50% needs the owner.",
-            })}
+          : t("editor.adminRangeShort", { defaultValue: "1–50%." })}
       </p>
       {error && (
         <p className="field-error" id={`${id}-error`}>
@@ -221,6 +221,61 @@ function TextInput({
   );
 }
 
+/** A select in the field-validation registry, with an optional hint. */
+function SelectField({
+  name,
+  label,
+  value,
+  change,
+  options,
+  hint,
+}: {
+  name: string;
+  label: string;
+  value: string;
+  change: (value: string) => void;
+  options: readonly (readonly [string, string])[];
+  hint?: ReactNode;
+}) {
+  const { id, ref, error, validation } = useRegistered(name, label);
+  return (
+    <div className="ui-field">
+      <label htmlFor={id}>{label}</label>
+      <select
+        ref={ref}
+        id={id}
+        value={value}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={
+          [hint ? `${id}-hint` : "", error ? `${id}-error` : ""]
+            .filter(Boolean)
+            .join(" ") || undefined
+        }
+        onChange={(event) => {
+          change(event.target.value);
+          validation?.correct(name);
+        }}
+      >
+        {options.map(([option, text]) => (
+          <option key={option} value={option} disabled={!option}>
+            {text}
+          </option>
+        ))}
+      </select>
+      {hint && (
+        <p className="ui-field-help" id={`${id}-hint`}>
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p className="field-error" id={`${id}-error`}>
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Accessible radio choices that share the field-validation registry. */
 function Choices<T extends string>({
   name,
@@ -230,6 +285,7 @@ function Choices<T extends string>({
   options,
   cards = false,
   hint,
+  hideLegend = false,
 }: {
   name: string;
   legend: string;
@@ -238,6 +294,7 @@ function Choices<T extends string>({
   options: readonly (readonly [T, string, string?])[];
   cards?: boolean;
   hint?: ReactNode;
+  hideLegend?: boolean;
 }) {
   const { id, ref, error, validation } = useRegistered(name, legend);
   return (
@@ -249,7 +306,9 @@ function Choices<T extends string>({
           .join(" ") || undefined
       }
     >
-      <legend>{legend}</legend>
+      <legend className={hideLegend ? "ui-visually-hidden" : undefined}>
+        {legend}
+      </legend>
       <div className={cards ? "discount-cards" : "discount-segmented"}>
         {options.map(([option, label, detail], index) => (
           <label key={option} data-checked={value === option || undefined}>
@@ -306,6 +365,9 @@ export function DiscountEditor({
   onDirty,
   cancelTo,
   baseline,
+  aside,
+  asideSeen = false,
+  onAsideShown,
 }: {
   rule?: Discount | undefined;
   initial: Form;
@@ -316,28 +378,32 @@ export function DiscountEditor({
   reloadLatest?: (() => void) | undefined;
   onDirty?: ((dirty: boolean) => void) | undefined;
   cancelTo: string;
+  /** Shown under the price preview (the record's activity). */
+  aside?: ReactNode;
+  /** The aside was shown before this editor was keyed anew (save, reload). */
+  asideSeen?: boolean;
+  onAsideShown?: (shown: true) => void;
 }) {
   const { t, locale, formatNumber } = useI18n("discounts");
   const { games, error: gamesError, reload: reloadGames } = useGames();
   const [form, setForm] = useState(initial);
-  const [scheduleOpen, setScheduleOpen] = useState(
-    initial.startMode === "later" || initial.endMode === "date",
-  );
-  const [exclusionsOpen, setExclusionsOpen] = useState(
-    initial.exclusions.length > 0,
-  );
   const [labels, setLabels] = useState(() => new Map<string, string>());
   const [issues, setIssues] = useState<FieldIssue[]>([]);
   const [error, setError] = useState<unknown>(null);
   const [conflict, setConflict] = useState(false);
   const [busy, setBusy] = useState<"" | "draft" | "start" | "save">("");
   const [preview, setPreview] = useState<PreviewState>({ kind: "idle" });
+  const [asideShown, setAsideShown] = useState(asideSeen);
+  useEffect(() => {
+    if (asideShown) onAsideShown?.(true);
+  }, [asideShown, onAsideShown]);
   const lock = useRef(false);
   const latest = useRef(form);
   useEffect(() => {
     latest.current = form;
   });
   const settled = useRef<Settled | null>(null);
+  const previewStarted = useRef(false);
   const [settledView, setSettledView] = useState<Pick<
     Settled,
     "key" | "version"
@@ -423,12 +489,17 @@ export function DiscountEditor({
       sequence.current++;
       return;
     }
-    const timer = window.setTimeout(() => {
-      const current = settled.current;
-      if (current?.key === key && current.version === version)
-        setPreview({ kind: "ready", data: current.data, more: false });
-      else runPreview().catch(() => undefined);
-    }, 450);
+    const timer = window.setTimeout(
+      () => {
+        previewStarted.current = true;
+        const current = settled.current;
+        if (current?.key === key && current.version === version)
+          setPreview({ kind: "ready", data: current.data, more: false });
+        else runPreview().catch(() => undefined);
+        // The first preview runs at once; later edits are debounced.
+      },
+      previewStarted.current ? 450 : 0,
+    );
     return () => {
       window.clearTimeout(timer);
     };
@@ -678,10 +749,24 @@ export function DiscountEditor({
         ]
       : []),
   ];
-  const live = rule?.status === "active" && rule.phase === "live";
   const errorText = error
     ? (discountError(error, t) ?? errorMessage(error, t, locale))
     : "";
+  const panel: PreviewState = readOnly
+    ? preview
+    : !form.scope
+      ? { kind: "idle" }
+      : localCount
+        ? { kind: "blocked" }
+        : preview.kind === "ready" && !previewCurrent
+          ? { kind: "loading", data: preview.data }
+          : preview;
+  // The aside (activity) sits under the preview, so it waits for the first
+  // preview: a late preview would push it down (CLS). Once shown it stays.
+  const pending =
+    panel.kind === "loading" ||
+    (panel.kind === "idle" && (readOnly || !!form.scope));
+  if (!asideShown && !pending) setAsideShown(true);
   return (
     <FieldValidation value={validation}>
       <form
@@ -692,432 +777,441 @@ export function DiscountEditor({
           void act(!rule || rule.status === "draft" ? "start" : "save");
         }}
       >
-        <fieldset className="discount-panel" disabled={readOnly || !!busy}>
-          <legend className="ui-visually-hidden">
-            {t("editor.discountDetails", { defaultValue: "Discount details" })}
-          </legend>
-          <h2>{t("editor.discount", { defaultValue: "Discount" })}</h2>
-          <div className="discount-grid">
-            <TextInput
-              name="name"
-              label={t("editor.name", { defaultValue: "Name" })}
-              help={t("editor.staffOnly", { defaultValue: "Staff only." })}
-              maxLength={100}
-              value={form.name}
-              change={(name) => {
-                update({ name });
-              }}
-            />
-            <PercentField
-              owner={owner}
-              value={form.percent}
-              change={(percent) => {
-                update({ percent });
-              }}
-            />
-          </div>
-          <Choices
-            name="scope"
-            legend={t("editor.appliesTo", { defaultValue: "Applies to" })}
-            value={form.scope}
-            change={(scope) => {
-              update({ scope });
-            }}
-            options={[
-              [
-                "items",
-                t("editor.specificItems", { defaultValue: "Specific items" }),
-              ],
-              [
-                "category",
-                t("editor.aCategory", { defaultValue: "A category" }),
-              ],
-              ["all", t("editor.everything", { defaultValue: "Everything" })],
-            ]}
-          />
-          {form.scope === "items" && (
-            <TargetPicker
-              name="items"
-              legend={t("editor.items", { defaultValue: "Items" })}
-              kinds={kindsFor("items", "")}
-              kind={form.itemKind}
-              lockKind
-              changeKind={(itemKind) => {
-                update({ itemKind });
-              }}
-              picked={withTitles(form.items)}
-              change={(items) => {
-                update({ items });
-              }}
-              max={50}
-              learn={learn}
-            />
-          )}
-          {(form.scope === "category" || form.scope === "all") && (
-            <>
+        <div className="discount-layout">
+          <div className="staff-section discount-main">
+            <fieldset
+              className="ui-card discount-card"
+              aria-labelledby="discount-details-title"
+              disabled={readOnly || !!busy}
+            >
+              <h2 className="staff-h3" id="discount-details-title">
+                {t("editor.discountDetails", {
+                  defaultValue: "Discount details",
+                })}
+              </h2>
+              <div className="discount-grid discount-grid-name">
+                <TextInput
+                  name="name"
+                  label={t("editor.name", { defaultValue: "Name" })}
+                  help={t("editor.staffOnly", { defaultValue: "Staff only." })}
+                  maxLength={100}
+                  value={form.name}
+                  change={(name) => {
+                    update({ name });
+                  }}
+                />
+                <PercentField
+                  owner={owner}
+                  value={form.percent}
+                  change={(percent) => {
+                    update({ percent });
+                  }}
+                />
+              </div>
+              <p className="discount-role staff-small staff-subtle">
+                <Pill tone="closed">
+                  {owner
+                    ? t("admin:copy.owner", { defaultValue: "Owner" })
+                    : t("admin:copy.administrator", {
+                        defaultValue: "Administrator",
+                      })}
+                </Pill>
+                <span>
+                  {owner
+                    ? t("editor.ownerLimitNote", {
+                        defaultValue:
+                          "You can set up to {{ownerMax}}. Administrators: {{adminMin}}–{{adminMax}}. Above {{adminMax}} needs the owner.",
+                        ownerMax: percentLabel(90, locale),
+                        adminMin: percentLabel(1, locale),
+                        adminMax: percentLabel(50, locale),
+                      })
+                    : t("editor.adminLimitNote", {
+                        defaultValue:
+                          "You can set up to {{adminMax}}. Above {{adminMax}} needs the owner.",
+                        adminMax: percentLabel(50, locale),
+                      })}
+                </span>
+              </p>
+            </fieldset>
+            <fieldset
+              className="ui-card discount-card"
+              aria-labelledby="discount-applies-title"
+              disabled={readOnly || !!busy}
+            >
+              <h2 className="staff-h3" id="discount-applies-title">
+                {t("editor.appliesTo", { defaultValue: "Applies to" })}
+              </h2>
+              <Choices
+                name="scope"
+                hideLegend
+                legend={t("editor.discountScope", {
+                  defaultValue: "Discount scope",
+                })}
+                value={form.scope}
+                change={(scope) => {
+                  update({ scope });
+                }}
+                options={[
+                  [
+                    "items",
+                    t("editor.specificItems", {
+                      defaultValue: "Specific items",
+                    }),
+                  ],
+                  [
+                    "category",
+                    t("editor.aCategory", { defaultValue: "A category" }),
+                  ],
+                  [
+                    "all",
+                    t("editor.everything", { defaultValue: "Everything" }),
+                  ],
+                ]}
+              />
+              {form.scope === "items" && (
+                <TargetPicker
+                  name="items"
+                  legend={t("editor.items", { defaultValue: "Items" })}
+                  kinds={kindsFor("items", "")}
+                  kind={form.itemKind}
+                  lockKind
+                  changeKind={(itemKind) => {
+                    update({ itemKind });
+                  }}
+                  picked={withTitles(form.items)}
+                  change={(items) => {
+                    update({ items });
+                  }}
+                  max={50}
+                  learn={learn}
+                />
+              )}
+              {(form.scope === "category" || form.scope === "all") && (
+                <>
+                  <div className="discount-grid">
+                    {form.scope === "category" && (
+                      <SelectField
+                        name="category"
+                        label={t("editor.category", {
+                          defaultValue: "Category",
+                        })}
+                        value={form.category}
+                        change={(category) => {
+                          update({
+                            category: category as Form["category"],
+                            exclusions: [],
+                          });
+                        }}
+                        options={[
+                          [
+                            "",
+                            t("editor.chooseCategory", {
+                              defaultValue: "Choose a category",
+                            }),
+                          ],
+                          ["boost", categoryLabel("boost", t)],
+                          ["shop", categoryLabel("shop", t)],
+                          ["accounts", categoryLabel("accounts", t)],
+                        ]}
+                        hint={categoryHint(form.category, t)}
+                      />
+                    )}
+                    <div className="ui-field">
+                      <label htmlFor="discount-game">
+                        {t("editor.game", { defaultValue: "Game" })}
+                      </label>
+                      <select
+                        id="discount-game"
+                        value={form.game}
+                        onChange={(event) => {
+                          update({ game: event.target.value });
+                        }}
+                      >
+                        {gameOptions.map(([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                      {games === null && !gamesError && (
+                        <p className="ui-field-help" role="status">
+                          {t("editor.loadingGames", {
+                            defaultValue: "Loading games…",
+                          })}
+                        </p>
+                      )}
+                      {!!gamesError && (
+                        <p role="alert" className="discount-hint">
+                          {t("editor.gamesDidntLoad", {
+                            defaultValue: "Games didn’t load.",
+                          })}{" "}
+                          <Button variant="text" onClick={reloadGames}>
+                            {t("editor.tryAgain", {
+                              defaultValue: "Try again",
+                            })}
+                          </Button>
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  {(form.scope === "all" || form.category) && (
+                    <div className="discount-exclusions">
+                      <TargetPicker
+                        name="exclusions"
+                        legend={t("editor.excludeOptional", {
+                          defaultValue: "Exclude items (optional)",
+                        })}
+                        kinds={kinds}
+                        kind={exclusionKind}
+                        changeKind={(itemKind) => {
+                          update({ itemKind });
+                        }}
+                        picked={withTitles(form.exclusions)}
+                        change={(exclusions) => {
+                          update({ exclusions });
+                        }}
+                        max={100}
+                        browse={false}
+                        game={form.game === "keep" ? "" : form.game}
+                        learn={learn}
+                      />
+                      <p className="discount-hint">
+                        {t(
+                          "editor.excludedItemsMayStillReceiveAnotherDiscount",
+                          {
+                            defaultValue:
+                              "Excluded items may still receive another discount.",
+                          },
+                        )}
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
+            </fieldset>
+            <fieldset
+              className="ui-card discount-card discount-schedule"
+              aria-labelledby="discount-schedule-title"
+              disabled={readOnly || !!busy}
+            >
+              <h2 className="staff-h3" id="discount-schedule-title">
+                {t("editor.schedule", { defaultValue: "Schedule" })}
+              </h2>
               <div className="discount-grid">
-                {form.scope === "category" && (
+                <div className="discount-stack">
                   <Choices
-                    name="category"
-                    legend={t("editor.category", { defaultValue: "Category" })}
-                    value={form.category}
-                    change={(category) => {
-                      update({ category, exclusions: [] });
+                    name="start_mode"
+                    legend={t("editor.starts", { defaultValue: "Starts" })}
+                    value={form.startMode}
+                    change={(startMode) => {
+                      update({ startMode });
                     }}
                     options={[
-                      ["boost", categoryLabel("boost", t)],
-                      ["shop", categoryLabel("shop", t)],
-                      ["accounts", categoryLabel("accounts", t)],
+                      [
+                        "now",
+                        form.startedAt
+                          ? t("editor.alreadyStarted", {
+                              defaultValue: "Already started",
+                            })
+                          : t("editor.now", { defaultValue: "Now" }),
+                      ],
+                      ["later", t("editor.later", { defaultValue: "Later" })],
                     ]}
-                    hint={categoryHint(form.category, t)}
                   />
-                )}
-                <div className="ui-field">
-                  <label htmlFor="discount-game">
-                    {t("editor.game", { defaultValue: "Game" })}
-                  </label>
-                  <select
-                    id="discount-game"
-                    value={form.game}
-                    onChange={(event) => {
-                      update({ game: event.target.value });
-                    }}
-                  >
-                    {gameOptions.map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                  {games === null && !gamesError && (
-                    <p className="ui-field-help" role="status">
-                      {t("editor.loadingGames", {
-                        defaultValue: "Loading games…",
+                  {form.startMode === "later" && (
+                    <TextInput
+                      name="starts_at"
+                      label={t("editor.startDateAndTime", {
+                        defaultValue: "Start date and time",
                       })}
-                    </p>
+                      type="datetime-local"
+                      help={timeZoneHint(undefined, t)}
+                      value={form.startsAt}
+                      change={(startsAt) => {
+                        update({ startsAt });
+                      }}
+                    />
                   )}
-                  {!!gamesError && (
-                    <p role="alert" className="discount-hint">
-                      {t("editor.gamesDidntLoad", {
-                        defaultValue: "Games didn’t load.",
-                      })}{" "}
-                      <Button variant="text" onClick={reloadGames}>
-                        {t("editor.tryAgain", { defaultValue: "Try again" })}
-                      </Button>
-                    </p>
+                </div>
+                <div className="discount-stack">
+                  <Choices
+                    name="end_mode"
+                    legend={t("editor.ends", { defaultValue: "Ends" })}
+                    value={form.endMode}
+                    change={(endMode) => {
+                      update({
+                        endMode,
+                        ...(endMode === "none" ? { showEndDate: false } : {}),
+                      });
+                    }}
+                    options={[
+                      [
+                        "date",
+                        t("editor.onADate", { defaultValue: "On a date" }),
+                      ],
+                      [
+                        "none",
+                        t("editor.noEndDate", { defaultValue: "No end date" }),
+                      ],
+                    ]}
+                  />
+                  {form.endMode === "date" && (
+                    <TextInput
+                      name="ends_at"
+                      label={t("editor.endDateAndTime", {
+                        defaultValue: "End date and time",
+                      })}
+                      type="datetime-local"
+                      help={timeZoneHint(undefined, t)}
+                      value={form.endsAt}
+                      change={(endsAt) => {
+                        update({ endsAt });
+                      }}
+                    />
                   )}
                 </div>
               </div>
-              {(form.scope === "all" || form.category) && (
-                <Disclosure
-                  className="discount-disclosure"
-                  open={exclusionsOpen}
-                  onToggle={setExclusionsOpen}
-                  summary={
-                    <>
-                      {t("editor.excludeOptional", {
-                        defaultValue: "Exclude items (optional)",
-                      })}{" "}
-                      <span className="discount-hint">
-                        {form.exclusions.length
-                          ? t("editor.exclusionsChosen", {
-                              count: form.exclusions.length,
-                              countLabel: formatNumber(form.exclusions.length),
-                              defaultValue: "{{countLabel}} chosen",
-                            })
-                          : ""}
-                      </span>
-                    </>
-                  }
-                >
-                  <div className="discount-disclosure-body">
-                    <p className="discount-hint">
-                      {t("editor.excludedItemsMayStillReceiveAnotherDiscount", {
-                        defaultValue:
-                          "Excluded items may still receive another discount.",
-                      })}
-                    </p>
-                    <TargetPicker
-                      name="exclusions"
-                      legend={t("editor.excludeItems", {
-                        defaultValue: "Exclude items",
-                      })}
-                      kinds={kinds}
-                      kind={exclusionKind}
-                      changeKind={(itemKind) => {
-                        update({ itemKind });
-                      }}
-                      picked={withTitles(form.exclusions)}
-                      change={(exclusions) => {
-                        update({ exclusions });
-                      }}
-                      max={100}
-                      browse={false}
-                      game={form.game === "keep" ? "" : form.game}
-                      learn={learn}
-                    />
-                  </div>
-                </Disclosure>
-              )}
-            </>
-          )}
-        </fieldset>
-        <Disclosure
-          className="discount-panel discount-disclosure discount-schedule-panel"
-          open={scheduleOpen}
-          onToggle={setScheduleOpen}
-          summary={
-            <>
-              {t("editor.changeSchedule", { defaultValue: "Change schedule" })}{" "}
-              <span className="discount-hint">
-                {scheduled
-                  ? t("editor.startsLater", { defaultValue: "Starts later" })
-                  : form.startedAt
-                    ? t("editor.alreadyStarted", {
-                        defaultValue: "Already started",
-                      })
-                    : t("editor.startsNow", {
-                        defaultValue: "Starts now",
-                      })}{" "}
-                ·{" "}
-                {form.endMode === "date"
-                  ? t("editor.endsOnADate", { defaultValue: "Ends on a date" })
-                  : t("editor.noEndDate", { defaultValue: "No end date" })}
-              </span>
-            </>
-          }
-        >
-          <fieldset
-            className="discount-schedule discount-disclosure-body"
-            disabled={readOnly || !!busy}
-          >
-            <legend className="ui-visually-hidden">
-              {t("editor.scheduleOptions", {
-                defaultValue: "Schedule options",
-              })}
-            </legend>
-            <div className="discount-grid">
-              <div className="discount-stack">
-                <Choices
-                  name="start_mode"
-                  legend={t("editor.starts", { defaultValue: "Starts" })}
-                  value={form.startMode}
-                  change={(startMode) => {
-                    update({ startMode });
-                  }}
-                  options={[
-                    [
-                      "now",
-                      form.startedAt
-                        ? t("editor.alreadyStarted", {
-                            defaultValue: "Already started",
-                          })
-                        : t("editor.now", { defaultValue: "Now" }),
-                    ],
-                    ["later", t("editor.later", { defaultValue: "Later" })],
-                  ]}
-                />
-                {form.startMode === "later" && (
-                  <TextInput
-                    name="starts_at"
-                    label={t("editor.startDateAndTime", {
-                      defaultValue: "Start date and time",
-                    })}
-                    type="datetime-local"
-                    help={timeZoneHint(undefined, t)}
-                    value={form.startsAt}
-                    change={(startsAt) => {
-                      update({ startsAt });
-                    }}
-                  />
-                )}
-              </div>
-              <div className="discount-stack">
-                <Choices
-                  name="end_mode"
-                  legend={t("editor.ends", { defaultValue: "Ends" })}
-                  value={form.endMode}
-                  change={(endMode) => {
-                    update({
-                      endMode,
-                      ...(endMode === "none" ? { showEndDate: false } : {}),
-                    });
-                  }}
-                  options={[
-                    [
-                      "none",
-                      t("editor.noEndDate", { defaultValue: "No end date" }),
-                    ],
-                    [
-                      "date",
-                      t("editor.onADate", { defaultValue: "On a date" }),
-                    ],
-                  ]}
-                />
-                {form.endMode === "date" && (
-                  <TextInput
-                    name="ends_at"
-                    label={t("editor.endDateAndTime", {
-                      defaultValue: "End date and time",
-                    })}
-                    type="datetime-local"
-                    help={timeZoneHint(undefined, t)}
-                    value={form.endsAt}
-                    change={(endsAt) => {
-                      update({ endsAt });
-                    }}
-                  />
-                )}
-              </div>
-            </div>
-            <p className="discount-hint">
-              {t("editor.anEndDateWithin30DaysIs", {
-                defaultValue: "An end date within 30 days is recommended.",
-              })}
-            </p>
-            {form.endMode === "date" && (
-              <label className="discount-check">
-                <input
-                  type="checkbox"
-                  checked={form.showEndDate}
-                  aria-describedby="discount-show-end-hint"
-                  onChange={(event) => {
-                    update({ showEndDate: event.target.checked });
-                  }}
-                />
-                {t("editor.showEndDate", {
-                  defaultValue: "Show the end date to customers",
-                })}
-              </label>
-            )}
-            {form.endMode === "date" && (
-              <p className="discount-hint" id="discount-show-end-hint">
-                {t("editor.shownOnProductDetails", {
-                  defaultValue: "Shown on product details.",
+              <p className="discount-hint">
+                {t("editor.anEndDateWithin30DaysIs", {
+                  defaultValue: "An end date within 30 days is recommended.",
                 })}
               </p>
-            )}
-          </fieldset>
-        </Disclosure>
-        <PreviewPanel
-          state={
-            readOnly
-              ? preview
-              : !form.scope
-                ? { kind: "idle" }
-                : localCount
-                  ? { kind: "blocked" }
-                  : preview.kind === "ready" && !previewCurrent
-                    ? { kind: "loading", data: preview.data }
-                    : preview
-          }
-          more={() => {
-            void more();
-          }}
-          retry={() => {
-            runPreview().catch(() => undefined);
-          }}
-        />
-        {!readOnly && (
-          <div
-            className="discount-actions"
-            aria-label={t("editor.discountActions", {
-              defaultValue: "Discount actions",
-            })}
-            role="group"
-          >
-            {conflict && (
-              <div
-                className="discount-callout"
-                data-tone="warning"
-                role="alert"
-              >
-                <strong>
-                  {t("editor.thisDiscountChangedSinceYouOpenedIt", {
-                    defaultValue:
-                      "This discount changed since you opened it. Review the latest version.",
+              {form.endMode === "date" && (
+                <label className="discount-check">
+                  <input
+                    type="checkbox"
+                    checked={form.showEndDate}
+                    aria-describedby="discount-show-end-hint"
+                    onChange={(event) => {
+                      update({ showEndDate: event.target.checked });
+                    }}
+                  />
+                  {t("editor.showEndDate", {
+                    defaultValue: "Show the end date to customers",
                   })}
-                </strong>
-                {t("editor.changesKept", {
-                  defaultValue: "Your changes stay here until you load it.",
-                })}
-                {reloadLatest && (
-                  <Button variant="secondary" onClick={reloadLatest}>
-                    {t("editor.loadLatest", { defaultValue: "Load latest" })}
-                  </Button>
-                )}
-              </div>
-            )}
-            {!!errorText && (
-              <div role="alert" className="discount-inline-error">
-                <p>{errorText}</p>
-                {issues.length > 0 && (
-                  <ValidationSummary
-                    issues={issues}
-                    fields={validation.fields}
-                    focus={validation.focus}
-                  />
-                )}
-              </div>
-            )}
-            {live && dirty && (
-              <p className="discount-live-note">
-                {t("editor.newPurchasesUseThesePricesExistingOrders", {
-                  defaultValue:
-                    "New purchases use these prices. Existing orders keep their agreed price.",
-                })}
-              </p>
-            )}
-            <div className="discount-action-row">
-              <Button
-                type="submit"
-                busy={busy === "start" || busy === "save"}
-                busyLabel={
-                  busy === "save"
-                    ? t("editor.saving", { defaultValue: "Saving…" })
-                    : t("editor.checkingPrices", {
-                        defaultValue: "Checking prices…",
-                      })
-                }
-                disabled={
-                  (!!busy && busy !== "start" && busy !== "save") ||
-                  (!!rule && rule.status !== "draft" && !dirty) ||
-                  (localCount === 0 &&
-                    (!rule ||
-                      rule.status === "draft" ||
-                      rule.status === "active") &&
-                    (preview.kind !== "ready" || !previewCurrent))
-                }
-              >
-                {!rule || rule.status === "draft"
-                  ? scheduled
-                    ? t("editor.scheduleDiscount", {
-                        defaultValue: "Schedule discount",
-                      })
-                    : t("editor.startDiscount", {
-                        defaultValue: "Start discount",
-                      })
-                  : t("editor.saveChanges", { defaultValue: "Save changes" })}
-              </Button>
-              {(!rule || rule.status === "draft") && (
-                <Button
-                  variant="secondary"
-                  busy={busy === "draft"}
-                  busyLabel={t("editor.saving", { defaultValue: "Saving…" })}
-                  disabled={!!busy && busy !== "draft"}
-                  onClick={() => {
-                    void act("draft");
-                  }}
-                >
-                  {t("editor.saveDraft", { defaultValue: "Save draft" })}
-                </Button>
+                </label>
               )}
-              <Link className="ui-button" data-variant="text" to={cancelTo}>
-                {t("editor.cancel", { defaultValue: "Cancel" })}
-              </Link>
-            </div>
+              {form.endMode === "date" && (
+                <p className="discount-hint" id="discount-show-end-hint">
+                  {t("editor.shownOnProductDetails", {
+                    defaultValue: "Shown on product details.",
+                  })}
+                </p>
+              )}
+            </fieldset>
+            {!readOnly && (
+              <div
+                className="discount-actions"
+                aria-label={t("editor.discountActions", {
+                  defaultValue: "Discount actions",
+                })}
+                role="group"
+              >
+                {conflict && (
+                  <div
+                    className="discount-callout"
+                    data-tone="warning"
+                    role="alert"
+                  >
+                    <strong>
+                      {t("editor.thisDiscountChangedSinceYouOpenedIt", {
+                        defaultValue:
+                          "This discount changed since you opened it. Review the latest version.",
+                      })}
+                    </strong>
+                    {t("editor.changesKept", {
+                      defaultValue: "Your changes stay here until you load it.",
+                    })}
+                    {reloadLatest && (
+                      <Button variant="secondary" onClick={reloadLatest}>
+                        {t("editor.loadLatest", {
+                          defaultValue: "Load latest",
+                        })}
+                      </Button>
+                    )}
+                  </div>
+                )}
+                {!!errorText && (
+                  <div role="alert" className="discount-inline-error">
+                    <p>{errorText}</p>
+                    {issues.length > 0 && (
+                      <ValidationSummary
+                        issues={issues}
+                        fields={validation.fields}
+                        focus={validation.focus}
+                      />
+                    )}
+                  </div>
+                )}
+                <div className="discount-action-row">
+                  <Button
+                    type="submit"
+                    busy={busy === "start" || busy === "save"}
+                    busyLabel={
+                      busy === "save"
+                        ? t("editor.saving", { defaultValue: "Saving…" })
+                        : t("editor.checkingPrices", {
+                            defaultValue: "Checking prices…",
+                          })
+                    }
+                    disabled={
+                      (!!busy && busy !== "start" && busy !== "save") ||
+                      (!!rule && rule.status !== "draft" && !dirty) ||
+                      (localCount === 0 &&
+                        (!rule ||
+                          rule.status === "draft" ||
+                          rule.status === "active") &&
+                        (preview.kind !== "ready" || !previewCurrent))
+                    }
+                  >
+                    {!rule || rule.status === "draft"
+                      ? scheduled
+                        ? t("editor.scheduleDiscount", {
+                            defaultValue: "Schedule discount",
+                          })
+                        : t("editor.startDiscount", {
+                            defaultValue: "Start discount",
+                          })
+                      : t("editor.saveChanges", {
+                          defaultValue: "Save changes",
+                        })}
+                  </Button>
+                  {(!rule || rule.status === "draft") && (
+                    <Button
+                      variant="secondary"
+                      busy={busy === "draft"}
+                      busyLabel={t("editor.saving", {
+                        defaultValue: "Saving…",
+                      })}
+                      disabled={!!busy && busy !== "draft"}
+                      onClick={() => {
+                        void act("draft");
+                      }}
+                    >
+                      {t("editor.saveDraft", { defaultValue: "Save draft" })}
+                    </Button>
+                  )}
+                  <Link className="ui-button" data-variant="text" to={cancelTo}>
+                    {t("editor.cancel", { defaultValue: "Cancel" })}
+                  </Link>
+                </div>
+              </div>
+            )}
           </div>
-        )}
+          <div className="staff-section">
+            <PreviewPanel
+              state={panel}
+              live={rule?.status === "active" && rule.phase === "live"}
+              more={() => {
+                void more();
+              }}
+              retry={() => {
+                runPreview().catch(() => undefined);
+              }}
+            />
+            {asideShown && aside}
+          </div>
+        </div>
       </form>
     </FieldValidation>
   );

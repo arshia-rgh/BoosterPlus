@@ -151,7 +151,6 @@
     "stayWithThisDraft": "Tetap dengan draf ini",
     "stockCapacity": "Kapasitas stok",
     "stockChangedReviewTheCurrentCountsBefore": "Stok telah berubah. Tinjau jumlah saat ini sebelum mengedit lagi.",
-    "supplierOffer": "Penawaran pemasok",
     "theProduct": "produk",
     "theseSnapshotsPreserveTheDetailsAgreedAt": "Snapshot ini menyimpan detail yang disepakati saat penerbitan.",
     "thisProduct": "produk ini",
@@ -161,7 +160,8 @@
     "untitledProduct": "Produk tanpa judul",
     "updateCapacity": "Perbarui kapasitas {{variant}}",
     "useCurrentStockCounts": "Gunakan jumlah stok saat ini",
-    "yourDraftHasNotBeenOverwrittenReview": "Draf Anda belum ditimpa. Tinjau produk yang saat ini tersimpan sebelum mengganti perubahan Anda."
+    "yourDraftHasNotBeenOverwrittenReview": "Draf Anda belum ditimpa. Tinjau produk yang saat ini tersimpan sebelum mengganti perubahan Anda.",
+    "shopProductEditor": "Editor produk toko"
   },
   "fields": {
     "addField": "Tambahkan {{label}}",
@@ -239,20 +239,20 @@
     },
     "deliveryState": {
       "all": "Belum diambil",
-      "awaiting_payment": "menunggu pembayaran",
-      "cancelled": "dibatalkan",
-      "checking": "sedang diperiksa",
-      "claimed": "sudah diambil",
-      "completed": "selesai",
-      "failed": "gagal",
-      "held": "ditahan",
-      "partial": "sebagian",
-      "pending": "tertunda",
-      "processing": "sedang diproses",
-      "retryable": "dapat dicoba lagi",
-      "sending": "sedang dikirim",
-      "submitted": "terkirim",
-      "unresolved": "belum terselesaikan"
+      "awaiting_payment": "Menunggu pembayaran",
+      "cancelled": "Dibatalkan",
+      "checking": "Sedang diperiksa",
+      "claimed": "Sudah diambil",
+      "completed": "Selesai",
+      "failed": "Gagal",
+      "held": "Ditahan",
+      "partial": "Sebagian",
+      "pending": "Tertunda",
+      "processing": "Sedang diproses",
+      "retryable": "Dapat dicoba lagi",
+      "sending": "Sedang dikirim",
+      "submitted": "Terkirim",
+      "unresolved": "Belum terselesaikan"
     },
     "productAction": {
       "archive": "Arsipkan produk",
@@ -290,7 +290,6 @@
     "firstFilterGames": "Game filter pertama",
     "firstGames": "Game pertama",
     "game": "Game",
-    "gameFilter": "Filter game",
     "keepNewProduct": "Simpan produk baru",
     "loadFailedFiltersKept": "Filter Anda disimpan. {{message}}",
     "manageSupplierDeliveriesAndYourOwnStaffDelivered": "Kelola pengiriman pemasok dan produk yang dikirim staf Anda sendiri. Draf tetap pribadi hingga disetujui untuk diterbitkan.",
@@ -307,7 +306,6 @@
     "product": "Produk",
     "productGame": "Game produk",
     "productPages": "Halaman produk",
-    "products": "Produk",
     "productState": "Status produk",
     "purchaseAvailability": "Ketersediaan pembelian",
     "refreshProducts": "Muat ulang produk",
@@ -323,7 +321,8 @@
     "thereAreNoProductsOnThisPage": "Tidak ada produk di halaman ini.",
     "unavailableForNewOrders": "Tidak tersedia untuk pesanan baru",
     "untitledProduct": "Produk tanpa judul",
-    "updated": "Diperbarui"
+    "updated": "Diperbarui",
+    "loadingProducts": "Memuat produk…"
   },
   "preview": {
     "cancellation": "Pembatalan",
@@ -626,8 +625,6 @@
     "notAgreed": "Belum disepakati",
     "notClaimed": "Belum diambil",
     "order": "Pesanan",
-    "orderName": "pesanan {{id}}, {{game}}",
-    "orderReference": "Pesanan <code>{{id}}</code>",
     "paidShopOrdersAppearHereForDelivery": "Pesanan toko yang telah dibayar muncul di sini untuk dikirim.",
     "payment": "Pembayaran",
     "refreshDeliveries": "Segarkan pengiriman",
@@ -636,27 +633,28 @@
     "shopDeliveries": "Pengiriman toko",
     "shopDeliveryPages": "Halaman pengiriman toko",
     "staffDelivering": "Staf sedang mengirim",
-    "staffReference": "Staf <code>{{id}}</code>",
     "status": "Status",
     "supplierDelivery": "Pengiriman pemasok",
     "total": "Total",
     "unavailable": "Tidak tersedia",
     "unclaimed": "Belum diambil",
     "updated": "Diperbarui",
-    "view": {
-      "all": "Semua pesanan toko",
-      "attention": "Perlu perhatian",
-      "cancelled": "Dibatalkan",
-      "completed": "Selesai",
-      "held": "Ditahan",
-      "processing": "Memproses",
-      "ready": "Siap diambil",
-      "submitted": "Menunggu tinjauan pengiriman",
-      "supplier": "Pengiriman pemasok",
-      "unpaid": "Belum dibayar / dukungan pembayaran"
-    },
     "staffShort": "Staf {{id}}",
-    "updatedAt": "Diperbarui <time>{{time}}</time>"
+    "deliveryQueueViews": "Tampilan antrean pengiriman",
+    "loadingDeliveries": "Memuat pengiriman…",
+    "orderLink": "Pesanan {{id}}",
+    "tab": {
+      "attention": "Perlu perhatian",
+      "ready": "Siap diambil",
+      "processing": "Memproses",
+      "supplier": "Dari pemasok",
+      "held": "Ditahan",
+      "submitted": "Tinjauan pengiriman",
+      "completed": "Selesai",
+      "cancelled": "Dibatalkan",
+      "unpaid": "Belum dibayar",
+      "all": "Semua"
+    }
   },
   "recipientSummary": {
     "notProvided": "Belum diberikan"

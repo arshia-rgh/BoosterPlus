@@ -2,7 +2,7 @@ import { useI18n } from "../i18n/provider";
 import { Trans } from "react-i18next";
 import ArticlePromotionTarget from "./article-promotion-target";
 import ShopPromotionTarget from "./shop-promotion-target";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Action,
   Check,
@@ -16,6 +16,7 @@ import type { Promotion } from "./discovery-model";
 import { useResource } from "../orders/resource";
 import { publicListingsSchema } from "../resale/model";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { StaffEmpty } from "../admin/staff-page";
 
 /** Optional purchase limit. Empty means no limit; an invalid entry is kept
  *  as 0 so the server rejects it on this field instead of dropping it. */
@@ -216,12 +217,59 @@ export default function PromotionEditor({
   value: Promotion[];
   change: (value: Promotion[]) => void;
 }) {
-  const { t } = useI18n("catalogAdmin");
+  const { t, formatNumber } = useI18n("catalogAdmin");
   const patch = (key: string, fields: Partial<Promotion>) => {
     change(value.map((p) => (p.key === key ? { ...p, ...fields } : p)));
   };
+  // The first add replaces the empty block (and its button): go to the new
+  // offer's title, which also suits every later add.
+  const section = useRef<HTMLElement>(null);
+  // The length the add should produce: a dropped add never steals focus later.
+  const added = useRef(-1);
+  useEffect(() => {
+    const target = added.current;
+    added.current = -1;
+    if (target !== value.length) return;
+    section.current
+      ?.querySelector<HTMLElement>(
+        `[name="discovery.promotions.${String(value.length - 1)}.title"]`,
+      )
+      ?.focus();
+  }, [value.length]);
+  const addOffer = (
+    <Action
+      disabled={value.length >= 12}
+      onClick={() => {
+        added.current = value.length + 1;
+        change([
+          ...value,
+          {
+            key: `offer_${crypto.randomUUID().replaceAll("-", "")}`,
+            title: "",
+            description: "",
+            enabled: false,
+            target: "package",
+            package: "",
+            variant: "",
+            listing_id: "",
+            release_id: "",
+            coupon_code: "",
+            coupon_version: 0,
+            starts_at: new Date().toISOString(),
+            priority: 0,
+            show_quantity: false,
+          },
+        ]);
+      }}
+    >
+      {t("promotionEditor.addFeaturedOffer", {
+        defaultValue: "Add featured offer",
+      })}
+    </Action>
+  );
   return (
     <section
+      ref={section}
       className="featured-promotion-editor"
       aria-label={t("promotionEditor.featuredOffers", {
         defaultValue: "Featured offers",
@@ -239,20 +287,22 @@ export default function PromotionEditor({
         })}
       </p>
       {value.length === 0 && (
-        <p>
-          {t("promotionEditor.noFeaturedOffersConfigured", {
+        <StaffEmpty
+          icon="tag"
+          title={t("promotionEditor.noFeaturedOffersConfigured", {
             defaultValue: "No featured offers configured.",
           })}
-        </p>
+          action={addOffer}
+        />
       )}
       {value.map((p, i) => (
         <fieldset key={p.key} className="catalog-item">
           <legend>
             {t("promotionEditor.offerNumber", {
               defaultValue: "Offer {{number}}",
-              number: i + 1,
+              number: formatNumber(i + 1),
             })}
-            {p.title ? ` · ${p.title}` : ""}
+            {p.title ? ` · \u2068${p.title}\u2069` : ""}
           </legend>
           <Text
             label={t("promotionEditor.offerTitle", {
@@ -546,39 +596,12 @@ export default function PromotionEditor({
           >
             {t("promotionEditor.removeOfferNumber", {
               defaultValue: "Remove offer {{number}}",
-              number: i + 1,
+              number: formatNumber(i + 1),
             })}
           </Action>
         </fieldset>
       ))}
-      <Action
-        disabled={value.length >= 12}
-        onClick={() => {
-          change([
-            ...value,
-            {
-              key: `offer_${crypto.randomUUID().replaceAll("-", "")}`,
-              title: "",
-              description: "",
-              enabled: false,
-              target: "package",
-              package: "",
-              variant: "",
-              listing_id: "",
-              release_id: "",
-              coupon_code: "",
-              coupon_version: 0,
-              starts_at: new Date().toISOString(),
-              priority: 0,
-              show_quantity: false,
-            },
-          ]);
-        }}
-      >
-        {t("promotionEditor.addFeaturedOffer", {
-          defaultValue: "Add featured offer",
-        })}
-      </Action>
+      {value.length > 0 && addOffer}
     </section>
   );
 }

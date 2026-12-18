@@ -3,7 +3,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { useEditorLock } from "../ui/editor-lock";
 import { AuthorizedIdentity } from "../identity/frame";
 import { post } from "../identity/api";
-import { Action, ErrorNotice } from "../catalog/controls";
+import { ErrorNotice } from "../catalog/controls";
 import { connectionSchema, type Connection } from "./model";
 export function PurchasingControl({
   connection,
@@ -40,7 +40,7 @@ export function PurchasingControl({
   const allowed = connection.purchase_allowed ?? !fazer;
   if (fazer && !allowed && !connection.purchases_enabled)
     return (
-      <div>
+      <div className="supplier-purchasing">
         {!hideStatus && (
           <strong>
             {t("purchasing.livePurchasingDisabled", {
@@ -57,7 +57,7 @@ export function PurchasingControl({
       </div>
     );
   return (
-    <div>
+    <div className="supplier-purchasing">
       {!hideStatus && (
         <strong>
           {connection.purchases_enabled
@@ -124,7 +124,11 @@ export function PurchasingControl({
         )}
       <ErrorNotice error={error} />
       {owner && supported && !locked && (
-        <Action
+        // Secondary: Import private catalog is the page's one primary (DESIGN §6.1).
+        <button
+          type="button"
+          className="btn"
+          data-variant="secondary"
           disabled={
             busy ||
             (!connection.purchases_enabled &&
@@ -172,7 +176,7 @@ export function PurchasingControl({
                   defaultValue: "Enable {{environment}} purchases",
                   environment: environment,
                 })}
-        </Action>
+        </button>
       )}
     </div>
   );

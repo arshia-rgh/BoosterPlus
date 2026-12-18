@@ -80,55 +80,55 @@ export function deliveryStateLabel(
       });
     case "claimed":
       return t("shop:labels.deliveryState.claimed", {
-        defaultValue: "claimed",
+        defaultValue: "Claimed",
       });
     case "processing":
       return t("shop:labels.deliveryState.processing", {
-        defaultValue: "processing",
+        defaultValue: "Processing",
       });
     case "held":
-      return t("shop:labels.deliveryState.held", { defaultValue: "held" });
+      return t("shop:labels.deliveryState.held", { defaultValue: "Held" });
     case "submitted":
       return t("shop:labels.deliveryState.submitted", {
-        defaultValue: "submitted",
+        defaultValue: "Submitted",
       });
     case "completed":
       return t("shop:labels.deliveryState.completed", {
-        defaultValue: "completed",
+        defaultValue: "Completed",
       });
     case "failed":
-      return t("shop:labels.deliveryState.failed", { defaultValue: "failed" });
+      return t("shop:labels.deliveryState.failed", { defaultValue: "Failed" });
     case "pending":
       return t("shop:labels.deliveryState.pending", {
-        defaultValue: "pending",
+        defaultValue: "Pending",
       });
     case "checking":
       return t("shop:labels.deliveryState.checking", {
-        defaultValue: "checking",
+        defaultValue: "Checking",
       });
     case "sending":
       return t("shop:labels.deliveryState.sending", {
-        defaultValue: "sending",
+        defaultValue: "Sending",
       });
     case "unresolved":
       return t("shop:labels.deliveryState.unresolved", {
-        defaultValue: "unresolved",
+        defaultValue: "Unresolved",
       });
     case "retryable":
       return t("shop:labels.deliveryState.retryable", {
-        defaultValue: "retryable",
+        defaultValue: "Retryable",
       });
     case "partial":
       return t("shop:labels.deliveryState.partial", {
-        defaultValue: "partial",
+        defaultValue: "Partial",
       });
     case "cancelled":
       return t("shop:labels.deliveryState.cancelled", {
-        defaultValue: "cancelled",
+        defaultValue: "Cancelled",
       });
     case "awaiting_payment":
       return t("shop:labels.deliveryState.awaiting_payment", {
-        defaultValue: "awaiting payment",
+        defaultValue: "Awaiting payment",
       });
     default:
       return fallback ?? value.replaceAll("_", " ");

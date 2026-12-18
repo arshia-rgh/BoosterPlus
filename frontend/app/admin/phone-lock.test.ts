@@ -22,9 +22,12 @@ it("marks every phone-hidden entry point named in round 9 (G1)", () => {
   const directory = readFileSync("app/admin/directory.tsx", "utf8");
   const access = readFileSync("app/admin/user-controls.tsx", "utf8");
   const wanted = readFileSync("app/resale/wanted-admin.tsx", "utf8");
-  expect(catalog).toMatch(/className="catalog-create"\s+data-edit-entry/);
+  // Card #574: the catalog create entry is the card's header button.
+  expect(catalog).toMatch(
+    /<span data-edit-entry>\s*<button[\s\S]{0,600}Create a game draft/,
+  );
   expect(shop).toMatch(
-    /<span data-edit-entry>\s*<Action[\s\S]{0,600}Save product draft/,
+    /<span data-edit-entry>\s*<button[\s\S]{0,600}Save product draft/,
   );
   expect(inventory).toMatch(
     /id="account-inventory-add"[\s\S]{0,80}data-edit-entry/,
@@ -53,7 +56,9 @@ it("covers the round-10 entries too: create links, create panels, moderation, pr
   const calendar = readFileSync("app/fulfillment/calendar.tsx", "utf8");
   const table = readFileSync("app/ui/data-table.tsx", "utf8");
   expect(shop).toMatch(/<Link\s+data-edit-entry[\s\S]{0,400}New product draft/);
-  expect(shop).toMatch(/className="shop-create"[\s\S]{0,80}data-edit-entry/);
+  expect(shop).toMatch(
+    /className="staff-dialog shop-create"[\s\S]{0,80}data-edit-entry/,
+  );
   expect(discounts).toMatch(/<Link\s+data-edit-entry[\s\S]{0,400}New discount/);
   expect(reviews).toMatch(
     // The heading text may be a localized t() call with its English default.

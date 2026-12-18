@@ -53,8 +53,22 @@ async function save(
     .click();
   await page.locator('input[name="code"]').fill("SPRING60");
   await page.locator('input[name="name"]').fill("Spring sale");
-  await page.locator('input[name="enabled"]').check();
-  await page.locator('select[name="kind"]').selectOption(kind);
+  // Card #574: the board draws Enabled as a switch and the kind as a button group.
+  const enable = page.getByRole("switch", {
+    name: arabic ? "تفعيل القسيمة" : "Enable coupon",
+  });
+  await enable.click();
+  await expect(enable).toHaveAttribute("aria-checked", "true");
+  await page
+    .getByRole("group", { name: arabic ? "نوع الخصم" : "Discount kind" })
+    .getByRole("button", {
+      name: {
+        percentage: arabic ? "نسبة مئوية" : "Percentage",
+        fixed: arabic ? "مبلغ ثابت بالوحدات الصغرى" : "Fixed minor-unit amount",
+      }[kind],
+      exact: true,
+    })
+    .click();
   await page.locator('input[name="value"]').fill(value);
   await page.locator('select[name="currency"]').selectOption("USD");
   await page.locator('input[name="minimum_subtotal"]').fill(minimum);

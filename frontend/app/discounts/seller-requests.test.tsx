@@ -1,8 +1,15 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { APIError, get, post } from "../identity/api";
-import { SellerRequestReview } from "./seller-requests";
+import { SellerRequestQueue, SellerRequestReview } from "./seller-requests";
 import { requestID, sellerRequest } from "./test-data";
 
 vi.mock("../identity/api", async (original) => ({
@@ -35,18 +42,34 @@ it("shows exact now and if-approved figures and approves with recent verificatio
   expect(
     await screen.findByRole("heading", {
       level: 1,
-      name: "Mythical Glory · 132 heroes",
+      name: "Seller discount request",
     }),
   ).toBeVisible();
+  expect(screen.getByText(/^Mythical Glory · 132 heroes · /)).toBeVisible();
   expect(screen.getByText("Waiting for review")).toBeVisible();
   const figures = screen.getByRole("table");
   const buyer = within(figures).getByRole("row", { name: /Buyer pays/ });
   expect(buyer).toHaveTextContent("USD 210.00");
   expect(buyer).toHaveTextContent("USD 189.00");
   expect(buyer).toHaveTextContent("−USD 21.00");
-  expect(figures).toHaveTextContent("162.000000");
+  // Each payout cell names its asset by its short symbol (the full route
+  // label stays in the row header), like the USD rows above.
+  expect(
+    within(figures)
+      .getByRole("row", { name: /Payout amount/ })
+      .querySelectorAll("td .staff-money"),
+  ).not.toHaveLength(0);
+  for (const cell of within(figures)
+    .getByRole("row", { name: /Payout amount/ })
+    .querySelectorAll("td .staff-money"))
+    expect(cell).toHaveTextContent(/^[\d.]+ USDT$/);
+  expect(figures).toHaveTextContent("162.000000 USDT");
+  // The short symbol is safe because the row names the chain.
+  expect(
+    within(figures).getByRole("row", { name: /Payout amount/ }),
+  ).toHaveTextContent("USDT on BNB Smart Chain (BEP20) · agreement rate");
   expect(figures).toHaveTextContent("PLAYORA commission");
-  const customers = screen.getByRole("complementary", {
+  const customers = screen.getByRole("region", {
     name: "Buyer preview",
   });
   expect(customers).toHaveTextContent(/Discounted price,? USD 189\.00/);
@@ -88,9 +111,6 @@ it("requires a reason to reject and keeps Reject available while reserved", asyn
   expect(approve).toHaveAccessibleDescription(
     "A buyer has reserved this account. Approval is available when the reservation ends; its review time is paused.",
   );
-  const reject = screen.getByRole("button", { name: "Reject" });
-  expect(reject.closest("[data-edit-entry]")).not.toBeNull();
-  fireEvent.click(reject);
   const reason = screen.getByLabelText("Reason for the seller");
   expect(reason.closest("[data-edit-entry]")).not.toBeNull();
   expect(
@@ -98,14 +118,15 @@ it("requires a reason to reject and keeps Reject available while reserved", asyn
       .getByRole("button", { name: "Reject request" })
       .closest("[data-edit-entry]"),
   ).not.toBeNull();
-  expect(reason).toHaveFocus();
+  expect(screen.getByRole("button", { name: "Reject request" })).toBeEnabled();
   fireEvent.click(screen.getByRole("button", { name: "Reject request" }));
   expect(screen.getByText("Add a reason for the seller.")).toBeVisible();
+  expect(reason).toHaveFocus();
   expect(post).not.toHaveBeenCalled();
   fireEvent.change(reason, { target: { value: "  Price is already low.  " } });
   fireEvent.click(screen.getByRole("button", { name: "Reject request" }));
   const savedReason = await screen.findByText(
-    "Reason for the seller: “Price is already low.”",
+    "Reason for the seller: “\u2068Price is already low.\u2069”",
   );
   expect(savedReason).toBeVisible();
   expect(savedReason.closest("[data-edit-entry]")).toBeNull();
@@ -130,6 +151,12 @@ it("explains a changed request and shows closed requests without actions", async
       "This request changed since you opened it. It may have been reserved, sold or withdrawn.",
     ),
   ).toBeVisible();
+  // Assertive: the wrapper is an alert, not only the warning's polite status.
+  expect(
+    screen
+      .getByText(/This request changed since you opened it/)
+      .closest(".ui-note")?.parentElement,
+  ).toHaveAttribute("role", "alert");
   vi.mocked(get).mockResolvedValue(
     sellerRequest({ state: "closed", view: "closed" }),
   );
@@ -137,9 +164,44 @@ it("explains a changed request and shows closed requests without actions", async
   expect(
     await screen.findByText("This request is closed. No action is needed."),
   ).toBeVisible();
-  expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Reject request" })).toBeNull();
 });
 
+it("clears the changed-request alert once the request loads again, even at the same version", async () => {
+  const conflict = new APIError("changed");
+  conflict.status = 409;
+  vi.mocked(post).mockRejectedValue(conflict);
+  open();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Approve discount" }),
+  );
+  await screen.findByText(/This request changed since you opened it/);
+  // A failed reload keeps the explanation on screen.
+  vi.mocked(get).mockRejectedValueOnce(new APIError("Down"));
+  fireEvent.click(screen.getByRole("button", { name: "Reload request" }));
+  await waitFor(() => {
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+  // Let the rejected read settle before checking the alert survived it.
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(
+    screen.getByText(/This request changed since you opened it/),
+  ).toBeVisible();
+  // A 409 for a reserved or ended listing keeps the version: the same
+  // version, loaded again, still clears the old explanation.
+  vi.mocked(get).mockResolvedValue(sellerRequest());
+  fireEvent.click(screen.getByRole("button", { name: "Reload request" }));
+  await waitFor(() => {
+    expect(
+      screen.queryByText(/This request changed since you opened it/),
+    ).toBeNull();
+  });
+  expect(
+    screen.getByRole("button", { name: "Approve discount" }),
+  ).toBeInTheDocument();
+});
 it("separates original, current and proposed amounts on replacement requests", async () => {
   const original = sellerRequest();
   open(
@@ -167,10 +229,72 @@ it("separates original, current and proposed amounts on replacement requests", a
   expect(
     within(table).getByRole("row", { name: /Buyer pays/ }),
   ).toHaveTextContent("USD 210.00USD 199.50USD 189.00");
+  // Each money row is named by its label for screen readers.
+  expect(
+    within(table).getByRole("rowheader", { name: /Buyer pays/ }),
+  ).toBeVisible();
+  expect(
+    within(table).getByRole("rowheader", { name: /Payout amount/ }),
+  ).toBeVisible();
   expect(
     within(table).queryByRole("columnheader", { name: "Change from original" }),
   ).toBeNull();
   fireEvent.click(screen.getByText("Seller consent", { exact: true }));
   expect(screen.getByText(original.figures.consent_text)).toBeVisible();
   expect(screen.queryByText(/payout immediately/)).toBeNull();
+});
+
+it("keeps the way back on a later page of seller requests that came back empty", async () => {
+  vi.mocked(get).mockResolvedValue({ items: [], next: "" });
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/admin/discounts",
+        element: <SellerRequestQueue after="cursor-2" />,
+      },
+    ],
+    { initialEntries: ["/admin/discounts?tab=requests&after=cursor-2"] },
+  );
+  render(<RouterProvider router={router} />);
+  expect(
+    await screen.findByRole("heading", { name: "No seller requests waiting" }),
+  ).toBeVisible();
+  const pages = screen.getByRole("navigation", {
+    name: "Seller requests pages",
+  });
+  fireEvent.click(within(pages).getAllByRole("link")[0] as HTMLElement);
+  await waitFor(() => {
+    expect(router.state.location.search).toBe("?tab=requests");
+  });
+});
+
+it("strikes the replaced price and keeps the arrow with the proposed one", async () => {
+  vi.mocked(get).mockResolvedValue({ items: [sellerRequest()], next: "" });
+  const router = createMemoryRouter(
+    [{ path: "/admin/discounts", element: <SellerRequestQueue after="" /> }],
+    { initialEntries: ["/admin/discounts?tab=requests"] },
+  );
+  render(<RouterProvider router={router} />);
+  const row = (await screen.findAllByRole("row"))[1] as HTMLElement;
+  const was = within(row).getAllByText("USD 210.00")[0] as HTMLElement;
+  expect(was.tagName).toBe("S");
+  expect(was).toHaveClass("seller-change-was");
+  const next = within(row).getByText("USD 189.00");
+  expect(next.closest(".seller-change-next")).toHaveTextContent(
+    "→ Proposed USD 189.00",
+  );
+});
+it("draws a wallet (USD) payout like the other USD rows", async () => {
+  const request = sellerRequest();
+  request.figures.currency = "usd";
+  request.figures.network = "wallet";
+  delete request.figures.asset_label;
+  open(request);
+  const row = within(await screen.findByRole("table")).getByRole("row", {
+    name: /Payout amount/,
+  });
+  const cells = row.querySelectorAll("td .staff-money");
+  expect(cells).toHaveLength(2);
+  expect(cells[0]).toHaveTextContent(/^USD 180\.00$/);
+  expect(cells[1]).toHaveTextContent(/^USD 162\.00$/);
 });

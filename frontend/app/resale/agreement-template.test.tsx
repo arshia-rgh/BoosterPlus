@@ -55,7 +55,10 @@ it("preserves feedback fields added while approved wording loads", async () => {
     finish({ review_policy: "Approved review wording" });
     await Promise.resolve();
   });
-  expect(screen.getByText("Feedback attribute: New field")).toBeVisible();
+  // The staff-typed name is bidi-isolated in its summary (card #574).
+  expect(
+    screen.getByText("Feedback attribute: \u2068New field\u2069"),
+  ).toBeVisible();
   expect(screen.getByLabelText("Review publication policy")).toHaveValue(
     "Approved review wording",
   );

@@ -18,6 +18,7 @@ export default function Page() {
     <Identity
       title={t("suppliersAdmin.suppliers", { defaultValue: "Suppliers" })}
       capability="admin"
+      afterSlot
     >
       <SupplierLibrary />
     </Identity>
