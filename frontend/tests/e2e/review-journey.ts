@@ -183,12 +183,14 @@ export async function reviewJourney(
   });
   await expect(conversation).toBeVisible();
   await conversation.click();
+  // Card #686: since the conversation rebuild (#568) the back link is named
+  // "Media directory" (no arrow in its text); it still returns to the list.
   await expect(
-    admin.getByRole("link", { name: "← Media directory", exact: true }),
+    admin.getByRole("link", { name: "Media directory", exact: true }),
   ).toBeVisible();
   await secondaryCapture(admin, "media-conversation", device);
   await admin
-    .getByRole("link", { name: "← Media directory", exact: true })
+    .getByRole("link", { name: "Media directory", exact: true })
     .click();
   await expect(admin).toHaveURL(/\/admin\/media\?state=ready$/);
   if (phone && phone.width < 768) await admin.setViewportSize(phone);
