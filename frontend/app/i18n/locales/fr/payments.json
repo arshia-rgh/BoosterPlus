@@ -56,6 +56,7 @@
     "paymentID": "Identifiant du paiement",
     "paidAt": "Payé le",
     "paymentsArePausedRightNowYourOrder": "Les paiements sont suspendus. Votre commande est enregistrée et vous pourrez payer à la reprise.",
+    "cantBePaidHereMessageSupport": "Cette commande ne peut pas être payée ici. Contactez l’assistance au sujet du paiement.",
     "loadingYourPayment": "Chargement de votre paiement…",
     "weCouldnTCheckForRefunds": "Impossible de vérifier les remboursements.",
     "tickThisToAgreeBeforePaying": "Cochez cette case pour accepter avant de payer.",

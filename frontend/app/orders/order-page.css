@@ -622,8 +622,8 @@
       display: none;
     }
   }
-  /* Receipt actions are buttons, not underlined links (canvas btn s / g). */
-  .op-receipt .op-actions .btn {
+  /* Receipt and pay-card actions are buttons, not underlined links (canvas btn s / g). */
+  :is(.op-receipt, .op-pay-wallet) .op-actions .btn {
     text-decoration: none;
   }
   /* A paused or blocked Pay keeps a visible edge on the raised card. */

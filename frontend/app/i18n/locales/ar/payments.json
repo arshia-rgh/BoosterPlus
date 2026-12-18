@@ -56,6 +56,7 @@
     "paymentID": "معرّف الدفع",
     "paidAt": "وقت الدفع",
     "paymentsArePausedRightNowYourOrder": "المدفوعات متوقفة مؤقتًا. طلبك محفوظ ويمكنك الدفع عند استئنافها.",
+    "cantBePaidHereMessageSupport": "لا يمكن دفع ثمن هذا الطلب هنا. راسل الدعم بشأن الدفع.",
     "loadingYourPayment": "جارٍ تحميل دفعتك…",
     "weCouldnTCheckForRefunds": "تعذر التحقق من رد الأموال.",
     "tickThisToAgreeBeforePaying": "حدد هذا المربع للموافقة قبل الدفع.",

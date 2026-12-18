@@ -56,6 +56,7 @@
     "paymentID": "付款 ID",
     "paidAt": "付款时间",
     "paymentsArePausedRightNowYourOrder": "付款已暂停。订单已保存，恢复后即可付款。",
+    "cantBePaidHereMessageSupport": "此订单无法在此处付款。请就付款事宜联系客服。",
     "loadingYourPayment": "正在加载您的付款…",
     "weCouldnTCheckForRefunds": "无法检查退款。",
     "tickThisToAgreeBeforePaying": "付款前请勾选此项表示同意。",

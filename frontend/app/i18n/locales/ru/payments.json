@@ -56,6 +56,7 @@
     "paymentID": "ID платежа",
     "paidAt": "Дата оплаты",
     "paymentsArePausedRightNowYourOrder": "Платежи приостановлены. Заказ сохранён, вы сможете оплатить его, когда платежи возобновятся.",
+    "cantBePaidHereMessageSupport": "Этот заказ нельзя оплатить здесь. Напишите в поддержку об оплате.",
     "loadingYourPayment": "Загружаем ваш платёж…",
     "weCouldnTCheckForRefunds": "Не удалось проверить возвраты.",
     "tickThisToAgreeBeforePaying": "Перед оплатой отметьте согласие.",
