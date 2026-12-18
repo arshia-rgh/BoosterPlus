@@ -280,6 +280,7 @@
     "requestedClock": "Le délai se compte en heures calendaires à partir du moment où le paiement est vérifié et où les informations de livraison et les accès nécessaires sont disponibles. Le délai demandé doit encore faire l’objet d’un accord.",
     "sectionLabel": "Espace de commande · {{section}}",
     "quoteRevision": "Devis actuel · révision {{revision}}",
+    "closedQuoteRevision": "Devis clôturé · révision {{revision}}",
     "originalEstimate": "Estimation initiale : {{price}}. ",
     "finalPriceReview": "Notre équipe confirme le prix final.",
     "lockedDiscount": "Votre réduction de {{percent}} est conservée sur tout devis envoyé avant le <time/>.",

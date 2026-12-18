@@ -280,6 +280,7 @@
     "requestedClock": "Jam kalender yang berlalu setelah pembayaran diverifikasi serta informasi pengiriman dan akses yang diperlukan siap. Baru berupa permintaan, belum menjadi kesepakatan.",
     "sectionLabel": "Ruang kerja pesanan · {{section}}",
     "quoteRevision": "Penawaran saat ini · revisi {{revision}}",
+    "closedQuoteRevision": "Penawaran ditutup · revisi {{revision}}",
     "originalEstimate": "Perkiraan awal: {{price}}. ",
     "finalPriceReview": "Tim kami mengonfirmasi harga akhirnya.",
     "lockedDiscount": "Diskon {{percent}} Anda tetap berlaku untuk penawaran yang kami kirim sebelum <time/>.",
