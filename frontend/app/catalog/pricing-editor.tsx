@@ -212,7 +212,7 @@ export function PricingEditor({
               )?.options ?? [];
             return (
               <Disclosure
-                className="catalog-section"
+                className="catalog-disclosure"
                 data-price-rule={i}
                 key={i}
                 summary={
@@ -224,363 +224,374 @@ export function PricingEditor({
                   </>
                 }
               >
-                <p className="quiet">
-                  {rule.kind === "fixed"
-                    ? t("pricingEditor.addAmount", {
-                        defaultValue: "Add {{amount}}",
-                        amount: formatRuleAmount(
-                          rule.value,
-                          plan.currency,
-                          locale,
-                        ),
-                      })
-                    : rule.kind === "per_unit"
-                      ? t("pricingEditor.addPerUnit", {
-                          defaultValue:
-                            "Add {{amount}} for each unit of {{field}}",
+                <div className="catalog-disclosure-body">
+                  <p className="quiet">
+                    {rule.kind === "fixed"
+                      ? t("pricingEditor.addAmount", {
+                          defaultValue: "Add {{amount}}",
                           amount: formatRuleAmount(
                             rule.value,
                             plan.currency,
                             locale,
                           ),
-                          field:
-                            fields.find((f) => f.key === rule.field)?.label ??
-                            t("pricingEditor.selectedQuantity", {
-                              defaultValue: "the selected quantity",
-                            }),
                         })
-                      : rule.kind === "percentage"
-                        ? t("pricingEditor.adjustPercent", {
+                      : rule.kind === "per_unit"
+                        ? t("pricingEditor.addPerUnit", {
                             defaultValue:
-                              "Adjust the running subtotal by {{percent}}",
-                            percent: displayableRate(rule.value)
-                              ? formatNumber(Number(rule.value) / 100, {
-                                  style: "percent",
-                                  maximumFractionDigits: 6,
-                                })
-                              : rule.value + "%",
+                              "Add {{amount}} for each unit of {{field}}",
+                            amount: formatRuleAmount(
+                              rule.value,
+                              plan.currency,
+                              locale,
+                            ),
+                            field:
+                              fields.find((f) => f.key === rule.field)?.label ??
+                              t("pricingEditor.selectedQuantity", {
+                                defaultValue: "the selected quantity",
+                              }),
                           })
-                        : rule.kind === "multiplier"
-                          ? t("pricingEditor.multiplyAmount", {
+                        : rule.kind === "percentage"
+                          ? t("pricingEditor.adjustPercent", {
                               defaultValue:
-                                "Multiply the running subtotal by {{multiplier}}",
-                              multiplier: displayableRate(rule.value)
-                                ? formatNumber(Number(rule.value), {
+                                "Adjust the running subtotal by {{percent}}",
+                              percent: displayableRate(rule.value)
+                                ? formatNumber(Number(rule.value) / 100, {
+                                    style: "percent",
                                     maximumFractionDigits: 6,
                                   })
-                                : rule.value,
+                                : rule.value + "%",
                             })
-                          : rule.kind === "rank_interval"
-                            ? t(
-                                "pricingEditor.addTheConfiguredPricesForTheRanks",
-                                {
-                                  defaultValue:
-                                    "Add the configured prices for the ranks crossed, including partial progress where configured.",
-                                },
-                              )
-                            : rule.kind === "numeric_bands"
-                              ? t("pricingEditor.addBandPrices", {
-                                  defaultValue:
-                                    "Add the price per point for every point climbed, band by band.",
-                                })
-                              : t(
-                                  "pricingEditor.stopTheAutomaticEstimateAndAskFor",
+                          : rule.kind === "multiplier"
+                            ? t("pricingEditor.multiplyAmount", {
+                                defaultValue:
+                                  "Multiply the running subtotal by {{multiplier}}",
+                                multiplier: displayableRate(rule.value)
+                                  ? formatNumber(Number(rule.value), {
+                                      maximumFractionDigits: 6,
+                                    })
+                                  : rule.value,
+                              })
+                            : rule.kind === "rank_interval"
+                              ? t(
+                                  "pricingEditor.addTheConfiguredPricesForTheRanks",
                                   {
                                     defaultValue:
-                                      "Stop the automatic estimate and ask for a staff quote when this condition matches.",
+                                      "Add the configured prices for the ranks crossed, including partial progress where configured.",
+                                  },
+                                )
+                              : rule.kind === "numeric_bands"
+                                ? t("pricingEditor.addBandPrices", {
+                                    defaultValue:
+                                      "Add the price per point for every point climbed, band by band.",
+                                  })
+                                : t(
+                                    "pricingEditor.stopTheAutomaticEstimateAndAskFor",
+                                    {
+                                      defaultValue:
+                                        "Stop the automatic estimate and ask for a staff quote when this condition matches.",
+                                    },
+                                  )}
+                  </p>
+                  <Text
+                    name={`${path}.pricing.rules.${String(i)}.key`}
+                    label={t("pricingEditor.pricingRuleKey", {
+                      defaultValue: "Pricing rule key",
+                    })}
+                    value={rule.key}
+                    change={(key) => {
+                      patch({ key });
+                    }}
+                  />
+                  <Text
+                    name={`${path}.pricing.rules.${String(i)}.label`}
+                    label={t("pricingEditor.priceBreakdownLabel", {
+                      defaultValue: "Price breakdown label",
+                    })}
+                    value={rule.label}
+                    change={(label) => {
+                      patch({ label });
+                    }}
+                  />
+                  <Select
+                    name={`${path}.pricing.rules.${String(i)}.kind`}
+                    label={t("pricingEditor.priceOperation", {
+                      defaultValue: "Price operation",
+                    })}
+                    value={rule.kind}
+                    change={(kind) => {
+                      patch({
+                        kind,
+                        value: "",
+                        field: "",
+                        from: "",
+                        to: "",
+                        from_units: "",
+                        to_units: "",
+                        intervals: [],
+                        bands: kind === "numeric_bands" ? [] : undefined,
+                      });
+                    }}
+                    options={[
+                      [
+                        "fixed",
+                        t("pricingEditor.fixedSurcharge", {
+                          defaultValue: "Fixed surcharge",
+                        }),
+                      ],
+                      [
+                        "per_unit",
+                        t("pricingEditor.perUnit", {
+                          defaultValue: "Per unit",
+                        }),
+                      ],
+                      [
+                        "percentage",
+                        t("pricingEditor.percentageAdjustment", {
+                          defaultValue: "Percentage adjustment",
+                        }),
+                      ],
+                      [
+                        "multiplier",
+                        t("pricingEditor.multiplySubtotal", {
+                          defaultValue: "Multiply subtotal",
+                        }),
+                      ],
+                      [
+                        "rank_interval",
+                        t("pricingEditor.rankIntervalSum", {
+                          defaultValue: "Rank interval sum",
+                        }),
+                      ],
+                      [
+                        "numeric_bands",
+                        t("pricingEditor.numberBandSum", {
+                          defaultValue: "Number climb, priced by band",
+                        }),
+                      ],
+                      [
+                        "manual_review",
+                        t("pricingEditor.requireManualReview", {
+                          defaultValue: "Require manual review",
+                        }),
+                      ],
+                    ]}
+                  />
+                  {["fixed", "per_unit"].includes(rule.kind) && (
+                    <MoneyInput
+                      currency={plan.currency}
+                      name={`${path}.pricing.rules.${String(i)}.value`}
+                      label={
+                        rule.kind === "fixed"
+                          ? t("pricingEditor.amountToAdd", {
+                              defaultValue: "Amount to add",
+                            })
+                          : t("pricingEditor.pricePerUnit", {
+                              defaultValue: "Price per unit",
+                            })
+                      }
+                      value={rule.value}
+                      change={(value) => {
+                        patch({ value });
+                      }}
+                    />
+                  )}
+                  {["percentage", "multiplier"].includes(rule.kind) && (
+                    <Text
+                      name={`${path}.pricing.rules.${String(i)}.value`}
+                      label={t("pricingEditor.operationValue", {
+                        defaultValue: "Operation value",
+                      })}
+                      value={rule.value}
+                      change={(value) => {
+                        patch({ value });
+                      }}
+                      help={
+                        rule.kind === "percentage"
+                          ? t("pricingEditor.percentFrom100To10000", {
+                              defaultValue: "Percent, from −100 to 10,000.",
+                            })
+                          : rule.kind === "multiplier"
+                            ? t("pricingEditor.positiveFactorAtMost100", {
+                                defaultValue: "Positive factor, at most 100.",
+                              })
+                            : t(
+                                "pricingEditor.exactNonnegativeAmountInMinorUnits",
+                                {
+                                  defaultValue:
+                                    "Exact nonnegative amount in minor units.",
+                                },
+                              )
+                      }
+                    />
+                  )}
+                  {rule.kind === "per_unit" && (
+                    <Select
+                      name={`${path}.pricing.rules.${String(i)}.field`}
+                      label={t("pricingEditor.quantityField", {
+                        defaultValue: "Quantity field",
+                      })}
+                      value={rule.field}
+                      change={(field) => {
+                        patch({ field });
+                      }}
+                      options={choices(["integer", "decimal"])}
+                    />
+                  )}
+                  {rule.kind === "rank_interval" && (
+                    <>
+                      <Select
+                        name={`${path}.pricing.rules.${String(i)}.from`}
+                        label={t("pricingEditor.priceStartingRankField", {
+                          defaultValue: "Price starting rank field",
+                        })}
+                        value={rule.from}
+                        change={(from) => {
+                          patch({ from, to: "", intervals: [] });
+                        }}
+                        options={choices(["rank"])}
+                      />
+                      <Select
+                        name={`${path}.pricing.rules.${String(i)}.to`}
+                        label={t("pricingEditor.priceTargetRankField", {
+                          defaultValue: "Price target rank field",
+                        })}
+                        value={rule.to}
+                        change={(to) => {
+                          patch({ to });
+                        }}
+                        options={choices(
+                          ["rank"],
+                          fields.find((field) => field.key === rule.from)
+                            ?.reference ?? "",
+                          rule.from,
+                        )}
+                      />
+                      <Select
+                        name={`${path}.pricing.rules.${String(i)}.from_units`}
+                        label={t("pricingEditor.priceStartingUnitsField", {
+                          defaultValue: "Price starting units field",
+                        })}
+                        value={rule.from_units}
+                        change={(from_units) => {
+                          patch({ from_units });
+                        }}
+                        options={choices(["integer"], undefined, rule.to_units)}
+                      />
+                      <Select
+                        name={`${path}.pricing.rules.${String(i)}.to_units`}
+                        label={t("pricingEditor.priceTargetUnitsField", {
+                          defaultValue: "Price target units field",
+                        })}
+                        value={rule.to_units}
+                        change={(to_units) => {
+                          patch({ to_units });
+                        }}
+                        options={choices(
+                          ["integer"],
+                          undefined,
+                          rule.from_units,
+                        )}
+                      />
+                      <p>
+                        {t("pricingEditor.enterTheFullPriceToAdvanceThrough", {
+                          defaultValue:
+                            "Enter the full price to advance through each rank. With unit fields, the server prorates partial ranks using the catalog’s unit bounds.",
+                        })}
+                      </p>
+                      {rule.intervals.map(
+                        (interval, index) =>
+                          (!ranks.some((rank) => rank.key === interval.rank) ||
+                            rule.intervals.findIndex(
+                              (value) => value.rank === interval.rank,
+                            ) !== index) && (
+                            <div key={index}>
+                              <p>
+                                {t("pricingEditor.unavailableInterval", {
+                                  defaultValue:
+                                    "Unavailable or duplicate interval: {{rank}}. Remove it and set the price on the current rank below.",
+                                  rank: interval.rank,
+                                })}
+                              </p>
+                              <Action
+                                name={`${path}.pricing.rules.${String(i)}.intervals.${String(index)}.rank`}
+                                onClick={() => {
+                                  patch({
+                                    intervals: rule.intervals.filter(
+                                      (_, j) => j !== index,
+                                    ),
+                                  });
+                                }}
+                              >
+                                {t(
+                                  "pricingEditor.removeInvalidIntervalNumber",
+                                  {
+                                    defaultValue:
+                                      "Remove invalid interval {{number}}",
+                                    number: index + 1,
                                   },
                                 )}
-                </p>
-                <Text
-                  name={`${path}.pricing.rules.${String(i)}.key`}
-                  label={t("pricingEditor.pricingRuleKey", {
-                    defaultValue: "Pricing rule key",
-                  })}
-                  value={rule.key}
-                  change={(key) => {
-                    patch({ key });
-                  }}
-                />
-                <Text
-                  name={`${path}.pricing.rules.${String(i)}.label`}
-                  label={t("pricingEditor.priceBreakdownLabel", {
-                    defaultValue: "Price breakdown label",
-                  })}
-                  value={rule.label}
-                  change={(label) => {
-                    patch({ label });
-                  }}
-                />
-                <Select
-                  name={`${path}.pricing.rules.${String(i)}.kind`}
-                  label={t("pricingEditor.priceOperation", {
-                    defaultValue: "Price operation",
-                  })}
-                  value={rule.kind}
-                  change={(kind) => {
-                    patch({
-                      kind,
-                      value: "",
-                      field: "",
-                      from: "",
-                      to: "",
-                      from_units: "",
-                      to_units: "",
-                      intervals: [],
-                      bands: kind === "numeric_bands" ? [] : undefined,
-                    });
-                  }}
-                  options={[
-                    [
-                      "fixed",
-                      t("pricingEditor.fixedSurcharge", {
-                        defaultValue: "Fixed surcharge",
-                      }),
-                    ],
-                    [
-                      "per_unit",
-                      t("pricingEditor.perUnit", { defaultValue: "Per unit" }),
-                    ],
-                    [
-                      "percentage",
-                      t("pricingEditor.percentageAdjustment", {
-                        defaultValue: "Percentage adjustment",
-                      }),
-                    ],
-                    [
-                      "multiplier",
-                      t("pricingEditor.multiplySubtotal", {
-                        defaultValue: "Multiply subtotal",
-                      }),
-                    ],
-                    [
-                      "rank_interval",
-                      t("pricingEditor.rankIntervalSum", {
-                        defaultValue: "Rank interval sum",
-                      }),
-                    ],
-                    [
-                      "numeric_bands",
-                      t("pricingEditor.numberBandSum", {
-                        defaultValue: "Number climb, priced by band",
-                      }),
-                    ],
-                    [
-                      "manual_review",
-                      t("pricingEditor.requireManualReview", {
-                        defaultValue: "Require manual review",
-                      }),
-                    ],
-                  ]}
-                />
-                {["fixed", "per_unit"].includes(rule.kind) && (
-                  <MoneyInput
-                    currency={plan.currency}
-                    name={`${path}.pricing.rules.${String(i)}.value`}
-                    label={
-                      rule.kind === "fixed"
-                        ? t("pricingEditor.amountToAdd", {
-                            defaultValue: "Amount to add",
-                          })
-                        : t("pricingEditor.pricePerUnit", {
-                            defaultValue: "Price per unit",
-                          })
-                    }
-                    value={rule.value}
-                    change={(value) => {
-                      patch({ value });
-                    }}
-                  />
-                )}
-                {["percentage", "multiplier"].includes(rule.kind) && (
-                  <Text
-                    name={`${path}.pricing.rules.${String(i)}.value`}
-                    label={t("pricingEditor.operationValue", {
-                      defaultValue: "Operation value",
-                    })}
-                    value={rule.value}
-                    change={(value) => {
-                      patch({ value });
-                    }}
-                    help={
-                      rule.kind === "percentage"
-                        ? t("pricingEditor.percentFrom100To10000", {
-                            defaultValue: "Percent, from −100 to 10,000.",
-                          })
-                        : rule.kind === "multiplier"
-                          ? t("pricingEditor.positiveFactorAtMost100", {
-                              defaultValue: "Positive factor, at most 100.",
-                            })
-                          : t(
-                              "pricingEditor.exactNonnegativeAmountInMinorUnits",
-                              {
-                                defaultValue:
-                                  "Exact nonnegative amount in minor units.",
-                              },
-                            )
-                    }
-                  />
-                )}
-                {rule.kind === "per_unit" && (
-                  <Select
-                    name={`${path}.pricing.rules.${String(i)}.field`}
-                    label={t("pricingEditor.quantityField", {
-                      defaultValue: "Quantity field",
-                    })}
-                    value={rule.field}
-                    change={(field) => {
-                      patch({ field });
-                    }}
-                    options={choices(["integer", "decimal"])}
-                  />
-                )}
-                {rule.kind === "rank_interval" && (
-                  <>
-                    <Select
-                      name={`${path}.pricing.rules.${String(i)}.from`}
-                      label={t("pricingEditor.priceStartingRankField", {
-                        defaultValue: "Price starting rank field",
-                      })}
-                      value={rule.from}
-                      change={(from) => {
-                        patch({ from, to: "", intervals: [] });
-                      }}
-                      options={choices(["rank"])}
-                    />
-                    <Select
-                      name={`${path}.pricing.rules.${String(i)}.to`}
-                      label={t("pricingEditor.priceTargetRankField", {
-                        defaultValue: "Price target rank field",
-                      })}
-                      value={rule.to}
-                      change={(to) => {
-                        patch({ to });
-                      }}
-                      options={choices(
-                        ["rank"],
-                        fields.find((field) => field.key === rule.from)
-                          ?.reference ?? "",
-                        rule.from,
+                              </Action>
+                            </div>
+                          ),
                       )}
+                      {ranks.map((rank, rankIndex) => (
+                        <MoneyInput
+                          currency={plan.currency}
+                          name={`${path}.pricing.rules.${String(i)}.${rule.intervals.some((r) => r.rank === rank.key) ? `intervals.${String(rule.intervals.findIndex((r) => r.rank === rank.key))}.amount_minor` : `missing_intervals.${String(rankIndex)}`}`}
+                          key={rank.key}
+                          label={t("pricingEditor.rankIntervalPrice", {
+                            defaultValue: "{{rank}} interval price",
+                            rank: rank.label,
+                          })}
+                          value={
+                            rule.intervals.find((r) => r.rank === rank.key)
+                              ?.amount_minor ?? ""
+                          }
+                          change={(amount_minor) => {
+                            patch({
+                              intervals: [
+                                ...rule.intervals.filter(
+                                  (r) => r.rank !== rank.key,
+                                ),
+                                { rank: rank.key, amount_minor },
+                              ],
+                            });
+                          }}
+                        />
+                      ))}
+                    </>
+                  )}
+                  {rule.kind === "numeric_bands" && (
+                    <BandEditor
+                      path={`${path}.pricing.rules.${String(i)}`}
+                      rule={rule}
+                      currency={plan.currency}
+                      choices={choices}
+                      patch={patch}
                     />
-                    <Select
-                      name={`${path}.pricing.rules.${String(i)}.from_units`}
-                      label={t("pricingEditor.priceStartingUnitsField", {
-                        defaultValue: "Price starting units field",
-                      })}
-                      value={rule.from_units}
-                      change={(from_units) => {
-                        patch({ from_units });
-                      }}
-                      options={choices(["integer"], undefined, rule.to_units)}
-                    />
-                    <Select
-                      name={`${path}.pricing.rules.${String(i)}.to_units`}
-                      label={t("pricingEditor.priceTargetUnitsField", {
-                        defaultValue: "Price target units field",
-                      })}
-                      value={rule.to_units}
-                      change={(to_units) => {
-                        patch({ to_units });
-                      }}
-                      options={choices(["integer"], undefined, rule.from_units)}
-                    />
-                    <p>
-                      {t("pricingEditor.enterTheFullPriceToAdvanceThrough", {
-                        defaultValue:
-                          "Enter the full price to advance through each rank. With unit fields, the server prorates partial ranks using the catalog’s unit bounds.",
-                      })}
-                    </p>
-                    {rule.intervals.map(
-                      (interval, index) =>
-                        (!ranks.some((rank) => rank.key === interval.rank) ||
-                          rule.intervals.findIndex(
-                            (value) => value.rank === interval.rank,
-                          ) !== index) && (
-                          <div key={index}>
-                            <p>
-                              {t("pricingEditor.unavailableInterval", {
-                                defaultValue:
-                                  "Unavailable or duplicate interval: {{rank}}. Remove it and set the price on the current rank below.",
-                                rank: interval.rank,
-                              })}
-                            </p>
-                            <Action
-                              name={`${path}.pricing.rules.${String(i)}.intervals.${String(index)}.rank`}
-                              onClick={() => {
-                                patch({
-                                  intervals: rule.intervals.filter(
-                                    (_, j) => j !== index,
-                                  ),
-                                });
-                              }}
-                            >
-                              {t("pricingEditor.removeInvalidIntervalNumber", {
-                                defaultValue:
-                                  "Remove invalid interval {{number}}",
-                                number: index + 1,
-                              })}
-                            </Action>
-                          </div>
-                        ),
-                    )}
-                    {ranks.map((rank, rankIndex) => (
-                      <MoneyInput
-                        currency={plan.currency}
-                        name={`${path}.pricing.rules.${String(i)}.${rule.intervals.some((r) => r.rank === rank.key) ? `intervals.${String(rule.intervals.findIndex((r) => r.rank === rank.key))}.amount_minor` : `missing_intervals.${String(rankIndex)}`}`}
-                        key={rank.key}
-                        label={t("pricingEditor.rankIntervalPrice", {
-                          defaultValue: "{{rank}} interval price",
-                          rank: rank.label,
-                        })}
-                        value={
-                          rule.intervals.find((r) => r.rank === rank.key)
-                            ?.amount_minor ?? ""
-                        }
-                        change={(amount_minor) => {
-                          patch({
-                            intervals: [
-                              ...rule.intervals.filter(
-                                (r) => r.rank !== rank.key,
-                              ),
-                              { rank: rank.key, amount_minor },
-                            ],
-                          });
-                        }}
-                      />
-                    ))}
-                  </>
-                )}
-                {rule.kind === "numeric_bands" && (
-                  <BandEditor
-                    path={`${path}.pricing.rules.${String(i)}`}
-                    rule={rule}
-                    currency={plan.currency}
-                    choices={choices}
-                    patch={patch}
+                  )}
+                  <ConditionEditor
+                    path={`${path}.pricing.rules.${String(i)}.when`}
+                    label={t("pricingEditor.applyPriceOperationWhen", {
+                      defaultValue: "Apply price operation when",
+                    })}
+                    fields={fields}
+                    value={rule.when}
+                    change={(when) => {
+                      patch({ when });
+                    }}
                   />
-                )}
-                <ConditionEditor
-                  path={`${path}.pricing.rules.${String(i)}.when`}
-                  label={t("pricingEditor.applyPriceOperationWhen", {
-                    defaultValue: "Apply price operation when",
-                  })}
-                  fields={fields}
-                  value={rule.when}
-                  change={(when) => {
-                    patch({ when });
-                  }}
-                />
-                <Ordering
-                  index={i}
-                  count={plan.rules.length}
-                  change={(direction) => {
-                    update({ rules: move(plan.rules, i, direction) });
-                  }}
-                  remove={() => {
-                    update({ rules: plan.rules.filter((_, j) => i !== j) });
-                  }}
-                />
+                  <Ordering
+                    index={i}
+                    count={plan.rules.length}
+                    change={(direction) => {
+                      update({ rules: move(plan.rules, i, direction) });
+                    }}
+                    remove={() => {
+                      update({ rules: plan.rules.filter((_, j) => i !== j) });
+                    }}
+                  />
+                </div>
               </Disclosure>
             );
           })}
@@ -645,123 +656,125 @@ export function PricingEditor({
             return (
               <Disclosure
                 key={i}
-                className="catalog-section"
+                className="catalog-disclosure"
                 data-price-case={i}
                 summary={example.key}
               >
-                <Text
-                  name={`${path}.pricing.cases.${String(i)}.key`}
-                  label={t("pricingEditor.exampleKey", {
-                    defaultValue: "Example key",
-                  })}
-                  value={example.key}
-                  change={(key) => {
-                    patch({ key });
-                  }}
-                />
-                <Select
-                  name={`${path}.pricing.cases.${String(i)}.outcome`}
-                  label={t("pricingEditor.expectedPricingOutcome", {
-                    defaultValue: "Expected pricing outcome",
-                  })}
-                  value={example.outcome}
-                  change={(outcome) => {
-                    patch({ outcome, amount_minor: "" });
-                  }}
-                  options={[
-                    [
-                      "estimated",
-                      t("pricingEditor.estimatedPrice", {
-                        defaultValue: "Estimated price",
-                      }),
-                    ],
-                    [
-                      "manual_review",
-                      t("pricingEditor.manualReview", {
-                        defaultValue: "Manual review",
-                      }),
-                    ],
-                  ]}
-                />
-                {example.outcome === "estimated" && (
-                  <MoneyInput
-                    currency={plan.currency}
-                    precision={2}
-                    name={`${path}.pricing.cases.${String(i)}.amount_minor`}
-                    label={t("pricingEditor.expectedTotal", {
-                      defaultValue: "Expected total",
+                <div className="catalog-disclosure-body">
+                  <Text
+                    name={`${path}.pricing.cases.${String(i)}.key`}
+                    label={t("pricingEditor.exampleKey", {
+                      defaultValue: "Example key",
                     })}
-                    value={example.amount_minor}
-                    change={(amount_minor) => {
-                      patch({ amount_minor });
+                    value={example.key}
+                    change={(key) => {
+                      patch({ key });
                     }}
                   />
-                )}
-                {fields
-                  .filter((f) =>
-                    matches(f.visible_when, values, service.fields),
-                  )
-                  .map((field) => (
-                    <Input
-                      key={field.key}
-                      validationName={`${path}.pricing.cases.${String(i)}.answers.${field.key}`}
-                      field={field}
-                      config={config}
-                      value={values[field.key]}
-                      required={field.required}
-                      error={undefined}
-                      choiceState={linkedChoiceState(
-                        service,
-                        config,
-                        field,
-                        values,
-                        parents,
-                        t,
-                      )}
-                      change={(value) => {
-                        validation?.correct(
-                          `${path}.pricing.cases.${String(i)}.answers.${field.key}`,
-                        );
-                        const next = changeLinkedChoice(
-                          service,
-                          values,
-                          field.key,
-                          value,
-                          parents,
-                          t,
-                        );
-                        setCaseParents((old) =>
-                          new Map(old).set(example.key, next.automatic),
-                        );
-                        patch({
-                          answers: visibleAnswers(
-                            service,
-                            next.answers,
-                            "estimate",
-                          ),
-                        });
+                  <Select
+                    name={`${path}.pricing.cases.${String(i)}.outcome`}
+                    label={t("pricingEditor.expectedPricingOutcome", {
+                      defaultValue: "Expected pricing outcome",
+                    })}
+                    value={example.outcome}
+                    change={(outcome) => {
+                      patch({ outcome, amount_minor: "" });
+                    }}
+                    options={[
+                      [
+                        "estimated",
+                        t("pricingEditor.estimatedPrice", {
+                          defaultValue: "Estimated price",
+                        }),
+                      ],
+                      [
+                        "manual_review",
+                        t("pricingEditor.manualReview", {
+                          defaultValue: "Manual review",
+                        }),
+                      ],
+                    ]}
+                  />
+                  {example.outcome === "estimated" && (
+                    <MoneyInput
+                      currency={plan.currency}
+                      precision={2}
+                      name={`${path}.pricing.cases.${String(i)}.amount_minor`}
+                      label={t("pricingEditor.expectedTotal", {
+                        defaultValue: "Expected total",
+                      })}
+                      value={example.amount_minor}
+                      change={(amount_minor) => {
+                        patch({ amount_minor });
                       }}
                     />
-                  ))}
-                {preview && (
-                  <PricingPreview
-                    path={`${path}.pricing.cases.${String(i)}`}
-                    onIssues={onIssues}
-                    context={preview}
-                    config={config}
-                    service={service}
-                    example={example}
-                  />
-                )}
-                <Action
-                  onClick={() => {
-                    update({ cases: plan.cases.filter((_, j) => i !== j) });
-                  }}
-                >
-                  {t("pricingEditor.removeExample", {
-                    defaultValue: "Remove example",
-                  })}
-                </Action>
+                  )}
+                  {fields
+                    .filter((f) =>
+                      matches(f.visible_when, values, service.fields),
+                    )
+                    .map((field) => (
+                      <Input
+                        key={field.key}
+                        validationName={`${path}.pricing.cases.${String(i)}.answers.${field.key}`}
+                        field={field}
+                        config={config}
+                        value={values[field.key]}
+                        required={field.required}
+                        error={undefined}
+                        choiceState={linkedChoiceState(
+                          service,
+                          config,
+                          field,
+                          values,
+                          parents,
+                          t,
+                        )}
+                        change={(value) => {
+                          validation?.correct(
+                            `${path}.pricing.cases.${String(i)}.answers.${field.key}`,
+                          );
+                          const next = changeLinkedChoice(
+                            service,
+                            values,
+                            field.key,
+                            value,
+                            parents,
+                            t,
+                          );
+                          setCaseParents((old) =>
+                            new Map(old).set(example.key, next.automatic),
+                          );
+                          patch({
+                            answers: visibleAnswers(
+                              service,
+                              next.answers,
+                              "estimate",
+                            ),
+                          });
+                        }}
+                      />
+                    ))}
+                  {preview && (
+                    <PricingPreview
+                      path={`${path}.pricing.cases.${String(i)}`}
+                      onIssues={onIssues}
+                      context={preview}
+                      config={config}
+                      service={service}
+                      example={example}
+                    />
+                  )}
+                  <Action
+                    onClick={() => {
+                      update({ cases: plan.cases.filter((_, j) => i !== j) });
+                    }}
+                  >
+                    {t("pricingEditor.removeExample", {
+                      defaultValue: "Remove example",
+                    })}
+                  </Action>
+                </div>
               </Disclosure>
             );
           })}

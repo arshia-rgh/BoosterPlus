@@ -1,4 +1,4 @@
-import { tableFitProblems } from "./table-fit";
+import { staffFitProblems } from "./table-fit";
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { mkdirSync } from "node:fs";
@@ -62,7 +62,7 @@ async function targets(page: Page) {
   const small = await page.evaluate(() =>
     [
       ...document.querySelectorAll<HTMLElement>(
-        "main button, main a.ui-button, main .discount-tabs a, main .discount-open a, main .discount-row a, main .discount-segmented label, main .discount-cards label",
+        "main button, main a.ui-button, main a.btn, main .staff-tabs a, main .discount-row a, main .discount-segmented label, main .discount-cards label",
       ),
     ]
       .filter((node) => node.offsetParent !== null)
@@ -114,7 +114,7 @@ async function decisionsHidden(page: Page) {
       hasText: "Editing needs a larger screen.",
     }),
   ).toBeVisible();
-  for (const name of ["Approve discount", "Reject"])
+  for (const name of ["Approve discount", "Reject request"])
     await expect(page.getByRole("button", { name, exact: true })).toBeHidden();
 }
 
@@ -124,11 +124,13 @@ for (const width of [1440, 820, 390, 320]) {
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${origin}/admin/discounts`);
-    await expect(page.locator(".discount-rules")).toContainText(
-      "Autumn boost sale",
-    );
     await expect(
-      page.getByRole("link", { name: "Seller requests, 2 waiting" }),
+      page.getByRole("table", { name: "Discount rules" }),
+    ).toContainText("Autumn boost sale");
+    // ViewTabs: the count is hidden from assistive tech and the hidden
+    // ", 2 waiting" is its own box, so Chromium joins the name with a space.
+    await expect(
+      page.getByRole("link", { name: /^Seller requests ?, 2 waiting$/ }),
     ).toBeVisible();
     // The staff menu carries no count badges (DESIGN §7.3); the waiting
     // requests are counted on the page's own tab above.
@@ -166,13 +168,23 @@ for (const width of [1440, 820, 390, 320]) {
     await expect(page.getByLabel("Discount", { exact: true })).toBeFocused();
     await page.getByLabel("Discount", { exact: true }).fill("15");
     await page.getByRole("radio", { name: /A category/ }).check();
-    await page.getByRole("radio", { name: "Shop", exact: true }).check();
+    // AdmDiscountNew: the category is a select.
+    await page.getByLabel("Category", { exact: true }).selectOption("shop");
     const preview = page.getByRole("region", { name: "Price preview" });
     await expect(preview).toContainText("Lower price");
-    await expect(preview).toContainText("Limited by supplier cost");
-    await expect(preview).toContainText("Better offer: Weekend shop · −25%");
+    // AdmDiscountNew: the Result pills are one word per outcome; the line
+    // under the table says, per item, what limited it or which offer is better.
+    await expect(preview).toContainText("Limited reduction");
+    await expect(preview).toContainText(
+      // Staff-typed names are bidi-isolated (card #574).
+      "\u2068Starlight Membership\u2069: limited by supplier cost.",
+    );
+    await expect(preview).toContainText("Better discount");
+    await expect(preview).toContainText(
+      "\u2068Twilight Pass bundle\u2069: better offer \u2068Weekend shop\u2069 · −25%.",
+    );
     await expect(preview).toContainText("Also covered by 1 offer");
-    await page.getByText(/^Change schedule/).click();
+    // AdmDiscountNew: the schedule fields are always shown (no disclosure).
     await expect(
       page.getByText("An end date within 30 days is recommended."),
     ).toBeVisible();
@@ -196,7 +208,10 @@ for (const width of [1440, 820, 390, 320]) {
     await expect(page.getByText("Discount started.")).toBeVisible();
     // Round 12 (L4): the record's title is the page's h1.
     await expect(
-      page.getByRole("heading", { level: 1, name: "Shop week" }),
+      page.getByRole("heading", {
+        level: 1,
+        name: "Discount \u2068Shop week\u2069",
+      }),
     ).toBeVisible();
 
     await page.getByLabel("Discount", { exact: true }).fill("20");
@@ -208,21 +223,21 @@ for (const width of [1440, 820, 390, 320]) {
     await expect(page.getByRole("button", { name: "Pause" })).toBeDisabled();
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByText("Changes saved.")).toBeVisible();
-    // Activity is a Disclosure (DESIGN §6.5); the admin menu also has an
-    // "Activity" link, so name the button.
-    const activity = page.getByRole("button", {
+    // AdmDiscountRecord: Activity is a card under the price preview; the
+    // admin menu also has an "Activity" link, so name the region.
+    const activity = page.getByRole("region", {
       name: "Activity",
       exact: true,
     });
-    await activity.click();
-    await expect(activity).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByText("Discount: 15% → 20%")).toBeVisible();
+    await expect(activity.getByText("Discount: 15% → 20%")).toBeVisible();
     expect(await noOverflow(page)).toBe(true);
     await accessible(page);
     await shot(page, "record", width);
 
     await page.getByRole("button", { name: "End now" }).click();
-    const confirm = page.getByRole("dialog", { name: "End Shop week now?" });
+    const confirm = page.getByRole("dialog", {
+      name: "End \u2068Shop week\u2069 now?",
+    });
     await expect(confirm).toContainText(
       "This discount stops applying to new purchases. Other eligible discounts still apply.",
     );
@@ -234,7 +249,9 @@ for (const width of [1440, 820, 390, 320]) {
     await expect(confirm.getByRole("heading")).toBeFocused();
     await confirm.getByRole("button", { name: "End now" }).click();
     await expect(page.getByText("Discount ended.")).toBeVisible();
-    await expect(page.locator(".discount-badges")).toContainText("Ended");
+    await expect(
+      page.getByRole("group", { name: "Discount status actions" }),
+    ).toContainText("Ended");
     await expect(page.getByRole("button", { name: "Archive" })).toBeVisible();
   });
 
@@ -243,9 +260,9 @@ for (const width of [1440, 820, 390, 320]) {
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${origin}/admin/discounts?tab=requests`);
-    await expect(page.locator(".discount-table")).toContainText(
-      "Current USD 210.00 → Proposed USD 189.00",
-    );
+    await expect(
+      page.getByRole("table", { name: "Seller discount requests" }),
+    ).toContainText("Current USD 210.00 → Proposed USD 189.00");
     expect(await noOverflow(page)).toBe(true);
     await accessible(page);
     await shot(page, "requests", width);
@@ -254,10 +271,14 @@ for (const width of [1440, 820, 390, 320]) {
       .click();
     await expect(page.getByText("Waiting for review")).toBeVisible();
     await expect(
-      page.getByRole("complementary", { name: "Buyer preview" }),
+      page.getByRole("region", { name: "Buyer preview" }),
     ).toContainText("−10%");
-    const change = page.locator("th.seller-change");
-    if (width <= 1100) await expect(change).toBeHidden();
+    // The price-change table is label/value cards below 1440 (canvas
+    // `cards-xl`), so its column heads show only from 1440.
+    const change = page.getByRole("columnheader", {
+      name: "Change from original",
+    });
+    if (width < 1440) await expect(change).toBeHidden();
     else await expect(change).toBeVisible();
     expect(await noOverflow(page)).toBe(true);
     await targets(page);
@@ -277,10 +298,11 @@ for (const width of [1440, 820, 390, 320]) {
     await page
       .getByRole("link", { name: "Review Legend V · 64 heroes request" })
       .click();
-    await page.getByRole("button", { name: "Reject", exact: true }).click();
-    await expect(page.getByLabel("Reason for the seller")).toBeFocused();
+    // AdmDiscountRequest: the reason field is always shown; rejecting
+    // without a reason says so and moves focus to the field.
     await page.getByRole("button", { name: "Reject request" }).click();
     await expect(page.getByText("Add a reason for the seller.")).toBeVisible();
+    await expect(page.getByLabel("Reason for the seller")).toBeFocused();
     await page
       .getByLabel("Reason for the seller")
       .fill("The price is already below similar accounts.");
@@ -318,7 +340,7 @@ for (const width of [1440, 820, 390, 320]) {
         page.getByRole("list", { name: "Chosen items" }),
       ).toContainText("Mythical Glory · 132 heroes");
     await expect(
-      page.getByRole("link", { name: "← Back to this item" }),
+      page.getByRole("link", { name: "Back to this item", exact: true }),
     ).toBeVisible();
   });
 }
@@ -352,26 +374,21 @@ for (const width of [1440, 820, 390, 320]) {
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${origin}/admin/discounts?case=list-error`);
-    // DataTable error state (DESIGN §6.6 PanelState): a named heading and an
-    // alert that says the filters are kept, with Try again.
-    await expect(
-      page.getByRole("heading", { name: "Discount rules could not be loaded" }),
-    ).toBeVisible();
+    // RegionError (design system 2.1, the staff pages' list error): in place
+    // of the table, an alert that says the filters are kept, with Try again.
     await expect(page.getByRole("alert")).toContainText(
       "Your filters are kept.",
     );
+    await expect(page.getByRole("table")).toHaveCount(0);
     await shot(page, "list-error", width);
     await page.getByRole("button", { name: "Try again" }).click();
     await expect(page.getByRole("table")).toBeVisible();
-    // ListFilters (§6.9): status is a grouped filter.
-    await page.getByRole("button", { name: /^Filters/ }).click();
-    const discountFilters = page.getByRole("dialog", {
-      name: "Filter discounts",
-    });
-    await discountFilters.getByLabel("Status").selectOption("paused");
-    await discountFilters
-      .getByRole("button", { name: "Apply filters", exact: true })
-      .click();
+    // AdmDiscounts: status is an inline segmented control.
+    const paused = page
+      .getByRole("group", { name: "Discount status" })
+      .getByRole("button", { name: "Paused", exact: true });
+    await paused.click();
+    await expect(paused).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByText("No paused discounts")).toBeVisible();
     await shot(page, "list-empty", width);
     await page.goto(
@@ -389,23 +406,28 @@ for (const width of [1440, 820, 390, 320]) {
         "A buyer has reserved this account. Approval is available when the reservation ends; its review time is paused.",
       );
       await expect(
-        page.getByRole("button", { name: "Reject", exact: true }),
+        page.getByRole("button", { name: "Reject request", exact: true }),
       ).toBeEnabled();
     }
     await shot(page, "held", width);
     await page.goto(
       `${origin}/admin/discounts/requests/00000000-0000-4000-8000-000000000300?case=replacement`,
     );
+    // Below 1440 the table is label/value cards (canvas `cards-xl`) and its
+    // head is not displayed, so the heads are matched in the DOM.
     await expect(
-      page.getByRole("columnheader", { name: "Current" }),
+      page.getByRole("columnheader", { name: "Current", includeHidden: true }),
     ).toBeAttached();
     await expect(page.getByRole("table")).toContainText("USD 199.50");
     await expect(
-      page.getByRole("columnheader", { name: "Change from original" }),
+      page.getByRole("columnheader", {
+        name: "Change from original",
+        includeHidden: true,
+      }),
     ).toHaveCount(0);
     const payouts = page
       .getByRole("row", { name: /Payout amount/ })
-      .locator(".account-money");
+      .locator(".staff-money");
     await expect(payouts).toHaveCount(3);
     expect(
       await payouts.evaluateAll((values) =>
@@ -450,7 +472,9 @@ for (const width of [1440, 820, 390, 320]) {
     await expect(
       page.getByRole("button", { name: "Start discount" }),
     ).toBeEnabled();
-    await expect(page.getByRole("radio", { name: "Later" })).toBeHidden();
+    // The schedule defaults to starting now, so no start date is asked.
+    await expect(page.getByRole("radio", { name: "Now" })).toBeChecked();
+    await expect(page.getByLabel("Start date and time")).toBeHidden();
     await page.getByText(/^Exclude items \(optional\)/).click();
     await page.getByLabel(/Search boost packages/i).fill("Weekly");
     await expect(
@@ -513,6 +537,15 @@ for (const width of [1280, 1366, 1440])
     test.skip(info.project.name !== "desktop", "desktop widths");
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${origin}/admin/discounts`);
-    await expect(page.locator(".data-table tbody tr").first()).toBeVisible();
-    expect(await tableFitProblems(page)).toEqual([]);
+    await expect(
+      page.getByRole("table", { name: "Discount rules" }).locator("tbody tr"),
+    ).not.toHaveCount(0);
+    expect(await staffFitProblems(page)).toEqual([]);
+    expect(
+      await page
+        .getByRole("table", { name: "Discount rules" })
+        .locator("thead th")
+        .first()
+        .evaluate((head) => getComputedStyle(head).position),
+    ).toBe("sticky");
   });

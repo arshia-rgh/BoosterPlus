@@ -19,6 +19,7 @@ export default function Page() {
       title={t("discountsAdmin.discounts", { defaultValue: "Discounts" })}
       capability="admin"
       action={<NewDiscountLink />}
+      afterSlot
     >
       <DiscountsList />
     </Identity>

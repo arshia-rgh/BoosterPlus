@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -9,6 +10,7 @@ import {
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { APIError, get, post, sessionSchema } from "../identity/api";
+import { EditorLockContext } from "../ui/editor-lock";
 import { AuthorizedIdentity } from "../identity/frame";
 import { DiscountRecord, NewDiscount } from "./record";
 import { gameID, iso, preview, rule, shopView } from "./test-data";
@@ -75,7 +77,11 @@ function session(role: "administrator" | "owner") {
     terms_url: "/terms",
   });
 }
-function open(path: string, role: "administrator" | "owner" = "administrator") {
+function open(
+  path: string,
+  role: "administrator" | "owner" = "administrator",
+  locked = false,
+) {
   const router = createMemoryRouter(
     [
       { path: "/admin/discounts", element: <p>List page</p> },
@@ -88,7 +94,9 @@ function open(path: string, role: "administrator" | "owner" = "administrator") {
     <AuthorizedIdentity
       value={{ session: session(role), refresh: async () => {} }}
     >
-      <RouterProvider router={router} />
+      <EditorLockContext value={locked}>
+        <RouterProvider router={router} />
+      </EditorLockContext>
     </AuthorizedIdentity>,
   );
   return router;
@@ -127,7 +135,10 @@ it("validates, previews and starts a new category discount with the preview hash
   fireEvent.change(screen.getByLabelText("Discount"), {
     target: { value: "60" },
   });
-  expect(screen.getByText("1–50%. Above 50% needs the owner.")).toBeVisible();
+  expect(screen.getByText("1–50%.")).toBeVisible();
+  expect(
+    screen.getByText("You can set up to 50%. Above 50% needs the owner."),
+  ).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Start discount" }));
   expect(
     await screen.findByText(
@@ -145,7 +156,9 @@ it("validates, previews and starts a new category discount with the preview hash
     target: { value: "15" },
   });
   fireEvent.click(screen.getByRole("radio", { name: /A category/ }));
-  fireEvent.click(screen.getByRole("radio", { name: "Shop" }));
+  fireEvent.change(screen.getByLabelText("Category"), {
+    target: { value: "shop" },
+  });
   expect(
     screen.getByText("Shop: manual and supplier shop products."),
   ).toBeVisible();
@@ -155,13 +168,15 @@ it("validates, previews and starts a new category discount with the preview hash
     { name: "Price preview" },
     { timeout: 2000 },
   );
-  await within(previewPanel).findByText("Lower price");
+  await within(previewPanel).findByRole("cell", { name: "Lower price" });
   expect(previewPanel).toHaveTextContent(
     "The lowest eligible price applies, with one discount per item.",
   );
   expect(previewPanel).toHaveTextContent("Also covered by 1 offer");
-  expect(previewPanel).toHaveTextContent("Limited by supplier cost");
-  expect(previewPanel).toHaveTextContent("Better offer: Weekend shop · −25%");
+  expect(previewPanel).toHaveTextContent("limited by supplier cost");
+  expect(previewPanel).toHaveTextContent(
+    "better offer \u2068Weekend shop\u2069 · −25%",
+  );
   expect(previewPanel).toHaveTextContent("USD 1.70");
   const [, previewBody] = calls("/admin/discounts/preview")[0] ?? [];
   expect(previewBody).toMatchObject({
@@ -188,6 +203,15 @@ it("validates, previews and starts a new category discount with the preview hash
   });
 });
 
+it("names each editor card by its visible heading for screen readers", async () => {
+  serveGet();
+  open("/admin/discounts/new");
+  await screen.findByLabelText("Name");
+  for (const name of ["Discount details", "Applies to", "Schedule"]) {
+    const heading = screen.getByRole("heading", { level: 2, name });
+    expect(screen.getByRole("group", { name })).toContainElement(heading);
+  }
+});
 it("lets the owner go above 50% and saves an unpreviewed draft", async () => {
   serveGet();
   vi.mocked(post).mockImplementation((path: string) =>
@@ -204,7 +228,6 @@ it("lets the owner go above 50% and saves an unpreviewed draft", async () => {
   });
   expect(screen.getByText("1–90%.")).toBeVisible();
   fireEvent.click(screen.getByRole("radio", { name: /Everything/ }));
-  fireEvent.click(screen.getByText(/^Change schedule/));
   fireEvent.click(screen.getByRole("radio", { name: "Later" }));
   expect(
     screen.getByRole("button", { name: "Schedule discount" }),
@@ -251,6 +274,50 @@ function serveRecord(current = rule()) {
   });
 }
 
+it("keeps the activity readable on a phone, where the editor is hidden (R-088)", async () => {
+  serveRecord(rule());
+  open(`/admin/discounts/${rule().id}`, "administrator", true);
+  const activity = await screen.findByRole("heading", { name: "Activity" });
+  // Outside the locked editor region, which the shell hides below 768.
+  expect(activity.closest("[data-editor-region]")).toBeNull();
+  expect(await screen.findByText("Discount: 10% → 15%")).toBeVisible();
+  // The summary and the action message stay outside the hidden region too.
+  const summary = document.querySelector(".discount-record-summary");
+  expect(summary).toHaveTextContent("15%");
+  expect(summary?.closest("[data-editor-region]")).toBeNull();
+  const message = document.querySelector(".discount-message");
+  expect(message?.closest("[data-editor-region]")).toBeNull();
+});
+
+it("shows the activity under the preview only once the first preview has settled (no layout shift)", async () => {
+  serveRecord(rule());
+  let answer: (value: unknown) => void = () => undefined;
+  vi.mocked(post).mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+  );
+  open(`/admin/discounts/${rule().id}`);
+  await screen.findByRole("heading", {
+    level: 1,
+    name: "Discount \u2068Autumn boost sale\u2069",
+  });
+  await waitFor(() => {
+    expect(calls("/admin/discounts/preview")).not.toHaveLength(0);
+  });
+  expect(
+    screen.queryByRole("heading", { name: "Activity" }),
+  ).not.toBeInTheDocument();
+  await act(async () => {
+    answer(preview());
+    await Promise.resolve();
+  });
+  expect(
+    await screen.findByRole("heading", { name: "Activity" }),
+  ).toBeVisible();
+});
+
 it("edits a live rule with a fresh preview hash and shows the live warning", async () => {
   const current = rule();
   serveRecord(current);
@@ -266,17 +333,23 @@ it("edits a live rule with a fresh preview hash and shows the live warning", asy
   );
   open(`/admin/discounts/${rule().id}`);
   expect(
-    await screen.findByRole("heading", { level: 1, name: "Autumn boost sale" }),
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "Discount \u2068Autumn boost sale\u2069",
+    }),
   ).toBeVisible();
   expect(screen.getByRole("button", { name: "Pause" })).toBeEnabled();
   expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
-  fireEvent.click(await screen.findByText("Activity"));
+  // Activity appears once the first preview settles (no layout shift).
+  expect(
+    await screen.findByRole("heading", { name: "Activity" }),
+  ).toBeVisible();
   expect(await screen.findByText("Discount: 10% → 15%")).toBeVisible();
   fireEvent.change(screen.getByLabelText("Discount"), {
     target: { value: "20" },
   });
   expect(
-    screen.getByText(
+    await screen.findByText(
       "New purchases use these prices. Existing orders keep their agreed price.",
     ),
   ).toBeVisible();
@@ -286,14 +359,54 @@ it("edits a live rule with a fresh preview hash and shows the live warning", asy
   );
   fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
   expect(await screen.findByText("Changes saved.")).toBeVisible();
-  const [, previewBody] = calls("/admin/discounts/preview").at(-1) ?? [];
-  expect(previewBody).toMatchObject({ discount_id: rule().id, version: 3 });
+  // The preview sent just before the save (a fresh one for version 4 follows it).
+  const sent = vi.mocked(post).mock.calls.map(([path]) => path);
+  const saveAt = sent.indexOf(`/admin/discounts/${rule().id}/save`);
+  const previewAt = sent.lastIndexOf("/admin/discounts/preview", saveAt);
+  expect(previewAt).toBeGreaterThanOrEqual(0);
+  expect(vi.mocked(post).mock.calls.at(previewAt)?.[1]).toMatchObject({
+    discount_id: rule().id,
+    version: 3,
+  });
   expect(calls(`/admin/discounts/${rule().id}/save`)[0]?.[1]).toMatchObject({
     version: 3,
     preview_hash: "hash-live",
     definition: { percent: 20, starts_at: current.definition.starts_at },
   });
   expect(screen.getByLabelText("Discount")).toHaveValue("20");
+});
+
+it("keeps the activity in place after a save while the new preview loads", async () => {
+  serveRecord();
+  let saved = false;
+  vi.mocked(post).mockImplementation((path: string) => {
+    if (path.endsWith("/save")) {
+      saved = true;
+      return Promise.resolve(
+        rule({ version: 4, definition: { ...rule().definition, percent: 20 } }),
+      );
+    }
+    // The re-keyed editor's first preview never answers.
+    return saved
+      ? new Promise(() => {})
+      : Promise.resolve(preview({ preview_hash: "hash-live" }));
+  });
+  open(`/admin/discounts/${rule().id}`);
+  expect(
+    await screen.findByRole("heading", { name: "Activity" }),
+  ).toBeVisible();
+  fireEvent.change(screen.getByLabelText("Discount"), {
+    target: { value: "20" },
+  });
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled(),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+  expect(await screen.findByText("Changes saved.")).toBeVisible();
+  // Activity appears once the first preview settles (no layout shift).
+  expect(
+    await screen.findByRole("heading", { name: "Activity" }),
+  ).toBeVisible();
 });
 
 it("keeps the draft on a version conflict and offers Load latest", async () => {
@@ -338,10 +451,10 @@ it("confirms End now and starts a scheduled rule with a preview hash", async () 
   open(`/admin/discounts/${rule().id}`);
   fireEvent.click(await screen.findByRole("button", { name: "End now" }));
   const confirm = screen.getByRole("dialog", {
-    name: "End Autumn boost sale now?",
+    name: "End \u2068Autumn boost sale\u2069 now?",
   });
   expect(confirm).toHaveTextContent(
-    "End Autumn boost sale now?This discount stops applying to new purchases. Other eligible discounts still apply. Orders already placed keep their price.",
+    "End \u2068Autumn boost sale\u2069 now?This discount stops applying to new purchases. Other eligible discounts still apply. Orders already placed keep their price.",
   );
   fireEvent.click(
     within(confirm).getByRole("button", { name: "Keep it running" }),
@@ -350,7 +463,9 @@ it("confirms End now and starts a scheduled rule with a preview hash", async () 
   fireEvent.click(screen.getByRole("button", { name: "End now" }));
   fireEvent.click(
     within(
-      screen.getByRole("dialog", { name: "End Autumn boost sale now?" }),
+      screen.getByRole("dialog", {
+        name: "End \u2068Autumn boost sale\u2069 now?",
+      }),
     ).getByRole("button", { name: "End now" }),
   );
   expect(await screen.findByText("Discount ended.")).toBeVisible();
@@ -380,4 +495,253 @@ it("starts a scheduled rule now after a fresh server preview", async () => {
     version: 3,
     preview_hash: "hash-start",
   });
+});
+
+it("keeps focus in the activity once Older activity loads the last page", async () => {
+  const current = rule();
+  const revision = (version: number) => ({
+    version,
+    status: "active",
+    action: "updated",
+    definition: { ...current.definition, percent: 10 + (version % 5) },
+    actor_id: "staff",
+    actor_name: "Sara",
+    created_at: iso(-version),
+  });
+  serveGet((path) => {
+    if (path === `/admin/discounts/${current.id}`) return current;
+    if (path.startsWith(`/admin/discounts/${current.id}/history?before=`))
+      return { revisions: [revision(2), revision(1)] };
+    if (path.startsWith(`/admin/discounts/${current.id}/history`))
+      return {
+        revisions: Array.from({ length: 20 }, (_, i) => revision(22 - i)),
+      };
+    return undefined;
+  });
+  open(`/admin/discounts/${current.id}`);
+  const older = await screen.findByRole("button", { name: "Older activity" });
+  older.focus();
+  // Record where focus is the moment the button leaves the page: it must
+  // already be on the list, never on the body in between (#574).
+  let focusWhenGone: Element | null = null;
+  const watch = new MutationObserver(() => {
+    if (!older.isConnected && !focusWhenGone)
+      focusWhenGone = document.activeElement;
+  });
+  watch.observe(document.body, { childList: true, subtree: true });
+  try {
+    fireEvent.click(older);
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("button", { name: "Older activity" }),
+      ).toBeNull();
+      expect(document.querySelector(".discount-timeline")).toHaveFocus();
+    });
+  } finally {
+    watch.disconnect();
+  }
+  expect(focusWhenGone).toBe(document.querySelector(".discount-timeline"));
+});
+
+it("keeps Older activity in place and focused while a full older page loads", async () => {
+  const current = rule();
+  const revision = (version: number) => ({
+    version,
+    status: "active",
+    action: "updated",
+    definition: { ...current.definition, percent: 10 + (version % 5) },
+    actor_id: "staff",
+    actor_name: "Sara",
+    created_at: iso(-version),
+  });
+  let release: (value: unknown) => void = () => {};
+  serveGet((path) => {
+    if (path === `/admin/discounts/${current.id}`) return current;
+    if (path.startsWith(`/admin/discounts/${current.id}/history?before=`))
+      return new Promise((resolve) => {
+        release = resolve;
+      });
+    if (path.startsWith(`/admin/discounts/${current.id}/history`))
+      return {
+        revisions: Array.from({ length: 20 }, (_, i) => revision(45 - i)),
+      };
+    return undefined;
+  });
+  open(`/admin/discounts/${current.id}`);
+  const older = await screen.findByRole("button", { name: "Older activity" });
+  older.focus();
+  fireEvent.click(older);
+  // Still mounted (busy) while the older page loads, so focus stays on it.
+  await waitFor(() => {
+    expect(older).toBeInTheDocument();
+    expect(older).toHaveFocus();
+  });
+  release({
+    revisions: Array.from({ length: 20 }, (_, i) => revision(25 - i)),
+  });
+  // More pages remain: the same button keeps focus once the page is in.
+  await waitFor(() => {
+    expect(
+      document.querySelectorAll(".discount-timeline > li").length,
+    ).toBeGreaterThan(20);
+  });
+  expect(older).toBeInTheDocument();
+  expect(older).toHaveFocus();
+});
+
+const activity = () => screen.getByRole("region", { name: "Activity" });
+function serveFailingOlderPage(
+  current: ReturnType<typeof rule>,
+  fullRetry = false,
+  failures = 1,
+) {
+  const revision = (version: number) => ({
+    version,
+    status: "active",
+    action: "updated",
+    definition: { ...current.definition, percent: 10 + (version % 5) },
+    actor_id: "staff",
+    actor_name: "Sara",
+    created_at: iso(-version),
+  });
+  let olderReads = 0;
+  serveGet((path) => {
+    if (path === `/admin/discounts/${current.id}`) return current;
+    if (path.startsWith(`/admin/discounts/${current.id}/history?before=`)) {
+      olderReads += 1;
+      return olderReads <= failures
+        ? new APIError("Temporarily unavailable")
+        : {
+            revisions: fullRetry
+              ? Array.from({ length: 20 }, (_, i) => revision(25 - i))
+              : [revision(2), revision(1)],
+          };
+    }
+    if (path.startsWith(`/admin/discounts/${current.id}/history`))
+      return {
+        revisions: Array.from({ length: 20 }, (_, i) =>
+          revision((fullRetry ? 45 : 22) - i),
+        ),
+      };
+    return undefined;
+  });
+  return () => olderReads;
+}
+
+it("retries a failed older page once from Older activity, without repeating entries", async () => {
+  const current = rule();
+  const olderReads = serveFailingOlderPage(current);
+  open(`/admin/discounts/${current.id}`);
+  const older = await screen.findByRole("button", { name: "Older activity" });
+  older.focus();
+  fireEvent.click(older);
+  await within(activity()).findByRole("alert");
+  // The failed page leaves the button, and focus, where they were.
+  expect(older).toHaveFocus();
+  fireEvent.click(older);
+  await waitFor(() => {
+    expect(screen.queryByRole("button", { name: "Older activity" })).toBeNull();
+  });
+  expect(olderReads()).toBe(2);
+  expect(document.querySelectorAll(".discount-timeline > li")).toHaveLength(22);
+  await waitFor(() => {
+    expect(document.querySelector(".discount-timeline")).toHaveFocus();
+  });
+});
+
+it("moves focus to the activity when Try again succeeds and its alert goes", async () => {
+  const current = rule();
+  // A full page: Older activity stays, so only the retry moves focus.
+  const olderReads = serveFailingOlderPage(current, true);
+  open(`/admin/discounts/${current.id}`);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Older activity" }),
+  );
+  const alert = await within(activity()).findByRole("alert");
+  const retry = within(alert).getByRole("button", { name: "Try again" });
+  retry.focus();
+  // Focus must already be on the list the moment the alert goes.
+  let focusWhenGone: Element | null = null;
+  const watch = new MutationObserver(() => {
+    if (!retry.isConnected && !focusWhenGone)
+      focusWhenGone = document.activeElement;
+  });
+  watch.observe(document.body, { childList: true, subtree: true });
+  try {
+    fireEvent.click(retry);
+    await waitFor(() => {
+      expect(within(activity()).queryByRole("alert")).toBeNull();
+      expect(document.querySelector(".discount-timeline")).toHaveFocus();
+    });
+  } finally {
+    watch.disconnect();
+  }
+  expect(focusWhenGone).toBe(document.querySelector(".discount-timeline"));
+  expect(olderReads()).toBe(2);
+});
+
+it("leaves focus where staff moved on while a short older page loaded", async () => {
+  const current = rule();
+  const revision = (version: number) => ({
+    version,
+    status: "active",
+    action: "updated",
+    definition: { ...current.definition, percent: 10 + (version % 5) },
+    actor_id: "staff",
+    actor_name: "Sara",
+    created_at: iso(-version),
+  });
+  let release: (value: unknown) => void = () => {};
+  serveGet((path) => {
+    if (path === `/admin/discounts/${current.id}`) return current;
+    if (path.startsWith(`/admin/discounts/${current.id}/history?before=`))
+      return new Promise((resolve) => {
+        release = resolve;
+      });
+    if (path.startsWith(`/admin/discounts/${current.id}/history`))
+      return {
+        revisions: Array.from({ length: 20 }, (_, i) => revision(22 - i)),
+      };
+    return undefined;
+  });
+  open(`/admin/discounts/${current.id}`);
+  const older = await screen.findByRole("button", { name: "Older activity" });
+  older.focus();
+  fireEvent.click(older);
+  // Staff move on while the page loads (Tab into the editor, say).
+  const elsewhere = screen
+    .getAllByRole("button")
+    .find((button) => !activity().contains(button));
+  if (!elsewhere) throw new Error("expected a control outside the activity");
+  elsewhere.focus();
+  release({ revisions: [revision(2), revision(1)] });
+  // The short last page removes the button but leaves focus where they are.
+  await waitFor(() => {
+    expect(screen.queryByRole("button", { name: "Older activity" })).toBeNull();
+  });
+  expect(elsewhere).toHaveFocus();
+});
+
+it("lets a later Older activity press, not a failed Try again, decide the focus", async () => {
+  const current = rule();
+  const olderReads = serveFailingOlderPage(current, true, 2);
+  open(`/admin/discounts/${current.id}`);
+  const older = await screen.findByRole("button", { name: "Older activity" });
+  fireEvent.click(older);
+  const alert = await within(activity()).findByRole("alert");
+  fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+  await waitFor(() => {
+    expect(olderReads()).toBe(2);
+  });
+  await within(activity()).findByRole("alert");
+  older.focus();
+  fireEvent.click(older);
+  await waitFor(() => {
+    expect(
+      document.querySelectorAll(".discount-timeline > li").length,
+    ).toBeGreaterThan(20);
+  });
+  // A full page: the button stays, and so does focus.
+  expect(older).toBeInTheDocument();
+  expect(older).toHaveFocus();
 });

@@ -1,3 +1,4 @@
+import arCatalog from "../i18n/locales/ar/catalogAdmin.json";
 import { useState } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
@@ -105,9 +106,19 @@ it("keeps an offer private by default and preserves other edits when choosing a 
     "Reviewed seasonal offer",
   );
   fireEvent.click(screen.getByRole("button", { name: "Remove offer 1" }));
+  // The empty block carries its way forward (DESIGN §6.6).
+  const empty = screen
+    .getByRole("heading", { name: "No featured offers configured." })
+    .closest(".staff-empty");
+  expect(empty).not.toBeNull();
   expect(
-    screen.getByText("No featured offers configured."),
+    within(empty as HTMLElement).getByRole("button", {
+      name: "Add featured offer",
+    }),
   ).toBeInTheDocument();
+  expect(
+    screen.getAllByRole("button", { name: "Add featured offer" }),
+  ).toHaveLength(1);
 });
 it("records an optional purchase limit for packages and shop items only", () => {
   render(<Editor />);
@@ -228,4 +239,35 @@ it("keeps draft service states visible while grouped fields and statistics retai
   expect(statistics).toHaveTextContent("in this draft enabled");
   fireEvent.click(statistics);
   expect(screen.getByLabelText("Minimum eligible records")).toHaveValue("55");
+});
+it("moves focus to each new offer's title, including the first from the empty block", () => {
+  render(<Editor />);
+  const first = screen.getByRole("button", { name: "Add featured offer" });
+  first.focus();
+  fireEvent.click(first);
+  expect(screen.getByLabelText("Offer title")).toHaveFocus();
+  fireEvent.click(screen.getByRole("button", { name: "Add featured offer" }));
+  const titles = screen.getAllByLabelText("Offer title");
+  expect(titles).toHaveLength(2);
+  expect(titles[1]).toHaveFocus();
+});
+it("keeps the Arabic start-time example in left-to-right order", () => {
+  // Without isolation the RTL line shows "01T12:00:00Z-10-2026".
+  expect(arCatalog.promotionEditor.example20261001T120000Z).toContain(
+    "\u20682026-10-01T12:00:00Z\u2069",
+  );
+});
+it("isolates a staff-typed offer title in its legend, for Arabic", () => {
+  render(<Editor />);
+  fireEvent.click(screen.getByRole("button", { name: "Add featured offer" }));
+  fireEvent.change(screen.getByLabelText("Offer title"), {
+    target: { value: "25 OFF season" },
+  });
+  expect(
+    screen.getByText((_, element) =>
+      element?.tagName === "LEGEND"
+        ? element.textContent === "Offer 1 · \u206825 OFF season\u2069"
+        : false,
+    ),
+  ).toBeInTheDocument();
 });

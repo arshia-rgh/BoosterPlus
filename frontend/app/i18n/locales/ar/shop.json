@@ -151,7 +151,6 @@
     "stayWithThisDraft": "البقاء مع هذه المسودة",
     "stockCapacity": "سعة المخزون",
     "stockChangedReviewTheCurrentCountsBefore": "تغير المخزون. راجع الأعداد الحالية قبل التعديل مجددًا.",
-    "supplierOffer": "عرض المورد",
     "theProduct": "المنتج",
     "theseSnapshotsPreserveTheDetailsAgreedAt": "تحفظ هذه اللقطات التفاصيل المتفق عليها عند النشر.",
     "thisProduct": "هذا المنتج",
@@ -161,7 +160,8 @@
     "untitledProduct": "منتج بلا عنوان",
     "updateCapacity": "تحديث سعة {{variant}}",
     "useCurrentStockCounts": "استخدام أعداد المخزون الحالية",
-    "yourDraftHasNotBeenOverwrittenReview": "لم تتم الكتابة فوق مسودتك. راجع المنتج المحفوظ حاليًا قبل استبدال تعديلاتك."
+    "yourDraftHasNotBeenOverwrittenReview": "لم تتم الكتابة فوق مسودتك. راجع المنتج المحفوظ حاليًا قبل استبدال تعديلاتك.",
+    "shopProductEditor": "محرر منتجات المتجر"
   },
   "fields": {
     "addField": "إضافة {{label}}",
@@ -290,7 +290,6 @@
     "firstFilterGames": "أول ألعاب التصفية",
     "firstGames": "الألعاب الأولى",
     "game": "اللعبة",
-    "gameFilter": "تصفية الألعاب",
     "keepNewProduct": "الاحتفاظ بالمنتج الجديد",
     "loadFailedFiltersKept": "عوامل التصفية الخاصة بك محفوظة. {{message}}",
     "manageSupplierDeliveriesAndYourOwnStaffDelivered": "أدِر عمليات تسليم الموردين والمنتجات التي يسلّمها موظفوك. تبقى المسودات خاصة حتى اعتماد نشرها.",
@@ -307,7 +306,6 @@
     "product": "المنتج",
     "productGame": "لعبة المنتج",
     "productPages": "صفحات المنتجات",
-    "products": "المنتجات",
     "productState": "حالة المنتج",
     "purchaseAvailability": "توفر الشراء",
     "refreshProducts": "تحديث المنتجات",
@@ -323,7 +321,8 @@
     "thereAreNoProductsOnThisPage": "لا توجد منتجات في هذه الصفحة.",
     "unavailableForNewOrders": "غير متاح للطلبات الجديدة",
     "untitledProduct": "منتج بلا عنوان",
-    "updated": "تم التحديث"
+    "updated": "تم التحديث",
+    "loadingProducts": "جارٍ تحميل المنتجات…"
   },
   "preview": {
     "cancellation": "الإلغاء",
@@ -654,8 +653,6 @@
     "notAgreed": "غير متفق عليه",
     "notClaimed": "غير مستلم من الموظف",
     "order": "الطلب",
-    "orderName": "الطلب {{id}}، {{game}}",
-    "orderReference": "الطلب <code>{{id}}</code>",
     "paidShopOrdersAppearHereForDelivery": "تظهر طلبات المتجر المدفوعة هنا للتسليم.",
     "payment": "الدفع",
     "refreshDeliveries": "تحديث عمليات الإرسال",
@@ -664,27 +661,28 @@
     "shopDeliveries": "عمليات تسليم المتجر",
     "shopDeliveryPages": "صفحات تسليم المتجر",
     "staffDelivering": "الموظف يسلّم",
-    "staffReference": "الموظف <code>{{id}}</code>",
     "status": "الحالة",
     "supplierDelivery": "تسليم المورد",
     "total": "الإجمالي",
     "unavailable": "غير متاح",
     "unclaimed": "غير مستلم",
     "updated": "تم التحديث",
-    "view": {
-      "all": "كل طلبات المتجر",
-      "attention": "يحتاج إلى انتباه",
-      "cancelled": "ملغى",
-      "completed": "مكتمل",
-      "held": "معلّق",
-      "processing": "جارٍ المعالجة",
-      "ready": "جاهز للاستلام",
-      "submitted": "بانتظار مراجعة التسليم",
-      "supplier": "تسليمات الموردين",
-      "unpaid": "غير مدفوع / دعم الدفع"
-    },
     "staffShort": "الموظف {{id}}",
-    "updatedAt": "آخر تحديث <time>{{time}}</time>"
+    "deliveryQueueViews": "عروض قائمة التسليم",
+    "loadingDeliveries": "جارٍ تحميل التسليمات…",
+    "orderLink": "الطلب {{id}}",
+    "tab": {
+      "attention": "يحتاج إلى انتباه",
+      "ready": "جاهز للاستلام",
+      "processing": "جارٍ المعالجة",
+      "supplier": "من المورّد",
+      "held": "معلّق",
+      "submitted": "مراجعة التسليم",
+      "completed": "مكتمل",
+      "cancelled": "ملغى",
+      "unpaid": "غير مدفوع",
+      "all": "الكل"
+    }
   },
   "recipientSummary": {
     "notProvided": "غير مقدم"

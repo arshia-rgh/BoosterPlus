@@ -151,7 +151,6 @@
     "stayWithThisDraft": "Остаться с этим черновиком",
     "stockCapacity": "Ёмкость запасов",
     "stockChangedReviewTheCurrentCountsBefore": "Запасы изменились. Перед повторным редактированием проверьте текущие количества.",
-    "supplierOffer": "Предложение поставщика",
     "theProduct": "товар",
     "theseSnapshotsPreserveTheDetailsAgreedAt": "Эти снимки сохраняют сведения, согласованные при публикации.",
     "thisProduct": "этот товар",
@@ -161,7 +160,8 @@
     "untitledProduct": "Товар без названия",
     "updateCapacity": "Обновить ёмкость {{variant}}",
     "useCurrentStockCounts": "Использовать текущие количества запасов",
-    "yourDraftHasNotBeenOverwrittenReview": "Ваш черновик не перезаписан. Перед заменой своих правок проверьте текущий сохранённый товар."
+    "yourDraftHasNotBeenOverwrittenReview": "Ваш черновик не перезаписан. Перед заменой своих правок проверьте текущий сохранённый товар.",
+    "shopProductEditor": "Редактор товара магазина"
   },
   "fields": {
     "addField": "Добавить {{label}}",
@@ -239,20 +239,20 @@
     },
     "deliveryState": {
       "all": "Не взято в работу",
-      "awaiting_payment": "ожидает оплаты",
-      "cancelled": "отменена",
-      "checking": "проверяется",
-      "claimed": "взято в работу",
-      "completed": "завершено",
-      "failed": "ошибка",
-      "held": "приостановлено",
-      "partial": "частично",
-      "pending": "ожидает",
-      "processing": "обрабатывается",
-      "retryable": "можно повторить",
-      "sending": "отправляется",
-      "submitted": "отправлено",
-      "unresolved": "не урегулировано"
+      "awaiting_payment": "Ожидает оплаты",
+      "cancelled": "Отменена",
+      "checking": "Проверяется",
+      "claimed": "Взято в работу",
+      "completed": "Завершено",
+      "failed": "Ошибка",
+      "held": "Приостановлено",
+      "partial": "Частично",
+      "pending": "Ожидает",
+      "processing": "Обрабатывается",
+      "retryable": "Можно повторить",
+      "sending": "Отправляется",
+      "submitted": "Отправлено",
+      "unresolved": "Не урегулировано"
     },
     "productAction": {
       "archive": "Архивировать товар",
@@ -290,7 +290,6 @@
     "firstFilterGames": "Первые игры фильтра",
     "firstGames": "Первые игры",
     "game": "Игра",
-    "gameFilter": "Фильтр игр",
     "keepNewProduct": "Сохранить новый товар",
     "loadFailedFiltersKept": "Ваши фильтры сохранены. {{message}}",
     "manageSupplierDeliveriesAndYourOwnStaffDelivered": "Управляйте доставками поставщиков и товарами, которые доставляют ваши сотрудники. Черновики остаются закрытыми до одобрения публикации.",
@@ -307,7 +306,6 @@
     "product": "Товар",
     "productGame": "Игра товара",
     "productPages": "Страницы товаров",
-    "products": "Товары",
     "productState": "Статус товара",
     "purchaseAvailability": "Доступность для покупки",
     "refreshProducts": "Обновить товары",
@@ -323,7 +321,8 @@
     "thereAreNoProductsOnThisPage": "На этой странице нет товаров.",
     "unavailableForNewOrders": "Недоступно для новых заказов",
     "untitledProduct": "Товар без названия",
-    "updated": "Обновлено"
+    "updated": "Обновлено",
+    "loadingProducts": "Загрузка товаров…"
   },
   "preview": {
     "cancellation": "Отмена",
@@ -640,8 +639,6 @@
     "notAgreed": "Не согласовано",
     "notClaimed": "Не взято в работу",
     "order": "Заказ",
-    "orderName": "заказ {{id}}, {{game}}",
-    "orderReference": "Заказ <code>{{id}}</code>",
     "paidShopOrdersAppearHereForDelivery": "Оплаченные заказы магазина появляются здесь для доставки.",
     "payment": "Оплата",
     "refreshDeliveries": "Обновить отправки",
@@ -650,27 +647,28 @@
     "shopDeliveries": "Выдача товаров",
     "shopDeliveryPages": "Страницы доставки магазина",
     "staffDelivering": "Сотрудник доставляет",
-    "staffReference": "Сотрудник <code>{{id}}</code>",
     "status": "Статус",
     "supplierDelivery": "Доставка поставщиком",
     "total": "Итого",
     "unavailable": "Недоступно",
     "unclaimed": "Не взято в работу",
     "updated": "Обновлено",
-    "view": {
-      "all": "Все заказы магазина",
-      "attention": "Требует внимания",
-      "cancelled": "Отменён",
-      "completed": "Завершён",
-      "held": "Приостановлено",
-      "processing": "Обработка",
-      "ready": "Готово к взятию в работу",
-      "submitted": "Ожидает проверки доставки",
-      "supplier": "Доставки поставщиков",
-      "unpaid": "Не оплачено / поддержка оплаты"
-    },
     "staffShort": "Сотрудник {{id}}",
-    "updatedAt": "Обновлено <time>{{time}}</time>"
+    "deliveryQueueViews": "Представления очереди доставки",
+    "loadingDeliveries": "Загрузка доставок…",
+    "orderLink": "Заказ {{id}}",
+    "tab": {
+      "attention": "Требует внимания",
+      "ready": "Готово к взятию в работу",
+      "processing": "Обработка",
+      "supplier": "От поставщика",
+      "held": "Приостановлено",
+      "submitted": "Проверка доставки",
+      "completed": "Завершён",
+      "cancelled": "Отменён",
+      "unpaid": "Не оплачено",
+      "all": "Все"
+    }
   },
   "recipientSummary": {
     "notProvided": "Не указано"

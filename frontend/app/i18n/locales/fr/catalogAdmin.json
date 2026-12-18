@@ -2,7 +2,6 @@
   "admin": {
     "addAServiceInBoostingFormsBefore": "Ajoutez un service dans les formulaires de boosting avant de configurer son estimation.",
     "afterPayment": "Après paiement",
-    "allCatalogDrafts": "Tous les brouillons de catalogue",
     "allStates": "Tous les états",
     "archived": "Archivé",
     "archivedGame": "Jeu archivé",
@@ -14,7 +13,6 @@
     "catalogConfiguration": "Configuration du catalogue",
     "catalogEditorPrivateDraft": "Éditeur de catalogue · brouillon privé",
     "catalogPublished": "Catalogue publié.",
-    "catalogSection": "Section du catalogue",
     "catalogSections": "Sections du catalogue",
     "catalogState": "État du catalogue",
     "catalogUnavailableRetryLoadingDrafts": "Catalogue indisponible. Réessayez de charger les brouillons.",
@@ -133,7 +131,15 @@
     "withdrawArt": "Retirer l’approbation des visuels",
     "artKitOnly": "Le visuel de « {{section}} » est distinct : il n’est jamais affiché comme visuel du jeu.",
     "artApprovedSaved": "Visuels approuvés.",
-    "artWithdrawnSaved": "Approbation des visuels retirée."
+    "artWithdrawnSaved": "Approbation des visuels retirée.",
+    "artApprovedPill": "Visuels approuvés",
+    "artNotApprovedPill": "Non approuvés",
+    "artAppliesAtOnce": "S’applique immédiatement, sans publication. Nécessite une vérification récente et est consigné dans le journal d’audit.",
+    "gamesColumnActions": "Actions",
+    "view": "Voir",
+    "edit": "Modifier",
+    "cancel": "Annuler",
+    "closeEditor": "Fermer l’éditeur"
   },
   "articlePromotionTarget": {
     "checkingSelectedArticle": "Vérification de l’article sélectionné…",
@@ -229,7 +235,6 @@
     "oneCodePerOrderChecksAreProvisional": "Un code par commande. Les vérifications sont provisoires jusqu’à ce qu’une commande payable réserve son utilisation. Les réductions ne créent jamais de solde de portefeuille.",
     "percentage": "Pourcentage",
     "perCustomerUsageLimit": "Limite par client",
-    "permanentCode": "Code permanent : {{code}}",
     "fixedWithinStaffLimits": "Nombre entier positif d’unités mineures, au plus {{admin}} % du sous-total minimum ({{owner}} % pour le propriétaire).",
     "refreshCouponList": "Actualiser la liste des codes promo",
     "resaleDiscountsMustNotReduceAcceptedSeller": "Les réductions sur la revente ne doivent pas diminuer le montant accepté dû au vendeur. Le paiement de revente devient disponible avec le commerce de comptes.",
@@ -238,11 +243,9 @@
     "savedPolicySnapshotsExistingAcceptedContractsRetain": "Instantanés des règles enregistrés ; les contrats déjà acceptés conservent leurs propres instantanés.",
     "selectCurrency": "Choisir une devise",
     "startsAt": "Début",
-    "statusRevision": "· {{status}} · révision {{revision}}",
     "theEndInstantIsExclusiveEnterAn": "L’instant de fin est exclu. Saisissez un horodatage ISO avec fuseau horaire.",
     "yourDraftIsBasedOnTheLatest": "Votre brouillon repose sur la dernière révision enregistrée.",
     "zeroMeansUnlimitedHeldAndRedeemedUses": "Zéro signifie illimité. Les utilisations réservées et consommées sont comptées sur toutes les révisions ; modifier ou rembourser un code promo ne réinitialise pas son utilisation.",
-    "viewCode": "Voir {{code}}",
     "facts": {
       "all": "Tous",
       "none": "Aucun",
@@ -258,8 +261,20 @@
       "packages": "Forfaits",
       "categories": "Catégories",
       "runs": "Période",
-      "runsRange": "Du <start/> au <end/>"
-    }
+      "runsRange": "Du <start/> au <end/>",
+      "unlimited": "Illimité"
+    },
+    "couponCategory": "Catégorie du code promo",
+    "nameRevision": "{{name}} · révision {{revision}}",
+    "limits": "Limites",
+    "eligibility": "Éligibilité",
+    "saving": "Enregistrement…",
+    "showRevisions": "Afficher les révisions",
+    "editLine": "Modifier {{code}} · {{status}} · révision {{revision}}",
+    "editLineLatest": "Modifier {{code}} · {{status}} · révision {{revision}} · Votre brouillon repose sur la dernière révision enregistrée.",
+    "nameStatus": "{{name}} · {{status}}",
+    "codeCannotBeRenamed": "Les codes ne peuvent être ni renommés ni réutilisés.",
+    "chooseACoupon": "Choisissez un code promo pour le consulter ou le modifier."
   },
   "couponValidation": {
     "chooseAtLeastOneCategory": "Choisissez au moins une catégorie.",
