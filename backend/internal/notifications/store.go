@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/conversation"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/notification"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/user"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/emailtemplate"
@@ -121,6 +122,9 @@ type View struct {
 	Href      string    `json:"href"`
 	Read      bool      `json:"read"`
 	CreatedAt time.Time `json:"created_at"`
+	// Subject names a support conversation the reader can open (card #568):
+	// the customer's own thread or, for staff, any thread. Never a booster's.
+	Subject string `json:"subject,omitempty"`
 }
 
 // Listing is bounded and uses a UUID cursor within the authenticated account.
@@ -168,14 +172,51 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, after string) (
 	if err != nil {
 		return result, err
 	}
+	subjects, err := s.noticeSubjects(ctx, p, rows)
+	if err != nil {
+		return result, err
+	}
 	for _, row := range rows {
 		href, ok := path(row.Kind, row.ResourceID)
 		if !ok {
 			return result, errors.New("notification kind invalid")
 		}
-		result.Notifications = append(result.Notifications, View{row.ID, row.Kind, emailtemplate.Label(row.Kind, actions[row.MessageID]), href, row.ReadAt != nil, row.CreatedAt})
+		result.Notifications = append(result.Notifications, View{row.ID, row.Kind, emailtemplate.Label(row.Kind, actions[row.MessageID]), href, row.ReadAt != nil, row.CreatedAt, subjects[row.ID]})
 	}
 	return result, nil
+}
+
+// noticeSubjects reads the subjects of conversation notices in one query. A
+// customer gets only threads they still own; a booster gets none.
+func (s *Store) noticeSubjects(ctx context.Context, p *identity.Principal, rows []*ent.Notification) (map[string]string, error) {
+	subjects := map[string]string{}
+	ids := []string{}
+	for _, row := range rows {
+		if row.Kind == "conversation_customer" || row.Kind == "conversation_staff" {
+			ids = append(ids, row.ResourceID)
+		}
+	}
+	if len(ids) == 0 {
+		return subjects, nil
+	}
+	threads, err := s.client.Conversation.Query().Where(conversation.IDIn(ids...)).Select(conversation.FieldID, conversation.FieldUserID, conversation.FieldSubject).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	byID := map[string]*ent.Conversation{}
+	for _, thread := range threads {
+		byID[thread.ID] = thread
+	}
+	for _, row := range rows {
+		thread := byID[row.ResourceID]
+		if thread == nil {
+			continue
+		}
+		if row.Kind == "conversation_staff" || thread.UserID == p.User.ID {
+			subjects[row.ID] = thread.Subject
+		}
+	}
+	return subjects, nil
 }
 
 // Read marks an owned notice read and is idempotent for missing/unowned IDs.

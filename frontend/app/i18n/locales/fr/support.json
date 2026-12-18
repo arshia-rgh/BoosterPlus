@@ -21,7 +21,6 @@
   },
   "inbox": {
     "filterConversations": "Filtrer les conversations",
-    "yourConversations": "Vos conversations",
     "newConversation": "Nouvelle conversation",
     "cancel": "Annuler",
     "conversationResults": "Résultats des conversations",
@@ -47,7 +46,22 @@
     "rowName": "conversation {{subject}}",
     "conversation": "conversation",
     "loadFailure": "Impossible de charger vos conversations.",
-    "conversationsTitle": "Conversations"
+    "conversationsTitle": "Conversations",
+    "searchPlaceholder": "Sujet ou référence",
+    "anyStatus": "Tous les statuts",
+    "kindOrders": "Commandes",
+    "kindGeneral": "Général",
+    "updatedAt": "Mis à jour <time/>",
+    "close": "Fermer",
+    "lead": "Vos conversations avec l’assistance PLAYORA.",
+    "staffLead": "Conversations des clients, des vendeurs et des commandes.",
+    "readAll": "Toutes",
+    "anyone": "Tout le monde",
+    "showAllCustomers": "Afficher tous les clients",
+    "oneCustomer": "Conversations d’un seul client affichées.",
+    "nothingWaiting": "Aucune conversation n’attend de réponse de l’équipe.",
+    "staffEmptyHint": "Les conversations des clients, des vendeurs et des commandes apparaissent ici.",
+    "customerEmptyHint": "Vos conversations avec PLAYORA apparaissent ici."
   },
   "notifications": {
     "manageEmailPreferences": "Gérer les préférences e-mail",
@@ -55,11 +69,16 @@
     "nextNotices": "Notifications suivantes",
     "newestActivity": "Activité la plus récente",
     "orderReference": " · Commande {{id}}",
-    "emailOffNote": ". Les mises à jour s’affichent toujours ici lorsque les e-mails sont désactivés.",
     "loadFailed": "Nous n’avons pas pu charger votre activité.",
-    "unreadSuffix": ", non lu",
     "markingAllRead": "Marquage comme lu…",
-    "markAllRead": "Tout marquer comme lu"
+    "markAllRead": "Tout marquer comme lu",
+    "reviewReference": "Avis {{id}}",
+    "orderLine": "Commande {{id}}",
+    "submissionReference": "Soumission {{id}}",
+    "emailOffLead": "Les mises à jour s’affichent ici même quand les e-mails sont désactivés.",
+    "markFailed": "Nous n’avons pas pu marquer votre activité comme lue.",
+    "unread": "Non lu",
+    "pages": "Pages d’activité"
   },
   "new": {
     "loading": "Chargement…",
@@ -67,7 +86,14 @@
     "creationWasNotConfirmedKeepThisRequest": "Nous n’avons pas pu confirmer la création de la conversation. Réessayez sans rien modifier pour ouvrir la même conversation.",
     "accountRequestSubject": "Demande de compte — {{game}}",
     "listingQuestion": "Question sur le compte {{listing}}",
-    "orderSubject": "Assistance pour la commande {{name}}"
+    "orderSubject": "Assistance pour la commande {{name}}",
+    "subjectPlaceholder": "Avec quoi avez-vous besoin d’aide ?",
+    "firstMessage": "Premier message",
+    "message": "Message",
+    "messagePlaceholder": "Donnez-nous plus de détails",
+    "messageNotConfirmed": "Votre conversation est ouverte, mais nous n’avons pas pu confirmer l’envoi de votre message. Réessayez pour vérifier ; il ne sera pas envoyé deux fois.",
+    "openWithoutMessage": "Ouvrir la conversation",
+    "retrySend": "Réessayer l’envoi"
   },
   "composer": {
     "messageAudience": "Destinataires du message",
@@ -78,7 +104,8 @@
     "sendNotConfirmedYourMessageIsKept": "Nous n’avons pas pu confirmer l’envoi de votre message. Il est toujours ici. Réessayez pour vérifier, il ne sera pas envoyé deux fois.",
     "to": "À : {{audience}}",
     "pressEnter": "Appuyer sur Entrée pour envoyer",
-    "noPasswords": "N’envoyez jamais de mots de passe dans les messages."
+    "noPasswords": "N’envoyez jamais de mots de passe dans les messages.",
+    "send": "Envoyer"
   },
   "staffControls": {
     "manageConversation": "Gérer la conversation",
@@ -91,15 +118,16 @@
     "linkToCustomerOrderID": "Lier à l’identifiant de commande du client",
     "theOrderMustBelongToThisConversationS": "La commande doit appartenir au client de cette conversation. La conversation d’origine est conservée.",
     "linkOrder": "Lier la commande",
-    "changed": "La conversation a changé pendant votre modification. Vérifiez les contrôles actualisés avant d’enregistrer."
+    "changed": "La conversation a changé pendant votre modification. Vérifiez les contrôles actualisés avant d’enregistrer.",
+    "boosterSharing": "Partage avec le booster",
+    "boosterCanRead": "Le booster assigné peut lire cette conversation.",
+    "sharingPaused": "Le partage avec le booster est suspendu."
   },
   "thread": {
-    "conversationSwitcher": "Sélecteur de conversation",
     "inbox": "Boîte de réception",
     "allConversations": "Toutes les conversations",
     "loadingInbox": "Chargement de la boîte de réception…",
     "recentConversations": "Conversations récentes",
-    "refreshRecentConversations": "Actualiser les conversations récentes",
     "chat": "Discussion",
     "status": "Statut",
     "unread": "Non lu",
@@ -122,7 +150,12 @@
     "added_other": "{{countLabel}} nouveaux messages dans cette conversation.",
     "unreadCount": "Non lus : {{countLabel}}",
     "newMessagesCount": "Nouveaux messages ({{countLabel}})",
-    "added_many": "{{countLabel}} nouveaux messages dans cette conversation."
+    "added_many": "{{countLabel}} nouveaux messages dans cette conversation.",
+    "reconnect": "Se reconnecter",
+    "breadcrumb": "Fil d’Ariane",
+    "messages": "Messages",
+    "conversation": "Conversation",
+    "conversationStarted": "Conversation commencée · {{when}}"
   },
   "card": {
     "checkAccessAgain": "Vérifier à nouveau l’accès",
@@ -155,7 +188,7 @@
     "availableUntilTime": "Disponible jusqu’au {{time}}."
   },
   "create": {
-    "sendAForm": "＋ Envoyer un formulaire",
+    "sendAForm": "Envoyer un formulaire",
     "sendAForm2": "Envoyer un formulaire",
     "steps": "Étapes",
     "1Write": "1. Rédiger",
@@ -184,7 +217,7 @@
     "choicesOnePerLine": "Choix (un par ligne)",
     "required": "obligatoire",
     "protectedSensitive": "Protégé / sensible",
-    "addField": "＋ Ajouter un champ",
+    "addField": "Ajouter un champ",
     "expiresAfterHours": "Expire après (heures)",
     "customerFallback": "client",
     "sentTo": "Formulaire envoyé à {{recipient}}",
@@ -229,7 +262,6 @@
     "orderSupport": "Assistance commande",
     "preSalesSupport": "Assistance avant achat",
     "waitingForYou": "En attente de vous",
-    "withSupport": "En cours d’assistance",
     "resolved": "Résolu",
     "needsStaffReply": "Réponse du personnel requise",
     "waitingForCustomer": "En attente du client",
@@ -321,7 +353,6 @@
     "previouslySharedAccess": "Accès partagés précédemment",
     "chooseOneOfTheListedOptions": "Choisissez une des options proposées.",
     "completeThisFieldUsingAtMost2000Characters": "Remplissez ce champ avec 2 000 caractères maximum.",
-    "closeNewConversation": "Fermer la nouvelle conversation",
     "newConversation": "Nouvelle conversation",
     "order": "Commande",
     "submission": "Dossier",
@@ -388,7 +419,6 @@
     "reply": "Répondre",
     "separateDraftsAttachmentsResetWhenSwitchingAudience": "Brouillons séparés. Les pièces jointes sont réinitialisées au changement de destinataires.",
     "internalProof": "Preuve interne",
-    "proofImages": "Images justificatives",
     "retrySameForm": "Réessayer le même formulaire",
     "sendForm": "Envoyer le formulaire",
     "shortText": "Texte court",
@@ -503,5 +533,10 @@
     "label22": "Votre rémunération a été libérée",
     "label23": "Votre session de jeu a été confirmée",
     "label24": "Votre travail a été approuvé"
+  },
+  "status": {
+    "answered": "Répondu",
+    "open": "Ouverte",
+    "closed": "Fermée"
   }
 }

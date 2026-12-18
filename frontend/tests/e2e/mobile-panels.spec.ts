@@ -171,7 +171,8 @@ for (const portal of ["customer", "booster", "admin"] as const) {
         nav.getByRole("link", { name: "Orders", exact: true }),
       ).toBeFocused();
       await page.keyboard.press("Escape");
-      await expect(nav).toBeHidden();
+      // The picker is the landmark and stays; its list closes (card #586).
+      await expect(nav.locator(".section-picker-list")).toBeHidden();
       await expect(picker).toBeFocused();
     } else {
       // Pro shell (DESIGN §7.1): no storefront header; the top bar holds

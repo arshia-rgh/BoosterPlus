@@ -21,7 +21,6 @@
   },
   "inbox": {
     "filterConversations": "Фильтровать чаты",
-    "yourConversations": "Ваши чаты",
     "newConversation": "Новый чат",
     "cancel": "Отмена",
     "conversationResults": "Результаты поиска чатов",
@@ -47,7 +46,22 @@
     "rowName": "чат {{subject}}",
     "conversation": "чат",
     "loadFailure": "Не удалось загрузить ваши чаты.",
-    "conversationsTitle": "Переписки"
+    "conversationsTitle": "Переписки",
+    "searchPlaceholder": "Тема или номер",
+    "anyStatus": "Любой статус",
+    "kindOrders": "Заказы",
+    "kindGeneral": "Общие",
+    "updatedAt": "Обновлено <time/>",
+    "close": "Закрыть",
+    "lead": "Переписка с поддержкой PLAYORA.",
+    "staffLead": "Переписка с покупателями, продавцами и по заказам.",
+    "readAll": "Все",
+    "anyone": "Любой",
+    "showAllCustomers": "Показать всех покупателей",
+    "oneCustomer": "Показана переписка одного покупателя.",
+    "nothingWaiting": "Нет переписки, ожидающей ответа сотрудника.",
+    "staffEmptyHint": "Здесь появляются разговоры с покупателями, продавцами и по заказам.",
+    "customerEmptyHint": "Здесь появляются ваши разговоры с PLAYORA."
   },
   "notifications": {
     "manageEmailPreferences": "Настроить почтовые уведомления",
@@ -55,11 +69,16 @@
     "nextNotices": "Следующие уведомления",
     "newestActivity": "Последняя активность",
     "orderReference": " · Заказ {{id}}",
-    "emailOffNote": ". Обновления по-прежнему появляются здесь, даже если письма отключены.",
     "loadFailed": "Не удалось загрузить события.",
-    "unreadSuffix": ", не прочитано",
     "markingAllRead": "Отмечаем как прочитанное…",
-    "markAllRead": "Отметить все как прочитанные"
+    "markAllRead": "Отметить все как прочитанные",
+    "reviewReference": "Отзыв {{id}}",
+    "orderLine": "Заказ {{id}}",
+    "submissionReference": "Заявка {{id}}",
+    "emailOffLead": "Обновления появляются здесь, даже когда письма отключены.",
+    "markFailed": "Не удалось отметить события как прочитанные.",
+    "unread": "Не прочитано",
+    "pages": "Страницы событий"
   },
   "new": {
     "loading": "Загрузка…",
@@ -67,7 +86,14 @@
     "creationWasNotConfirmedKeepThisRequest": "Не удалось подтвердить создание переписки. Попробуйте ещё раз, ничего не меняя, чтобы открыть ту же переписку.",
     "accountRequestSubject": "Запрос аккаунта — {{game}}",
     "listingQuestion": "Вопрос об аккаунте {{listing}}",
-    "orderSubject": "Поддержка заказа {{name}}"
+    "orderSubject": "Поддержка заказа {{name}}",
+    "subjectPlaceholder": "С чем нужна помощь?",
+    "firstMessage": "Первое сообщение",
+    "message": "Сообщение",
+    "messagePlaceholder": "Расскажите подробнее",
+    "messageNotConfirmed": "Переписка открыта, но мы не смогли подтвердить отправку сообщения. Повторите, чтобы проверить; оно не будет отправлено дважды.",
+    "openWithoutMessage": "Открыть переписку",
+    "retrySend": "Повторить отправку"
   },
   "composer": {
     "messageAudience": "Получатели сообщения",
@@ -78,7 +104,8 @@
     "sendNotConfirmedYourMessageIsKept": "Не удалось подтвердить отправку сообщения. Оно осталось здесь. Повторите попытку, чтобы проверить. Сообщение не будет отправлено дважды.",
     "to": "Кому: {{audience}}",
     "pressEnter": "Нажимать Enter для отправки",
-    "noPasswords": "Никогда не отправляйте пароли в сообщениях."
+    "noPasswords": "Никогда не отправляйте пароли в сообщениях.",
+    "send": "Отправить"
   },
   "staffControls": {
     "manageConversation": "Управление перепиской",
@@ -91,15 +118,16 @@
     "linkToCustomerOrderID": "Связать с ID заказа клиента",
     "theOrderMustBelongToThisConversationS": "Заказ должен принадлежать клиенту этого чата. Исходный чат сохраняется.",
     "linkOrder": "Связать заказ",
-    "changed": "Чат изменился во время редактирования. Проверьте обновлённые настройки перед сохранением."
+    "changed": "Чат изменился во время редактирования. Проверьте обновлённые настройки перед сохранением.",
+    "boosterSharing": "Доступ бустера",
+    "boosterCanRead": "Назначенный бустер может читать этот чат.",
+    "sharingPaused": "Доступ бустера приостановлен."
   },
   "thread": {
-    "conversationSwitcher": "Переключение чатов",
     "inbox": "Входящие",
     "allConversations": "Все чаты",
     "loadingInbox": "Загружаем входящие…",
     "recentConversations": "Недавние чаты",
-    "refreshRecentConversations": "Обновить недавние чаты",
     "chat": "Чат",
     "status": "Статус",
     "unread": "Не прочитано",
@@ -123,7 +151,12 @@
     "unreadCount": "Непрочитанных: {{countLabel}}",
     "newMessagesCount": "Новые сообщения ({{countLabel}})",
     "added_few": "Новых сообщений в этом чате: {{countLabel}}.",
-    "added_many": "Новых сообщений в этом чате: {{countLabel}}."
+    "added_many": "Новых сообщений в этом чате: {{countLabel}}.",
+    "reconnect": "Переподключиться",
+    "breadcrumb": "Навигационная цепочка",
+    "messages": "Сообщения",
+    "conversation": "Переписка",
+    "conversationStarted": "Разговор начат · {{when}}"
   },
   "card": {
     "checkAccessAgain": "Снова проверить доступ",
@@ -156,7 +189,7 @@
     "availableUntilTime": "Доступно до {{time}}."
   },
   "create": {
-    "sendAForm": "＋ Отправить форму",
+    "sendAForm": "Отправить форму",
     "sendAForm2": "Отправить форму",
     "steps": "Шаги",
     "1Write": "1. Заполнить",
@@ -185,7 +218,7 @@
     "choicesOnePerLine": "Варианты (по одному в строке)",
     "required": "обязательно",
     "protectedSensitive": "Защищённое / конфиденциальное",
-    "addField": "＋ Добавить поле",
+    "addField": "Добавить поле",
     "expiresAfterHours": "Срок действия (часы)",
     "customerFallback": "клиент",
     "sentTo": "Форма отправлена. Получатель: {{recipient}}",
@@ -230,7 +263,6 @@
     "orderSupport": "Поддержка заказа",
     "preSalesSupport": "Поддержка до покупки",
     "waitingForYou": "Ожидаем вас",
-    "withSupport": "В работе у поддержки",
     "resolved": "Решено",
     "needsStaffReply": "Нужен ответ сотрудника",
     "waitingForCustomer": "Ожидаем клиента",
@@ -322,7 +354,6 @@
     "previouslySharedAccess": "Ранее переданные данные доступа",
     "chooseOneOfTheListedOptions": "Выберите один из предложенных вариантов.",
     "completeThisFieldUsingAtMost2000Characters": "Заполните поле, используя не более 2 000 символов.",
-    "closeNewConversation": "Закрыть новый чат",
     "newConversation": "Новый чат",
     "order": "Заказ",
     "submission": "Заявка",
@@ -389,7 +420,6 @@
     "reply": "Ответить",
     "separateDraftsAttachmentsResetWhenSwitchingAudience": "Черновики раздельные. При смене получателей вложения сбрасываются.",
     "internalProof": "Внутреннее подтверждение",
-    "proofImages": "Изображения подтверждения",
     "retrySameForm": "Повторить отправку той же формы",
     "sendForm": "Отправить форму",
     "shortText": "Короткий текст",
@@ -504,5 +534,10 @@
     "label22": "Ваша оплата зачислена",
     "label23": "Ваша игровая сессия подтверждена",
     "label24": "Ваша работа одобрена"
+  },
+  "status": {
+    "answered": "Есть ответ",
+    "open": "Открыта",
+    "closed": "Закрыта"
   }
 }

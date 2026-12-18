@@ -1,8 +1,35 @@
 import { render, screen, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { MemoryRouter } from "react-router";
-import { expect, it, vi } from "vitest";
-import { BoostRequestSteps } from "./purchase-steps";
+import { afterEach, expect, it, vi } from "vitest";
+import { BoostRequestSteps, StepList } from "./purchase-steps";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+function steps() {
+  render(
+    <StepList
+      name="Sign-in steps"
+      labels={["Email", "Code", "Authenticator"]}
+      current="Authenticator"
+    />,
+  );
+  return screen.getByRole("list", { name: "Sign-in steps" });
+}
+
+it("is a tab stop only while the row scrolls (card #586)", () => {
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(208);
+  vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(344);
+  expect(steps()).toHaveAttribute("tabindex", "0");
+});
+
+it("adds no idle tab stop when the row fits", () => {
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(416);
+  vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(416);
+  expect(steps()).not.toHaveAttribute("tabindex");
+});
 
 const css = readFileSync("app/orders/purchase-steps.css", "utf8");
 const phone = css.slice(

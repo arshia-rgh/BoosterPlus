@@ -12,7 +12,11 @@ import { useLocation, useNavigate, useSearchParams } from "../portal-router";
 import { z } from "../validation";
 import { APIError, post } from "../identity/api";
 import { Action, ErrorNotice, Issues, Text } from "../catalog/controls";
-import { conversationSchema, orderConversationRequest } from "./model";
+import {
+  conversationSchema,
+  messageSchema,
+  orderConversationRequest,
+} from "./model";
 import { releaseSchema } from "../catalog/model";
 import { useResource } from "../orders/resource";
 type OrderSupportProps = { id: string; name: string; admin?: boolean };
@@ -85,13 +89,31 @@ export function accountRequestSubject(
     game: game,
   });
 }
-export default function NewSupport() {
+export default function NewSupport({
+  cancel,
+  opened,
+  pending,
+}: {
+  cancel?: () => void;
+  /** Told once the conversation exists, so closing the dialog can open it. */
+  opened?: (id: string) => void;
+  /** Told while a start request is in flight, so the dialog stays open. */
+  pending?: (busy: boolean) => void;
+}) {
   const { t } = useI18n("support");
   const [params] = useSearchParams();
   const listing = params.get("listing") ?? "";
   const request = params.get("account_request") ?? "";
   if (accountRequestSlug.test(request))
-    return <AccountRequestStart key={request} slug={request} />;
+    return (
+      <AccountRequestStart
+        key={request}
+        slug={request}
+        cancel={cancel}
+        opened={opened}
+        pending={pending}
+      />
+    );
   return (
     <StartConversation
       initial={
@@ -105,11 +127,24 @@ export default function NewSupport() {
           : ""
       }
       slug=""
+      cancel={cancel}
+      opened={opened}
+      pending={pending}
     />
   );
 }
 // The subject names the published game from its public release, never raw URL text.
-function AccountRequestStart({ slug }: { slug: string }) {
+function AccountRequestStart({
+  slug,
+  cancel,
+  opened,
+  pending,
+}: {
+  slug: string;
+  cancel?: (() => void) | undefined;
+  opened?: ((id: string) => void) | undefined;
+  pending?: ((busy: boolean) => void) | undefined;
+}) {
   const { t } = useI18n("support");
   const resource = useResource(
     `/catalog/games/${encodeURIComponent(slug)}`,
@@ -120,28 +155,54 @@ function AccountRequestStart({ slug }: { slug: string }) {
       <p role="status">{t("new.loading", { defaultValue: "Loading…" })}</p>
     );
   if (resource.error || !resource.data)
-    return <StartConversation initial="" slug="" />;
+    return (
+      <StartConversation
+        initial=""
+        slug=""
+        cancel={cancel}
+        opened={opened}
+        pending={pending}
+      />
+    );
   return (
     <StartConversation
       initial={accountRequestSubject(resource.data.configuration.name, t)}
       slug={slug}
       request
+      cancel={cancel}
+      opened={opened}
+      pending={pending}
     />
   );
 }
+/**
+ * Card #568: subject and first message in one dialog. Both requests carry
+ * their own idempotency key, so a retry after an unconfirmed result opens the
+ * same conversation and sends the message once.
+ */
 function StartConversation({
   initial,
   slug,
   request = false,
+  cancel,
+  opened,
+  pending,
 }: {
   initial: string;
   slug: string;
   request?: boolean;
+  cancel?: (() => void) | undefined;
+  opened?: ((id: string) => void) | undefined;
+  pending?: ((busy: boolean) => void) | undefined;
 }) {
   const { t } = useI18n("support");
   const navigate = useNavigate(),
     [subject, setSubject] = useState(initial),
+    [message, setMessage] = useState(""),
     [key, setKey] = useState(() => crypto.randomUUID()),
+    [messageKey, setMessageKey] = useState(() => crypto.randomUUID()),
+    // Set once the conversation exists: the subject can no longer change.
+    [created, setCreated] = useState(""),
     [busy, setBusy] = useState(false),
     [unknown, setUnknown] = useState(false),
     [error, setError] = useState<unknown>(null),
@@ -154,7 +215,6 @@ function StartConversation({
       "input[name=subject]",
     );
     if (!input) return;
-    input.scrollIntoView({ block: "center" });
     input.focus({ preventScroll: true });
     input.setSelectionRange(input.value.length, input.value.length);
   }, [request]);
@@ -167,59 +227,92 @@ function StartConversation({
     undefined,
     !busy,
   );
-  const valid =
+  const validSubject =
     subject.trim().length > 0 &&
     Array.from(subject).length <= 160 &&
     !subject.includes("\0");
+  const validMessage = message.length <= 4000 && !message.includes("\0");
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (lock.current) return;
-    setIssues(
-      valid
-        ? []
-        : [
-            {
-              path: "subject",
-              message: localizedText(
-                "support:copy.enterAConversationSubjectOf1160Characters",
-                {
-                  defaultValue:
-                    "Enter a subject of up to {{limit}} characters.",
-                  limit: 160,
-                },
-              ),
-            },
-          ],
-    );
-    if (!valid) return;
+    const invalid: FieldIssue[] = [];
+    if (!validSubject)
+      invalid.push({
+        path: "subject",
+        message: localizedText(
+          "support:copy.enterAConversationSubjectOf1160Characters",
+          {
+            defaultValue: "Enter a subject of up to {{limit}} characters.",
+            limit: 160,
+          },
+        ),
+      });
+    if (!validMessage)
+      invalid.push({
+        path: "message",
+        message: localizedText("support:copy.writeAMessageOf14000Characters", {
+          defaultValue: "Write a message of up to {{limit}} characters.",
+          limit: 4000,
+        }),
+      });
+    setIssues(invalid);
+    if (invalid.length) return;
     lock.current = true;
     setBusy(true);
+    pending?.(true);
     setError(null);
     try {
-      const result = await post(
-        "/conversations",
-        { request_key: key, kind: "presales", order_id: "", subject, slug },
-        conversationSchema,
-      );
-      await navigate("/support/" + result.id);
+      let id = created;
+      if (!id) {
+        id = (
+          await post(
+            "/conversations",
+            { request_key: key, kind: "presales", order_id: "", subject, slug },
+            conversationSchema,
+          )
+        ).id;
+        setCreated(id);
+        opened?.(id);
+        setUnknown(false);
+      }
+      if (message.trim())
+        await post(
+          `/conversations/${encodeURIComponent(id)}/messages`,
+          {
+            request_key: messageKey,
+            purpose: "message",
+            body: message,
+            visibility: "public",
+            attachments: [],
+          },
+          messageSchema,
+        );
+      await navigate("/support/" + id);
     } catch (cause) {
       setError(cause);
-      if (cause instanceof APIError) setIssues(cause.issues);
+      // The message endpoint names the text "body"; the field here is "message".
+      if (cause instanceof APIError)
+        setIssues(
+          cause.issues.map((issue) =>
+            issue.path === "body" ? { ...issue, path: "message" } : issue,
+          ),
+        );
       setUnknown(uncertain(cause));
     } finally {
       lock.current = false;
       setBusy(false);
+      pending?.(false);
     }
   }
   return (
     <FieldValidation value={validation}>
       <form
         ref={form}
-        className="catalog-section"
+        className="chat-start"
         onSubmit={(event) => void submit(event)}
       >
-        <fieldset disabled={busy || unknown}>
-          <legend>
+        <fieldset disabled={busy || unknown || !!created}>
+          <legend className="sr-only">
             {request
               ? t("support:copy.requestAnAccount", {
                   defaultValue: "Request an account",
@@ -228,27 +321,14 @@ function StartConversation({
                   defaultValue: "Start a conversation",
                 })}
           </legend>
-          <p>
-            {request
-              ? t(
-                  "support:copy.nextDescribeTheAccountYouWantInTheChatDonTSharePasswordsOrCodes",
-                  {
-                    defaultValue:
-                      "Next, describe the account you want in the chat. Don’t share passwords or codes.",
-                  },
-                )
-              : t(
-                  "support:copy.questionsBeforeYouOrderDonTSharePasswordsOrCodes",
-                  {
-                    defaultValue:
-                      "Questions before you order. Don’t share passwords or codes.",
-                  },
-                )}
-          </p>
           <Text
             name="subject"
+            dir="auto"
             label={t("new.conversationSubject", {
               defaultValue: "Conversation subject",
+            })}
+            placeholder={t("support:new.subjectPlaceholder", {
+              defaultValue: "What do you need help with?",
             })}
             value={subject}
             change={(value) => {
@@ -256,39 +336,89 @@ function StartConversation({
               setKey(crypto.randomUUID());
               setError(null);
             }}
-            help={
-              request
-                ? ""
-                : t("support:copy.forAnExistingOrderUseItsMessagesTab", {
-                    defaultValue:
-                      "For an existing order, use its Messages tab.",
-                  })
-            }
           />
         </fieldset>
+        <fieldset disabled={busy || unknown}>
+          <legend className="sr-only">
+            {t("support:new.firstMessage", { defaultValue: "First message" })}
+          </legend>
+          <Text
+            name="message"
+            multiline
+            dir="auto"
+            maxLength={4000}
+            label={t("support:new.message", { defaultValue: "Message" })}
+            placeholder={t("support:new.messagePlaceholder", {
+              defaultValue: "Tell us more",
+            })}
+            value={message}
+            change={(value) => {
+              setMessage(value);
+              setMessageKey(crypto.randomUUID());
+              setError(null);
+            }}
+          />
+        </fieldset>
+        <p className="chat-start-note">
+          {t("support:composer.noPasswords", {
+            defaultValue: "Never send passwords in messages.",
+          })}
+        </p>
         {unknown && (
           <p role="status">
-            {t("new.creationWasNotConfirmedKeepThisRequest", {
-              defaultValue:
-                "We couldn’t confirm the conversation was created. Retry without changing anything to open the same one.",
-            })}
+            {created
+              ? t("support:new.messageNotConfirmed", {
+                  defaultValue:
+                    "Your conversation is open, but we couldn’t confirm your message was sent. Retry to check; it won’t be sent twice.",
+                })
+              : t("new.creationWasNotConfirmedKeepThisRequest", {
+                  defaultValue:
+                    "We couldn’t confirm the conversation was created. Retry without changing anything to open the same one.",
+                })}
           </p>
         )}
-        <div className="form-actions">
-          <button className="button" type="submit" disabled={busy}>
-            {busy
-              ? t("support:copy.opening", { defaultValue: "Opening…" })
-              : unknown
-                ? t("support:copy.retrySameConversation", {
-                    defaultValue: "Retry same conversation",
-                  })
-                : t("support:copy.startConversation", {
-                    defaultValue: "Start conversation",
-                  })}
-          </button>
-        </div>
         <ErrorNotice error={error} hideIssues />
         <Issues issues={issues} />
+        <div className="chat-start-actions">
+          {(created || cancel) && (
+            <button
+              type="button"
+              className="btn"
+              data-variant="quiet"
+              onClick={
+                created ? () => void navigate("/support/" + created) : cancel
+              }
+              disabled={busy}
+            >
+              {created
+                ? t("support:new.openWithoutMessage", {
+                    defaultValue: "Open conversation",
+                  })
+                : t("inbox.cancel", { defaultValue: "Cancel" })}
+            </button>
+          )}
+          <button
+            className="btn"
+            data-variant="primary"
+            type="submit"
+            disabled={busy}
+          >
+            {busy
+              ? t("support:copy.opening", { defaultValue: "Opening…" })
+              : // Once the conversation exists, the button only sends the message.
+                created
+                ? t("support:new.retrySend", {
+                    defaultValue: "Retry sending",
+                  })
+                : unknown
+                  ? t("support:copy.retrySameConversation", {
+                      defaultValue: "Retry same conversation",
+                    })
+                  : t("support:copy.startConversation", {
+                      defaultValue: "Start conversation",
+                    })}
+          </button>
+        </div>
       </form>
     </FieldValidation>
   );

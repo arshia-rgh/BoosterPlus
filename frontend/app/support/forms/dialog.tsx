@@ -101,6 +101,17 @@ function defaultCopy(
  * - `suspended` closes the native modal while keeping its contents mounted, so
  *   a page prompt behind the top layer can be reached. Clearing it reopens.
  */
+/** Gives a footer function the guarded close as a prop, never during render. */
+function Footer({
+  footer,
+  cancel,
+}: {
+  footer: ReactNode | ((cancel: () => void) => ReactNode);
+  cancel: () => void;
+}) {
+  return typeof footer === "function" ? footer(cancel) : footer;
+}
+
 export function FormDialog({
   title,
   close,
@@ -120,7 +131,8 @@ export function FormDialog({
   className?: string | undefined;
   confirm?: Partial<Record<Reason, DialogConfirmCopy>> | undefined;
   header?: ReactNode;
-  footer?: ReactNode;
+  /** A function gets the guarded close, for a footer Cancel (board `.dlg`). */
+  footer?: ReactNode | ((cancel: () => void) => ReactNode);
   focusTitle?: boolean | undefined;
   money?: boolean;
   suspended?: boolean | undefined;
@@ -253,7 +265,7 @@ export function FormDialog({
               hidden={!!confirm}
               inert={!!confirm}
             >
-              {footer}
+              <Footer footer={footer} cancel={requestClose} />
             </footer>
           )}
         </section>
@@ -313,7 +325,7 @@ export function FormDialog({
                 hidden={!!confirm}
                 inert={!!confirm}
               >
-                {footer}
+                <Footer footer={footer} cancel={requestClose} />
               </footer>
             )}
           </>
