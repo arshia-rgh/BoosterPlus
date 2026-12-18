@@ -8,7 +8,13 @@ import {
 } from "../ui/form-validation";
 import { couponIssues } from "./coupon-validation";
 import "../ui/secondary.css";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useBlocker } from "../portal-router";
 import { z } from "../validation";
 import { APIError, get, post } from "../identity/api";
@@ -251,6 +257,24 @@ export default function Coupons() {
     [history, setHistory] = useState<Coupon[]>([]);
   // Size of the last history page: a full page means older revisions exist.
   const [historyPage, setHistoryPage] = useState(0);
+  // Closing removes the focused button with the editor: land on the coupon's
+  // row, or the list card when it has none (a new coupon), never the page
+  // (#656). A layout effect, so focus never rests on the body between.
+  const closedID = useRef<string | null>(null);
+  const listCard = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (selected || closedID.current === null) return;
+    const index = items.findIndex((item) => item.id === closedID.current);
+    closedID.current = null;
+    const row =
+      index < 0
+        ? null
+        : listCard.current
+            ?.querySelectorAll<HTMLButtonElement>(".coupon-rail")
+            .item(index);
+    if (row && !row.matches(":disabled")) row.focus();
+    else listCard.current?.focus();
+  }, [selected, items]);
   // The last page removes the pressed button: keep focus in the list.
   const historyList = useRef<HTMLUListElement>(null);
   const olderPressed = useRef(false);
@@ -536,7 +560,12 @@ export default function Coupons() {
           </div>
         )}
         <div className="coupon-layout">
-          <section className="ui-card" aria-labelledby="coupon-list">
+          <section
+            className="ui-card"
+            aria-labelledby="coupon-list"
+            ref={listCard}
+            tabIndex={-1}
+          >
             <CardHead
               id="coupon-list"
               title={t("coupons.manageCoupons", {
@@ -1200,6 +1229,7 @@ export default function Coupons() {
                       className="btn"
                       data-variant="quiet"
                       onClick={() => {
+                        closedID.current = selected.id;
                         setSelected(null);
                         setIssues([]);
                         setDirty(false);
