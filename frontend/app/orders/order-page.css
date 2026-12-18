@@ -416,6 +416,8 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
     gap: var(--space-5);
+    /* Card #647: each card takes its own height, not its neighbour's. */
+    align-items: start;
   }
   .op-section .op-grid > .catalog-section,
   .op-section > :is(.catalog-section, .ui-action-fields) {
