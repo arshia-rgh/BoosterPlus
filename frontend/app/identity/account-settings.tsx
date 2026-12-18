@@ -166,7 +166,9 @@ export function Security({
               defaultValue: "Set up authenticator",
             })}
             success=""
-            disabled={!!enrollment || setupExpired || starting}
+            // The Form's own busy state covers `starting`; disabling it here
+            // would drop focus from the busy submit (#637).
+            disabled={!!enrollment || setupExpired}
             submit={begin}
           />
         </div>

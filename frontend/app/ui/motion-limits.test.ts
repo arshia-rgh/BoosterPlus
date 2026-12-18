@@ -46,3 +46,11 @@ it("keeps the ring still in money dialogs and in a hidden busy label", () => {
   ])
     expect(selectors).toContain(place);
 });
+
+it("closes a dialog at once: no display or overlay hold after close (card #698)", () => {
+  // Nothing animates a dialog out (DESIGN §6.4 is entry only), so a held
+  // display only froze the frame while callers cleared the title and body.
+  const controls = css("app/ui/controls.css");
+  expect(controls).toMatch(/@starting-style\s*\{\s*dialog\[open\]/);
+  expect(controls).not.toMatch(/allow-discrete|transition-behavior/);
+});

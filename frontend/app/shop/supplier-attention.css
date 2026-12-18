@@ -163,8 +163,10 @@
     background: transparent;
     color: var(--accent, var(--action-hover));
   }
-  .supplier-resolution .button.secondary:hover:not(:disabled),
-  .supplier-recipient-dialog .button.secondary:hover:not(:disabled) {
+  .supplier-resolution
+    .button.secondary:hover:not(:disabled, [aria-disabled="true"]),
+  .supplier-recipient-dialog
+    .button.secondary:hover:not(:disabled, [aria-disabled="true"]) {
     background: var(--surface-3);
     color: var(--text);
   }
@@ -174,7 +176,10 @@
     color: var(--text);
   }
   .supplier-resolution
-    .button[data-variant="destructive"]:hover:not(:disabled) {
+    .button[data-variant="destructive"]:hover:not(
+      :disabled,
+      [aria-disabled="true"]
+    ) {
     background: var(--danger-bg);
   }
   .supplier-attention[data-tone="neutral"] {

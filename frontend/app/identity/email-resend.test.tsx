@@ -191,14 +191,20 @@ it("guards concurrent resends and handles a lost connection without inventing su
   await act(async () => {
     await vi.advanceTimersByTimeAsync(120000);
   });
+  const button = screen.getByRole("button", { name: "Resend code" });
+  button.focus();
   await act(async () => {
-    const button = screen.getByRole("button", {
-      name: "Resend code",
-    });
     fireEvent.click(button);
     fireEvent.click(button);
     await vi.advanceTimersByTimeAsync(0);
   });
+  expect(fixture.count()).toBe(2);
+  // Sending is busy, not disabled: focus stays and clicks are ignored (#637).
+  expect(button).toHaveAttribute("aria-busy", "true");
+  expect(button).toHaveAttribute("aria-disabled", "true");
+  expect(button).not.toBeDisabled();
+  expect(button).toHaveFocus();
+  fireEvent.click(button);
   expect(fixture.count()).toBe(2);
   expect(
     screen.getByRole("button", { name: "Verify email code" }),

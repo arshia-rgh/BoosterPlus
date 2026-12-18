@@ -1,11 +1,17 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
-import { MemoryRouter, useLocation } from "react-router";
+import {
+  createMemoryRouter,
+  MemoryRouter,
+  RouterProvider,
+  useLocation,
+} from "react-router";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import { APIError, command } from "../identity/api";
 import { useResource } from "../orders/resource";
@@ -242,6 +248,49 @@ it("keeps filters in the URL and says when an account ID is incomplete", () => {
   expect(screen.getByLabelText("Query")).toHaveTextContent(
     "?customer=abc&state=rejected",
   );
+});
+
+it("keeps an account ID search still loading when Status changes (#658)", async () => {
+  media([]);
+  const id = "5eed819a-a8d2-4736-81b1-06bfdc29d800";
+  let land = () => {};
+  const gate = new Promise<null>((resolve) => {
+    land = () => {
+      resolve(null);
+    };
+  });
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/admin/media",
+        element: <MediaDirectory />,
+        // The search navigation stays pending until the test lets it land.
+        loader: ({ request }) =>
+          new URL(request.url).searchParams.get("customer") ? gate : null,
+      },
+    ],
+    { initialEntries: ["/admin/media"] },
+  );
+  render(<RouterProvider router={router} />);
+  const filters = await screen.findByRole("search", {
+    name: "Filter this list",
+  });
+  fireEvent.change(within(filters).getByLabelText("Uploader account ID"), {
+    target: { value: id },
+  });
+  fireEvent.submit(filters);
+  fireEvent.change(within(filters).getByLabelText("Status"), {
+    target: { value: "rejected" },
+  });
+  await act(async () => {
+    land();
+    await gate;
+  });
+  await waitFor(() => {
+    const params = new URLSearchParams(router.state.location.search);
+    expect(params.get("customer")).toBe(id);
+    expect(params.get("state")).toBe("rejected");
+  });
 });
 
 const subscription = (

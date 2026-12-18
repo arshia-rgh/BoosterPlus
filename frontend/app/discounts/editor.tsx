@@ -1147,13 +1147,15 @@ export function DiscountEditor({
                   <Button
                     type="submit"
                     busy={busy === "start" || busy === "save"}
-                    busyLabel={
-                      busy === "save"
-                        ? t("editor.saving", { defaultValue: "Saving…" })
-                        : t("editor.checkingPrices", {
-                            defaultValue: "Checking prices…",
-                          })
-                    }
+                    // Start keeps its own word beside the ring; Save changes
+                    // always reserves "Saving…", so its width holds (#637).
+                    {...(rule && rule.status !== "draft"
+                      ? {
+                          busyLabel: t("editor.saving", {
+                            defaultValue: "Saving…",
+                          }),
+                        }
+                      : {})}
                     disabled={
                       (!!busy && busy !== "start" && busy !== "save") ||
                       (!!rule && rule.status !== "draft" && !dirty) ||

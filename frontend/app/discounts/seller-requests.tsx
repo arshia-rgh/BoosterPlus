@@ -1013,7 +1013,7 @@ function Decision({
       </p>
       <div className="discount-action-row" data-edit-entry>
         <Button
-          disabled={reserved || !!busy}
+          disabled={reserved || (!!busy && busy !== "approve")}
           busy={busy === "approve"}
           busyLabel={t("sellerRequests.approving", {
             defaultValue: "Approving…",

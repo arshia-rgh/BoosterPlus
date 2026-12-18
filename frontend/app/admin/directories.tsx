@@ -164,10 +164,7 @@ function DirectoryToolbar({
             },
           ]}
           apply={(key, value) => {
-            apply(
-              key === "customer" ? value : typed,
-              key === "state" ? value : state,
-            );
+            apply(key === "customer" ? "customer" : "state", value);
           }}
         />
         {refresh}

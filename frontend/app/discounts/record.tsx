@@ -177,6 +177,7 @@ function RecordActions({
   const [error, setError] = useState<unknown>(null);
   const [confirming, setConfirming] = useState(false);
   const lock = useRef(false);
+  const row = useRef<HTMLDivElement>(null);
   const location = useLocation();
   async function run(action: RuleAction) {
     if (lock.current) return;
@@ -202,6 +203,10 @@ function RecordActions({
       });
       setConfirming(false);
       changed(next, actionCopy(action, t)[1]);
+      // The pressed button is replaced by its opposite (Pause by Resume), so
+      // focus moves to the group rather than to <body> or onto that opposite
+      // action, where a held Enter would undo the change (#637).
+      if (row.current?.contains(document.activeElement)) row.current.focus();
     } catch (cause) {
       setError(cause);
     } finally {
@@ -231,6 +236,8 @@ function RecordActions({
         </Note>
       )}
       <div
+        ref={row}
+        tabIndex={-1}
         className="discount-action-row"
         role="group"
         aria-label={t("record.discountStatusActions", {
@@ -244,7 +251,11 @@ function RecordActions({
               key={action}
               data-action="end"
               variant="destructive"
-              disabled={dirty || !!busy}
+              // The dialog closes before ending (no stacked verification
+              // modal), so this opener shows the ring and keeps focus (#637).
+              busy={busy === "end"}
+              busyLabel={t("record.ending", { defaultValue: "Ending…" })}
+              disabled={dirty || (!!busy && busy !== "end")}
               aria-haspopup="dialog"
               onClick={() => {
                 setConfirming(true);
@@ -262,13 +273,6 @@ function RecordActions({
               }
               disabled={dirty || (!!busy && busy !== action)}
               busy={busy === action}
-              busyLabel={
-                action === "activate" || action === "resume"
-                  ? t("record.checkingPrices", {
-                      defaultValue: "Checking prices…",
-                    })
-                  : t("record.pleaseWait", { defaultValue: "Please wait…" })
-              }
               onClick={() => {
                 void run(action);
               }}

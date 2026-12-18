@@ -239,8 +239,11 @@ export function History({
             className="btn"
             data-variant="secondary"
             data-size="sm"
-            disabled={busy}
+            // Busy stays focusable (#637); the click is ignored meanwhile.
+            aria-disabled={busy || undefined}
+            aria-busy={busy || undefined}
             onClick={() => {
+              if (busy) return;
               pressed.current = true;
               more();
             }}
