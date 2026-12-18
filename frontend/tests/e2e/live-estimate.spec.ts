@@ -44,11 +44,13 @@ async function bounds(locator: Locator) {
 }
 /**
  * The content column's start edge against the game FAQ's, or, where the page
- * has no FAQ, against its own h1 (the section's rail, DESIGN §4.4).
+ * has no FAQ, against its own h1 (the section's rail, DESIGN §4.4). Card
+ * #560: a detail page's own section carries the container, so the content
+ * column is the local content's first box.
  */
 async function gutterLayout(page: Page) {
   return page.evaluate(() => {
-    const content = document.querySelector(".game-local-content");
+    const content = document.querySelector(".game-local-content > *");
     const faq =
       document.querySelector(".game-faq") ?? document.querySelector("main h1");
     if (!content || !faq) throw new Error("Missing content or rail");
@@ -342,13 +344,12 @@ test("shared accounts, shop and package gutters match their game FAQ", async ({
     await page.setViewportSize({ width, height: 844 });
     // D8: the accounts and shop sections are paths of their own. F-05
     // (round 23): the FAQ shows where the catalog has entries for that
-    // page's service. This catalog's entries are untagged boosting ones, so
-    // packages show it and accounts and shop align with their own h1.
+    // page's service; card #560: only on the hub and the boosting list, so
+    // a package (a detail page) has none either. All three align with
+    // their own h1.
     for (const suffix of ["/accounts", "/shop", `/packages/${pack.key}`]) {
       await page.goto(`${origin}/games/mobile-legends${suffix}`);
-      await expect(page.locator(".game-faq")).toHaveCount(
-        suffix.startsWith("/packages") ? 1 : 0,
-      );
+      await expect(page.locator(".game-faq")).toHaveCount(0);
       const layout = await gutterLayout(page);
       expect(Math.abs(layout.content - layout.faq)).toBeLessThanOrEqual(1);
       expect(layout.width).toBeLessThanOrEqual(width);

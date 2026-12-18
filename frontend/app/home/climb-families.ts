@@ -88,3 +88,17 @@ export function moveCurrent(
     note: `Target moved to ${familyName(moved)}.`,
   };
 }
+
+/**
+ * A family's tint step (1–6) along the game's families (§6.11). The package
+ * tiles and the configurator's rank tiles share it (B7).
+ */
+export function familyTier(
+  family: RankFamily | null | undefined,
+  families: readonly RankFamily[],
+) {
+  const index = family ? families.indexOf(family) : -1;
+  return index < 0
+    ? 1
+    : Math.min(6, Math.floor((index * 6) / families.length) + 1);
+}

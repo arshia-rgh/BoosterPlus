@@ -1,18 +1,13 @@
 import { useI18n } from "../i18n/provider";
 import type { TFunction } from "i18next";
-import { isCustomBoostPath } from "./boost-urls";
 import type { ResourceSeed } from "../orders/resource";
 import type { DiscoveryView } from "./public-discovery";
-import { GameBanner, GameThumbnail, hasGameBanner } from "./game-thumbnail";
-import CustomBoostAction from "./custom-boost-action";
-import "./service-tiles.css";
 import {
   createContext,
   useContext,
   useState,
   useRef,
   useEffect,
-  useCallback,
   type ReactNode,
 } from "react";
 import {
@@ -27,15 +22,9 @@ import {
 } from "../portal-router";
 import { GameDiscovery } from "./game-discovery";
 import { activeServices, publicDescription } from "./game-state";
-import {
-  capabilitiesFor,
-  serviceLabel,
-  selectedService,
-  type ServiceKind,
-} from "./public-discovery";
-import { serviceHref } from "../experience/navigation";
-import { Disclosure } from "../ui/primitives/disclosure";
-import { FavoriteButton } from "../orders/favorites";
+import { capabilitiesFor, selectedService } from "./public-discovery";
+import { Note } from "../ui/note";
+import { bandTitle, GameBand, GameFaq, type Section } from "./game-band";
 import type { Release } from "./model";
 import "./game-shell.css";
 
@@ -51,7 +40,6 @@ export function GameShell({
   const { t } = useI18n("catalog");
   const [query] = useSearchParams();
   const { pathname } = useLocation();
-  const requested = query.get("path");
   const detail =
     /^\/games\/[^/]+\/(accounts|packages|services|boosting|shop|news)\/[^/]+\/?$/.test(
       pathname,
@@ -64,14 +52,6 @@ export function GameShell({
     ":" +
     (query.get("path") ?? "");
   const revalidator = useRevalidator();
-  // P-5: the banner falls back to the shipped header if its file fails.
-  const [bannerFailed, setBannerFailed] = useState("");
-  const failBanner = useCallback(() => {
-    setBannerFailed(release.slug);
-  }, [release.slug]);
-  const banner =
-    hasGameBanner(release.slug, release.art_approved) &&
-    bannerFailed !== release.slug;
   const matches = useMatches();
   // The featured offers are read on the server (BT-06, round 7, CLS): by
   // the hub's loader on the hub, by the game layout's loader elsewhere.
@@ -125,49 +105,18 @@ export function GameShell({
   }, [focusPath, retryGeneration]);
   // Moving between game pages focuses the new page's h1 through the shared
   // RouteFocus in the root layout (DESIGN §7.4); no second focus manager.
-  const path = isCustomBoostPath(pathname)
-    ? "custom"
-    : pathname.includes("/packages/")
-      ? "packages"
-      : requested === "custom" || requested === "packages"
-        ? requested
-        : "all";
-  // The hub alone carries the game header; every sub-page gets the game bar
-  // (DESIGN §7.3, 03 §2.3), so the hero never repeats.
   const selected = selectedService(pathname, query);
   const hub = /^\/games\/[^/]+\/?$/.test(pathname) && !selected;
-  // Card #370: never a not-open game's description.
-  const lead = firstSentence(publicDescription(release));
-  const faq = release.configuration.faqs.length > 0 && (
-    <section className="game-faq game-band" aria-labelledby="game-faq-title">
-      <h2 id="game-faq-title">
-        {t("gameShell.questionsAbout", {
-          defaultValue: "Questions about {{game}}",
-          game: release.configuration.name,
-        })}
-      </h2>
-      {release.configuration.faqs.map((faq, i) => (
-        <Disclosure
-          key={i}
-          summary={
-            <bdi dir="auto" lang="en">
-              {faq.question}
-            </bdi>
-          }
-          headingLevel={3}
-        >
-          <p dir="auto" lang="en">
-            {faq.answer}
-          </p>
-        </Disclosure>
-      ))}
-    </section>
-  );
+  const section: Section = hub
+    ? "hub"
+    : pathname.split("/")[3] === "reviews"
+      ? "reviews"
+      : (selected ?? "hub");
   const localPanel = (
     <div
       key={retryGeneration}
       ref={localContent}
-      className="game-local-content game-band"
+      className="game-local-content"
     >
       <RetryFocus
         value={() => {
@@ -179,254 +128,112 @@ export function GameShell({
     </div>
   );
   const paused = release.paused && (
-    <p className="game-paused" role="status">
-      {t("gameShell.orderingIsPausedForThisGame", {
-        defaultValue: "Ordering is paused for this game.",
-      })}
-    </p>
+    <div className="wrap game-paused-note">
+      <Note
+        tone="warning"
+        title={t("band.pausedTitle", {
+          defaultValue: "{{game}} is paused",
+          game: release.configuration.name,
+        })}
+      >
+        {t("band.pausedBody", {
+          defaultValue:
+            "Ordering is paused for this game. Your existing orders are still in My account.",
+        })}
+      </Note>
+    </div>
   );
   if (detail) {
-    // The game bar sits between the header and main (DESIGN §7.1). Same tree
-    // shape as the list branch below (Provider → GameBar, main), so opening
-    // an item keeps the shell and the bar mounted instead of rebuilding them.
+    // Detail pages (a package, the configurator, an item) have no band:
+    // their own crumbs lead (canvas Package, Configurator).
     return (
-      <>
-        <GameBar release={release} />
-        <main
-          id="main"
-          className="game-shell detail-shell"
-          data-register="world"
-        >
-          <div className="wrap">
-            {paused}
-            {localPanel}
-            {(path === "packages" || path === "custom") && faq}
-          </div>
-        </main>
-      </>
-    );
-  }
-  return (
-    <>
-      {/* R-038: every game page, the hub included, has the game bar. */}
-      <GameBar release={release} />
       <main
         id="main"
-        className="game-shell"
+        className="game-shell detail-shell"
         data-register="world"
-        data-hub={hub || undefined}
+        data-game={release.slug}
       >
-        {/* R-039 as amended by P-5: a game with owner-approved art shows it
-            once, as a 21:9 banner beside the h1 from 1024 and above it
-            below; any other game keeps the 160 × 90 thumbnail beside its
-            name, or its name alone. */}
-        {hub && (
-          <header
-            className="wrap game-hub-header"
-            data-banner={banner || undefined}
-          >
-            {banner && (
-              <GameBanner
-                slug={release.slug}
-                approved={release.art_approved}
-                onFail={failBanner}
-              />
-            )}
-            <div className="game-hub-text">
-              {/* Round 6 (all five): the thumbnail sits beside the h1
-                  from 768 px, top-aligned, and above it on phones. */}
-              <div className="game-hub-title">
-                {!banner && (
-                  <GameThumbnail
-                    slug={release.slug}
-                    approved={release.art_approved}
-                  />
-                )}
-                <h1 className="display">{release.configuration.name}</h1>
-              </div>
-              {lead && (
-                <p className="game-hub-lead" dir="auto" lang="en">
-                  {lead}
-                </p>
-              )}
-              {paused}
-              <FavoriteButton
-                key={release.slug}
-                kind="game"
-                slug={release.slug}
-                gameLabel
-              />
-            </div>
-          </header>
-        )}
-        <div className="wrap">
-          {!hub && (
-            <h1 className="game-section-title">
-              {sectionTitle(release.configuration.name, pathname, selected, t)}
-            </h1>
-          )}
-          <GameDiscovery
-            release={release}
-            refreshRelease={() => {
-              void revalidator.revalidate();
-            }}
-            selected={selected}
-            action={<CustomBoostAction key={focusPath} release={release} />}
-            // F-05: the catalog's FAQ entries carry no service tag and are
-            // about boosting, so they show on the hub and the boosting pages
-            // only; shop, accounts and news show none.
-            after={hub || selected === "boost" ? faq : null}
-            discoverySeed={discoverySeed}
-          >
-            {!hub && paused}
-            {localPanel}
-          </GameDiscovery>
-        </div>
+        {paused}
+        {localPanel}
       </main>
-    </>
-  );
-}
-
-/** The hub shows the description's first sentence whole, never cut off. */
-function firstSentence(text: string) {
-  const match = /^.*?[.!?](?=\s|$)/s.exec(text.trim());
-  return (match ? match[0] : text).trim();
-}
-
-/** The h1 of a game list sub-page (one h1 per page, DESIGN §2.3). */
-function sectionTitle(
-  game: string,
-  pathname: string,
-  selected: ServiceKind | null,
-  t: TFunction,
-) {
-  const section = pathname.split("/")[3] ?? "";
-  if (section === "reviews")
-    return t("gameShell.sectionReviews", {
-      defaultValue: "{{game}} reviews",
-      game,
-    });
-  if (selected === "boost")
-    return t("gameShell.sectionBoost", {
-      defaultValue: "{{game}} boosting",
-      game,
-    });
-  if (selected)
-    return t(`gameShell.section${selected}`, {
-      defaultValue: `{{game}} ${selected}`,
-      game,
-    });
-  return game;
-}
-
-/**
- * Game bar (DESIGN §7.3): sticky under the header on game sub-pages. Only
- * active services are listed (card #459, owner O9): paused and off ones are
- * absent, and the hub's own state line says what is paused.
- */
-export function GameBar({ release }: { release: Release }) {
-  const { t } = useI18n("catalog");
-  const { pathname, search } = useLocation();
-  // The header's per-service rule (#370): paused and off are absent. Unlike
-  // the header, the bar has no open-game check, so News alone still shows.
-  const services = activeServices({ capabilities: capabilitiesFor(release) });
-  const slug = release.slug;
-  const current = (kind: ServiceKind | "reviews") =>
-    kind === "boost"
-      ? /\/(services|packages|boosting)(\/|$)/.test(pathname) ||
-        new URLSearchParams(search).get("service") === "boost"
-      : pathname.startsWith(`/games/${slug}/${kind}`);
-  const bar = useRef<HTMLElement>(null);
-  useEffect(() => {
-    // Centre the current item by scrolling the bar's own scroller, and only
-    // when it overflows. scrollIntoView would also move the browser's
-    // sequential focus starting point to that link, so the first Tab would
-    // skip the skip link and the header (round 7, WCAG 2.4.1 and 2.4.3).
-    const item = bar.current?.querySelector<HTMLElement>(
-      '[aria-current="page"]',
     );
-    let scroller = item?.parentElement ?? null;
-    while (scroller && scroller !== bar.current) {
-      if (scroller.scrollWidth > scroller.clientWidth) break;
-      scroller = scroller.parentElement;
-    }
-    if (!item || !scroller || scroller.scrollWidth <= scroller.clientWidth)
-      return;
-    const left =
-      item.getBoundingClientRect().left -
-      scroller.getBoundingClientRect().left +
-      scroller.scrollLeft;
-    scroller.scrollTo({
-      left: left - (scroller.clientWidth - item.offsetWidth) / 2,
-    });
-  }, [pathname, search]);
-  useEffect(() => {
-    // Fade the edges only while the links scroll: a short bar (often just
-    // Reviews, #459) would otherwise have its own words faded.
-    const list = bar.current?.querySelector("ul");
-    if (!list) return;
-    // > 1: a fractional list width can round scrollWidth up by one pixel.
-    const measure = () =>
-      list.toggleAttribute(
-        "data-overflow",
-        list.scrollWidth - list.clientWidth > 1,
-      );
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(list);
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
+  }
+  const lead =
+    section === "hub"
+      ? hubLead(release, t)
+      : section === "shop"
+        ? t("band.shopLead", {
+            defaultValue:
+              "Top-ups and items, delivered to the game ID you give.",
+          })
+        : section === "accounts"
+          ? t("band.accountsLead", {
+              defaultValue:
+                "Accounts for sale, checked by our team before they are listed.",
+            })
+          : undefined;
   return (
-    <nav
-      ref={bar}
-      className="game-bar"
-      aria-label={t("gameShell.sectionsFor", {
-        defaultValue: "{{game}} sections",
-        game: release.configuration.name,
-      })}
+    <main
+      id="main"
+      className="game-shell"
+      data-register="world"
+      data-game={release.slug}
     >
-      <div className="wrap game-bar-inner">
-        {/* On the hub the game's own link is the current item, so the hub
-            has one underline, here, like every section. */}
-        <Link
-          className="game-bar-game"
-          to={`/games/${slug}`}
-          aria-current={
-            pathname.replace(/\/$/, "") === `/games/${slug}`
-              ? "page"
-              : undefined
-          }
-        >
-          <span>{release.configuration.name}</span>
-        </Link>
-        <ul className="game-bar-links">
-          {services.map((kind) => (
-            <li key={kind}>
-              <Link
-                className="game-bar-link"
-                to={serviceHref(slug, kind)}
-                aria-current={current(kind) ? "page" : undefined}
-              >
-                {serviceLabel(kind, t)}
-              </Link>
-            </li>
-          ))}
-          <li>
-            <Link
-              className="game-bar-link"
-              to={`/games/${slug}/reviews`}
-              aria-current={current("reviews") ? "page" : undefined}
+      <GameBand
+        release={release}
+        section={section}
+        title={bandTitle(t, release.configuration.name, section)}
+        lead={lead}
+      />
+      {section === "hub" || section === "boost" ? (
+        // The hub and boosting lists are the canvas pages themselves; the
+        // hub places its own paused note between its offers and the FAQ.
+        <>
+          {section === "boost" && paused}
+          {localPanel}
+          <GameFaq release={release} />
+        </>
+      ) : (
+        <>
+          {paused}
+          <div className="wrap">
+            <GameDiscovery
+              release={release}
+              refreshRelease={() => {
+                void revalidator.revalidate();
+              }}
+              selected={selected}
+              discoverySeed={discoverySeed}
             >
-              {t("gameShell.reviews", { defaultValue: "Reviews" })}
-            </Link>
-          </li>
-        </ul>
-      </div>
-    </nav>
+              {localPanel}
+            </GameDiscovery>
+          </div>
+        </>
+      )}
+    </main>
   );
+}
+
+/** The hub's lead: the canvas line while all three sales are open (it names
+ * them), else the description's first sentence, whole (card #370: never a
+ * not-open game's description). */
+function hubLead(release: Release, t: TFunction) {
+  const active = activeServices({ capabilities: capabilitiesFor(release) });
+  if (
+    !release.paused &&
+    (["boost", "shop", "accounts"] as const).every((kind) =>
+      active.includes(kind),
+    )
+  )
+    return t("band.hubLead", {
+      defaultValue:
+        "Boosts, in-game items and accounts. Paid from your PLAYORA wallet.",
+    });
+  const text = publicDescription(release).trim();
+  const match = /^.*?[.!?](?=\s|$)/s.exec(text);
+  const lead = (match ? match[0] : text).trim();
+  // Staff write the description in English (B2).
+  return lead ? <span lang="en">{lead}</span> : undefined;
 }
 
 export function GameContentError() {
@@ -439,7 +246,7 @@ export function GameContentError() {
   const missing = isRouteErrorResponse(error) && error.status === 404;
   return (
     <section
-      className="game-content-error"
+      className="wrap game-content-error"
       aria-labelledby="game-content-error-title"
     >
       <meta name="robots" content="noindex,nofollow" />

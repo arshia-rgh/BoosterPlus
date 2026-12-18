@@ -61,14 +61,17 @@ it("keeps off services hidden and paused games non-interactive without losing id
   expect(screen.queryByRole("link")).not.toBeInTheDocument();
   // Card #370: a paused game stays in the main list as a row, not a link.
   expect(screen.getByRole("heading", { name: "Example" })).toBeVisible();
-  expect(screen.getByText("Paused")).toBeVisible();
+  // The group heading and the row's state pill both say so.
+  expect(screen.getByRole("heading", { name: "Paused" })).toBeVisible();
+  expect(screen.getByText("Paused", { selector: ".game-pill" })).toBeVisible();
   expect(screen.queryByText("Shop")).not.toBeInTheDocument();
   rerender(
     <MemoryRouter>
       <GameCards games={[{ ...game, paused: false }]} intent="?path=custom" />
     </MemoryRouter>,
   );
-  expect(screen.getByRole("link")).toHaveAttribute(
+  // Live: a Boosting chip and Open, which keeps the intent.
+  expect(screen.getByRole("link", { name: "Open Example" })).toHaveAttribute(
     "href",
     "/games/game?path=custom",
   );

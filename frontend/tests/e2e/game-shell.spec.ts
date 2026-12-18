@@ -13,8 +13,11 @@ test("game identity leads into focused service and package pages with recovery o
   await heading.evaluate((element) => {
     element.setAttribute("data-persistence-check", "original");
   });
-  // R-034: the hub's service cards are whole-card service rows.
-  await page.locator(".service-row").filter({ hasText: "Boosting" }).click();
+  // Card #560: the hub's service cards are whole-card links.
+  await page
+    .locator(".game-services a.game-service")
+    .filter({ hasText: "Boosting" })
+    .click();
   await expect(page).toHaveURL(`/games/${slug}/boosting`);
   const custom = page.getByRole("link", {
     name: "Build a custom boost",
@@ -35,9 +38,13 @@ test("game identity leads into focused service and package pages with recovery o
   );
   await expect(page.locator(".game-stage")).toHaveCount(0);
   await expect(page.getByRole("main")).toHaveCount(1);
+  // Card #560: the configurator has no band; its crumbs (Games / game /
+  // Boosting / service) keep the game context.
+  const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
+  await expect(crumbs).toContainText(name ?? "");
   await expect(
-    page.getByRole("navigation", { name: "Breadcrumb" }),
-  ).toContainText(name ?? "");
+    crumbs.getByRole("link", { name: "Boosting", exact: true }),
+  ).toHaveAttribute("href", `/games/${slug}/boosting`);
   await page.goBack();
   await expect(page).toHaveURL(`/games/${slug}/boosting`);
   // L4 / R-038: each section page's h1 names the game and the section.
@@ -48,15 +55,15 @@ test("game identity leads into focused service and package pages with recovery o
   await expect(page.locator(".game-local-content h1")).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(`/games/${slug}/boosting`);
-  // R-038: the game bar is the persistent part of the game shell (each
-  // section has its own h1, L4), so it is what must survive client-side
-  // moves. The old "← Back to choose a service" link went with the stage;
-  // the bar's game link returns to the hub.
+  // R-038 / card #560: the band's section tabs are the persistent part of
+  // the game shell (each section has its own h1, L4), so they are what must
+  // survive client-side moves. The old "← Back to choose a service" link
+  // went with the stage; the tabs' Overview returns to the hub.
   const bar = page.getByRole("navigation", { name: `${name ?? ""} sections` });
   await bar.evaluate((element) => {
     element.setAttribute("data-persistence-check", "returned");
   });
-  await bar.getByRole("link", { name: name ?? "", exact: true }).click();
+  await bar.getByRole("link", { name: "Overview", exact: true }).click();
   await expect(page).toHaveURL(`/games/${slug}`);
   await bar.locator(`a[href="/games/${slug}/reviews"]`).click();
   await expect(page).toHaveURL(`/games/${slug}/reviews`);

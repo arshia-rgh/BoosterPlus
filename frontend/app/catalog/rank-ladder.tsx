@@ -15,6 +15,7 @@ import { useI18n } from "../i18n/provider";
 import { createTranslator, type Translator } from "../i18n/runtime";
 import { useFirstView, type FirstView } from "../ui/first-view";
 import { MedallionSlot } from "./medallion-slot";
+import { familyTier } from "../home/climb-families";
 import type { Option } from "./model";
 import {
   RankEmblem,
@@ -22,6 +23,7 @@ import {
   rankFamily,
   rankFamilyGroups,
   longRankName,
+  tileRankName,
   type RankFamilyGroup,
 } from "./rank-emblem";
 import { RankSheet } from "./rank-sheet";
@@ -248,6 +250,7 @@ export default function RankLadder({
   medallions = false,
   disabled = false,
   preview,
+  tiles = false,
 }: {
   slug: string;
   options: readonly Option[];
@@ -287,6 +290,12 @@ export default function RankLadder({
    * off, and on any choice. The track itself never changes on a preview.
    */
   preview?: ((side: LadderSide, key: string | undefined) => void) | undefined;
+  /**
+   * The canvas Configurator's tiles (DESIGN §6.11): one tinted tile per
+   * family at every width (10 / 5 / 2 columns), a hint beside Now / Goal,
+   * and Now / Goal tags; no phone rows or rank sheet.
+   */
+  tiles?: boolean | undefined;
 }) {
   const { t } = useI18n("catalog");
   const id = useId();
@@ -318,6 +327,12 @@ export default function RankLadder({
       family: rankFamily(slug, label),
     };
   });
+  // shortcut: the families of this service's stops, not the whole catalog's
+  // (rankTier); they differ only for a service covering part of the ranks,
+  // so pass catalogFamilies down if such a game is added.
+  const families = [
+    ...new Set(stops.flatMap((stop) => (stop.family ? [stop.family] : []))),
+  ];
   const stopNames = stops.map((stop) => stop.group.name);
   const fromIndex = options.findIndex((option) => option.key === current.key);
   const fromOption = fromIndex >= 0 ? options.at(fromIndex) : undefined;
@@ -491,33 +506,48 @@ export default function RankLadder({
       data-same={sameStop || undefined}
       data-read-only={readOnly || undefined}
       data-disabled={(!readOnly && locked) || undefined}
+      data-layout={tiles ? "tiles" : undefined}
     >
       {!readOnly && (
-        <fieldset className="rank-ladder-mode" disabled={locked}>
-          <legend className="sr-only">
-            {t("catalog:rankLadder.editing", { defaultValue: "Editing" })}
-          </legend>
-          {(["current", "goal"] as const).map((side) => (
-            <label key={side} className="rank-ladder-mode-option">
-              <input
-                type="radio"
-                name={`${id}-mode`}
-                value={side}
-                checked={mode === side}
-                onChange={() => {
-                  setMode(side);
-                  setFocusStop(undefined);
-                  show(undefined, 0);
-                }}
-              />
-              <span>
-                {side === "current"
-                  ? t("catalog:rankLadder.now", { defaultValue: "Now" })
-                  : t("catalog:rankLadder.goal", { defaultValue: "Goal" })}
-              </span>
-            </label>
-          ))}
-        </fieldset>
+        <div className="rank-ladder-head">
+          <fieldset className="rank-ladder-mode" disabled={locked}>
+            <legend className="sr-only">
+              {t("catalog:rankLadder.editing", { defaultValue: "Editing" })}
+            </legend>
+            {(["current", "goal"] as const).map((side) => (
+              <label key={side} className="rank-ladder-mode-option">
+                <input
+                  type="radio"
+                  name={`${id}-mode`}
+                  value={side}
+                  checked={mode === side}
+                  onChange={() => {
+                    setMode(side);
+                    setFocusStop(undefined);
+                    show(undefined, 0);
+                  }}
+                />
+                <span>
+                  {side === "current"
+                    ? t("catalog:rankLadder.now", { defaultValue: "Now" })
+                    : t("catalog:rankLadder.goal", { defaultValue: "Goal" })}
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          {tiles && (
+            // Not live: the message line below already speaks the step.
+            <span className="rank-ladder-hint">
+              {mode === "current"
+                ? t("configurator.tapNow", {
+                    defaultValue: "Tap your current rank.",
+                  })
+                : t("configurator.tapGoal", {
+                    defaultValue: "Tap the rank you want to reach.",
+                  })}
+            </span>
+          )}
+        </div>
       )}
       <p className="sr-only" aria-live="polite" aria-atomic="true">
         {announcement}
@@ -572,6 +602,8 @@ export default function RankLadder({
                   readOnly ? undefined : !locked && index === tabStop ? 0 : -1
                 }
                 data-end={end}
+                // The tile's tint: the families in six steps (§6.11).
+                data-tier={familyTier(stop.family, families)}
                 data-between={between || undefined}
                 // An endpoint is never drawn dimmed (an invalid goal keeps
                 // its place and its amber ring), though it stays unavailable.
@@ -649,9 +681,11 @@ export default function RankLadder({
                 </span>
                 <span
                   className="rank-ladder-name"
+                  // Staff write rank names in English (hyphenation, §15.17 #9).
+                  lang="en"
                   data-long={longRankName(stop.group.name) || undefined}
                 >
-                  {stop.group.name}
+                  {tiles ? tileRankName(stop.group.name) : stop.group.name}
                 </span>
                 {end === "both" && divisions.length > 1 && (
                   <span className="rank-ladder-ticks" aria-hidden="true">
@@ -683,7 +717,26 @@ export default function RankLadder({
                     }
                   />
                 )}
-                {end && (
+                {end && tiles && (
+                  <span className="rank-ladder-tag" aria-hidden="true">
+                    {end === "both"
+                      ? t("ui:format.rankRoute", {
+                          defaultValue: "{{from}} → {{to}}",
+                          from: t("catalog:rankLadder.now", {
+                            defaultValue: "Now",
+                          }),
+                          to: t("catalog:rankLadder.goal", {
+                            defaultValue: "Goal",
+                          }),
+                        })
+                      : end === "current"
+                        ? t("catalog:rankLadder.now", { defaultValue: "Now" })
+                        : t("catalog:rankLadder.goal", {
+                            defaultValue: "Goal",
+                          })}
+                  </span>
+                )}
+                {end && !tiles && (
                   <span
                     className="rank-ladder-end"
                     data-edge={
@@ -728,7 +781,7 @@ export default function RankLadder({
 
       {/* Phones, read-only (R-063): the two endpoints as plain From and To
           rows, with the mini track; nothing to open or change. */}
-      {readOnly && (fromStop >= 0 || toStop >= 0) && (
+      {readOnly && !tiles && (fromStop >= 0 || toStop >= 0) && (
         <div className="rank-ladder-phone" data-read-only>
           {(["current", "goal"] as const).map((side) => {
             const option = side === "current" ? fromOption : goalOption;
@@ -778,7 +831,7 @@ export default function RankLadder({
           </span>
         </div>
       )}
-      {!readOnly && (
+      {!readOnly && !tiles && (
         <div className="rank-ladder-phone">
           {(["current", "goal"] as const).map((side) => {
             const option = side === "current" ? fromOption : goalOption;
@@ -869,6 +922,15 @@ export default function RankLadder({
           // above only says when the switch moves to Goal.
           aria-live="polite"
           data-empty={(!shownProblem && !check.message) || undefined}
+          // Tiles: the hint already says "Tap your current rank"; the line
+          // shows once it has something else to say.
+          data-quiet={
+            (tiles &&
+              !shownProblem &&
+              (check.state === "empty" ||
+                (check.state === "incomplete" && !check.needsStars))) ||
+            undefined
+          }
           data-tone={shownProblem ? "problem" : undefined}
         >
           {shownProblem && (

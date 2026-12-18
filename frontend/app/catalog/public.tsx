@@ -1,42 +1,46 @@
 import { useI18n } from "../i18n/provider";
+import { Aperture } from "../ui/primitives/aperture";
 import { resolveLocalizedText } from "../i18n/message";
 // The directory, hub and boosting list live in `game-pages.tsx`; these
 // re-exports keep older imports working. Routes import from there directly.
-import { variantPrice } from "./game-pages";
+import { rankTier, variantPrice } from "./game-pages";
+import { Dialog } from "../ui/primitives/dialog";
+import { rankArtwork, rankFamily, RankEmblem } from "./rank-emblem";
+import { MedallionSlot, type MedallionEndpoint } from "./medallion-slot";
 export {
   BoostingPage,
   GameCatalog,
   GamePage,
   offeringPath,
-  Offerings,
   variantPrice,
 } from "./game-pages";
 import {
   fixedClimb,
+  packageArt,
   PackageActionBar,
   packageAvailability,
-  PackageBuyDetails,
-  PackageHowItWorks,
-  packageArt,
   PackageVisual,
 } from "./package-overview";
-import { PackageLadder } from "./package-ladder";
 import { chooseFamily } from "./rank-stage";
 import { climbChoiceHandoff } from "./climb-choice";
 import { firstSentence } from "../home/tool-view";
 import { climbHandoff } from "../scenes/ascent-model";
 import { draftSnapshot, restoreConfiguration } from "./configuration-draft";
 import { Icon } from "../ui/icon";
-import { Aperture } from "../ui/primitives/aperture";
-import { Disclosure } from "../ui/primitives/disclosure";
-import { DetailBreadcrumb } from "./detail-breadcrumb";
 import { PackageContents } from "./package-scope";
 import "../ui/immersive-card.css";
 import "../ui/primitives/aperture.css";
 import { boostingPath, customBoostKey, customBoostPath } from "./boost-urls";
 import { serviceAvailable } from "./public-discovery";
 import { Subscribe } from "../availability/pages";
-import { useEffect, useId, useRef, useState } from "react";
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   Link,
   useLoaderData,
@@ -69,6 +73,7 @@ function splitIntro(text: string) {
   return { first, rest: trimmed.slice(first.length).trim() };
 }
 
+const noSubscription = () => () => undefined;
 export function ServicePage() {
   const release = useLoaderData<Release>(),
     params = useParams();
@@ -90,7 +95,7 @@ function ServiceDetails({
   release: Release;
   service: Service;
 }) {
-  const { t, locale } = useI18n("catalog");
+  const { t, locale, formatNumber } = useI18n("catalog");
   const [query, setQuery] = useSearchParams();
   const navigate = useNavigate();
   const [reviewed, setReviewed] = useState(false);
@@ -240,43 +245,69 @@ function ServiceDetails({
       stepTitle.current?.focus();
     }
   }, [stage]);
+  const stepNumber = stage === "estimate" ? 1 : 2;
+  // Canvas Configurator: crumbs, the title with the steps beside it, then
+  // the step's card beside the sticky "Your boost" card (from 1440) and
+  // "How pricing works" under the step's card.
   return (
-    <section className="game-panel">
-      <DetailBreadcrumb slug={release.slug} game={release.configuration.name}>
-        <Link preventScrollReset to={boostingPath(release.slug)}>
-          {t("public.boosting", { defaultValue: "Boosting" })}
-        </Link>
-      </DetailBreadcrumb>
-      {/* Title and lead read together; Save follows them in DOM and visual
-          order (beside them from 768, below them on phones). */}
-      <div className="configurator-head">
-        <div className="configurator-title">
-          <h1 dir="auto" lang="en">
+    <section className="wrap game-detail configurator">
+      <div className="configurator-crumbs">
+        <nav
+          className="game-crumbs"
+          aria-label={t("band.breadcrumb", { defaultValue: "Breadcrumb" })}
+        >
+          <Link to="/games">
+            {t("public.games", { defaultValue: "Games" })}
+          </Link>
+          <span aria-hidden="true">/</span>
+          <Link to={`/games/${release.slug}`}>
+            {release.configuration.name}
+          </Link>
+          <span aria-hidden="true">/</span>
+          <Link preventScrollReset to={boostingPath(release.slug)}>
+            {t("public.boosting", { defaultValue: "Boosting" })}
+          </Link>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page" dir="auto" lang="en">
             {service.name}
-          </h1>
-          {intro.first && (
-            <p className="configurator-intro" dir="auto" lang="en">
-              {intro.first}
-            </p>
-          )}
-        </div>
+          </span>
+        </nav>
         <FavoriteButton
           kind="service"
           slug={release.slug}
           service={service.key}
+          text
         />
       </div>
-      <BoostRequestSteps
-        current={stage === "estimate" ? "Goal" : "Details"}
-        back={{
-          // Back to the goal keeps every answer; the draft is the form's.
-          Goal: {
-            onClick: () => {
-              setStage("estimate");
+      <div className="configurator-head">
+        <div className="configurator-title">
+          {/* Catalog text is isolated inline, so the block keeps the
+              page's direction and alignment in Arabic. */}
+          <h1 className="game-h1">
+            <span dir="auto" lang="en">
+              {service.name}
+            </span>
+          </h1>
+          {intro.first && (
+            <p className="game-muted configurator-intro">
+              <span dir="auto" lang="en">
+                {intro.first}
+              </span>
+            </p>
+          )}
+        </div>
+        <BoostRequestSteps
+          current={stage === "estimate" ? "Goal" : "Details"}
+          back={{
+            // Back to the goal keeps every answer; the draft is the form's.
+            Goal: {
+              onClick: () => {
+                setStage("estimate");
+              },
             },
-          },
-        }}
-      />
+          }}
+        />
+      </div>
       {handoff && stage === "estimate" && (
         <p role="status" className="configuration-handoff">
           {resolveLocalizedText(handoff.notice, t, locale)}
@@ -285,19 +316,6 @@ function ServiceDetails({
       {/* Round 31: the form's own notice ("We restored your last choices",
           with Start over, 04 §5.2) is the one restore notice. A page notice
           here repeated it, and claimed a restore when nothing was saved. */}
-      <h2
-        ref={stepTitle}
-        tabIndex={-1}
-        className="configuration-step-title sr-only"
-      >
-        {stage === "estimate"
-          ? t("public.yourGoalAndEstimate", {
-              defaultValue: "Your goal and estimate",
-            })
-          : t("public.yourBoostDetails", {
-              defaultValue: "Your boost details",
-            })}
-      </h2>
       <RequestJourney>
         <DynamicForm
           key={release.id + service.key}
@@ -323,6 +341,30 @@ function ServiceDetails({
           paused={!serviceAvailable(release, "boost")}
           pricingHref={intro.rest ? "#how-pricing-works" : undefined}
           reviewRoute={reviewRoute}
+          heading={
+            <div className="configurator-card-head">
+              <h2
+                ref={stepTitle}
+                tabIndex={-1}
+                className="game-h3 configuration-step-title"
+              >
+                {stage === "estimate"
+                  ? t("public.yourGoalAndEstimate", {
+                      defaultValue: "Your goal and estimate",
+                    })
+                  : t("public.yourBoostDetails", {
+                      defaultValue: "Your boost details",
+                    })}
+              </h2>
+              <span className="game-subtle">
+                {t("configurator.stepOf", {
+                  defaultValue: "Step {{step}} of {{total}}",
+                  step: formatNumber(stepNumber),
+                  total: formatNumber(4),
+                })}
+              </span>
+            </div>
+          }
         />
       </RequestJourney>
       {/* R-062: "How pricing works" is a link under the estimate; it leads
@@ -330,22 +372,54 @@ function ServiceDetails({
       {intro.rest && (
         <section
           id="how-pricing-works"
-          className="configurator-pricing"
+          className="game-box configurator-pricing"
           aria-labelledby="how-pricing-works-title"
         >
-          <h2 id="how-pricing-works-title">
+          <h2 id="how-pricing-works-title" className="game-h3">
             {t("public.howPricingWorks", {
               defaultValue: "How pricing works",
             })}
           </h2>
-          <p dir="auto" lang="en">
-            {intro.rest}
+          <p className="game-muted">
+            <span dir="auto" lang="en">
+              {intro.rest}
+            </span>
           </p>
         </section>
       )}
     </section>
   );
 }
+/** A climb endpoint: the 2D emblem, with the 3D coin over it where it ships
+ * (DESIGN §15.17 item 1: the coins stay until the owner decides). */
+function PackageCoin({
+  slug,
+  rank,
+  fit,
+  endpoint,
+}: {
+  slug: string;
+  rank: string;
+  fit: string[];
+  endpoint: MedallionEndpoint;
+}) {
+  const box = useRef<HTMLSpanElement>(null);
+  const family = rankFamily(slug, rank);
+  return (
+    <span ref={box} className="game-package-coin">
+      <RankEmblem
+        slug={slug}
+        source={rankArtwork(slug, rank)}
+        name={rank}
+        fit={fit}
+      />
+      {family && (
+        <MedallionSlot endpoint={endpoint} family={family} box={box} />
+      )}
+    </span>
+  );
+}
+
 function PackageDetails({
   release,
   pack,
@@ -353,9 +427,24 @@ function PackageDetails({
   release: Release;
   pack: Package;
 }) {
-  const { t, locale } = useI18n("catalog");
+  const { t, locale, formatNumber, formatMoney } = useI18n("catalog");
   const [params, setParams] = useSearchParams();
   const { revalidate } = useRevalidator();
+  const [details, setDetails] = useState(false);
+  // Once opened, the details form stays mounted so closing the dialog keeps
+  // what the customer typed (N1); it is not in the first HTML.
+  const [detailsOpened, setDetailsOpened] = useState(false);
+  const openDetails = () => {
+    setDetails(true);
+    setDetailsOpened(true);
+  };
+  // Continue only opens a dialog, so it waits for React like other
+  // server-rendered controls (B3).
+  const hydrated = useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
+  );
   const selected = params.get("variant");
   const key =
     (selected === null
@@ -373,6 +462,8 @@ function PackageDetails({
     shown = variant ? variantPrice(release, pack.key, variant) : undefined;
   const active = serviceAvailable(release, "boost");
   const climb = variant && fixedClimb(release, service, variant, t);
+  const tier = rankTier(release);
+  const variantId = useId();
   const deliveryForm = service && variant?.preset_answers !== undefined && (
     <DynamicForm
       key={release.id + pack.key + variant.key}
@@ -391,160 +482,92 @@ function PackageDetails({
     />
   );
   const needsDetails = !!variant?.required_fields.length;
-  // Variant radio cards (04 §5.3; DESIGN §6.3): name and price block,
-  // a 2 px jade border and a check icon when chosen.
-  const variantName = useId();
-  const variantSelect = (
-    <fieldset className="variant-cards">
-      <legend>
-        {t("public.packageVariant", { defaultValue: "Package variant" })}
-      </legend>
-      <div className="variant-card-list">
-        {pack.variants.map((v) => {
-          const shown = variantPrice(release, pack.key, v);
-          const checked = v.key === key;
-          return (
-            <label
-              key={v.key}
-              className="variant-card"
-              data-checked={checked || undefined}
-            >
-              <input
-                className="variant-card-input"
-                type="radio"
-                name={variantName}
-                value={v.key}
-                checked={checked}
-                onChange={() => {
-                  setKey(v.key);
-                }}
-              />
-              <span className="variant-card-name">{v.name}</span>{" "}
-              <span className="variant-card-price">
-                {shown ? (
-                  <DiscountedPrice price={shown} size="inline" />
-                ) : (
-                  price(v, t, locale)
-                )}
-              </span>
-              {checked && (
-                <Icon className="variant-card-check" name="check-circle" />
-              )}
-            </label>
-          );
-        })}
-      </div>
-    </fieldset>
-  );
-  const heading = (
-    <>
-      <p className="package-kind">
-        {t("public.fixedPackage", { defaultValue: "Fixed package" })}
-      </p>
-      <h1>{pack.name}</h1>
-    </>
-  );
-  // One tree for both states, so the variant cards keep their place (and
-  // focus) when a choice makes the variant current (04 §5.3): media 7 cols
-  // (aperture, then the disclosures) beside a sticky buy panel 5 cols; one
-  // column below 1024, aperture first.
+  const availability =
+    variant && packageAvailability(variant, service, active, t);
+  const [from, to] = climb ?? [];
+  // Canvas Package: the title, then the climb and its scope beside a sticky
+  // price panel (first below 1024); the delivery details open in a dialog.
   return (
-    <section
-      className={variant ? "package-summary package-detail" : "package-detail"}
-    >
-      {variant && (
-        <div className="package-media">
-          {/* F-04: the title leads the left column, above the climb. */}
-          {heading}
-          {climb && service && variant.preset_answers ? (
-            // R-063: the read-only ladder at the package's two published
-            // endpoints, full column width, no frame and no caption.
-            <PackageLadder
-              release={release}
-              service={service}
-              variant={variant}
-            />
-          ) : (
-            <PackageVisual
-              release={release}
-              pack={pack}
-              variant={variant}
-              climb={climb}
-            />
-          )}
-        </div>
-      )}
-      <div className="fixed-receipt package-buy">
-        {!variant && heading}
-        {(!variant || pack.variants.length > 1) && variantSelect}
-        {variant ? (
-          <PackageBuyDetails
-            release={release}
-            pack={pack}
-            service={service}
-            variant={variant}
-            shown={shown}
-            active={active}
-            checkout={needsDetails ? undefined : deliveryForm}
-            after={
-              <>
-                <FavoriteButton
-                  kind="package"
-                  slug={release.slug}
-                  pack={pack.key}
-                />
-                {variant.capacity !== undefined && (
-                  <Subscribe
-                    key={variant.key}
-                    slug={release.slug}
-                    pack={pack.key}
-                    variant={variant.key}
-                  />
-                )}
-              </>
-            }
-          />
-        ) : (
-          <>
-            <p role="status">
-              {t("public.thisPackageVariantIsUnavailableChooseA", {
-                defaultValue:
-                  "This package variant is unavailable. Choose a current variant and review its price before continuing.",
-              })}
-            </p>
-            <FavoriteButton
-              kind="package"
-              slug={release.slug}
-              pack={pack.key}
-            />
-            <p>{pack.description}</p>
-            {packageArt(pack) && (
-              <Aperture
-                className="package-detail-artwork"
-                src={packageArt(pack)}
-                alt={pack.asset_alt ?? ""}
-                size="card"
-                width={1536}
-                height={864}
+    <div className="game-detail-body">
+      <span className="game-pill">
+        {t("public.fixedPackage", { defaultValue: "Fixed package" })}
+      </span>
+      <h1 className="game-h1">
+        <span dir="auto" lang="en">
+          {pack.name}
+        </span>
+      </h1>
+      <div className="game-package-layout">
+        <div className="game-package-main">
+          <section className="game-box game-package-card">
+            {from && to ? (
+              <div
+                className="game-package-ranks game-package-climb"
+                data-from={tier(from.rank)}
+                data-to={tier(to.rank)}
+              >
+                {[from, to].map((end, index) => (
+                  <Fragment key={index}>
+                    {index === 1 && <Icon name="arrow-right" directional />}
+                    <span
+                      className="game-package-end"
+                      data-end={index === 0 ? "current" : "goal"}
+                    >
+                      <PackageCoin
+                        slug={release.slug}
+                        rank={end.rank}
+                        fit={[from.rank, to.rank]}
+                        endpoint={index === 0 ? "current" : "goal"}
+                      />
+                      <span className="game-subtle">
+                        {index === 0
+                          ? t("packageOverview.startingRank", {
+                              defaultValue: "Starting rank",
+                            })
+                          : t("packageOverview.targetRank", {
+                              defaultValue: "Target rank",
+                            })}
+                      </span>
+                      <strong>{end.rank}</strong>
+                      {end.units && (
+                        <span className="game-subtle">{end.units}</span>
+                      )}
+                    </span>
+                  </Fragment>
+                ))}
+              </div>
+            ) : variant ? (
+              <PackageVisual
+                release={release}
+                pack={pack}
+                variant={variant}
+                climb={climb}
               />
+            ) : (
+              // No orderable option: the package's own art (N3, as main).
+              packageArt(pack) && (
+                <Aperture
+                  src={packageArt(pack)}
+                  alt={pack.asset_alt ?? ""}
+                  size="card"
+                  width={1536}
+                  height={864}
+                />
+              )
             )}
-          </>
-        )}
-      </div>
-      {variant && (
-        <div className="package-info">
-          <Disclosure
-            className="package-included"
-            summary={t("public.whatSIncluded", {
-              defaultValue: "What’s included",
-            })}
-            defaultOpen
-          >
-            {service && variant.preset_answers !== undefined && (
+            {(climb || !variant) && pack.description && (
+              <p className="game-muted" dir="auto" lang="en">
+                {pack.description}
+              </p>
+            )}
+            {service && variant?.preset_answers !== undefined && (
               <PackageContents
                 config={release.configuration}
                 service={service}
                 variant={variant}
+                title={t("public.whatSIncluded", {
+                  defaultValue: "What’s included",
+                })}
                 customHref={customBoostPath(
                   release.slug,
                   service.key,
@@ -552,43 +575,207 @@ function PackageDetails({
                 )}
               />
             )}
-            {climb && pack.description && <p>{pack.description}</p>}
-            {/* R-064: a climb package's one picture is the rank visual at
-                the top; its art is not repeated here. */}
-          </Disclosure>
-          <Disclosure
-            className="package-how-it-works"
-            summary={t("public.howItWorks", { defaultValue: "How it works" })}
-          >
-            <PackageHowItWorks variant={variant} details={needsDetails} />
-          </Disclosure>
-          {needsDetails && deliveryForm && (
-            <section
-              className="package-delivery-section"
-              aria-labelledby="package-delivery-details"
-            >
-              <h2 id="package-delivery-details" tabIndex={-1}>
-                {t("public.yourDeliveryDetails", {
-                  defaultValue: "Your delivery details",
-                })}
-              </h2>
-              {deliveryForm}
-            </section>
+          </section>
+          <section className="game-box" aria-labelledby="package-how">
+            <h2 id="package-how" className="game-h3">
+              {t("public.howItWorks", { defaultValue: "How it works" })}
+            </h2>
+            <ol className="game-steps-vert">
+              {[
+                t("package.stepChoose", { defaultValue: "Choose" }),
+                ...(needsDetails
+                  ? [t("package.stepDetails", { defaultValue: "Add details" })]
+                  : []),
+                t("package.stepPay", { defaultValue: "Review and pay" }),
+                t("package.stepBooster", { defaultValue: "Booster assigned" }),
+                t("package.stepFollow", { defaultValue: "Follow progress" }),
+              ].map((label, index) => (
+                <li key={label} aria-current={index === 0 ? "step" : undefined}>
+                  <span className="game-step-dot">
+                    {formatNumber(index + 1)}
+                  </span>
+                  {label}
+                </li>
+              ))}
+            </ol>
+          </section>
+          {/* Subscribe brings its own heading and promise (only a reopening
+              is mailed), as on main (D1). */}
+          {variant?.capacity !== undefined && (
+            <Subscribe
+              key={variant.key}
+              slug={release.slug}
+              pack={pack.key}
+              variant={variant.key}
+            />
           )}
         </div>
-      )}
-      {variant && packageAvailability(variant, service, active).orderable && (
+        <div className="game-package-buy">
+          <aside
+            className="game-box game-buy"
+            aria-label={t("packageOverview.price", { defaultValue: "Price" })}
+          >
+            <span className="game-subtle">
+              {t("packageOverview.price", { defaultValue: "Price" })}
+            </span>
+            <div className="game-money game-buy-price" data-money-slot>
+              {variant && shown ? (
+                <DiscountedPrice
+                  price={shown}
+                  size="hero"
+                  showSaving
+                  showEnds
+                />
+              ) : variant ? (
+                price(variant, t, locale)
+              ) : (
+                // A stale ?variant= has no price of its own; the package's
+                // options do, so ask for one rather than imply a review.
+                <span className="game-buy-prompt">
+                  {t("packageOverview.chooseYourPackageAndContinue", {
+                    defaultValue: "Choose your package and continue.",
+                  })}
+                </span>
+              )}
+            </div>
+            {variant && (
+              <p className="game-muted game-small">
+                {t("package.confirmed", {
+                  defaultValue:
+                    // The range never splits across lines (word joiners, P3-11).
+                    "Price is confirmed at checkout. Delivery {{minimum}}\u2060–\u2060{{maximum}} hours.",
+                  minimum: formatNumber(variant.delivery_min_hours),
+                  maximum: formatNumber(variant.delivery_max_hours),
+                })}{" "}
+                {/* The delivery clock's published rule stays with the hours
+                    (security review note; it was on main's package page). */}
+                {t(
+                  "packageOverview.elapsedCalendarHoursFromVerifiedPaymentAnd",
+                  {
+                    defaultValue:
+                      "Calendar hours, counted from verified payment once your delivery details and access are ready.",
+                  },
+                )}
+              </p>
+            )}
+            {pack.variants.length > 1 || !variant ? (
+              <div className="field">
+                <label htmlFor={variantId}>
+                  {t("public.packageVariant", {
+                    defaultValue: "Package variant",
+                  })}
+                </label>
+                <select
+                  id={variantId}
+                  value={key}
+                  onChange={(event) => {
+                    setKey(event.currentTarget.value);
+                  }}
+                >
+                  {!variant && <option value="" />}
+                  {pack.variants.map((v) => {
+                    const amount = variantPrice(release, pack.key, v);
+                    return (
+                      <option key={v.key} value={v.key}>
+                        {amount
+                          ? t("package.variantOption", {
+                              defaultValue: "{{name}} · {{price}}",
+                              name: v.name,
+                              price: formatMoney(
+                                amount.amount_minor,
+                                amount.currency,
+                              ),
+                            })
+                          : v.name}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+            ) : (
+              variant.name !== pack.name && (
+                <p dir="auto" lang="en">
+                  {variant.name}
+                </p>
+              )
+            )}
+            {!variant && (
+              <p role="status">
+                {t("public.thisPackageVariantIsUnavailableChooseA", {
+                  defaultValue:
+                    "This package variant is unavailable. Choose a current variant and review its price before continuing.",
+                })}
+              </p>
+            )}
+            {variant &&
+              availability &&
+              (needsDetails ? (
+                availability.orderable && (
+                  <button
+                    type="button"
+                    className="btn"
+                    data-variant="primary"
+                    data-size="lg"
+                    id="package-buy-action"
+                    disabled={!hydrated}
+                    onClick={openDetails}
+                  >
+                    {t("packageOverview.continue", {
+                      defaultValue: "Continue",
+                    })}
+                  </button>
+                )
+              ) : (
+                <div id="package-buy-action">{deliveryForm}</div>
+              ))}
+            {/* A limited package says its place is not held, open or not. */}
+            {availability &&
+              (!availability.orderable || variant.capacity !== undefined) && (
+                <p className="game-subtle">
+                  {t("packageOverview.availabilityNote", {
+                    defaultValue:
+                      "{{availability}} This does not reserve a place.",
+                    availability: availability.text,
+                  })}
+                </p>
+              )}
+            <FavoriteButton
+              kind="package"
+              slug={release.slug}
+              pack={pack.key}
+            />
+          </aside>
+        </div>
+      </div>
+      {/* Phones and tablets (DESIGN §7.5): price and Continue stay in reach;
+          Continue goes to the price panel's action. */}
+      {variant && availability?.orderable && (
         <PackageActionBar
           variant={variant}
           shown={shown}
-          target={
-            needsDetails && deliveryForm
-              ? "package-delivery-details"
-              : "package-buy-action"
-          }
+          target="package-buy-action"
+          // Before React loads it stays a link to the panel (N4).
+          onClick={needsDetails && hydrated ? openDetails : undefined}
         />
       )}
-    </section>
+      {detailsOpened && needsDetails && deliveryForm && (
+        <Dialog
+          open={details}
+          returnFocus
+          className="game-details-dialog"
+          size="md"
+          title={t("public.yourDeliveryDetails", {
+            defaultValue: "Your delivery details",
+          })}
+          closeLabel={t("boosting.close", { defaultValue: "Close" })}
+          onCancel={() => {
+            setDetails(false);
+          }}
+        >
+          {deliveryForm}
+        </Dialog>
+      )}
+    </div>
   );
 }
 export function PackagePage() {
@@ -600,12 +787,21 @@ export function PackagePage() {
   );
   if (!pack) throw new Error("Catalog offering is unavailable");
   return (
-    <section className="game-panel fixed-package">
-      <DetailBreadcrumb slug={release.slug} game={release.configuration.name}>
+    <section className="wrap game-detail fixed-package">
+      <nav
+        className="game-crumbs"
+        aria-label={t("band.breadcrumb", { defaultValue: "Breadcrumb" })}
+      >
+        <Link to={`/games/${release.slug}`}>{release.configuration.name}</Link>
+        <span aria-hidden="true">/</span>
         <Link preventScrollReset to={boostingPath(release.slug)}>
           {t("public.boosting", { defaultValue: "Boosting" })}
         </Link>
-      </DetailBreadcrumb>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page" dir="auto" lang="en">
+          {pack.name}
+        </span>
+      </nav>
       <RequestJourney>
         <PackageDetails
           key={release.id + pack.key}

@@ -118,6 +118,13 @@ const variants = [
   }),
 ];
 
+function hubOffers(promotions: { target: string }[]) {
+  return Math.min(
+    4,
+    promotions.filter((item) => item.target !== "news").length,
+  );
+}
+
 async function gamePage(page: Page, width: number, promotions = variants) {
   await page.setViewportSize({ width, height: 1000 });
   await page.clock.install({ time: NOW });
@@ -157,8 +164,10 @@ async function gamePage(page: Page, width: number, promotions = variants) {
   });
   await page.goto(`${game}/games/mobile-legends`);
   const section = page.getByRole("region", { name: "Featured offers" });
-  await expect(section.locator(".featured-row-card.plate-card")).toHaveCount(
-    promotions.length,
+  // Card #560: the hub shows up to four Boosting, Shop and Accounts offers;
+  // news offers are not featured there (canvas GameHub filters).
+  await expect(section.locator(".game-offer")).toHaveCount(
+    hubOffers(promotions),
   );
   await section.scrollIntoViewIfNeeded();
   return section;
@@ -170,24 +179,30 @@ for (const width of [320, 768, 1280]) {
   }, info) => {
     const section = await gamePage(page, width);
     const countOnly = section
-      .getByRole("article")
+      .locator(".game-offer")
       .filter({ hasText: "Count-only offer" });
     await expect(countOnly.getByText("4 remaining")).toBeVisible();
-    await expect(countOnly.locator(".featured-row-meta time")).toHaveCount(0);
+    // No own relative end (EndsIn's <time> carries the exact end as its
+    // title); "Discount ends" below has its own plain date <time>.
+    await expect(countOnly.locator(".game-offer-meta time[title]")).toHaveCount(
+      0,
+    );
     await expect(countOnly.getByText(/Discount ends/)).toBeVisible();
     await expect(section).toContainText("1 remaining");
     await expect(section).toContainText("Ends in 5 hours");
     await expect(section).toContainText("Ends in under a minute");
-    await expect(section).toContainText("Featured for under a minute more");
+    await expect(section).not.toContainText("Patch notes");
     await expect(section).toContainText("Ends in 2 days");
     await expect(
-      section.getByRole("article").filter({ hasText: "Discounted rank push" }),
+      section
+        .locator(".game-offer")
+        .filter({ hasText: "Discounted rank push" }),
     ).not.toContainText("Discount ends");
     await expect(section.getByText("SPRINGWEEKEND2026")).toBeVisible();
     // R-035 / P-2: the metadata line ("N remaining", "Ends in …") replaced
     // the badge and chip head.
-    const head = section.locator(".featured-row-meta").first();
-    const title = section.locator(".featured-row-card h3").first();
+    const head = section.locator(".game-offer-meta").first();
+    const title = section.locator(".game-offer h3").first();
     // DESIGN §6.7: card content runs name (h3) first, then its labels, so the
     // metadata sits below the title and visual order matches the reading
     // order (no CSS `order` reversal).
@@ -213,37 +228,42 @@ for (const width of [320, 768, 1280]) {
     // Axe schedules timers, so let the paused clock run for the scan.
     await page.clock.resume();
     expect(
-      (await new AxeBuilder({ page }).include(".featured-offers").analyze())
-        .violations,
+      (
+        await new AxeBuilder({ page })
+          .include('section[aria-labelledby="featured-offers-title"]')
+          .analyze()
+      ).violations,
     ).toEqual([]);
   });
 }
 
-test("hover and keyboard focus on priced and news cards", async ({
+test("hover and keyboard focus on priced and plain cards", async ({
   page,
 }, info) => {
   const section = await gamePage(page, 1280);
-  const priced = section.locator(".featured-row-card.plate-card").first();
-  const news = section
-    .locator(".featured-row-card.plate-card")
-    .filter({ hasText: "Patch notes" });
+  const priced = section.locator(".game-offer").first();
+  // Card #560: no news card on the hub; the second kind of card is one
+  // without a discount or a count.
+  const plain = section
+    .locator(".game-offer")
+    .filter({ hasText: "Time-only offer" });
   await priced.hover();
   await page.waitForTimeout(300);
   await section.screenshot({ path: info.outputPath("hover-priced.png") });
-  await news.hover();
+  await plain.hover();
   await page.waitForTimeout(300);
   // DESIGN §15.1 item 1 / 05 M5: no glow layer on hover.
   expect(
-    await news.evaluate((card) => getComputedStyle(card, "::after").content),
+    await plain.evaluate((card) => getComputedStyle(card, "::after").content),
   ).toBe("none");
-  await section.screenshot({ path: info.outputPath("hover-news.png") });
+  await section.screenshot({ path: info.outputPath("hover-plain.png") });
   await page.mouse.move(0, 0);
   // DESIGN §6: visible 2 px focus ring on every focused action. R-035: the
   // whole card is the link, so the ring is drawn on the card while its link
   // has keyboard focus.
   const ring = (link: Locator) =>
     link.evaluate((node) => {
-      const card = node.closest(".featured-row-card");
+      const card = node.closest(".game-offer");
       if (!card) return null;
       const style = getComputedStyle(card);
       return { style: style.outlineStyle, width: style.outlineWidth };
@@ -256,14 +276,14 @@ test("hover and keyboard focus on priced and news cards", async ({
   expect(await ring(pricedLink)).toEqual({ style: "solid", width: "2px" });
   await page.waitForTimeout(300);
   await section.screenshot({ path: info.outputPath("focus-priced.png") });
-  const newsLink = news.getByRole("link");
-  await newsLink.focus();
+  const plainLink = plain.getByRole("link");
+  await plainLink.focus();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");
-  await expect(newsLink).toBeFocused();
-  expect(await ring(newsLink)).toEqual({ style: "solid", width: "2px" });
+  await expect(plainLink).toBeFocused();
+  expect(await ring(plainLink)).toEqual({ style: "solid", width: "2px" });
   await page.waitForTimeout(300);
-  await section.screenshot({ path: info.outputPath("focus-news.png") });
+  await section.screenshot({ path: info.outputPath("focus-plain.png") });
 });
 
 // DESIGN §15.1 item 1 / 05 M5: the sheen is gone, so nothing sweeps over the
@@ -273,7 +293,7 @@ test("no sheen sweeps over body text", async ({ page }, info) => {
   const section = await gamePage(page, 1280, [
     offer({ remaining: 3, remaining_basis: "limit" }),
   ]);
-  const card = section.locator(".featured-row-card.plate-card").first();
+  const card = section.locator(".game-offer").first();
   for (const pseudo of ["::before", "::after"])
     expect(
       await card.evaluate((node, which) => {
@@ -281,17 +301,19 @@ test("no sheen sweeps over body text", async ({ page }, info) => {
         return { content: style.content, animation: style.animationName };
       }, pseudo),
     ).toEqual({ content: "none", animation: "none" });
-  const note = section.locator(".featured-row-note");
+  const note = section.getByText(
+    "Not reserved. Price and availability are confirmed when you continue.",
+  );
   await expect(note).toHaveCount(1);
   await expect(note).toBeVisible();
-  await expect(card.locator(".featured-row-price")).toBeVisible();
+  await expect(card.locator(".game-money")).toBeVisible();
   await card.screenshot({ path: info.outputPath("card-at-rest.png") });
   await note.screenshot({ path: info.outputPath("card-footnote.png") });
   await page.clock.resume();
   expect(
     (
       await new AxeBuilder({ page })
-        .include(".featured-offers")
+        .include('section[aria-labelledby="featured-offers-title"]')
         .withRules(["color-contrast"])
         .analyze()
     ).violations,
@@ -308,9 +330,7 @@ test("reduced motion and forced colours", async ({ page }, info) => {
   });
   await page.reload();
   section = page.getByRole("region", { name: "Featured offers" });
-  await expect(section.locator(".featured-row-card.plate-card")).toHaveCount(
-    variants.length,
-  );
+  await expect(section.locator(".game-offer")).toHaveCount(hubOffers(variants));
   await section.screenshot({ path: info.outputPath("forced-colors.png") });
 });
 

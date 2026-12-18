@@ -418,6 +418,8 @@ async function isolate(page: Page, seller = "") {
 }
 
 async function review(page: Page, name: string) {
+  // Card #560: package cards are `.game-package` links in list items.
+  const tiles = ".immersive-card, .game-packages > li";
   for (const width of [1440, 820, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     expect(
@@ -426,11 +428,19 @@ async function review(page: Page, name: string) {
       ),
     ).toBe(true);
     expect(
-      await page.locator(".immersive-card").evaluateAll((cards) => {
+      await page.locator(tiles).evaluateAll((cards) => {
         // Grid gutters per breakpoint (DESIGN §4.3): 12 at xs and 16 at sm;
         // from md (20, 24 from lg) keep the earlier 19 px floor.
-        const gutter = innerWidth < 480 ? 12 : innerWidth < 768 ? 16 : 19;
+        const floor = innerWidth < 480 ? 12 : innerWidth < 768 ? 16 : 19;
         return cards.flatMap((card, index) => {
+          // Matched to the canvas, not relaxed: board GameBoosting.dc.html
+          // lays the package cards in `.grid` with `.grid{gap:16px}` at every
+          // width, and the canvas wins over §4.3 (CLAUDE.md §2.4, card #560;
+          // DESIGN.md is corrected in card #635).
+          // Every other card keeps the 19 px floor.
+          const gutter = card.matches(".game-packages > li")
+            ? Math.min(floor, 16)
+            : floor;
           const box = card.getBoundingClientRect();
           const parent = card.parentElement?.getBoundingClientRect();
           const issues: string[] = [];
@@ -494,18 +504,19 @@ test("boost cards, service badge and estimate show server discounts", async ({
 }) => {
   const unexpected = await isolate(page);
   await page.goto(origin + "/?view=boost");
-  // P-2: a package tile is one whole-card link (.package-card).
+  // P-2 / card #560: a package card is one whole-card link (.game-package).
   const card = page
-    .locator(".package-card")
+    .locator(".game-package")
     .filter({ hasText: "Mythic Placement" });
   await expect(card.locator(".ui-price-range")).toContainText(
     "USD 40.50 – 72.00",
   );
   await expect(card.locator("s")).toContainText("USD 45.00 – 80.00");
   await expect(card.getByText("−10%", { exact: true })).toHaveCount(1);
+  await expect(card.locator(".game-pill")).toHaveText("10% off");
   await expect(
     page
-      .locator(".package-card")
+      .locator(".game-package")
       .filter({ hasText: "Star Pass Rush" })
       .locator("s"),
   ).toHaveCount(0);
@@ -530,14 +541,17 @@ test("package detail binds the reviewed discount and spells it out in options", 
 }) => {
   await isolate(page);
   await page.goto(origin + "/games/mobile-legends/packages/mythic");
-  // Variant radio cards (04 §5.3): the chosen card shows the discounted
-  // price block.
+  // Card #560 (canvas Package): the variant is a select whose chosen
+  // option names its discounted price; the price panel shows the discounted
+  // price beside the original.
   const variant = page
-    .getByRole("group", { name: "Package variant" })
-    .locator(".variant-card[data-checked]");
+    .getByRole("combobox", { name: "Package variant" })
+    .locator("option:checked");
   await expect(variant).toContainText("Solo queue · 5 matches");
   await expect(variant).toContainText("USD 40.50");
-  await expect(variant).toContainText("USD 45.00");
+  const price = page.locator(".game-buy-price");
+  await expect(price).toContainText("USD 40.50");
+  await expect(price).toContainText("USD 45.00");
   await expect(page.getByText("You save USD 4.50")).toBeVisible();
   await expect(page.getByText(/Discount ends/)).toBeVisible();
   await review(page, "package");
@@ -580,7 +594,8 @@ test("expired package discount requires a refreshed review and fresh consent", a
     sessionStorage.setItem("package-sale-ended", "yes");
   });
   await refresh.click();
-  await expect(page.locator(".package-price")).toContainText("45.00");
+  await expect(page.locator(".game-buy-price")).toContainText("45.00");
+  await expect(page.locator(".game-buy-price")).not.toContainText("40.50");
   await expect(check).toBeFocused();
   await expect(page.getByText(/Package refreshed/)).toBeVisible();
   await check.click();
@@ -847,20 +862,25 @@ test("current immersive package and account cards keep real artwork and matching
 }) => {
   const unexpected = await isolate(page);
   await page.goto(origin + "/?view=cards");
-  // P-2: a package tile is one whole-card link with a typographic plate.
+  // P-2 / card #560: a package card is one whole-card link.
   const mixed = page
-    .locator(".package-card")
+    .locator(".game-package")
     .filter({ hasText: "Mixed option discounts" });
-  await expect(mixed).toHaveClass(/plate-card/);
+  await expect(mixed).toHaveAttribute(
+    "href",
+    "/games/mobile-legends/packages/mixed",
+  );
   await expect(mixed.getByText("Lowest option").locator("..")).toContainText(
     "USD 8.00Original price USD 20.00",
   );
   await expect(mixed.getByText("Highest option").locator("..")).toContainText(
     "USD 9.00Original price USD 10.00",
   );
-  // P-2: package plates carry no pictures; the account plates' rank emblems
-  // are the only tile images, and each one loads.
-  await expect(page.locator(".package-card img")).toHaveCount(0);
+  // P-2: these packages have no rank climb, so their cards show the package
+  // glyph and no picture (mlbb-catalog.spec checks a climb's two emblems);
+  // the account plates' rank emblems are the only tile images, and each one
+  // loads.
+  await expect(page.locator(".game-package img")).toHaveCount(0);
   const emblems = page.locator(".account-card .tile-plate img");
   for (const image of await emblems.all()) await image.scrollIntoViewIfNeeded();
   await expect
@@ -1011,12 +1031,12 @@ test("discounted immersive artwork retains reduced-motion behavior", async ({
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(origin + "/?view=cards");
-  // DESIGN §6.7: no lift and no zoom on plates; the tile's plate stands in
-  // for the old card picture.
+  // DESIGN §6.7: no lift and no zoom under reduced motion; the card's rank
+  // pair (card #560) stands in for the old card picture.
   const card = page
-    .locator(".package-card")
+    .locator(".game-package")
     .filter({ hasText: "Mixed option discounts" });
-  const image = card.locator(".tile-plate");
+  const image = card.locator(".game-package-ranks");
   await card.scrollIntoViewIfNeeded();
   const bounds = await image.boundingBox();
   await card.hover();

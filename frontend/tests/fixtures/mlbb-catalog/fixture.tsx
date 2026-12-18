@@ -18,7 +18,7 @@ import currentPrepared from "./configuration167.json";
 import { configurationSchema, type Release } from "../../../app/catalog/model";
 import DynamicForm from "../../../app/catalog/dynamic-form";
 import ConfigurationImport from "../../../app/catalog/configuration-import";
-import { Offerings } from "../../../app/catalog/public";
+import { BoostingPage } from "../../../app/catalog/public";
 import "../../../app/styles.css";
 import "../../../app/ui/site-chrome.css";
 import "../../../app/ui/design-system.css";
@@ -69,9 +69,7 @@ function Review() {
             previewPath="/fixture/validate-preview"
           />
         )}
-        {section === "packages" && (
-          <Offerings release={release} path="packages" />
-        )}
+        {section === "packages" && <BoostingPage />}
         {section === "import" && (
           <section className="catalog-editor">
             <h2>Admin draft</h2>
@@ -102,7 +100,10 @@ function Review() {
     </div>
   );
 }
-const router = createBrowserRouter([{ path: "*", element: <Review /> }]);
+// BoostingPage reads the release from its route (card #560).
+const router = createBrowserRouter([
+  { path: "*", loader: () => release, element: <Review /> },
+]);
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing fixture root");
 createRoot(root).render(<RouterProvider router={router} />);

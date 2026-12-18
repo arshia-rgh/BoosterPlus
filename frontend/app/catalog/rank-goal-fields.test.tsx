@@ -113,6 +113,41 @@ const message = () =>
   document.querySelector(".rank-ladder-message") as HTMLElement;
 
 describe("Rank Ladder (BT-03)", () => {
+  it("draws the configurator's tiles: tier tints, Now / Goal tags, a hint and no phone rows (§6.11)", () => {
+    const { container } = render(<Fixture />);
+    const ladder = container.querySelector(".rank-ladder");
+    expect(ladder).toHaveAttribute("data-layout", "tiles");
+    // Ten families in six tint steps, lowest first.
+    expect(
+      within(track())
+        .getAllByRole("option")
+        .map((option) => option.getAttribute("data-tier")),
+    ).toEqual(["1", "1", "2", "2", "3", "4", "4", "5", "5", "6"]);
+    expect(stop("Epic").querySelector(".rank-ladder-tag")).toHaveTextContent(
+      "Now",
+    );
+    expect(
+      stop("Mythical Honor").querySelector(".rank-ladder-tag"),
+    ).toHaveTextContent("Goal");
+    expect(container.querySelectorAll(".rank-ladder-tag")).toHaveLength(2);
+    // Owner decision (§15.17 #9): the tile may print "Grand-master", as the
+    // canvas does, while the tile's accessible name stays the plain word.
+    expect(
+      stop("Grandmaster").querySelector(".rank-ladder-name"),
+    ).toHaveTextContent("Grand\u00admaster");
+    expect(
+      stop("Grandmaster").querySelector(".rank-ladder-name"),
+    ).toHaveAttribute("lang", "en");
+    // The tiles serve phones too: no From / To rows or rank sheet.
+    expect(container.querySelector(".rank-ladder-phone")).toBeNull();
+    expect(screen.getByText("Tap your current rank.")).toBeInTheDocument();
+    fireEvent.click(mode("Goal"));
+    expect(
+      screen.getByText("Tap the rank you want to reach."),
+    ).toBeInTheDocument();
+    // At or below Now is not a goal.
+    expect(stop("Master")).toHaveAttribute("aria-disabled", "true");
+  });
   it("is one ladder of ten rank families with a Now / Goal switch", () => {
     const { container } = render(<Fixture />);
     expect(within(track()).getAllByRole("option")).toHaveLength(10);
@@ -263,8 +298,10 @@ describe("Rank Ladder (BT-03)", () => {
         ".rank-ladder-ticks button, .rank-ladder-ticks input",
       ),
     ).toBeNull();
-    expect(both?.querySelector(".rank-ladder-end")).toHaveTextContent(
-      "Epic V ★0 → Epic I ★3",
+    // Tiles (canvas Configurator): the one tile is tagged with both ends;
+    // the divisions and stars are in the list below and the steppers.
+    expect(both?.querySelector(".rank-ladder-tag")).toHaveTextContent(
+      "Now → Goal",
     );
     const climb = screen.getByRole("list", { name: "Your climb" });
     expect(

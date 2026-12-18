@@ -29,7 +29,7 @@ test("delayed game artwork does not block service navigation", async ({
     element.dataset.identity = "preserved";
   });
   await page
-    .locator(".game-services a.service-row")
+    .locator(".game-services a.game-service")
     .filter({ hasText: "Boosting" })
     .click();
   await expect(
@@ -41,7 +41,7 @@ test("delayed game artwork does not block service navigation", async ({
   for (const route of held) await route.continue().catch(() => undefined);
   await expect(bar).toHaveAttribute("data-identity", "preserved");
   // DESIGN §7.4: returning to the hub focuses its h1 (shared RouteFocus).
-  await bar.getByRole("link", { name, exact: true }).click();
+  await bar.getByRole("link", { name: "Overview", exact: true }).click();
   await expect(heading).toBeFocused();
 });
 

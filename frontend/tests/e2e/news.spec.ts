@@ -239,17 +239,23 @@ test("staff article draft, exact preview, publication, game reading, correction 
     page.getByText("Catalog published.", { exact: true }),
   ).toBeVisible();
   await page.goto(`/games/${slug}`);
+  // Card #560 (canvas GameHub, owner removal list): the hub's featured
+  // offers are boosting, shop and accounts only, so a featured guide is
+  // not among them; a single one is not repeated as a News highlight
+  // either (F-09), and the article stays in the News list below.
   await expect(
     page.getByRole("heading", {
       name: "Featured editorial guide",
       exact: true,
     }),
-  ).toBeVisible();
+  ).toHaveCount(0);
+  await page
+    .locator(".game-services")
+    .getByRole("link", { name: /^News/ })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/games/${slug}/news`));
   await expect(page.locator(".featured-offer .featured-price")).toHaveCount(0);
   await capture(page, "featured-public", info.project.name === "desktop");
-  await page
-    .getByRole("link", { name: /News.*Patch notes, updates and guides/ })
-    .click();
   await page
     .getByLabel("Search news and guides", { exact: true })
     .fill("Synthetic reader");

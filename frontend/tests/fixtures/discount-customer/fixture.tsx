@@ -7,7 +7,7 @@ import "../../../app/ui/controls.css";
 import "../../../app/ui/site-chrome.css";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
-import { Offerings, PackagePage } from "../../../app/catalog/public";
+import { BoostingPage, PackagePage } from "../../../app/catalog/public";
 import PriceEstimate from "../../../app/catalog/price-estimate";
 import { couponOutcome } from "../../../app/catalog/dynamic-form";
 import { GameShop } from "../../../app/shop/public";
@@ -315,7 +315,7 @@ function Page() {
       )}
       {view === "boost" && (
         <>
-          <Offerings release={release} />
+          <BoostingPage />
           <section aria-label="Estimate summary" style={{ maxWidth: "28rem" }}>
             <PriceEstimate estimate={estimate} state="ready" />
           </section>
@@ -323,7 +323,7 @@ function Page() {
       )}
       {view === "cards" && (
         <div className="experience browse-experience">
-          <Offerings release={mixedRelease} />
+          <BoostingPage />
           <h2>Accounts</h2>
           <div className="account-card-grid">
             <AccountCard listing={listing} />
@@ -494,7 +494,15 @@ createRoot(root).render(
           </main>
         ),
       },
-      { path: "*", element: <Page /> },
+      {
+        // BoostingPage reads its release from the route (card #560).
+        path: "*",
+        loader: ({ request }) =>
+          new URL(request.url).searchParams.get("view") === "cards"
+            ? mixedRelease
+            : release,
+        element: <Page />,
+      },
     ])}
   />,
 );

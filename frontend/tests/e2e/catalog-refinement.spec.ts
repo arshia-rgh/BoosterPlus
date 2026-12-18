@@ -19,15 +19,25 @@ test("legacy boosting intent survives the game directory, reload and back; form 
     await expect(page).toHaveURL(moved);
     await page.reload();
     await expect(page).toHaveURL(moved);
-    // R-038: the game bar marks Boosting as the current section (it replaced
-    // the "Boosting type" tabs). P-5: the hub header and its art stay on the
-    // hub.
-    await expect(
-      page
-        .getByRole("navigation", { name: / sections$/ })
-        .getByRole("link", { name: "Boosting", exact: true }),
-    ).toHaveAttribute("aria-current", "page");
-    await expect(page.locator(".game-hub-header")).toHaveCount(0);
+    // R-038 / card #560: on the boosting list the band's section tabs mark
+    // Boosting as the current section (they replaced the "Boosting type"
+    // tabs). The configurator has no band: its crumbs lead back to Boosting.
+    // The hub's band and its art stay on the hub.
+    if (path === "custom") {
+      const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
+      await expect(
+        crumbs.getByRole("link", { name: "Boosting", exact: true }),
+      ).toHaveAttribute("href", `/games/${slug}/boosting`);
+      await expect(
+        page.getByRole("navigation", { name: / sections$/ }),
+      ).toHaveCount(0);
+    } else
+      await expect(
+        page
+          .getByRole("navigation", { name: / sections$/ })
+          .getByRole("link", { name: "Boosting", exact: true }),
+      ).toHaveAttribute("aria-current", "page");
+    await expect(page.locator(".game-band-hero[data-hub]")).toHaveCount(0);
     if (path === "custom")
       await expect(
         page.getByRole("heading", { name: "Fixed packages", exact: true }),

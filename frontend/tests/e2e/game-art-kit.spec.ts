@@ -248,6 +248,7 @@ test("Arabic pages never mirror game art (#374)", async ({ page }) => {
       <div class="home-portal" id="publisher"><img class="home-portal-art" alt=""></div>
       <span class="home-rail-thumb" id="rail"><picture><img alt=""></picture></span>
       <div class="game-hub-banner aperture" data-rim><picture><img alt=""></picture></div>
+      <div class="game-band-art"><picture><img alt=""></picture></div>
       <span class="game-thumbnail"><picture><img alt=""></picture></span>
       <span class="nav-game-thumb"><picture><img alt=""></picture></span>
     </body></html>`);
@@ -255,14 +256,17 @@ test("Arabic pages never mirror game art (#374)", async ({ page }) => {
     "app/i18n/locale-scripts.css",
     "app/ui/primitives/aperture.css",
     "app/catalog/game-thumbnail.css",
+    // Card #560: the game band (the hub's and every game list page's art).
+    "app/catalog/game-band.css",
     // Card #559: the homepage's own sheet (portal banner, rail thumbnails).
     "app/home/home.css",
   ])
     await page.addStyleTag({ path: at(sheet) });
   const scales = await page.evaluate(() =>
     [...document.querySelectorAll("img")].map((image) => [
-      image.closest("[id], .game-hub-banner, .game-thumbnail, .nav-game-thumb")
-        ?.className,
+      image.closest(
+        "[id], .game-hub-banner, .game-band-art, .game-thumbnail, .nav-game-thumb",
+      )?.className,
       getComputedStyle(image).scale,
     ]),
   );
@@ -270,6 +274,7 @@ test("Arabic pages never mirror game art (#374)", async ({ page }) => {
     ["home-portal", "none"],
     ["home-rail-thumb", "none"],
     ["game-hub-banner aperture", "none"],
+    ["game-band-art", "none"],
     ["game-thumbnail", "none"],
     ["nav-game-thumb", "none"],
   ]);

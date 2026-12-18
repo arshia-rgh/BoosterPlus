@@ -29,6 +29,15 @@ function stepButton(name: string) {
 }
 
 vi.mock("../orders/favorites", () => ({ FavoriteButton: () => null }));
+vi.mock("./medallion-slot", () => ({
+  MedallionSlot: ({
+    endpoint,
+    family,
+  }: {
+    endpoint: string;
+    family: string;
+  }) => <i data-coin={`${endpoint}:${family}`} />,
+}));
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
@@ -280,19 +289,19 @@ it("retired variants require an explicit current selection and preserve history"
     },
   );
   render(<RouterProvider router={router} />);
-  const choice = await screen.findByRole("group", {
+  // Canvas Package: the variant is a select in the price panel.
+  const choice = await screen.findByRole<HTMLSelectElement>("combobox", {
     name: "Package variant",
   });
-  const checked = () =>
-    choice.querySelector<HTMLInputElement>("input:checked")?.value ?? "";
+  const checked = () => choice.value;
   expect(checked()).toBe("");
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "This package variant is unavailable",
+  );
   expect(
-    screen
-      .queryAllByRole("button", { name: "Review order" })
-      .find((element) => !element.closest(".selection-summary")) ?? null,
+    screen.queryByRole("button", { name: /Review order|Continue/ }),
   ).toBeNull();
-  // Variant radio cards (04 §5.3).
-  fireEvent.click(screen.getByRole("radio", { name: /Duo package/ }));
+  fireEvent.change(choice, { target: { value: "duo" } });
   // The URL can update a tick before the picker re-renders under a loaded
   // worker (as on the back navigation below), so wait for both.
   await waitFor(() => {
@@ -308,9 +317,7 @@ it("retired variants require an explicit current selection and preserve history"
     expect(checked()).toBe("");
   });
   expect(
-    screen
-      .queryAllByRole("button", { name: "Review order" })
-      .find((element) => !element.closest(".selection-summary")) ?? null,
+    screen.queryByRole("button", { name: /Review order|Continue/ }),
   ).toBeNull();
 });
 
@@ -354,16 +361,16 @@ it("opens a fixed offer without delivery fields for review from its price panel"
   const review = (
     await screen.findAllByRole("button", { name: "Review order" })
   ).find((element) => !element.closest(".selection-summary")) as HTMLElement;
-  expect(review.closest(".fixed-receipt")).toHaveTextContent("12.50");
-  // 04 §5.3: "What's included" open, "How it works" closed, and a phone
-  // action bar whose Continue goes to the buy panel's action.
-  expect(
-    screen.getByRole("button", { name: "What’s included" }),
-  ).toHaveAttribute("aria-expanded", "true");
-  expect(screen.getByRole("button", { name: "How it works" })).toHaveAttribute(
-    "aria-expanded",
-    "false",
+  // Canvas Package: with no delivery fields the order form sits in the
+  // price panel; "What's included" and "How it works" are always shown, and
+  // a phone action bar's Continue goes to the panel's action.
+  expect(review.closest(".game-buy")).toHaveTextContent("12.50");
+  // The hours keep their published counting rule beside them.
+  expect(review.closest(".game-buy")).toHaveTextContent(
+    "Calendar hours, counted from verified payment once your delivery details and access are ready.",
   );
+  expect(screen.getByRole("region", { name: "What’s included" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "How it works" })).toBeVisible();
   const bar = document.querySelector(".package-action-bar");
   expect(bar).toHaveTextContent("USD 12.50");
   expect(bar?.querySelector("a[href='#package-buy-action']")).toHaveTextContent(
@@ -372,9 +379,11 @@ it("opens a fixed offer without delivery fields for review from its price panel"
   expect(document.getElementById("package-buy-action")).toContainElement(
     review,
   );
-  expect(screen.queryByRole("group", { name: "Package variant" })).toBeNull();
   expect(
-    screen.queryByRole("heading", { name: "Your delivery details" }),
+    screen.queryByRole("combobox", { name: "Package variant" }),
+  ).toBeNull();
+  expect(
+    screen.queryByRole("dialog", { name: "Your delivery details" }),
   ).toBeNull();
   expect(
     screen.getByLabelText("Coupon code (optional)").closest(".disclosure"),
@@ -453,7 +462,7 @@ it("leads the boosting list with the custom boost, then the packages", async () 
   ).toBeNull();
 });
 
-it("leads with a read-only custom boost band, then whole-card packages with three facts (R-040)", async () => {
+it("leads with the custom boost portal, then whole-card packages with their rank pair and price (R-040)", async () => {
   const { default: prepared } =
     await import("../../tests/fixtures/mlbb-catalog/configuration.json");
   const mlbb: Release = {
@@ -473,19 +482,16 @@ it("leads with a read-only custom boost band, then whole-card packages with thre
   );
   const { container } = render(<RouterProvider router={router} />);
   await screen.findByRole("heading", { name: "Packages" });
-  // The band: a static ladder with no endpoints and nothing to operate,
-  // and one primary action. No floating aside and no stage (R-040).
+  // Canvas GameBoosting: the portal has one primary action and nothing to
+  // operate. No floating aside and no stage (R-040).
   const band = screen.getByRole("region", { name: "Custom boost" });
-  const ladder = within(band).getByRole("group", { name: "Climb" });
-  expect(within(ladder).queryAllByRole("option")).toHaveLength(0);
   expect(within(band).queryAllByRole("button")).toHaveLength(0);
-  expect(band.querySelector(".rank-ladder-phone")).toBeNull();
   expect(
     within(band).getByRole("link", { name: "Build a custom boost" }),
   ).toHaveAttribute("data-variant", "primary");
   expect(container.querySelector("aside, canvas, [data-stage]")).toBeNull();
-  // Each package is one link holding its rank pair, its facts and its price.
-  const cards = [...container.querySelectorAll<HTMLElement>(".package-card")];
+  // Each package is one link holding its rank pair, name, price and hours.
+  const cards = [...container.querySelectorAll<HTMLElement>(".game-package")];
   expect(cards).toHaveLength(mlbb.configuration.packages.length);
   for (const [index, card] of cards.entries()) {
     const pack = mlbb.configuration.packages.at(index);
@@ -494,19 +500,17 @@ it("leads with a read-only custom boost band, then whole-card packages with thre
       "href",
       `/games/mobile-legends/packages/${pack?.key ?? ""}`,
     );
-    // P-2: the plate carries the 2D rank pair; it is decorative.
-    const climb = card.querySelector(".tile-plate-body");
+    // P-2: the 2D rank pair is decorative; the name says the climb.
+    const climb = card.querySelector(".game-package-ranks");
     expect(climb).toHaveAttribute("aria-hidden", "true");
     expect(climb?.querySelectorAll("img[data-rank]")).toHaveLength(2);
-    const facts = card.querySelectorAll(".package-card-facts > span");
-    expect(facts.length).toBeGreaterThan(0);
-    expect(facts.length).toBeLessThanOrEqual(3);
-    expect(facts[0]?.textContent).toMatch(/ → /);
+    expect(card).toHaveTextContent(pack?.name ?? "");
+    expect(card.querySelector(".game-money")).not.toBeEmptyDOMElement();
     expect(within(card).queryAllByRole("link")).toHaveLength(0);
   }
 });
 
-it("shows a climb package as the read-only ladder at its two endpoints, with no stage (R-063)", async () => {
+it("shows a climb package as its two rank endpoints, with no stage (R-063)", async () => {
   const { default: prepared } =
     await import("../../tests/fixtures/mlbb-catalog/configuration.json");
   const mlbb: Release = {
@@ -526,31 +530,261 @@ it("shows a climb package as the read-only ladder at its two endpoints, with no 
   );
   const { container } = render(<RouterProvider router={router} />);
   const media = await waitFor(() => {
-    const found = container.querySelector(".package-media");
-    if (!found) throw new Error("no media yet");
+    const found = container.querySelector(".game-package-climb");
+    if (!found) throw new Error("no climb yet");
     return found as HTMLElement;
   });
-  // The ladder at Epic V → Legend V, with nothing to operate.
-  const ladder = within(media).getByRole("group", { name: "Climb" });
-  expect(within(ladder).queryAllByRole("option")).toHaveLength(0);
+  // Canvas Package: Epic V → Legend V, with nothing to operate.
   expect(within(media).queryAllByRole("button")).toHaveLength(0);
   expect(
-    [...media.querySelectorAll("[data-end]")].map((stop) =>
+    [...media.querySelectorAll("[data-end]")].map((stop) => [
       stop.getAttribute("data-end"),
+      stop.querySelector("strong")?.textContent,
+    ]),
+  ).toEqual([
+    ["current", "Epic V"],
+    ["goal", "Legend V"],
+  ]);
+  expect(media).toHaveTextContent(/Starting rank.*Target rank/);
+  // The 3D coins stay where they shipped (DESIGN §15.17 item 1).
+  expect(
+    [...media.querySelectorAll(".game-package-coin [data-coin]")].map((coin) =>
+      coin.getAttribute("data-coin"),
     ),
-  ).toEqual(["current", "goal"]);
+  ).toEqual(["current:epic", "goal:legend"]);
   // No stage, frame or caption, and no scene picture.
   expect(
     container.querySelector(
       ".ascent-stage, .package-stage, .package-stage-line, .fixed-aperture, canvas",
     ),
   ).toBeNull();
-  // Phones get the same endpoints as plain rows.
-  expect(
+});
+
+it("opens the delivery details in a dialog when the package needs them (canvas Package)", async () => {
+  const current = {
+    ...release,
+    configuration: {
+      ...release.configuration,
+      packages: [
+        {
+          key: "pack",
+          name: "Five games",
+          description: "Five fixed games",
+          service: "boost",
+          variants: [
+            {
+              ...emptyVariant("only"),
+              name: "Five games",
+              preset_answers: { mode: "duo" },
+              required_fields: ["player"],
+              amount_minor: "1250",
+              currency: "USD",
+            },
+          ],
+        },
+      ],
+    },
+  };
+  const router = createMemoryRouter(
     [
-      ...media.querySelectorAll(
-        ".rank-ladder-phone[data-read-only] .rank-ladder-row-value",
-      ),
-    ].map((value) => value.textContent),
-  ).toEqual(["Epic V ★0", "Legend V ★0"]);
+      {
+        path: "/games/:slug/packages/:pack",
+        loader: () => current,
+        Component: PackagePage,
+      },
+    ],
+    { initialEntries: ["/games/game/packages/pack"] },
+  );
+  render(<RouterProvider router={router} />);
+  const [go, barGo] = (await screen.findAllByRole("button", {
+    name: "Continue",
+  })) as [HTMLElement, HTMLElement];
+  expect(go).toHaveAttribute("id", "package-buy-action");
+  expect(barGo.closest(".package-action-bar")).not.toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  // Both the panel's and the phone bar's Continue open the details (A1).
+  for (const button of [go, barGo]) {
+    fireEvent.click(button);
+    const dialog = await screen.findByRole("dialog", {
+      name: "Your delivery details",
+    });
+    expect(
+      within(dialog).getByRole("button", { name: "Review order" }),
+    ).toBeVisible();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  }
+  expect(go).not.toHaveAttribute("tabindex");
+  // Closing the dialog keeps what the customer typed (N1).
+  fireEvent.click(go);
+  const first = await screen.findByRole("dialog", {
+    name: "Your delivery details",
+  });
+  fireEvent.change(within(first).getByLabelText(/Coupon code/), {
+    target: { value: "SPRING" },
+  });
+  fireEvent.click(within(first).getByRole("button", { name: "Close" }));
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+  fireEvent.click(go);
+  const again = await screen.findByRole("dialog", {
+    name: "Your delivery details",
+  });
+  expect(within(again).getByLabelText(/Coupon code/)).toHaveValue("SPRING");
+});
+
+it("keeps a package whose service is not a group under every group (B4)", async () => {
+  const base = release.configuration.services[0];
+  if (!base) throw new Error("Missing service");
+  const pack = (key: string, service: string, name: string) => ({
+    key,
+    name,
+    description: "",
+    service,
+    variants: [
+      {
+        ...emptyVariant("only"),
+        name,
+        amount_minor: "1250",
+        currency: "USD",
+      },
+    ],
+  });
+  const grouped = {
+    ...release,
+    service_sales: { boost: { percent_off: 20 }, duo: { percent_off: 10 } },
+    configuration: {
+      ...release.configuration,
+      services: [base, { ...base, key: "duo", name: "Duo" }],
+      packages: [
+        pack("solo-pack", "boost", "Solo climb"),
+        pack("duo-pack", "duo", "Duo climb"),
+        pack("loose", "retired", "Loose climb"),
+      ],
+    },
+  };
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/games/:slug/boosting",
+        loader: () => grouped,
+        Component: BoostingPage,
+      },
+    ],
+    { initialEntries: ["/games/game/boosting"] },
+  );
+  render(<RouterProvider router={router} />);
+  expect(await screen.findByText("Solo climb")).toBeVisible();
+  expect(screen.getByText("Loose climb")).toBeVisible();
+  // Two sales: each pill names its service in its own direction (B5).
+  const pills = [...document.querySelectorAll(".game-portal .game-pill")];
+  expect(pills.map((pill) => pill.textContent)).toEqual([
+    "Boost: −20% on quotes",
+    "Duo: −10% on quotes",
+  ]);
+  expect(pills[0]?.querySelector("bdi")).toHaveAttribute("lang", "en");
+  expect(screen.queryByText("Duo climb")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Duo" }));
+  expect(screen.getByText("Duo climb")).toBeVisible();
+  expect(screen.getByText("Loose climb")).toBeVisible();
+  expect(screen.queryByText("Solo climb")).toBeNull();
+  expect(screen.getByRole("button", { name: "Duo" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
+it("shows the package's own description when the chosen option is gone (N3)", async () => {
+  const current = {
+    ...release,
+    configuration: {
+      ...release.configuration,
+      packages: [
+        {
+          key: "pack",
+          name: "Five games",
+          description: "Five fixed games with a booster",
+          service: "boost",
+          variants: [
+            {
+              ...emptyVariant("only"),
+              name: "Five games",
+              amount_minor: "1250",
+              currency: "USD",
+            },
+          ],
+        },
+      ],
+    },
+  };
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/games/:slug/packages/:pack",
+        loader: () => current,
+        Component: PackagePage,
+      },
+    ],
+    { initialEntries: ["/games/game/packages/pack?variant=retired"] },
+  );
+  render(<RouterProvider router={router} />);
+  const card = (
+    await screen.findByText("Five fixed games with a booster")
+  ).closest(".game-package-card");
+  expect(card).not.toBeNull();
+  expect(card?.textContent).not.toBe("");
+  // No option means no price of its own: ask for one, not "awaiting review".
+  expect(screen.getByText("Choose your package and continue.")).toHaveClass(
+    "game-buy-prompt",
+  );
+});
+
+it("offers one availability follow box, worded as the mail it sends (D1)", async () => {
+  const current = {
+    ...release,
+    configuration: {
+      ...release.configuration,
+      packages: [
+        {
+          key: "pack",
+          name: "Five games",
+          description: "",
+          service: "boost",
+          variants: [
+            {
+              ...emptyVariant("only"),
+              name: "Five games",
+              preset_answers: { mode: "duo" },
+              capacity: 2,
+              amount_minor: "1250",
+              currency: "USD",
+            },
+          ],
+        },
+      ],
+    },
+  };
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/games/:slug/packages/:pack",
+        loader: () => current,
+        Component: PackagePage,
+      },
+    ],
+    { initialEntries: ["/games/game/packages/pack"] },
+  );
+  render(<RouterProvider router={router} />);
+  expect(
+    await screen.findAllByRole("heading", { name: "Follow availability" }),
+  ).toHaveLength(1);
+  expect(
+    screen.getByText("Get an email when this package reopens."),
+  ).toBeVisible();
+  expect(screen.queryByText(/availability changes/)).toBeNull();
+  // An open, limited package still says its place is not held.
+  expect(screen.getByText(/This does not reserve a place\./)).toBeVisible();
 });

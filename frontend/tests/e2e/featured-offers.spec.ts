@@ -141,9 +141,9 @@ for (const width of [320, 390, 1280]) {
     await isolate(page);
     await page.goto(`${origin}/games/mobile-legends`);
     const section = page.getByRole("region", { name: "Featured offers" });
-    const first = section.locator(".featured-row-card.plate-card").first();
+    const first = section.locator(".game-offer").first();
     await expect(first).toContainText("Ends in 1 hour");
-    const meta = first.locator(".featured-row-meta");
+    const meta = first.locator(".game-offer-meta");
     await expect(meta).toContainText("3 remaining");
     await expect(first.locator("time")).toHaveAttribute(
       "title",
@@ -152,7 +152,9 @@ for (const width of [320, 390, 1280]) {
     );
     await expect(section).toContainText("Ends in 1 week");
     await expect(section).toContainText("12 remaining");
-    await expect(section).toContainText("Featured for 3 more days");
+    // Card #560: the hub's featured offers are Boosting, Shop and Accounts
+    // only (canvas GameHub filters); a news offer is not shown there.
+    await expect(section).not.toContainText("Patch notes");
     await expect(section).not.toContainText(/Featured until|at last check/);
     // R-035: no badge on any featured card; the note once, under the row.
     await expect(section.locator(".badge")).toHaveCount(0);
@@ -167,9 +169,9 @@ for (const width of [320, 390, 1280]) {
         return node ? getComputedStyle(node).color : null;
       };
       return {
-        price: color(".featured-row-price"),
-        remaining: color(".featured-row-meta"),
-        time: color(".featured-row-meta time"),
+        price: color(".game-money"),
+        remaining: color(".game-offer-meta"),
+        time: color(".game-offer-meta time"),
         body: getComputedStyle(card).color,
       };
     });
@@ -198,8 +200,11 @@ for (const width of [320, 390, 1280]) {
       path: info.outputPath(`featured-section-${String(width)}.png`),
     });
     expect(
-      (await new AxeBuilder({ page }).include(".featured-offers").analyze())
-        .violations,
+      (
+        await new AxeBuilder({ page })
+          .include('section[aria-labelledby="featured-offers-title"]')
+          .analyze()
+      ).violations,
     ).toEqual([]);
     // Crossing the hour boundary updates the label without a reload.
     // The page clock keeps running (under a minute so far): jumping 61 s
@@ -217,7 +222,8 @@ test("reduced motion keeps featured cards still, without sheen, glow or lift", a
   await isolate(page);
   await page.goto(`${origin}/games/mobile-legends`);
   const first = page
-    .locator(".featured-offers .featured-row-card.plate-card")
+    .getByRole("region", { name: "Featured offers" })
+    .locator(".game-offer")
     .first();
   await expect(first).toContainText("3 remaining");
   for (const effect of await pseudoEffects(first))

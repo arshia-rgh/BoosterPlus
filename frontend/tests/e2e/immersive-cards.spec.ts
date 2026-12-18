@@ -34,25 +34,36 @@ test.afterAll(async () => {
 });
 for (const width of [320, 390, 820, 1440])
   for (const section of ["", "shop", "boosting", "accounts", "news"]) {
-    // P-5 / R-038 / P-6: every game page has the game bar; the hub carries
-    // its header (h1 and lead, plus the 21:9 banner) and the service rows;
-    // each sub-page carries its own h1 and P-2 tiles. Header/h1, content and
-    // FAQ share one content edge inside their full-bleed bands (DESIGN §4.4).
+    // Card #560 / P-6: every game list page opens with the game band (its
+    // h1 and the section tabs); the hub's band carries the lead and is
+    // followed by the service cards; each sub-page's band names it and
+    // P-2 tiles follow. Band copy/h1, content and FAQ share one content
+    // edge inside their full-bleed bands (DESIGN §4.4).
     test(`${section || "services"} cards and aligned game rail at ${String(width)}`, async ({
       page,
     }, info) => {
       await page.setViewportSize({ width, height: 1000 });
       await page.goto(`${origin}/games/mobile-legends/${section}`);
-      const cards = page.locator(section ? ".immersive-card" : ".service-row");
+      const cards = page.locator(
+        section === "boosting"
+          ? ".game-package"
+          : section
+            ? ".immersive-card"
+            : ".game-service",
+      );
       await expect(cards.first()).toBeVisible();
       await cards.last().scrollIntoViewIfNeeded();
       const h1 = page.locator("main h1");
       await expect(h1).toHaveCount(1);
-      await expect(h1).toHaveText(
-        section
-          ? `Mobile Legends ${section === "boosting" ? "boosting" : section}`
-          : "Mobile Legends",
-      );
+      // The band's h1 as the canvas words it (game-band.tsx bandTitle).
+      const titles: Record<string, string> = {
+        "": "Mobile Legends",
+        boosting: "Mobile Legends boosting",
+        shop: "Shop",
+        accounts: "Accounts",
+        news: "News & guides",
+      };
+      await expect(h1).toHaveText(titles[section] ?? "");
       await expect(
         page.getByRole("navigation", { name: "Mobile Legends sections" }),
       ).toBeVisible();
@@ -61,7 +72,7 @@ for (const width of [320, 390, 820, 1440])
         .locator(".game-local-content > :first-child")
         .boundingBox();
       const head = await page
-        .locator(section ? "main h1" : ".game-hub-header")
+        .locator(section ? "main h1" : ".game-band-copy")
         .boundingBox();
       expect(rail).not.toBeNull();
       expect(head?.x).toBeCloseTo(rail?.x ?? 0, 0);
@@ -72,7 +83,7 @@ for (const width of [320, 390, 820, 1440])
       const faqShown = !section || section === "boosting";
       await expect(page.locator(".game-faq")).toHaveCount(faqShown ? 1 : 0);
       if (faqShown) {
-        const faq = await page.locator(".game-faq > h2").boundingBox();
+        const faq = await page.locator(".game-faq h2").boundingBox();
         expect(faq?.x).toBeCloseTo(rail?.x ?? 0, 0);
         expect(faq?.width ?? Infinity).toBeLessThanOrEqual(
           (rail?.width ?? 0) + 1,
@@ -95,7 +106,7 @@ for (const width of [320, 390, 820, 1440])
           const outer = e.getBoundingClientRect();
           return [
             ...e.querySelectorAll(
-              "h3, .immersive-copy, .tile-plate, .service-row-text",
+              "h3, .immersive-copy, .tile-plate, .game-service-body, .game-package-ranks, .game-package-name",
             ),
           ].every((child) => {
             const inner = child.getBoundingClientRect();
@@ -142,7 +153,7 @@ for (const width of [320, 390, 820, 1440])
       // rendered content box to the FAQ heading.
       if (faqShown) {
         const gap = await page.evaluate(() => {
-          const heading = document.querySelector(".game-faq > h2");
+          const heading = document.querySelector(".game-faq h2");
           const content = [
             ...document.querySelectorAll(
               ".game-local-content *, .game-discovery *",
@@ -271,11 +282,11 @@ test("keyboard card navigation reaches compact details and returns to the game s
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(`${origin}/games/mobile-legends/shop`);
-  // Sub-pages keep the game context in the game bar outside <main> and name
-  // the page in the h1 (04 §6.1, DESIGN §7.1/§7.3).
+  // Card #560: list sub-pages keep the game context in the band's section
+  // tabs and name the page in the band's h1 (04 §6.1, DESIGN §7.1/§7.3).
   const shell = page.locator("main.game-shell");
   const bar = page.getByRole("navigation", { name: "Mobile Legends sections" });
-  await expect(shell.locator("h1")).toHaveText("Mobile Legends shop");
+  await expect(shell.locator("h1")).toHaveText("Shop");
   await expect(bar.getByRole("link", { name: "Shop" })).toHaveAttribute(
     "aria-current",
     "page",
@@ -288,10 +299,9 @@ test("keyboard card navigation reaches compact details and returns to the game s
         .trim(),
     ),
   ).toBe("0.01ms");
-  for (const node of [shell, bar])
-    await node.evaluate((e) => {
-      e.setAttribute("data-original", "yes");
-    });
+  await shell.evaluate((e) => {
+    e.setAttribute("data-original", "yes");
+  });
   const link = page.getByRole("link", {
     name: "View details for 86 Diamonds · Global",
   });
@@ -305,7 +315,8 @@ test("keyboard card navigation reaches compact details and returns to the game s
   await expect(page).toHaveURL(`${origin}/games/mobile-legends/shop/product-0`);
   await expect(page.locator(".game-shell.detail-shell")).toBeVisible();
   await expect(shell).toHaveAttribute("data-original", "yes");
-  await expect(bar).toHaveAttribute("data-original", "yes");
+  // Detail pages have no band (canvas Package, Configurator): no tabs.
+  await expect(bar).toHaveCount(0);
   await expect(shell).toHaveClass(/\bdetail-shell\b/);
   // Route change focuses the detail page's h1 (DESIGN §7.4, §9 2.4.3).
   const details = shell.getByRole("heading", {
@@ -314,12 +325,16 @@ test("keyboard card navigation reaches compact details and returns to the game s
   });
   await expect(details).toBeVisible();
   await expect(details).toBeFocused();
-  await expect(page.locator(".game-hub-header")).toHaveCount(0);
+  await expect(page.locator(".game-band-hero")).toHaveCount(0);
   // Back returns to the same game shop with its card (origin 6a5acc4).
   await page.goBack();
   await expect(page).toHaveURL(`${origin}/games/mobile-legends/shop`);
-  // The shop page names itself in its own h1 (the hub header is the hub's).
-  await expect(page.locator("main h1")).toHaveText("Mobile Legends shop");
+  // The shop page names itself in its band's h1, Shop the current tab.
+  await expect(page.locator("main h1")).toHaveText("Shop");
+  await expect(bar.getByRole("link", { name: "Shop" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
   await expect(link).toBeVisible();
 });
 test("missing artwork, long copy and 200 percent text preserve readable cards", async ({
@@ -359,13 +374,9 @@ for (const width of [1001, 1024, 1100]) {
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${origin}/games/mobile-legends?review-states=1`);
-    // R-034: the hub's services are rows; a paused one is not a link.
-    await expect(
-      page
-        .locator(".service-row")
-        .filter({ has: page.locator(".service-row-paused") }),
-    ).toBeVisible();
-    const cards = page.locator(".service-row");
+    // Card #560: the hub's services are cards; a paused one is not a link.
+    await expect(page.locator(".game-service[data-paused]")).toBeVisible();
+    const cards = page.locator(".game-service");
     expect(await cards.count()).toBeGreaterThan(1);
     expect(
       await cards.evaluateAll((nodes) => {
@@ -398,19 +409,17 @@ for (const width of [390, 1440])
   }, info) => {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto(`${origin}/games/mobile-legends?review-states=1`);
-    const paused = page
-      .locator(".service-row")
-      .filter({ has: page.locator(".service-row-paused") });
+    const paused = page.locator(".game-service[data-paused]");
     await expect(paused).toContainText("Ordering temporarily unavailable");
     await expect(paused).not.toHaveAttribute("href");
     await page.locator(".game-faq").scrollIntoViewIfNeeded();
-    await page.locator(".game-hub-header").scrollIntoViewIfNeeded();
+    await page.locator(".game-band-hero").scrollIntoViewIfNeeded();
     await page.locator(".game-shell").screenshot({
       path: info.outputPath(`whole-game-${String(width)}.png`),
       animations: "disabled",
     });
     await page.goto(`${origin}/games/mobile-legends/boosting?review-states=1`);
-    const card = page.locator(".immersive-card").first();
+    const card = page.locator(".game-package").first();
     await expect(card.getByText("USD 25.00 – 35.00")).toBeVisible();
     await expect(card.getByText("EUR 22.00")).toBeVisible();
     await card.screenshot({
@@ -419,21 +428,26 @@ for (const width of [390, 1440])
     });
   });
 
-// P-5 (DESIGN §7.4 "Game hub header", R-039): from 1024 the h1 and lead take
-// columns 1–5 and the 21:9 banner columns 6–12, on one row; below 1024 the
-// banner is full width with the h1 and lead under it. Header and banner keep
-// the content container's edges.
+// Card #560 (canvas GameHub), replacing the P-5 hub header and its 21:9
+// banner: the game's approved picture fills the hub's band edge to edge
+// behind its copy (crumbs, state, h1, lead, tabs) and is the page's one
+// high-priority image; the copy keeps the content container's edges.
 for (const width of [320, 390, 820, 1440, 1920])
-  test(`hub header aperture and text follow the hub template at ${String(width)}`, async ({
+  test(`hub band art and copy follow the hub template at ${String(width)}`, async ({
     page,
   }, info) => {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto(`${origin}/games/mobile-legends`);
-    const header = page.locator(".game-hub-header"),
-      art = header.locator(".game-hub-banner"),
-      text = header.locator(".game-hub-text"),
+    const header = page.locator(".game-band-hero[data-hub]"),
+      art = header.locator(".game-band-art"),
+      text = header.locator(".game-band-copy"),
       rail = page.locator(".game-local-content > :first-child");
-    await expect(art.locator("img")).toBeVisible();
+    await expect(art.locator("picture img")).toBeVisible();
+    await expect(art.locator("picture img")).toHaveAttribute(
+      "fetchpriority",
+      "high",
+    );
+    await expect(page.locator('img[fetchpriority="high"]')).toHaveCount(1);
     await expect(text.getByRole("heading", { level: 1 })).toHaveText(
       "Mobile Legends",
     );
@@ -441,35 +455,52 @@ for (const width of [320, 390, 820, 1440, 1920])
       hb = await header.boundingBox(),
       ab = await art.boundingBox(),
       tb = await text.boundingBox();
-    if (!rb || !hb || !ab || !tb) throw new Error("Missing hub header boxes");
-    // 21:9 banner.
-    expect(ab.width / ab.height).toBeCloseTo(21 / 9, 1);
-    // Header and content share the container's start and end edges.
-    expect(hb.x).toBeCloseTo(rb.x, 0);
-    expect(hb.x + hb.width).toBeCloseTo(rb.x + rb.width, 0);
-    expect(ab.x + ab.width).toBeLessThanOrEqual(rb.x + rb.width + 1);
-    if (width >= 1024) {
-      // Text first (columns 1–5), banner after it on the same row.
-      expect(tb.x).toBeCloseTo(rb.x, 0);
-      expect(ab.x).toBeGreaterThan(tb.x + tb.width);
-      expect(ab.y).toBeLessThan(tb.y + tb.height);
-      expect(ab.width).toBeGreaterThan(tb.width);
-    } else {
-      // Banner full width above the h1 and lead.
-      expect(ab.x).toBeCloseTo(rb.x, 0);
-      expect(ab.width).toBeCloseTo(rb.width, 0);
-      expect(tb.y).toBeGreaterThanOrEqual(ab.y + ab.height);
-    }
+    if (!rb || !hb || !ab || !tb) throw new Error("Missing hub band boxes");
+    // The picture fills the whole band.
+    expect(ab.x).toBeCloseTo(hb.x, 0);
+    expect(ab.y).toBeCloseTo(hb.y, 0);
+    expect(ab.width).toBeCloseTo(hb.width, 0);
+    // Inside the band's 1 px bottom rule (border-block-end): its inner height.
+    const inner = await header.evaluate((node) => node.clientHeight);
+    expect(ab.height).toBeCloseTo(inner, 0);
+    expect(hb.height - inner).toBeCloseTo(1, 0);
+    // The band is full-bleed; its copy shares the content's start and end
+    // edges and sits on the picture.
+    expect(hb.width).toBeGreaterThan(rb.width);
+    expect(tb.x).toBeCloseTo(rb.x, 0);
+    expect(tb.x + tb.width).toBeCloseTo(rb.x + rb.width, 0);
+    expect(tb.y).toBeGreaterThanOrEqual(ab.y);
+    expect(tb.y + tb.height).toBeLessThanOrEqual(ab.y + ab.height + 1);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
     await header.screenshot({
-      path: info.outputPath(`hub-header-${String(width)}.png`),
+      path: info.outputPath(`hub-band-${String(width)}.png`),
       animations: "disabled",
     });
   });
+
+// R-030 with approved art (game-artwork.spec runs against fixtures that
+// may have none): a failed band or service picture is removed, never left
+// as a broken image, and the band keeps its h1.
+test("failed hub pictures leave no broken image", async ({ page }) => {
+  await page.route(/\.(avif|webp|jpe?g|png)(\?.*)?$/, (route) =>
+    route.request().resourceType() === "image"
+      ? route.abort()
+      : route.continue(),
+  );
+  await page.goto(`${origin}/games/mobile-legends`);
+  const header = page.locator(".game-band-hero[data-hub]");
+  await expect(header.getByRole("heading", { level: 1 })).toHaveText(
+    "Mobile Legends",
+  );
+  // The art slot is there (art_approved), but its picture is gone.
+  await expect(header.locator(".game-band-art")).toHaveCount(1);
+  await expect(header.locator("picture, img")).toHaveCount(0);
+  await expect(page.locator(".game-service-art picture")).toHaveCount(0);
+});
 
 test("missing account artwork stays separate from long copy at 200 percent text", async ({
   page,

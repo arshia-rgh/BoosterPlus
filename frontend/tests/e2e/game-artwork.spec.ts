@@ -12,12 +12,12 @@ const names = {
   wildrift: "Wild Rift",
 } as const;
 /**
- * Looping or long animations inside the hub header. D3 and the THREEJS239
+ * Looping or long animations inside the hub's game band. D3 and the THREEJS239
  * rules allow no ambient loops outside the hero and hub stages' Full tier, and
  * anything over 5 s needs a pause control; a short load fade doesn't count.
  */
 function headerAnimations(page: Page) {
-  return page.locator(".game-hub-header").evaluate(
+  return page.locator(".game-band-hero").evaluate(
     (header) =>
       header.getAnimations({ subtree: true }).filter((animation) => {
         const timing = animation.effect?.getTiming();
@@ -36,11 +36,11 @@ for (const [game, name] of Object.entries(names)) {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     const path = `/games/${fixture(info.project.name, `discovery_${game}`)}`;
     await page.goto(path);
-    // R-039 as amended by P-5: the hub header shows the owner-approved 21:9
-    // banner, a 160 × 90 thumbnail, or the game's name alone. The catalog's
-    // own hero artwork no longer renders on the hub, and nothing there moves:
-    // the drifting backdrop and its motion modes went with the old stage.
-    const header = page.locator(".game-hub-header");
+    // Card #560: the hub opens with the game band (the approved picture
+    // behind the h1, or the h1 alone). The catalog's own hero artwork does
+    // not render on the hub, and nothing there moves: the drifting backdrop
+    // and its motion modes went with the old stage.
+    const header = page.locator(".game-band-hero");
     await expect(header.getByRole("heading", { level: 1 })).toHaveText(name);
     await expect(
       page.locator(`img[src*="/catalog-assets/game-${game}-1536."]`),
@@ -56,26 +56,17 @@ for (const [game, name] of Object.entries(names)) {
       page.getByRole("button", { name: /background motion|device motion/i }),
     ).toHaveCount(0);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-    // Every picture fails: the header keeps the h1 and drops the empty
-    // frame, and the services and the game bar stay usable.
+    // Every picture fails: the band keeps the h1 and shows no broken
+    // picture, and the services and the band's section tabs stay usable.
     await page.route(/\.(avif|webp|jpe?g|png)(\?.*)?$/, (route) =>
       route.abort(),
     );
     await page.reload();
     await expect(header.getByRole("heading", { level: 1 })).toHaveText(name);
-    await expect
-      .poll(() =>
-        header.evaluate(
-          (element) =>
-            [...element.querySelectorAll("img")].filter(
-              (image) =>
-                image.getBoundingClientRect().width > 0 &&
-                image.complete &&
-                image.naturalWidth === 0,
-            ).length,
-        ),
-      )
-      .toBe(0);
+    // R-030: BoardPicture removes a failed file, so with or without approved
+    // art the band holds no image at all (immersive-cards.spec checks the
+    // approved-art case on its fixture).
+    await expect(header.locator("picture, img")).toHaveCount(0);
     await expect(page.locator(".game-backdrop")).toHaveCount(0);
     await expect(
       page.getByRole("heading", { name: "Choose a service", exact: true }),
@@ -95,7 +86,7 @@ for (const [game, name] of Object.entries(names)) {
 }
 
 // Between the tablet and wide layouts a card used to be wider than its column.
-// R-034: the hub's service cards are now service rows, two columns from 768.
+// Card #560: the hub's service cards (.game-service), two columns from 768.
 test("service cards stay inside their columns at every two-column width", async ({
   page,
 }, info) => {
@@ -103,26 +94,26 @@ test("service cards stay inside their columns at every two-column width", async 
   for (const width of [720, 1000, 1001, 1024, 1100, 1151, 1152, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(path);
-    await expect(page.locator(".service-rows > li").first()).toBeVisible();
+    await expect(page.locator(".game-services > li").first()).toBeVisible();
     const layout = await page.evaluate(() => {
-      const grid = document.querySelector(".game-services .service-rows");
+      const grid = document.querySelector(".game-services");
       const edges = grid?.getBoundingClientRect();
       return {
         overflow: document.documentElement.scrollWidth - innerWidth,
         left: edges?.left ?? 0,
         right: edges?.right ?? 0,
-        cards: [
-          ...document.querySelectorAll(".game-services .service-rows > li"),
-        ].map((card) => {
-          const box = card.getBoundingClientRect();
-          return {
-            left: box.left,
-            right: box.right,
-            top: box.top,
-            bottom: box.bottom,
-            height: box.height,
-          };
-        }),
+        cards: [...document.querySelectorAll(".game-services > li")].map(
+          (card) => {
+            const box = card.getBoundingClientRect();
+            return {
+              left: box.left,
+              right: box.right,
+              top: box.top,
+              bottom: box.bottom,
+              height: box.height,
+            };
+          },
+        ),
       };
     });
     expect(layout.overflow, `sideways scroll at ${String(width)}px`).toBe(0);
@@ -139,8 +130,40 @@ test("service cards stay inside their columns at every two-column width", async 
       expect(second.top).toBeGreaterThanOrEqual(first.bottom);
       expect(first.right).toBeLessThanOrEqual(layout.right + 0.5);
     }
-    // The row's floor is 88 px (service-rows.css), not the old card's 400.
+    // The card's floor is 180 px (.game-service in game-band.css).
     for (const card of layout.cards)
-      expect(card.height).toBeGreaterThanOrEqual(88);
+      expect(card.height).toBeGreaterThanOrEqual(180);
   }
+});
+
+// Card #560 (C1): a service card's link may wrap, but it never runs past the
+// card's edge, and its arrow stays on the last word, in English and Arabic.
+test("hub service-card links stay inside their cards at 320 and 768", async ({
+  page,
+}, info) => {
+  const slug = fixture(info.project.name, "discovery_mlbb");
+  for (const width of [320, 768])
+    for (const prefix of ["", "/ar"]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`${prefix}/games/${slug}`);
+      await expect(page.locator(".game-service-cta").first()).toBeVisible();
+      const outside = await page.evaluate(() =>
+        [...document.querySelectorAll(".game-service-cta")].flatMap((cta) => {
+          const card = cta.closest(".game-service")?.getBoundingClientRect();
+          // The link is stretched to the card; its text is what overflows
+          // (D2), so measure the text's own box.
+          const text = document.createRange();
+          text.selectNodeContents(cta);
+          const box = text.getBoundingClientRect();
+          const arrow = cta.querySelector(".game-nowrap")?.textContent ?? "";
+          return !card ||
+            box.left < card.left - 0.5 ||
+            box.right > card.right + 0.5 ||
+            arrow.trim() === ""
+            ? [cta.textContent]
+            : [];
+        }),
+      );
+      expect(outside, `${prefix || "/en"} at ${String(width)}`).toEqual([]);
+    }
 });

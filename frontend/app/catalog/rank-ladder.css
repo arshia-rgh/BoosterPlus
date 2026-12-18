@@ -612,4 +612,318 @@
       letter-spacing: 0;
     }
   }
+
+  /* ---- The canvas Configurator's tiles (DESIGN §6.11; data-layout="tiles")
+     One tile per family on its tier's tint: two columns (emblem beside the
+     name) below 768, five from 768 and one row from 1024, with a faint ramp
+     and the jade span between Now and Goal from 1024. The head is the
+     Now / Goal switch and its hint; elsewhere it adds no box. */
+  .rank-ladder-head {
+    display: contents;
+  }
+  .rank-ladder[data-layout="tiles"] {
+    --ladder-stop: 42px;
+    --ladder-current: 42px;
+    --ladder-goal: 42px;
+    gap: var(--space-5);
+    margin-block-start: 0;
+  }
+  :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+  .rank-ladder-hint {
+    flex-basis: 100%;
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  /* The switch as the segmented control (§6.3): a sunken track, the chosen
+     side raised. */
+  :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-mode {
+    display: inline-flex;
+    padding: var(--space-1);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-mode-option {
+    min-inline-size: 0;
+    border-radius: var(--radius-sm);
+    font-weight: 400;
+  }
+  :where(.rank-ladder[data-layout="tiles"])
+    .rank-ladder-mode-option:has(> input:checked) {
+    background: var(--surface-3);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    font-weight: 600;
+  }
+  :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-board {
+    margin-inline: 0;
+  }
+  :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-track {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: var(--space-2);
+    container: ladder-track / inline-size;
+  }
+  :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-rail {
+    display: none;
+  }
+  :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-stop {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    justify-items: start;
+    gap: 2px 8px;
+    padding: 6px 9px;
+    border-radius: var(--radius-lg);
+    background: var(--rank-tint-1);
+    color: var(--text);
+    text-align: start;
+    transition:
+      transform var(--dur-base) var(--ease-out),
+      box-shadow var(--dur-base) var(--ease-out),
+      opacity var(--dur-base) var(--ease-out);
+  }
+  :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-stop[data-tier="2"] {
+    background: var(--rank-tint-2);
+  }
+  :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-stop[data-tier="3"] {
+    background: var(--rank-tint-3);
+  }
+  :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-stop[data-tier="4"] {
+    background: var(--rank-tint-4);
+  }
+  :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-stop[data-tier="5"] {
+    background: var(--rank-tint-5);
+  }
+  :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-stop[data-tier="6"] {
+    background: var(--rank-tint-6);
+  }
+  :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-stop[data-between] {
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+  }
+  :where(.rank-ladder[data-layout="tiles"])
+    .rank-ladder-stop[data-end="current"] {
+    box-shadow:
+      inset 0 0 0 2px var(--rank-1),
+      0 12px 30px -14px var(--rank-1);
+  }
+  :where(.rank-ladder[data-layout="tiles"])
+    .rank-ladder-stop:is([data-end="goal"], [data-end="both"]) {
+    box-shadow:
+      inset 0 0 0 2px var(--action),
+      0 12px 30px -14px var(--action);
+  }
+  /* An invalid goal keeps its place with an amber ring (R-042). */
+  :where(.rank-ladder[data-layout="tiles"][data-ladder-state="invalid"])
+    .rank-ladder-stop[data-end="goal"] {
+    box-shadow: inset 0 0 0 2px var(--warning);
+  }
+  :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-stop[data-off] {
+    opacity: 0.38;
+  }
+  :where(.rank-ladder[data-layout="tiles"])
+    .rank-ladder-stop[data-off]
+    .rank-ladder-name,
+  :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-name {
+    color: var(--text);
+  }
+  :where(.rank-ladder[data-layout="tiles"])
+    .rank-ladder-stop[data-off]
+    .rank-goal-emblem {
+    opacity: 1;
+  }
+  @media (hover: hover) {
+    :where(.rank-ladder[data-layout="tiles"]:not([data-disabled]))
+      .rank-ladder-stop:not([data-off]):hover {
+      transform: translateY(-3px);
+    }
+  }
+  /* The tile carries the ring; the emblem sits plain on the tint. */
+  :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-emblem {
+    grid-row: span 2;
+    margin-block: 0;
+    background: none;
+  }
+  :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-emblem::before,
+  :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-emblem::after {
+    content: none;
+  }
+  :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-name {
+    min-block-size: 0;
+    font-size: var(--fs-micro);
+    font-weight: 500;
+    line-height: 1.25;
+  }
+  :where(.rank-ladder[data-layout="tiles"])
+    .rank-ladder-stop:not(:has(.rank-ladder-tag))
+    .rank-ladder-name {
+    grid-row: span 2;
+  }
+  /* Owner decision (card #560, DESIGN §15.17 #9): on the canvas's rank
+     tiles a name may hyphenate where it does not fit ("Grand-master"),
+     replacing F-12 there; the names carry lang="en" so the browser can. */
+  :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-name {
+    hyphens: auto;
+  }
+  /* Kept to the tile's width (the ladder lets a long name run wider), so
+     the word breaks instead of spilling. */
+  :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-name[data-long] {
+    max-inline-size: 100%;
+  }
+  .rank-ladder-tag {
+    grid-column: 2;
+    padding: 1px 7px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-sunken);
+    color: var(--action);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  .rank-ladder-stop[data-end="current"] .rank-ladder-tag {
+    color: var(--rank-1);
+  }
+  /* The hint line repeats nothing: the message line shows only when it has
+     a problem or a missing value to name; it stays a live region. */
+  :where(.rank-ladder[data-layout="tiles"])
+    .rank-ladder-message:is([data-quiet], [data-empty]) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    min-block-size: 0;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* Below the narrowest board (390) the two columns are too narrow for a
+     name beside its emblem ("Grandmaster" never breaks while F-12 stands):
+     the name goes under the emblem, as the tablet tiles draw it. A query
+     on the ladder's own width, not a page breakpoint: the track is about
+     19.4rem at 390, 17.5rem at 360 and 15rem at 320; a name beside its
+     emblem needs about 18.5rem (ui-ux round 6). */
+  @container ladder-track (inline-size < 18.5rem) {
+    :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-stop {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      justify-content: center;
+      margin-block-start: var(--space-2);
+      padding: 12px 4px 10px;
+      text-align: center;
+    }
+    .rank-ladder-tag {
+      position: absolute;
+      inset-block-start: -9px;
+      inset-inline-start: 50%;
+      translate: calc(-50% * var(--inline-direction)) 0;
+    }
+  }
+  @media (min-width: 768px) {
+    .rank-ladder-hint {
+      flex-basis: auto;
+    }
+    :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-track {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      row-gap: var(--space-4);
+    }
+    /* 768 to 1023: the name under the emblem, the tag on the top edge. */
+    :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-stop {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      justify-content: center;
+      padding: 12px 4px 10px;
+      text-align: center;
+    }
+    .rank-ladder-tag {
+      position: absolute;
+      inset-block-start: -9px;
+      inset-inline-start: 50%;
+      translate: calc(-50% * var(--inline-direction)) 0;
+    }
+  }
+  @media (min-width: 1024px) {
+    .rank-ladder[data-layout="tiles"] {
+      --ladder-stop: 56px;
+      --ladder-current: 56px;
+      --ladder-goal: 56px;
+    }
+    :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-track {
+      grid-template-columns: repeat(var(--ladder-stops), minmax(0, 1fr));
+      padding-block-start: var(--space-1);
+    }
+    :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-stop {
+      padding: 14px 6px 12px;
+    }
+    :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-name[data-long] {
+      letter-spacing: -0.04em;
+    }
+    .rank-ladder-tag {
+      inset-block-start: 6px;
+      inset-inline: auto 6px;
+      translate: none;
+    }
+    /* From the first tile's centre to the last's, through the emblems: a
+       faint ramp of the rank colours, and the span from Now to Goal. */
+    :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-rail {
+      display: block;
+      inset-inline: calc(
+        (100% - (var(--ladder-stops) - 1) * var(--space-2)) /
+          var(--ladder-stops) / 2
+      );
+      inset-block-start: calc(var(--space-1) + 14px + 28px - 4px);
+      block-size: 8px;
+    }
+    :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-line {
+      inset-block: 2px;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(
+        var(--inline-start-fade),
+        var(--rank-1),
+        var(--rank-2),
+        var(--rank-3),
+        var(--rank-4),
+        var(--rank-5),
+        var(--rank-6)
+      );
+      opacity: 0.25;
+    }
+    /* Physical, like the fill's clip (mirrored in RTL by locale-scripts). */
+    :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-fill {
+      border-radius: var(--radius-pill);
+      background: linear-gradient(
+        to right,
+        var(--rank-1) var(--ladder-fill-start),
+        var(--action) calc(100% - var(--ladder-fill-end))
+      );
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-stop {
+      transition: none;
+    }
+    :where(.rank-ladder[data-layout="tiles"]) .rank-ladder-stop:hover {
+      transform: none;
+    }
+  }
+  :where(html[data-motion="reduce"])
+    :where(.rank-ladder[data-layout="tiles"])
+    .rank-ladder-stop {
+    transition: none;
+  }
+  :where(html[data-motion="reduce"])
+    :where(.rank-ladder[data-layout="tiles"])
+    .rank-ladder-stop:hover {
+    transform: none;
+  }
 }
