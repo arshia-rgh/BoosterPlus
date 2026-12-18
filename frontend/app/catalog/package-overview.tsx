@@ -1,12 +1,10 @@
 import { useI18n } from "../i18n/provider";
 import type { TFunction } from "i18next";
-import { Fragment, type ReactNode } from "react";
+import { Fragment } from "react";
 import { MobileActionBar } from "../ui/mobile-action-bar";
 import { Aperture } from "../ui/primitives/aperture";
-import { DiscountedPrice, type PriceView } from "../ui/price";
+import { type PriceView } from "../ui/price";
 import {
-  matches,
-  optionsFor,
   price,
   type Package,
   type Release,
@@ -140,157 +138,6 @@ export function PackageVisual({
 }
 
 /**
- * The buy panel's body (04 §5.3), after its name and variants: price block,
- * time, the step's action, then favourite and availability alerts.
- */
-export function PackageBuyDetails({
-  release,
-  pack,
-  variant,
-  service,
-  shown,
-  active,
-  checkout,
-  after,
-}: {
-  release: Release;
-  pack: Package;
-  variant: Variant;
-  service: Service | undefined;
-  shown: PriceView | undefined;
-  active: boolean;
-  /** The order form when it needs no delivery details. */
-  checkout?: ReactNode;
-  /** Favourite and "Notify me when available". */
-  after?: ReactNode;
-}) {
-  const { t, formatNumber, locale } = useI18n("catalog");
-  const modeField = service?.fields.find(
-    (field) => field.key === service.fulfillment?.field,
-  );
-  const mode =
-    modeField &&
-    matches(
-      modeField.visible_when,
-      variant.preset_answers ?? {},
-      service?.fields ?? [],
-    )
-      ? optionsFor(modeField, release.configuration).find(
-          (option) => option.key === variant.preset_answers?.[modeField.key],
-        )?.label
-      : undefined;
-  const availability = packageAvailability(variant, service, active, t);
-  return (
-    <>
-      <h2 className="fixed-receipt-title">
-        {t("packageOverview.price", { defaultValue: "Price" })}
-      </h2>
-      {variant.name !== pack.name && (
-        <p dir="auto" lang="en">
-          {variant.name}
-        </p>
-      )}
-      <div className="package-price">
-        {shown ? (
-          <DiscountedPrice price={shown} size="hero" showSaving showEnds />
-        ) : (
-          price(variant, t, locale)
-        )}
-      </div>
-      {shown?.discount && (
-        <small>
-          {t("packageOverview.priceIsConfirmedAtCheckout", {
-            defaultValue: "Price is confirmed at checkout.",
-          })}
-        </small>
-      )}
-      {mode && <p dir="auto">{mode}</p>}
-      <div className="fixed-delivery">
-        <strong>
-          {t("packageOverview.deliveryHours", {
-            defaultValue: "{{minimum}}–{{maximum}} hours",
-            minimum: formatNumber(variant.delivery_min_hours),
-            maximum: formatNumber(variant.delivery_max_hours),
-          })}
-        </strong>
-        <small>
-          {t("packageOverview.elapsedCalendarHoursFromVerifiedPaymentAnd", {
-            defaultValue:
-              "Calendar hours, counted from verified payment once your delivery details and access are ready.",
-          })}
-        </small>
-      </div>
-      <div className="package-buy-action" id="package-buy-action">
-        {checkout ||
-          (availability.orderable && (
-            <a
-              className="btn fixed-jump"
-              // F-04: the delivery form's own submit is the page's one
-              // primary; this link only jumps to it.
-              data-variant="secondary"
-              href="#package-delivery-details"
-            >
-              {t("packageOverview.continue", { defaultValue: "Continue" })}
-            </a>
-          ))}
-      </div>
-      <small>
-        {t("packageOverview.availabilityNote", {
-          defaultValue: "{{availability}} This does not reserve a place.",
-          availability: availability.text,
-        })}
-      </small>
-      {after}
-    </>
-  );
-}
-
-/** "How it works" (04 §5.3): the steps of buying this package. */
-export function PackageHowItWorks({
-  variant,
-  details,
-}: {
-  variant: Variant;
-  details: boolean;
-}) {
-  const { t } = useI18n("catalog");
-  return (
-    <ol className="package-how">
-      <li>
-        {t("packageOverview.chooseYourPackageAndContinue", {
-          defaultValue: "Choose your package and continue.",
-        })}
-      </li>
-      {details && (
-        <li>
-          {t("packageOverview.addTheDetailsYourBoosterNeeds", {
-            defaultValue: "Add the details your booster needs.",
-          })}
-        </li>
-      )}
-      <li>
-        {t("packageOverview.reviewYourOrderAndPayFromYour", {
-          defaultValue: "Review your order and pay from your PLAYORA wallet.",
-        })}
-      </li>
-      <li>
-        {t("packageOverview.assignmentDelivery", {
-          defaultValue:
-            "PLAYORA assigns a booster. Delivery takes {{minimum}}–{{maximum}} hours, counted from verified payment and ready access.",
-          minimum: variant.delivery_min_hours,
-          maximum: variant.delivery_max_hours,
-        })}
-      </li>
-      <li>
-        {t("packageOverview.followProgressAndMessagePLAYORAOnYour", {
-          defaultValue: "Follow progress and message PLAYORA on your order.",
-        })}
-      </li>
-    </ol>
-  );
-}
-
-/**
  * Phones and tablets (DESIGN §7.5): a fixed bar with the price and the
  * step's "Continue", which goes to the in-page action. It steps aside while
  * that action is on screen and while the on-screen keyboard is open.
@@ -299,11 +146,14 @@ export function PackageActionBar({
   variant,
   shown,
   target,
+  onClick,
 }: {
   variant: Variant;
   shown: PriceView | undefined;
   /** The element "Continue" goes to: delivery details or the buy action. */
   target: string;
+  /** Opens the delivery details itself when the package needs them. */
+  onClick?: (() => void) | undefined;
 }) {
   const { t, locale, formatMoney } = useI18n("catalog");
   return (
@@ -316,6 +166,7 @@ export function PackageActionBar({
       }
       label={t("packageOverview.continue", { defaultValue: "Continue" })}
       target={target}
+      {...(onClick ? { onClick } : {})}
       // AE4: the form's own "Review order" row counts too, so one primary
       // is on screen at a time.
       watch={["package-buy-action", target, ".configuration-actions"]}

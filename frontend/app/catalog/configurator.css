@@ -2,7 +2,7 @@
    (04 §5.2–5.3). Task pages are Ledger: h1 at --fs-h1, not display size;
    prose capped for reading; on phones the summary is a bottom action bar. */
 @layer features {
-  .detail-shell .game-local-content h1 {
+  .detail-shell .game-local-content h1:where(:not(.game-h1)) {
     margin: var(--space-2) 0 var(--space-4);
     font-size: var(--fs-h1);
     font-weight: 560;
@@ -17,30 +17,157 @@
     color: var(--text-muted);
   }
   /* stylelint-enable selector-max-specificity */
-  /* Title and lead first, then Save: below 768 Save sits under the lead,
-     from 768 beside the title block (07 design review). */
+
+  /* One disclosure pattern in the configurator and the package's delivery
+     dialog (DESIGN §6.5, §13.3; impeccable P2-7): the bordered box with the
+     chevron at its end, as "How to count stars" draws it. */
+  :is(.configurator, .game-details-dialog)
+    :is(.configuration-coupon, .configuration-privacy) {
+    margin-block: 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    color: var(--text);
+    font-size: var(--fs-body);
+  }
+  /* The configurator's fieldset spaces them with its gap; the dialog's
+     form has none. */
+  .game-details-dialog :is(.configuration-coupon, .configuration-privacy) {
+    margin-block: var(--space-4);
+  }
+  :is(.configurator, .game-details-dialog)
+    :is(.configuration-coupon, .configuration-privacy)
+    > .disclosure-trigger {
+    inline-size: 100%;
+    padding: var(--space-4);
+  }
+  :is(.configurator, .game-details-dialog)
+    :is(.configuration-coupon, .configuration-privacy)
+    > .disclosure-panel {
+    padding: 0 var(--space-4) var(--space-4);
+  }
+  :is(.configurator, .game-details-dialog)
+    .configuration-privacy
+    > .disclosure-panel {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+
+  /* ---- Canvas Configurator (card #560; DESIGN §6.5, §6.11) ----
+     Crumbs (Save to favorites at their end), the title and lead with the
+     steps beside them (under them when narrow), then the step's card, the
+     "Your boost" card and "How pricing works". */
+  .configurator-crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 var(--space-4);
+  }
+  /* The favourite ends on the content edge. */
+  .configurator-crumbs .favorite-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0;
+    margin-inline-start: auto;
+  }
   .configurator-head {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
+    align-items: flex-end;
     justify-content: space-between;
-    gap: var(--space-3) var(--space-4);
-    margin-block-end: var(--space-2);
+    gap: var(--space-3) var(--space-6);
   }
   .configurator-title {
-    flex: 1 1 32rem;
+    display: flex;
+    flex: 1 1 28rem;
+    flex-direction: column;
+    gap: var(--space-2);
     min-inline-size: 0;
   }
-  .configurator-head h1 {
-    margin-block-end: var(--space-2);
-  }
   .configurator-intro {
-    margin-block: 0;
-  }
-  .detail-shell .disclosure:has(+ .boost-request-steps),
-  .detail-shell .configurator-pricing {
     max-inline-size: 65ch;
-    margin-block-end: var(--space-4);
+    margin: 0;
+  }
+  .configurator-head .purchase-stepper {
+    margin: 0;
+  }
+  .configurator .dynamic-form {
+    margin: 0;
+  }
+  .configurator .configuration-layout {
+    gap: var(--space-6);
+  }
+  /* The step's card (canvas .card): its heading and "Step N of 4" lead. */
+  .configurator .configuration-layout > fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-inline-size: 0;
+    margin: 0;
+    padding: var(--space-6);
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .configurator .configuration-group {
+    margin: 0;
+  }
+  .configurator-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-4);
+  }
+  /* The card's heading already says it is the goal. */
+  :where(.configurator) .configuration-group:has(.rank-ladder) > h2 {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* "Your boost" (canvas aside, raised): the climb, then the estimate. */
+  .configurator .configuration-layout > .selection-summary {
+    padding: var(--space-6);
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .configuration-climb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) 10px;
+    margin: 0;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .configuration-climb > .icon {
+    color: var(--text-muted);
+  }
+  .configuration-climb > [data-goal] {
+    color: var(--action);
+  }
+  .configurator-pricing {
+    gap: var(--space-3);
+  }
+  .configurator-pricing > p {
+    margin: 0;
+    font-size: var(--fs-control);
+  }
+  /* From 1440 the pricing card sits under the step's card, in the 2fr
+     column of the form's 2fr / 1fr split (below). */
+  @media (min-width: 1440px) {
+    .configurator-pricing {
+      inline-size: calc((100% - var(--space-6)) * 2 / 3);
+      box-sizing: border-box;
+    }
   }
   /* Package detail (04 §5.3): no uppercase kickers, no decorative stripes,
      champagne only on the price (D1), jade only on the action. */
@@ -219,6 +346,11 @@
      It is inside the form, so it scrolls away with the form's end and never
      covers the footer. */
   @media not (min-width: 1440px) {
+    /* The stuck bar's height joins the page's scroll padding (base.css),
+       so a field reached by keyboard is never left under it (R-061). */
+    :root:has(.selection-bar) {
+      --actionbar-h: calc(64px + env(safe-area-inset-bottom));
+    }
     .experience .configuration-layout:has(.selection-summary-live) {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -234,6 +366,10 @@
       box-shadow: none;
     }
     .selection-card-continue {
+      display: none;
+    }
+    /* Its only child is hidden here, so the row would be an empty gap. */
+    .selection-summary-actions:has(> .selection-card-continue:only-child) {
       display: none;
     }
     .selection-bar {
@@ -291,15 +427,15 @@
   .price-label-short {
     display: none;
   }
-  .selection-pricing-link {
-    margin: 0;
+  .selection-summary .selection-pricing-link {
+    margin: var(--space-3) 0 var(--space-4);
     font-size: var(--fs-small);
   }
   /* R-061: the card's status is one line in a fixed slot, so "Checking…"
      and any later message never move the rows around it. */
   .selection-summary-live .selection-status {
     min-block-size: calc(var(--fs-small) * 1.4);
-    margin: 0;
+    margin: var(--space-2) 0 0;
     overflow: hidden;
     color: var(--text-muted);
     font-size: var(--fs-small);
@@ -318,7 +454,12 @@
     font-size: var(--fs-small);
   }
   /* The answers are a closed list under the action (taste F-1, uxpro N-3). */
+  /* The price section's rule sits under its note, not on it. */
+  .selection-summary-live .configuration-price {
+    padding-block-end: var(--space-3);
+  }
   .selection-summary-live .selection-answers {
+    margin-block-start: var(--space-3);
     border-block-start: 1px solid var(--line);
   }
   /* From 1440: the 8/4 split, where the ladder's ten stops get ≥ 84 px each
@@ -371,7 +512,8 @@
    outline with the muted label instead (7.1:1 on surface-3). */
 @layer features {
   .configuration-actions .button[aria-disabled="true"],
-  .selection-bar-continue[aria-disabled="true"] {
+  .selection-bar-continue[aria-disabled="true"],
+  .selection-card-continue[aria-disabled="true"] {
     --btn-bg: transparent;
     border: 1px solid var(--line-control);
     background: transparent;
@@ -388,5 +530,21 @@
 @layer overrides {
   .selection-bar-figure :is(.ui-money-currency, .ui-money-number) {
     font-size: inherit;
+  }
+}
+
+/* "Your boost" is the card's small label and the climb its h3-size line
+   (canvas Configurator); the shared type scale (type-scale.css) sets every
+   summary heading to h3 and every summary line to the small size. */
+@layer overrides {
+  .configurator .selection-summary > h2 {
+    margin: 0;
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+    font-weight: 400;
+  }
+  .configurator .selection-summary > .configuration-climb {
+    margin-block: var(--space-3) 0;
+    font-size: var(--fs-h3);
   }
 }

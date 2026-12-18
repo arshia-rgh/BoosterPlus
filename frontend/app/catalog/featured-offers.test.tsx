@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { GameDiscovery } from "./game-discovery";
+import { HubOffers } from "./game-hub";
 import { endLabel, nextLabelChange, relativeEnd } from "./featured-time";
 import { emptyConfiguration, type Release } from "./model";
 
@@ -354,4 +355,204 @@ it("shows nothing for a failed or mismatched read and recovers on the next one",
     view.unmount();
   }
   state.error = null;
+});
+
+// Card #560: the hub's offer cards keep the exact end on hover and a
+// discount's own end when the offer has none.
+it("keeps the exact end and the discount's own end on hub offer cards", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(NOW);
+  state.data = {
+    release_id: release.id,
+    game_id: release.game_id,
+    capabilities: [],
+    metrics: [],
+    promotions: [
+      offer({}),
+      offer({
+        key: "sale",
+        title: "Discount only",
+        ends_at: undefined,
+        original_minor: "2000",
+        discount: {
+          percent_off: 50,
+          amount_off_minor: "1000",
+          ends_at: at(DAY),
+          token: "sale",
+        },
+      }),
+    ],
+  };
+  render(
+    <MemoryRouter>
+      <HubOffers
+        release={{
+          ...release,
+          configuration: {
+            ...release.configuration,
+            discovery: {
+              capabilities: [
+                {
+                  service: "boost",
+                  state: "active",
+                  description: "",
+                  reason: "",
+                },
+              ],
+            },
+          },
+        }}
+        seed={null}
+        priced={null}
+      />
+    </MemoryRouter>,
+  );
+  const times = [...document.querySelectorAll(".game-offer-meta time")];
+  const time = times.find((item) => item.textContent === "Ends in 2 days");
+  expect(time).toHaveAttribute("title", "1 Nov, 17:00 UTC");
+  expect(
+    [...document.querySelectorAll(".game-offer-meta span")].filter((item) =>
+      item.textContent.startsWith("Discount ends "),
+    ),
+  ).toHaveLength(1);
+});
+
+it("shows the game's priced items when every curated offer is filtered out (A2)", () => {
+  vi.setSystemTime(NOW);
+  state.data = {
+    release_id: release.id,
+    game_id: release.game_id,
+    capabilities: [],
+    metrics: [],
+    promotions: [
+      offer({ key: "news", target: "news", title: "Patch notes" }),
+      offer({ key: "old", title: "Ended push", ends_at: at(-HOUR) }),
+    ],
+  };
+  const pack = {
+    ...release.configuration.packages[0],
+    key: "climb",
+    name: "Starter climb",
+    variants: [],
+  };
+  const items = { packages: [{ pack, prices: {} }], shop: [] };
+  render(
+    <MemoryRouter>
+      <HubOffers
+        release={{
+          ...release,
+          configuration: {
+            ...release.configuration,
+            discovery: {
+              capabilities: [
+                {
+                  service: "boost",
+                  state: "active",
+                  description: "",
+                  reason: "",
+                },
+              ],
+            },
+          },
+        }}
+        seed={null}
+        priced={{ all: items, boost: items, shop: null } as never}
+      />
+    </MemoryRouter>,
+  );
+  expect(screen.getByText("Featured offers")).toBeVisible();
+  expect(screen.getByText("Starter climb")).toBeVisible();
+  expect(screen.queryByText("Patch notes")).toBeNull();
+  expect(screen.queryByText("Ended push")).toBeNull();
+});
+
+it("keeps a hub offer's coupon code isolated left to right (B1)", () => {
+  vi.setSystemTime(NOW);
+  state.data = {
+    release_id: release.id,
+    game_id: release.game_id,
+    capabilities: [],
+    metrics: [],
+    promotions: [offer({ coupon_code: "SAVE-10" })],
+  };
+  render(
+    <MemoryRouter>
+      <HubOffers
+        release={{
+          ...release,
+          configuration: {
+            ...release.configuration,
+            discovery: {
+              capabilities: [
+                {
+                  service: "boost",
+                  state: "active",
+                  description: "",
+                  reason: "",
+                },
+              ],
+            },
+          },
+        }}
+        seed={null}
+        priced={null}
+      />
+    </MemoryRouter>,
+  );
+  const code = screen.getByText("SAVE-10");
+  expect(code.tagName).toBe("STRONG");
+  expect(code).toHaveClass("bidi-ltr");
+  expect(code.parentElement).toHaveTextContent(
+    "Code SAVE-10 is added when you continue.",
+  );
+});
+
+it("keeps an open-ended hub offer when its sale ends and re-reads the price (N2)", () => {
+  vi.setSystemTime(NOW);
+  const reload = vi.fn();
+  state.reload = reload;
+  state.data = {
+    release_id: release.id,
+    game_id: release.game_id,
+    capabilities: [],
+    metrics: [],
+    promotions: [
+      offer({
+        ends_at: undefined,
+        original_minor: "2000",
+        discount: {
+          percent_off: 50,
+          amount_off_minor: "1000",
+          ends_at: at(-HOUR),
+          token: "sale",
+        },
+      }),
+    ],
+  };
+  render(
+    <MemoryRouter>
+      <HubOffers
+        release={{
+          ...release,
+          configuration: {
+            ...release.configuration,
+            discovery: {
+              capabilities: [
+                {
+                  service: "boost",
+                  state: "active",
+                  description: "",
+                  reason: "",
+                },
+              ],
+            },
+          },
+        }}
+        seed={null}
+        priced={null}
+      />
+    </MemoryRouter>,
+  );
+  expect(screen.getByText("Weekend rank push")).toBeVisible();
+  expect(reload).toHaveBeenCalledTimes(1);
 });

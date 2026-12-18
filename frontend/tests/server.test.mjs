@@ -190,10 +190,10 @@ test(
       html += decoder.decode(chunk.value, { stream: true });
       assert.ok(html.length < 500000);
     }
-    // Sub-pages stream the game bar and their h1 before products; the
-    // repeated hero (and its priority image) is gone (DESIGN §7.3).
-    assert.match(html, /class="game-bar"/);
-    assert.match(html, /class="game-section-title"/);
+    // Sub-pages stream the game band, its tabs and their h1 before
+    // products (canvas GameShop, card #560).
+    assert.match(html, /class="game-band-hero"/);
+    assert.match(html, /id="game-band-title"/);
     assert.doesNotMatch(html, /Synthetic streamed product/);
     await productsRequested;
     assert.equal(productReads, 1);

@@ -66,7 +66,7 @@ it("draws a decorative 160 × 90 thumbnail and leaves the name alone if it fails
   expect(other.container).toBeEmptyDOMElement();
 });
 
-it("puts the thumbnail before the name in a live game's row only (R-037)", () => {
+it("puts the picture before the name, only for approved kit art (R-037)", () => {
   const game = (
     slug: string,
     name: string,
@@ -99,11 +99,14 @@ it("puts the thumbnail before the name in a live game's row only (R-037)", () =>
       />
     </MemoryRouter>,
   );
+  // Card #560: the row's picture slot comes first; it holds the kit picture
+  // only for approved art that has one.
   const rows = container.querySelectorAll(".game-row");
-  expect(rows[0]?.firstElementChild).toHaveClass("game-thumbnail");
+  expect(rows[0]?.firstElementChild).toHaveClass("game-row-art");
+  expect(rows[0]?.querySelector(".game-row-art picture")).not.toBeNull();
   expect(rows[0]).toHaveTextContent(/^Mobile Legends/);
-  expect(rows[1]?.querySelector(".game-thumbnail")).toBeNull();
-  expect(rows[2]?.querySelector(".game-thumbnail")).toBeNull();
+  expect(rows[1]?.querySelector(".game-row-art")).toBeEmptyDOMElement();
+  expect(rows[2]?.querySelector(".game-row-art")).toBeEmptyDOMElement();
   // The catalog's own key art never shows in the directory.
   expect(container.querySelector('img[src*="catalog-assets"]')).toBeNull();
 });

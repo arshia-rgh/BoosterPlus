@@ -246,7 +246,10 @@
   "gameCards": {
     "servicePaused": "{{service}} · متوقف مؤقتًا",
     "open": "فتح",
-    "liveGames": "الألعاب المتاحة"
+    "liveGames": "الألعاب المتاحة",
+    "chip": "{{service}} · {{figure}}",
+    "pausedLine": "الطلبات لهذه اللعبة متوقفة مؤقتًا.",
+    "openGame": "افتح {{game}}"
   },
   "gameDiscovery": {
     "couponAdded": "يُضاف الرمز <code>{{code}}</code> عند المتابعة.",
@@ -339,7 +342,7 @@
     "chooseHowThisOfferUsesThisField": "اختر كيفية استخدام هذا الحقل في العرض",
     "compatibleDelivery": "اختر معلومات تسليم متوافقة مع المحتوى الثابت لهذه الباقة.",
     "customBoost": "تحتاج شيئًا مختلفًا؟ اختر رفع تصنيف مخصصًا.",
-    "customBoostLink": "تحتاج شيئًا مختلفًا؟ <link>اختر رفع تصنيف مخصصًا</link>",
+    "customBoostLink": "تحتاج شيئًا مختلفًا؟ <custom>اختر رفع تصنيف مخصصًا</custom>",
     "customersMustProvideThisWhenItIs": "يجب على العملاء تقديم هذا الحقل عند ظهوره. يبقى محتوى الباقة وسعرها ثابتين.",
     "defineFixedContents": "تحديد المحتوى الثابت",
     "excludedFields": "الحقول المستبعدة",
@@ -440,7 +443,9 @@
     "yourGoalAndEstimate": "هدفك وتقديرك",
     "saleOnEstimates": "{{off}} على التقديرات",
     "saleOnQuotes": "{{off}} على عروض الأسعار",
-    "rankPair": "من {{from}} إلى {{to}}"
+    "rankPair": "من {{from}} إلى {{to}}",
+    "saleOnServiceEstimates": "<service>{{service}}</service>: {{off}} على التقديرات",
+    "saleOnServiceQuotes": "<service>{{service}}</service>: {{off}} على عروض الأسعار"
   },
   "rankGoalFields": {
     "climb": "من {{from}}{{fromUnits}} إلى {{to}}{{toUnits}}.",
@@ -611,5 +616,74 @@
       "accounts": "لا يتوفر رفع التصنيف ولا المتجر للعبة {{game}}."
     },
     "notOpenHeading": "لم تُفتح بعد"
+  },
+  "band": {
+    "openNow": "متاح الآن",
+    "paused": "متوقف مؤقتًا",
+    "notOpenYet": "لم يُفتح بعد",
+    "overview": "نظرة عامة",
+    "boosting": "رفع التصنيف",
+    "breadcrumb": "مسار التنقل",
+    "shop": "المتجر",
+    "accounts": "الحسابات",
+    "news": "الأخبار والأدلة",
+    "pausedTitle": "{{game}} متوقفة مؤقتًا",
+    "pausedBody": "الطلبات لهذه اللعبة متوقفة مؤقتًا. طلباتك الحالية ما زالت في حسابي.",
+    "shopLead": "شحن وعناصر تُسلَّم إلى معرّف اللعبة الذي تقدّمه.",
+    "accountsLead": "حسابات للبيع يراجعها فريقنا قبل عرضها.",
+    "hubLead": "رفع التصنيف وعناصر داخل اللعبة وحسابات. الدفع من محفظة PLAYORA."
+  },
+  "hub": {
+    "boost": {
+      "title": "رفع التصنيف",
+      "body": "باقات ثابتة، أو صعود مخصّص إلى الرتبة التي تريدها.",
+      "cta": "تصفّح خيارات رفع التصنيف"
+    },
+    "shop": {
+      "title": "المتجر",
+      "body": "شحن رصيد وتذاكر وحزم لحسابك في اللعبة.",
+      "cta": "افتح المتجر"
+    },
+    "accounts": {
+      "title": "الحسابات",
+      "body": "حسابات جاهزة، مع قائمة بما يتضمنه كل حساب قبل الشراء.",
+      "cta": "تصفّح الحسابات"
+    },
+    "news": {
+      "title": "الأخبار",
+      "body": "ملاحظات التحديثات وقوائم التصنيف والأدلة للألعاب التي نخدمها.",
+      "cta": "اقرأ الأخبار"
+    },
+    "kicker": "{{service}} · {{game}}",
+    "off": "خصم {{percent}}",
+    "filterAll": "الكل",
+    "offerType": "نوع العرض",
+    "discountEnds": "ينتهي الخصم"
+  },
+  "games": {
+    "lead": "اختر لعبة لترى خيارات رفع التصنيف والمتجر والحسابات.",
+    "collage": "رسومات من {{games}}"
+  },
+  "boosting": {
+    "chooseCustom": "اختر رفع تصنيف مخصصًا",
+    "close": "إغلاق",
+    "cancel": "إلغاء",
+    "group": "مجموعة الباقات",
+    "hours": "{{minimum}}–{{maximum}} ساعة",
+    "note": "تُؤكَّد الأسعار عند الدفع. محتوى الباقات ثابت؛ اختر رفع تصنيف مخصصًا لأي شيء آخر."
+  },
+  "package": {
+    "stepChoose": "الاختيار",
+    "stepDetails": "إضافة التفاصيل",
+    "stepPay": "المراجعة والدفع",
+    "stepBooster": "تعيين المعزِّز",
+    "stepFollow": "متابعة التقدّم",
+    "confirmed": "يُؤكَّد السعر عند الدفع. التسليم خلال {{minimum}}⁠–⁠{{maximum}} ساعة.",
+    "variantOption": "{{name}} · {{price}}"
+  },
+  "configurator": {
+    "tapNow": "اضغط على رتبتك الحالية.",
+    "tapGoal": "اضغط على الرتبة التي تريد الوصول إليها.",
+    "stepOf": "الخطوة {{step}} من {{total}}"
   }
 }

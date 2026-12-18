@@ -230,6 +230,15 @@ export function rankFamilyGroups(options: readonly Option[]) {
  * not even at a soft hyphen. A long one-word name ("Grandmaster") is
  * marked so its label is set smaller and stays whole on one line.
  */
+/**
+ * A rank name as the canvas's tiles print it: "Grandmaster" carries a soft
+ * hyphen ("Grand-master"), because browsers do not auto-hyphenate a
+ * capitalised word. Display only; accessible names keep the plain name.
+ */
+export function tileRankName(name: string) {
+  return name.replace(/\bGrandmaster\b/g, "Grand\u00admaster");
+}
+
 export function longRankName(name: string) {
   return !/\s/.test(name.trim()) && name.length >= 10;
 }

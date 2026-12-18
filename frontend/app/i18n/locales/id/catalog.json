@@ -202,7 +202,10 @@
   "gameCards": {
     "servicePaused": "{{service}} · dijeda",
     "open": "Buka",
-    "liveGames": "Game yang tersedia"
+    "liveGames": "Game yang tersedia",
+    "chip": "{{service}} · {{figure}}",
+    "pausedLine": "Pemesanan untuk game ini sedang dijeda.",
+    "openGame": "Buka {{game}}"
   },
   "gameDiscovery": {
     "couponAdded": "Kode <code>{{code}}</code> ditambahkan saat Anda melanjutkan.",
@@ -291,7 +294,7 @@
     "chooseHowThisOfferUsesThisField": "Pilih cara penawaran ini menggunakan kolom ini",
     "compatibleDelivery": "Pilih informasi pengiriman yang sesuai dengan isi tetap paket ini.",
     "customBoost": "Butuh yang berbeda? Pilih boost kustom.",
-    "customBoostLink": "Butuh yang berbeda? <link>Pilih boost kustom</link>",
+    "customBoostLink": "Butuh yang berbeda? <custom>Pilih boost kustom</custom>",
     "customersMustProvideThisWhenItIs": "Pelanggan harus mengisi ini saat terlihat. Isi dan harga paket tetap.",
     "defineFixedContents": "Tentukan isi tetap",
     "excludedFields": "Kolom yang dikecualikan",
@@ -388,7 +391,9 @@
     "yourGoalAndEstimate": "Tujuan dan perkiraan Anda",
     "saleOnEstimates": "{{off}} untuk perkiraan",
     "saleOnQuotes": "{{off}} untuk penawaran harga",
-    "rankPair": "{{from}} → {{to}}"
+    "rankPair": "{{from}} → {{to}}",
+    "saleOnServiceEstimates": "<service>{{service}}</service>: {{off}} untuk perkiraan",
+    "saleOnServiceQuotes": "<service>{{service}}</service>: {{off}} untuk penawaran harga"
   },
   "rankGoalFields": {
     "climb": "Dari {{from}}{{fromUnits}} ke {{to}}{{toUnits}}.",
@@ -551,5 +556,74 @@
       "accounts": "Boosting dan toko tidak tersedia untuk {{game}}."
     },
     "notOpenHeading": "Belum dibuka"
+  },
+  "band": {
+    "openNow": "Buka sekarang",
+    "paused": "Dijeda",
+    "notOpenYet": "Belum dibuka",
+    "overview": "Ringkasan",
+    "boosting": "Boosting",
+    "breadcrumb": "Breadcrumb",
+    "shop": "Toko",
+    "accounts": "Akun",
+    "news": "Berita & panduan",
+    "pausedTitle": "{{game}} sedang dijeda",
+    "pausedBody": "Pemesanan untuk game ini sedang dijeda. Pesanan Anda yang ada tetap ada di Akun saya.",
+    "shopLead": "Top-up dan item, dikirim ke ID game yang Anda berikan.",
+    "accountsLead": "Akun yang dijual, diperiksa tim kami sebelum ditampilkan.",
+    "hubLead": "Boost, item dalam game, dan akun. Dibayar dari dompet PLAYORA Anda."
+  },
+  "hub": {
+    "boost": {
+      "title": "Boosting",
+      "body": "Paket tetap, atau kenaikan kustom ke rank yang Anda inginkan.",
+      "cta": "Lihat boost"
+    },
+    "shop": {
+      "title": "Toko",
+      "body": "Top-up, pass, dan paket untuk akun game Anda.",
+      "cta": "Buka toko"
+    },
+    "accounts": {
+      "title": "Akun",
+      "body": "Akun siap pakai, dengan isi setiap akun dicantumkan sebelum Anda membeli.",
+      "cta": "Lihat akun"
+    },
+    "news": {
+      "title": "Berita",
+      "body": "Catatan patch, tier list, dan panduan untuk game yang kami layani.",
+      "cta": "Baca berita"
+    },
+    "kicker": "{{service}} · {{game}}",
+    "off": "Diskon {{percent}}",
+    "filterAll": "Semua",
+    "offerType": "Jenis penawaran",
+    "discountEnds": "Diskon berakhir"
+  },
+  "games": {
+    "lead": "Pilih game untuk melihat boost, toko, dan akunnya.",
+    "collage": "Karya seni dari {{games}}"
+  },
+  "boosting": {
+    "chooseCustom": "Pilih boost kustom",
+    "close": "Tutup",
+    "cancel": "Batal",
+    "group": "Grup paket",
+    "hours": "{{minimum}}–{{maximum}} jam",
+    "note": "Harga dikonfirmasi saat checkout. Isi paket sudah tetap; pilih boost kustom untuk kebutuhan lain."
+  },
+  "package": {
+    "stepChoose": "Pilih",
+    "stepDetails": "Tambahkan detail",
+    "stepPay": "Tinjau dan bayar",
+    "stepBooster": "Booster ditugaskan",
+    "stepFollow": "Pantau progres",
+    "confirmed": "Harga dikonfirmasi saat checkout. Pengiriman {{minimum}}⁠–⁠{{maximum}} jam.",
+    "variantOption": "{{name}} · {{price}}"
+  },
+  "configurator": {
+    "tapNow": "Ketuk rank Anda saat ini.",
+    "tapGoal": "Ketuk rank yang ingin Anda capai.",
+    "stepOf": "Langkah {{step}} dari {{total}}"
   }
 }

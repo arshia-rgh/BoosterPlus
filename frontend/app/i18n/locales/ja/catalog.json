@@ -202,7 +202,10 @@
   "gameCards": {
     "servicePaused": "{{service}} · 一時停止中",
     "open": "開く",
-    "liveGames": "提供中のゲーム"
+    "liveGames": "提供中のゲーム",
+    "chip": "{{service}} · {{figure}}",
+    "pausedLine": "このゲームの注文は一時停止中です。",
+    "openGame": "{{game}}を開く"
   },
   "gameDiscovery": {
     "couponAdded": "続行するとコード<code>{{code}}</code>が追加されます。",
@@ -291,7 +294,7 @@
     "chooseHowThisOfferUsesThisField": "このオファーでのフィールドの使い方を選択",
     "compatibleDelivery": "このパッケージの固定内容に対応する納品情報を選択してください。",
     "customBoost": "別の内容をご希望ですか？カスタムブーストを選んでください。",
-    "customBoostLink": "別の内容をご希望ですか？<link>カスタムブーストを選ぶ</link>",
+    "customBoostLink": "別の内容をご希望ですか？<custom>カスタムブーストを選ぶ</custom>",
     "customersMustProvideThisWhenItIs": "表示されている場合、お客様による入力が必要です。パッケージの内容と価格は固定です。",
     "defineFixedContents": "固定内容を定義",
     "excludedFields": "除外するフィールド",
@@ -388,7 +391,9 @@
     "yourGoalAndEstimate": "目標と概算料金",
     "saleOnEstimates": "概算料金{{off}}",
     "saleOnQuotes": "見積額{{off}}",
-    "rankPair": "{{from}} → {{to}}"
+    "rankPair": "{{from}} → {{to}}",
+    "saleOnServiceEstimates": "<service>{{service}}</service>：概算料金{{off}}",
+    "saleOnServiceQuotes": "<service>{{service}}</service>：見積額{{off}}"
   },
   "rankGoalFields": {
     "climb": "{{from}}{{fromUnits}}から{{to}}{{toUnits}}へ。",
@@ -551,5 +556,74 @@
       "accounts": "{{game}}のブースティングとショップは提供していません。"
     },
     "notOpenHeading": "未公開"
+  },
+  "band": {
+    "openNow": "受付中",
+    "paused": "一時停止中",
+    "notOpenYet": "未開始",
+    "overview": "概要",
+    "boosting": "ブースト",
+    "breadcrumb": "パンくずリスト",
+    "shop": "ショップ",
+    "accounts": "アカウント",
+    "news": "ニュースとガイド",
+    "pausedTitle": "{{game}}は一時停止中です",
+    "pausedBody": "このゲームの注文は一時停止中です。既存の注文はマイアカウントに残っています。",
+    "shopLead": "チャージとアイテムを、指定したゲームIDにお届けします。",
+    "accountsLead": "販売中のアカウント。掲載前にチームが確認しています。",
+    "hubLead": "ブースト、ゲーム内アイテム、アカウント。PLAYORAウォレットから支払います。"
+  },
+  "hub": {
+    "boost": {
+      "title": "ブースト",
+      "body": "固定パッケージ、または目標ランクまでのカスタムランクアップ。",
+      "cta": "ブーストを見る"
+    },
+    "shop": {
+      "title": "ショップ",
+      "body": "ゲームアカウント向けのチャージ、パス、バンドル。",
+      "cta": "ショップを開く"
+    },
+    "accounts": {
+      "title": "アカウント",
+      "body": "すぐに使えるアカウント。購入前に各アカウントの内容を確認できます。",
+      "cta": "アカウントを見る"
+    },
+    "news": {
+      "title": "ニュース",
+      "body": "対応ゲームのパッチノート、ティアリスト、ガイド。",
+      "cta": "ニュースを読む"
+    },
+    "kicker": "{{service}} · {{game}}",
+    "off": "{{percent}}オフ",
+    "filterAll": "すべて",
+    "offerType": "オファーの種類",
+    "discountEnds": "割引終了"
+  },
+  "games": {
+    "lead": "ゲームを選んで、ブースト、ショップ、アカウントを確認してください。",
+    "collage": "{{games}}のアートワーク"
+  },
+  "boosting": {
+    "chooseCustom": "カスタムブーストを選ぶ",
+    "close": "閉じる",
+    "cancel": "キャンセル",
+    "group": "パッケージのグループ",
+    "hours": "{{minimum}}〜{{maximum}}時間",
+    "note": "価格はチェックアウト時に確定します。パッケージの内容は固定です。それ以外はカスタムブーストを選んでください。"
+  },
+  "package": {
+    "stepChoose": "選ぶ",
+    "stepDetails": "詳細を入力",
+    "stepPay": "確認して支払う",
+    "stepBooster": "ブースター割り当て",
+    "stepFollow": "進捗を確認",
+    "confirmed": "価格はチェックアウト時に確定します。納期は{{minimum}}⁠〜⁠{{maximum}}時間です。",
+    "variantOption": "{{name}} · {{price}}"
+  },
+  "configurator": {
+    "tapNow": "現在のランクをタップしてください。",
+    "tapGoal": "目標のランクをタップしてください。",
+    "stepOf": "ステップ {{step}}/{{total}}"
   }
 }

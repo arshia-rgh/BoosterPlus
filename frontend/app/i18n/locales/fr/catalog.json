@@ -213,7 +213,10 @@
   "gameCards": {
     "servicePaused": "{{service}} · en pause",
     "open": "Ouvrir",
-    "liveGames": "Jeux disponibles"
+    "liveGames": "Jeux disponibles",
+    "chip": "{{service}} · {{figure}}",
+    "pausedLine": "Les commandes sont en pause pour ce jeu.",
+    "openGame": "Ouvrir {{game}}"
   },
   "gameDiscovery": {
     "couponAdded": "Le code <code>{{code}}</code> est ajouté lorsque vous continuez.",
@@ -303,7 +306,7 @@
     "chooseHowThisOfferUsesThisField": "Choisissez l’utilisation de ce champ dans cette offre",
     "compatibleDelivery": "Choisissez des informations de livraison compatibles avec le contenu fixe de ce forfait.",
     "customBoost": "Besoin d’autre chose ? Choisissez un boost personnalisé.",
-    "customBoostLink": "Besoin d’autre chose ? <link>Choisissez un boost personnalisé</link>",
+    "customBoostLink": "Besoin d’autre chose ? <custom>Choisissez un boost personnalisé</custom>",
     "customersMustProvideThisWhenItIs": "Les clients doivent fournir cette information lorsque le champ est visible. Le contenu et le prix du forfait restent fixes.",
     "defineFixedContents": "Définir le contenu fixe",
     "excludedFields": "Champs exclus",
@@ -401,7 +404,9 @@
     "yourGoalAndEstimate": "Votre objectif et votre estimation",
     "saleOnEstimates": "{{off}} sur les estimations",
     "saleOnQuotes": "{{off}} sur les devis",
-    "rankPair": "{{from}} → {{to}}"
+    "rankPair": "{{from}} → {{to}}",
+    "saleOnServiceEstimates": "<service>{{service}}</service> : {{off}} sur les estimations",
+    "saleOnServiceQuotes": "<service>{{service}}</service> : {{off}} sur les devis"
   },
   "rankGoalFields": {
     "climb": "De {{from}}{{fromUnits}} à {{to}}{{toUnits}}.",
@@ -566,5 +571,74 @@
       "accounts": "Le boosting et la boutique ne sont pas proposés pour {{game}}."
     },
     "notOpenHeading": "Pas encore ouverts"
+  },
+  "band": {
+    "openNow": "Ouvert",
+    "paused": "En pause",
+    "notOpenYet": "Pas encore ouvert",
+    "overview": "Aperçu",
+    "boosting": "Boost",
+    "breadcrumb": "Fil d’Ariane",
+    "shop": "Boutique",
+    "accounts": "Comptes",
+    "news": "Actualités et guides",
+    "pausedTitle": "{{game}} est en pause",
+    "pausedBody": "Les commandes sont en pause pour ce jeu. Vos commandes en cours restent dans Mon compte.",
+    "shopLead": "Recharges et objets, livrés sur l’ID de jeu que vous indiquez.",
+    "accountsLead": "Comptes à vendre, vérifiés par notre équipe avant leur mise en ligne.",
+    "hubLead": "Boosts, objets en jeu et comptes. Payés depuis votre portefeuille PLAYORA."
+  },
+  "hub": {
+    "boost": {
+      "title": "Boost",
+      "body": "Des forfaits fixes, ou une progression sur mesure jusqu’au rang de votre choix.",
+      "cta": "Voir les boosts"
+    },
+    "shop": {
+      "title": "Boutique",
+      "body": "Recharges, passes et packs pour votre compte de jeu.",
+      "cta": "Ouvrir la boutique"
+    },
+    "accounts": {
+      "title": "Comptes",
+      "body": "Des comptes prêts, avec le contenu de chacun indiqué avant l’achat.",
+      "cta": "Voir les comptes"
+    },
+    "news": {
+      "title": "Actualités",
+      "body": "Notes de mise à jour, classements et guides pour nos jeux.",
+      "cta": "Lire les actualités"
+    },
+    "kicker": "{{service}} · {{game}}",
+    "off": "{{percent}} de réduction",
+    "filterAll": "Tout",
+    "offerType": "Type d’offre",
+    "discountEnds": "Fin de la réduction"
+  },
+  "games": {
+    "lead": "Choisissez un jeu pour voir ses boosts, sa boutique et ses comptes.",
+    "collage": "Illustrations de {{games}}"
+  },
+  "boosting": {
+    "chooseCustom": "Choisir un boost personnalisé",
+    "close": "Fermer",
+    "cancel": "Annuler",
+    "group": "Groupe de packs",
+    "hours": "{{minimum}}–{{maximum}} heures",
+    "note": "Les prix sont confirmés au paiement. Le contenu des packs est fixe ; pour tout le reste, choisissez un boost personnalisé."
+  },
+  "package": {
+    "stepChoose": "Choisir",
+    "stepDetails": "Ajouter les détails",
+    "stepPay": "Vérifier et payer",
+    "stepBooster": "Booster attribué",
+    "stepFollow": "Suivre la progression",
+    "confirmed": "Le prix est confirmé au paiement. Livraison en {{minimum}}⁠–⁠{{maximum}} heures.",
+    "variantOption": "{{name}} · {{price}}"
+  },
+  "configurator": {
+    "tapNow": "Touchez votre rang actuel.",
+    "tapGoal": "Touchez le rang que vous voulez atteindre.",
+    "stepOf": "Étape {{step}} sur {{total}}"
   }
 }

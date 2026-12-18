@@ -202,7 +202,10 @@
   "gameCards": {
     "servicePaused": "{{service}} · 已暂停",
     "open": "打开",
-    "liveGames": "可用游戏"
+    "liveGames": "可用游戏",
+    "chip": "{{service}} · {{figure}}",
+    "pausedLine": "该游戏的下单已暂停。",
+    "openGame": "打开 {{game}}"
   },
   "gameDiscovery": {
     "couponAdded": "继续时将添加优惠码<code>{{code}}</code>。",
@@ -291,7 +294,7 @@
     "chooseHowThisOfferUsesThisField": "选择此优惠如何使用该字段",
     "compatibleDelivery": "请选择与此套餐固定内容兼容的交付信息。",
     "customBoost": "需要其他方案？请选择自定义代练。",
-    "customBoostLink": "需要其他方案？<link>选择自定义代练</link>",
+    "customBoostLink": "需要其他方案？<custom>选择自定义代练</custom>",
     "customersMustProvideThisWhenItIs": "此字段显示时客户必须填写。套餐内容和价格保持不变。",
     "defineFixedContents": "定义固定内容",
     "excludedFields": "排除的字段",
@@ -388,7 +391,9 @@
     "yourGoalAndEstimate": "您的目标和估价",
     "saleOnEstimates": "估价{{off}}",
     "saleOnQuotes": "报价{{off}}",
-    "rankPair": "{{from}} → {{to}}"
+    "rankPair": "{{from}} → {{to}}",
+    "saleOnServiceEstimates": "<service>{{service}}</service>：估价{{off}}",
+    "saleOnServiceQuotes": "<service>{{service}}</service>：报价{{off}}"
   },
   "rankGoalFields": {
     "climb": "从{{from}}{{fromUnits}}到{{to}}{{toUnits}}。",
@@ -551,5 +556,74 @@
       "accounts": "{{game}} 不提供代练和商店。"
     },
     "notOpenHeading": "尚未开放"
+  },
+  "band": {
+    "openNow": "开放中",
+    "paused": "已暂停",
+    "notOpenYet": "尚未开放",
+    "overview": "概览",
+    "boosting": "代练",
+    "breadcrumb": "面包屑导航",
+    "shop": "商店",
+    "accounts": "账号",
+    "news": "新闻与攻略",
+    "pausedTitle": "{{game}} 已暂停",
+    "pausedBody": "该游戏的下单已暂停。您已有的订单仍在“我的账户”中。",
+    "shopLead": "充值和道具，发送到您提供的游戏 ID。",
+    "accountsLead": "在售账号，上架前经我们团队审核。",
+    "hubLead": "代练、游戏道具和账号。使用 PLAYORA 钱包支付。"
+  },
+  "hub": {
+    "boost": {
+      "title": "代练",
+      "body": "固定套餐，或定制冲分至您想要的段位。",
+      "cta": "浏览代练"
+    },
+    "shop": {
+      "title": "商店",
+      "body": "为您的游戏账号提供充值、通行证和礼包。",
+      "cta": "打开商店"
+    },
+    "accounts": {
+      "title": "账号",
+      "body": "现成账号，购买前列出每个账号包含的内容。",
+      "cta": "浏览账号"
+    },
+    "news": {
+      "title": "新闻",
+      "body": "我们所支持游戏的更新说明、强度榜和攻略。",
+      "cta": "阅读新闻"
+    },
+    "kicker": "{{service}} · {{game}}",
+    "off": "减 {{percent}}",
+    "filterAll": "全部",
+    "offerType": "优惠类型",
+    "discountEnds": "折扣结束时间"
+  },
+  "games": {
+    "lead": "选择一款游戏，查看其代练、商店和账号。",
+    "collage": "{{games}} 的游戏美术"
+  },
+  "boosting": {
+    "chooseCustom": "选择定制代练",
+    "close": "关闭",
+    "cancel": "取消",
+    "group": "套餐分组",
+    "hours": "{{minimum}}–{{maximum}} 小时",
+    "note": "价格在结账时确认。套餐内容固定；其他需求请选择定制代练。"
+  },
+  "package": {
+    "stepChoose": "选择",
+    "stepDetails": "填写详情",
+    "stepPay": "确认并支付",
+    "stepBooster": "分配代练",
+    "stepFollow": "跟踪进度",
+    "confirmed": "价格在结账时确认。交付时间 {{minimum}}⁠–⁠{{maximum}} 小时。",
+    "variantOption": "{{name}} · {{price}}"
+  },
+  "configurator": {
+    "tapNow": "点按您当前的段位。",
+    "tapGoal": "点按您想达到的段位。",
+    "stepOf": "第 {{step}} 步，共 {{total}} 步"
   }
 }

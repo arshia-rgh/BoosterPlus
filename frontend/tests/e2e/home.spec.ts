@@ -519,17 +519,20 @@ test("game discovery keeps the game shell through services, account browsing, re
     page.getByRole("region", { name: `${name} at a glance` }),
   ).toHaveCount(0);
   // Owner decision 2 (13 November): every service link is in the first
-  // screen, so the service rows come before the featured offers.
+  // screen, so the service cards come before the featured offers.
   const chooser = await page.locator(".game-services").boundingBox();
-  const offer = await page.locator(".featured-offers").boundingBox();
+  const offer = await page
+    .locator('section[aria-labelledby="featured-offers-title"]')
+    .boundingBox();
   if (offer) expect(chooser?.y ?? 0).toBeLessThan(offer.y);
-  // R-038: the game bar is the shell's persistent part across client moves.
+  // Card #560: the band's section tabs are the shell's persistent part
+  // across client moves.
   const bar = page.getByRole("navigation", { name: `${name} sections` });
   await bar.evaluate((element) => {
     element.dataset.identity = "preserved";
   });
   await page
-    .locator(".game-services a.service-row")
+    .locator(".game-services a.game-service")
     .filter({ hasText: "Boosting" })
     .click();
   await expect(page).toHaveURL(`/games/${slug}/boosting`);
@@ -538,48 +541,22 @@ test("game discovery keeps the game shell through services, account browsing, re
   ).toBeFocused();
   await expect(bar).toHaveAttribute("data-identity", "preserved");
   await expect(page.locator(".game-services")).toHaveCount(0);
-  // F-09 (catalog/game-discovery.tsx): a service page shows "… highlights"
-  // only from two featured offers for that service (one would repeat an
-  // item its own list shows); the hub's row shows any count.
-  const discovery = (await (
-    await page.request.get(
-      `/api/v1/catalog/games/${slug}/discovery?metrics=off`,
-    )
-  ).json()) as {
-    promotions: {
-      service: string;
-      starts_at: string;
-      ends_at?: string;
-      remaining?: number;
-    }[];
-  };
-  const now = Date.now();
-  const boostOffers = discovery.promotions.filter(
-    (item) =>
-      item.service === "boost" &&
-      Date.parse(item.starts_at) <= now &&
-      (item.ends_at === undefined || Date.parse(item.ends_at) > now) &&
-      item.remaining !== 0,
-  ).length;
-  if (boostOffers > 1) {
-    await expect(
-      page.getByRole("heading", { level: 2, name: "Boosting highlights" }),
-    ).toBeVisible();
-    await expect(
-      page.locator(".featured-offers .featured-row-grid > li"),
-    ).toHaveCount(boostOffers);
-  } else {
-    await expect(page.locator(".featured-offers")).toHaveCount(0);
-  }
-  await bar.getByRole("link", { name, exact: true }).click();
+  // Card #560: the boosting page is the canvas Boosting list (custom boost,
+  // then packages) with no "… highlights" row, whatever offers exist; F-09
+  // (catalog/game-discovery.tsx) still governs shop, accounts and news.
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Boosting highlights" }),
+  ).toHaveCount(0);
+  await expect(page.locator(".featured-offers")).toHaveCount(0);
+  await bar.getByRole("link", { name: "Overview", exact: true }).click();
   await expect(page).toHaveURL(`/games/${slug}`);
   const accounts = page
-    .locator(".game-services a.service-row")
+    .locator(".game-services a.game-service")
     .filter({ hasText: "Accounts" });
   if (await accounts.count()) {
     await accounts.click();
     await expect(
-      page.getByRole("heading", { level: 1, name: `${name} accounts` }),
+      page.getByRole("heading", { level: 1, name: "Accounts", exact: true }),
     ).toBeFocused();
     await expect(page.getByRole("main")).toHaveCount(1);
     await expect(bar).toHaveAttribute("data-identity", "preserved");
@@ -591,14 +568,15 @@ test("game discovery keeps the game shell through services, account browsing, re
     await expect(page).toHaveURL(/search=no\+matching\+fixture/);
     const accountsTitle = page.getByRole("heading", {
       level: 1,
-      name: `${name} accounts`,
+      name: "Accounts",
+      exact: true,
     });
     await expect(accountsTitle).toBeVisible();
     await page.reload();
     await expect(accountsTitle).toBeVisible();
     await page.goBack();
     await expect(accountsTitle).toBeVisible();
-    await bar.getByRole("link", { name, exact: true }).click();
+    await bar.getByRole("link", { name: "Overview", exact: true }).click();
   }
   await expect(page).toHaveURL(`/games/${slug}`);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -611,11 +589,11 @@ for (const game of ["mlbb", "wow", "lol", "valorant", "dota", "wildrift"]) {
     await page.goto(
       `/games/${fixture(info.project.name, `discovery_${game}`)}`,
     );
-    // P-5 / R-039: the hub header (banner, thumbnail or name) replaced the
-    // stage art.
+    // Card #560: the hub's game band (its picture, or the name alone)
+    // replaced the hub header.
     for (const width of [1280, 768, 320]) {
       await page.setViewportSize({ width, height: 900 });
-      const header = page.locator(".game-hub-header");
+      const header = page.locator(".game-band-hero");
       await expect(header).toBeVisible();
       await expect(header.getByRole("heading", { level: 1 })).toBeVisible();
       expect(

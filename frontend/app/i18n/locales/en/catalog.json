@@ -202,7 +202,10 @@
   "gameCards": {
     "servicePaused": "{{service}} · paused",
     "open": "Open",
-    "liveGames": "Live games"
+    "liveGames": "Live games",
+    "chip": "{{service}} · {{figure}}",
+    "pausedLine": "Ordering is paused for this game.",
+    "openGame": "Open {{game}}"
   },
   "gameDiscovery": {
     "couponAdded": "Code <code>{{code}}</code> is added when you continue.",
@@ -291,7 +294,7 @@
     "chooseHowThisOfferUsesThisField": "Choose how this offer uses this field",
     "compatibleDelivery": "Choose delivery information compatible with this package's fixed contents.",
     "customBoost": "Need something different? Choose a custom boost.",
-    "customBoostLink": "Need something different? <link>Choose a custom boost</link>",
+    "customBoostLink": "Need something different? <custom>Choose a custom boost</custom>",
     "customersMustProvideThisWhenItIs": "Customers must provide this when it is visible. Package contents and price stay fixed.",
     "defineFixedContents": "Define fixed contents",
     "excludedFields": "Excluded fields",
@@ -388,7 +391,9 @@
     "yourGoalAndEstimate": "Your goal and estimate",
     "saleOnEstimates": "{{off}} on estimates",
     "saleOnQuotes": "{{off}} on quotes",
-    "rankPair": "{{from}} → {{to}}"
+    "rankPair": "{{from}} → {{to}}",
+    "saleOnServiceEstimates": "<service>{{service}}</service>: {{off}} on estimates",
+    "saleOnServiceQuotes": "<service>{{service}}</service>: {{off}} on quotes"
   },
   "rankGoalFields": {
     "climb": "From {{from}}{{fromUnits}} to {{to}}{{toUnits}}.",
@@ -551,5 +556,74 @@
       "accounts": "Boosting and the shop aren’t offered for {{game}}."
     },
     "notOpenHeading": "Not open yet"
+  },
+  "band": {
+    "openNow": "Open now",
+    "paused": "Paused",
+    "notOpenYet": "Not open yet",
+    "overview": "Overview",
+    "boosting": "Boosting",
+    "breadcrumb": "Breadcrumb",
+    "shop": "Shop",
+    "accounts": "Accounts",
+    "news": "News & guides",
+    "pausedTitle": "{{game}} is paused",
+    "pausedBody": "Ordering is paused for this game. Your existing orders are still in My account.",
+    "shopLead": "Top-ups and items, delivered to the game ID you give.",
+    "accountsLead": "Accounts for sale, checked by our team before they are listed.",
+    "hubLead": "Boosts, in-game items and accounts. Paid from your PLAYORA wallet."
+  },
+  "hub": {
+    "boost": {
+      "title": "Boosting",
+      "body": "Fixed packages, or a custom climb to the rank you want.",
+      "cta": "Browse boosts"
+    },
+    "shop": {
+      "title": "Shop",
+      "body": "Top-ups, passes and bundles for your game account.",
+      "cta": "Open the shop"
+    },
+    "accounts": {
+      "title": "Accounts",
+      "body": "Ready accounts, with what each one includes listed before you buy.",
+      "cta": "Browse accounts"
+    },
+    "news": {
+      "title": "News",
+      "body": "Patch notes, tier lists and guides for the games we serve.",
+      "cta": "Read the news"
+    },
+    "kicker": "{{service}} · {{game}}",
+    "off": "{{percent}} off",
+    "filterAll": "All",
+    "offerType": "Offer type",
+    "discountEnds": "Discount ends"
+  },
+  "games": {
+    "lead": "Choose a game to see its boosts, shop and accounts.",
+    "collage": "Artwork from {{games}}"
+  },
+  "boosting": {
+    "chooseCustom": "Choose a custom boost",
+    "close": "Close",
+    "cancel": "Cancel",
+    "group": "Package group",
+    "hours": "{{minimum}}–{{maximum}} hours",
+    "note": "Prices are confirmed at checkout. Packages are fixed in scope; choose a custom boost for anything else."
+  },
+  "package": {
+    "stepChoose": "Choose",
+    "stepDetails": "Add details",
+    "stepPay": "Review and pay",
+    "stepBooster": "Booster assigned",
+    "stepFollow": "Follow progress",
+    "confirmed": "Price is confirmed at checkout. Delivery {{minimum}}⁠–⁠{{maximum}} hours.",
+    "variantOption": "{{name}} · {{price}}"
+  },
+  "configurator": {
+    "tapNow": "Tap your current rank.",
+    "tapGoal": "Tap the rank you want to reach.",
+    "stepOf": "Step {{step}} of {{total}}"
   }
 }
