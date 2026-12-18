@@ -151,7 +151,6 @@
     "stayWithThisDraft": "Stay with this draft",
     "stockCapacity": "Stock capacity",
     "stockChangedReviewTheCurrentCountsBefore": "Stock changed. Review the current counts before editing again.",
-    "supplierOffer": "Supplier offer",
     "theProduct": "the product",
     "theseSnapshotsPreserveTheDetailsAgreedAt": "These snapshots preserve the details agreed at publication.",
     "thisProduct": "this product",
@@ -161,7 +160,8 @@
     "untitledProduct": "Untitled product",
     "updateCapacity": "Update {{variant}} capacity",
     "useCurrentStockCounts": "Use current stock counts",
-    "yourDraftHasNotBeenOverwrittenReview": "Your draft has not been overwritten. Review the current saved product before replacing your edits."
+    "yourDraftHasNotBeenOverwrittenReview": "Your draft has not been overwritten. Review the current saved product before replacing your edits.",
+    "shopProductEditor": "Shop product editor"
   },
   "fields": {
     "addField": "Add {{label}}",
@@ -239,20 +239,20 @@
     },
     "deliveryState": {
       "all": "Not claimed",
-      "awaiting_payment": "awaiting payment",
-      "cancelled": "cancelled",
-      "checking": "checking",
-      "claimed": "claimed",
-      "completed": "completed",
-      "failed": "failed",
-      "held": "held",
-      "partial": "partial",
-      "pending": "pending",
-      "processing": "processing",
-      "retryable": "retryable",
-      "sending": "sending",
-      "submitted": "submitted",
-      "unresolved": "unresolved"
+      "awaiting_payment": "Awaiting payment",
+      "cancelled": "Cancelled",
+      "checking": "Checking",
+      "claimed": "Claimed",
+      "completed": "Completed",
+      "failed": "Failed",
+      "held": "Held",
+      "partial": "Partial",
+      "pending": "Pending",
+      "processing": "Processing",
+      "retryable": "Retryable",
+      "sending": "Sending",
+      "submitted": "Submitted",
+      "unresolved": "Unresolved"
     },
     "productAction": {
       "archive": "Archive product",
@@ -290,7 +290,6 @@
     "firstFilterGames": "First filter games",
     "firstGames": "First games",
     "game": "Game",
-    "gameFilter": "Game filter",
     "keepNewProduct": "Keep new product",
     "loadFailedFiltersKept": "Your filters are kept. {{message}}",
     "manageSupplierDeliveriesAndYourOwnStaffDelivered": "Manage supplier deliveries and your own staff-delivered products. Drafts stay private until approved for publication.",
@@ -307,7 +306,6 @@
     "product": "Product",
     "productGame": "Product game",
     "productPages": "Product pages",
-    "products": "Products",
     "productState": "Product state",
     "purchaseAvailability": "Purchase availability",
     "refreshProducts": "Refresh products",
@@ -323,7 +321,8 @@
     "thereAreNoProductsOnThisPage": "There are no products on this page.",
     "unavailableForNewOrders": "Unavailable for new orders",
     "untitledProduct": "Untitled product",
-    "updated": "Updated"
+    "updated": "Updated",
+    "loadingProducts": "Loading products…"
   },
   "preview": {
     "cancellation": "Cancellation",
@@ -626,8 +625,6 @@
     "notAgreed": "Not agreed",
     "notClaimed": "Not claimed",
     "order": "Order",
-    "orderName": "order {{id}}, {{game}}",
-    "orderReference": "Order <code>{{id}}</code>",
     "paidShopOrdersAppearHereForDelivery": "Paid shop orders appear here for delivery.",
     "payment": "Payment",
     "refreshDeliveries": "Refresh deliveries",
@@ -636,27 +633,28 @@
     "shopDeliveries": "Shop deliveries",
     "shopDeliveryPages": "Shop delivery pages",
     "staffDelivering": "Staff delivering",
-    "staffReference": "Staff <code>{{id}}</code>",
     "status": "Status",
     "supplierDelivery": "Supplier delivery",
     "total": "Total",
     "unavailable": "Unavailable",
     "unclaimed": "Unclaimed",
     "updated": "Updated",
-    "view": {
-      "all": "All shop orders",
-      "attention": "Needs attention",
-      "cancelled": "Cancelled",
-      "completed": "Completed",
-      "held": "Held",
-      "processing": "Processing",
-      "ready": "Ready to claim",
-      "submitted": "Awaiting delivery review",
-      "supplier": "Supplier deliveries",
-      "unpaid": "Unpaid / payment support"
-    },
     "staffShort": "Staff {{id}}",
-    "updatedAt": "Updated <time>{{time}}</time>"
+    "deliveryQueueViews": "Delivery queue views",
+    "loadingDeliveries": "Loading deliveries…",
+    "orderLink": "Order {{id}}",
+    "tab": {
+      "attention": "Needs attention",
+      "ready": "Ready to claim",
+      "processing": "Processing",
+      "supplier": "From supplier",
+      "held": "Held",
+      "submitted": "Delivery review",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "unpaid": "Unpaid",
+      "all": "All"
+    }
   },
   "recipientSummary": {
     "notProvided": "Not provided"

@@ -44,6 +44,12 @@ it("requires review and explicit application; never publishes or retains approva
   fireEvent.click(screen.getByRole("button", { name: "Review import" }));
   expect(change).not.toHaveBeenCalled();
   expect(screen.getByText(/Replace the draft configuration for/)).toBeVisible();
+  // The staff-typed game name keeps its own direction in Arabic.
+  expect(
+    screen.getByRole("heading", {
+      name: `Replace the draft configuration for \u2068${config.name}\u2069`,
+    }),
+  ).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Use in unsaved draft" }));
   expect(change).toHaveBeenCalledOnce();
   expect(change).toHaveBeenCalledWith({ ...config, reviewed: false });

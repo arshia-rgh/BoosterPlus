@@ -151,7 +151,6 @@
     "stayWithThisDraft": "保留此草稿",
     "stockCapacity": "库存容量",
     "stockChangedReviewTheCurrentCountsBefore": "库存已更改。再次编辑前，请查看当前数量。",
-    "supplierOffer": "供应商报价",
     "theProduct": "该商品",
     "theseSnapshotsPreserveTheDetailsAgreedAt": "这些快照保留发布时约定的详细信息。",
     "thisProduct": "此商品",
@@ -161,7 +160,8 @@
     "untitledProduct": "未命名商品",
     "updateCapacity": "更新 {{variant}} 的容量",
     "useCurrentStockCounts": "使用当前库存数量",
-    "yourDraftHasNotBeenOverwrittenReview": "您的草稿未被覆盖。替换您的编辑前，请查看当前已保存的商品。"
+    "yourDraftHasNotBeenOverwrittenReview": "您的草稿未被覆盖。替换您的编辑前，请查看当前已保存的商品。",
+    "shopProductEditor": "商店商品编辑器"
   },
   "fields": {
     "addField": "添加 {{label}}",
@@ -290,7 +290,6 @@
     "firstFilterGames": "首批筛选游戏",
     "firstGames": "首批游戏",
     "game": "游戏",
-    "gameFilter": "游戏筛选",
     "keepNewProduct": "保留新商品",
     "loadFailedFiltersKept": "筛选条件已保留。{{message}}",
     "manageSupplierDeliveriesAndYourOwnStaffDelivered": "管理供应商交付以及由您的工作人员交付的商品。草稿在获准发布前保持私密。",
@@ -307,7 +306,6 @@
     "product": "商品",
     "productGame": "商品所属游戏",
     "productPages": "商品页面",
-    "products": "商品",
     "productState": "商品状态",
     "purchaseAvailability": "购买可用情况",
     "refreshProducts": "刷新商品",
@@ -323,7 +321,8 @@
     "thereAreNoProductsOnThisPage": "此页面没有商品。",
     "unavailableForNewOrders": "无法接受新订单",
     "untitledProduct": "未命名商品",
-    "updated": "已更新"
+    "updated": "已更新",
+    "loadingProducts": "正在加载商品…"
   },
   "preview": {
     "cancellation": "取消",
@@ -626,8 +625,6 @@
     "notAgreed": "尚未约定",
     "notClaimed": "尚未领取",
     "order": "订单",
-    "orderName": "订单 {{id}}，{{game}}",
-    "orderReference": "订单 <code>{{id}}</code>",
     "paidShopOrdersAppearHereForDelivery": "已付款的商店订单会显示在此处等待交付。",
     "payment": "付款",
     "refreshDeliveries": "刷新发送记录",
@@ -636,27 +633,28 @@
     "shopDeliveries": "商店交付",
     "shopDeliveryPages": "商店交付页面",
     "staffDelivering": "工作人员正在交付",
-    "staffReference": "工作人员 <code>{{id}}</code>",
     "status": "状态",
     "supplierDelivery": "供应商交付",
     "total": "合计",
     "unavailable": "暂不可用",
     "unclaimed": "未领取",
     "updated": "已更新",
-    "view": {
-      "all": "所有商店订单",
-      "attention": "需要注意",
-      "cancelled": "已取消",
-      "completed": "已完成",
-      "held": "已暂停",
-      "processing": "处理中",
-      "ready": "可领取处理",
-      "submitted": "等待交付审核",
-      "supplier": "供应商交付",
-      "unpaid": "未付款 / 付款客服"
-    },
     "staffShort": "工作人员 {{id}}",
-    "updatedAt": "更新于 <time>{{time}}</time>"
+    "deliveryQueueViews": "交付队列视图",
+    "loadingDeliveries": "正在加载交付…",
+    "orderLink": "订单 {{id}}",
+    "tab": {
+      "attention": "需要注意",
+      "ready": "可领取处理",
+      "processing": "处理中",
+      "supplier": "来自供应商",
+      "held": "已暂停",
+      "submitted": "交付审核",
+      "completed": "已完成",
+      "cancelled": "已取消",
+      "unpaid": "未付款",
+      "all": "全部"
+    }
   },
   "recipientSummary": {
     "notProvided": "未提供"

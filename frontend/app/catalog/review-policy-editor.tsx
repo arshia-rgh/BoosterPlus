@@ -71,42 +71,44 @@ export default function ReviewPolicyEditor({
           {policy.fields.map((field, index) => (
             <Disclosure
               key={index}
-              className="catalog-item"
+              className="catalog-disclosure"
               summary={t("reviewPolicyEditor.feedbackAttribute", {
                 defaultValue: "Feedback attribute: {{field}}",
-                field: field.label,
+                field: `\u2068${field.label}\u2069`,
               })}
             >
-              <FieldEditor
-                intake
-                field={field}
-                service={reviewService(policy, t)}
-                config={config}
-                change={(patch) => {
-                  change({
-                    ...policy,
-                    fields: policy.fields.map((f, i) =>
-                      i === index ? { ...f, ...patch } : f,
-                    ),
-                  });
-                }}
-              />
-              <Ordering
-                index={index}
-                count={policy.fields.length}
-                change={(direction) => {
-                  change({
-                    ...policy,
-                    fields: move(policy.fields, index, direction),
-                  });
-                }}
-                remove={() => {
-                  change({
-                    ...policy,
-                    fields: policy.fields.filter((_, i) => i !== index),
-                  });
-                }}
-              />
+              <div className="catalog-disclosure-body">
+                <FieldEditor
+                  intake
+                  field={field}
+                  service={reviewService(policy, t)}
+                  config={config}
+                  change={(patch) => {
+                    change({
+                      ...policy,
+                      fields: policy.fields.map((f, i) =>
+                        i === index ? { ...f, ...patch } : f,
+                      ),
+                    });
+                  }}
+                />
+                <Ordering
+                  index={index}
+                  count={policy.fields.length}
+                  change={(direction) => {
+                    change({
+                      ...policy,
+                      fields: move(policy.fields, index, direction),
+                    });
+                  }}
+                  remove={() => {
+                    change({
+                      ...policy,
+                      fields: policy.fields.filter((_, i) => i !== index),
+                    });
+                  }}
+                />
+              </div>
             </Disclosure>
           ))}
           <Action
@@ -131,41 +133,43 @@ export default function ReviewPolicyEditor({
           {policy.rules.map((rule, index) => (
             <Disclosure
               key={index}
-              className="catalog-item"
+              className="catalog-disclosure"
               summary={t("reviewPolicyEditor.feedbackRule", {
                 defaultValue: "Feedback rule: {{key}}",
-                key: rule.key,
+                key: `\u2068${rule.key}\u2069`,
               })}
             >
-              <RuleEditor
-                config={config}
-                rule={rule}
-                fields={policy.fields}
-                change={(patch) => {
-                  change({
-                    ...policy,
-                    rules: policy.rules.map((r, i) =>
-                      i === index ? { ...r, ...patch } : r,
-                    ),
-                  });
-                }}
-              />
-              <Ordering
-                index={index}
-                count={policy.rules.length}
-                change={(direction) => {
-                  change({
-                    ...policy,
-                    rules: move(policy.rules, index, direction),
-                  });
-                }}
-                remove={() => {
-                  change({
-                    ...policy,
-                    rules: policy.rules.filter((_, i) => i !== index),
-                  });
-                }}
-              />
+              <div className="catalog-disclosure-body">
+                <RuleEditor
+                  config={config}
+                  rule={rule}
+                  fields={policy.fields}
+                  change={(patch) => {
+                    change({
+                      ...policy,
+                      rules: policy.rules.map((r, i) =>
+                        i === index ? { ...r, ...patch } : r,
+                      ),
+                    });
+                  }}
+                />
+                <Ordering
+                  index={index}
+                  count={policy.rules.length}
+                  change={(direction) => {
+                    change({
+                      ...policy,
+                      rules: move(policy.rules, index, direction),
+                    });
+                  }}
+                  remove={() => {
+                    change({
+                      ...policy,
+                      rules: policy.rules.filter((_, i) => i !== index),
+                    });
+                  }}
+                />
+              </div>
             </Disclosure>
           ))}
           <Action
