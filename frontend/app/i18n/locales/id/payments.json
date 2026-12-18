@@ -56,6 +56,7 @@
     "paymentID": "ID pembayaran",
     "paidAt": "Dibayar pada",
     "paymentsArePausedRightNowYourOrder": "Pembayaran dihentikan sementara. Pesanan Anda tersimpan dan dapat dibayar saat pembayaran dibuka kembali.",
+    "cantBePaidHereMessageSupport": "Pesanan ini tidak dapat dibayar di sini. Hubungi dukungan tentang pembayarannya.",
     "loadingYourPayment": "Memuat pembayaran Anda…",
     "weCouldnTCheckForRefunds": "Pengembalian dana tidak dapat diperiksa.",
     "tickThisToAgreeBeforePaying": "Centang untuk menyetujui sebelum membayar.",

@@ -256,9 +256,12 @@ function PayTotal({ detail }: { detail: Detail }) {
  */
 function PayCard({
   detail,
+  unpayable = false,
   children,
 }: {
   detail: Detail;
+  /** Card #650: the wallet is not how this order gets paid. */
+  unpayable?: boolean;
   children: ReactNode;
 }) {
   const { t } = useI18n("payments");
@@ -289,9 +292,11 @@ function PayCard({
         aria-labelledby={walletID}
       >
         <h2 id={walletID} className="op-card-title">
-          {t("checkout.payFromYourWallet", {
-            defaultValue: "Pay from your wallet",
-          })}
+          {unpayable
+            ? t("checkout.payment", { defaultValue: "Payment" })
+            : t("checkout.payFromYourWallet", {
+                defaultValue: "Pay from your wallet",
+              })}
         </h2>
         {children}
       </section>
@@ -1180,7 +1185,7 @@ export default function Checkout({
       data.policy?.data.method === "wallet" &&
       detail.contract.data.currency === "USD";
     return (
-      <PayCard detail={detail}>
+      <PayCard detail={detail} unpayable={data.enabled && !ready}>
         {ready && data.policy ? (
           <PayFromWallet
             key={detail.contract.id + ":" + data.policy.id}
@@ -1192,7 +1197,7 @@ export default function Checkout({
               changed();
             }}
           />
-        ) : (
+        ) : !data.enabled ? (
           <>
             <Note tone="info">
               {t("checkout.paymentsArePausedRightNowYourOrder", {
@@ -1216,6 +1221,31 @@ export default function Checkout({
                 })}
               </Action>
             </PayBar>
+          </>
+        ) : (
+          // Card #650: payments are on, but this order's price (not USD) or
+          // payment terms (not wallet) can't be paid here; Pay won't turn on.
+          <>
+            <Note tone="info">
+              {t("checkout.cantBePaidHereMessageSupport", {
+                defaultValue:
+                  "This order can't be paid here. Message support about paying for it.",
+              })}
+            </Note>
+            <p className="op-actions">
+              <ClarityLink
+                className="btn"
+                data-variant="secondary"
+                icon="chats-circle"
+                action={{
+                  label: t("checkout.messageSupport", {
+                    defaultValue: "Message support",
+                  }),
+                  section: "messages",
+                  params: { channel: "support" },
+                }}
+              />
+            </p>
           </>
         )}
       </PayCard>

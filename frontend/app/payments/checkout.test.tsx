@@ -473,13 +473,17 @@ it("says a generic refusal plainly, keeps mapped messages, and clears the tick",
     "Your wallet funding changed.",
   );
 });
-it("pauses checkout under a legacy agreement and denies staff a purchase control", () => {
-  setup("2000", "");
-  const v = show(<Checkout detail={detail} admin={false} changed={vi.fn()} />);
+const paused =
+  "Payments are paused. Your order is saved, so you can pay when they resume.";
+const notHere =
+  "This order can't be paid here. Message support about paying for it.";
+it("says paused only while payments are paused (card #650)", () => {
+  setup("2000", "wallet", true, { history: { enabled: false } });
+  show(<Checkout detail={detail} admin={false} changed={vi.fn()} />);
+  expect(screen.getByText(paused)).toBeVisible();
+  expect(screen.queryByText(notHere)).toBeNull();
   expect(
-    screen.getByText(
-      "Payments are paused. Your order is saved, so you can pay when they resume.",
-    ),
+    screen.getByRole("heading", { name: "Pay from your wallet" }),
   ).toBeVisible();
   expect(screen.queryByRole("checkbox")).toBeNull();
   // Card #566: Pay stays in place, off, under the reason; nothing is sent.
@@ -487,6 +491,36 @@ it("pauses checkout under a legacy agreement and denies staff a purchase control
   expect(pay).toBeDisabled();
   fireEvent.click(pay);
   expect(post).not.toHaveBeenCalled();
+});
+// Card #650: payments are on, but a legacy (non-wallet) agreement or a
+// non-USD price can't be paid here. That is not a pause: say so and lead to
+// support, with no Pay button that would never turn on.
+const euro = structuredClone(detail);
+if (euro.contract) euro.contract.data.currency = "EUR";
+it.each<[string, string, Detail, Record<string, unknown>]>([
+  ["a legacy agreement", "", detail, {}],
+  ["no published payment terms", "wallet", detail, { policy: null }],
+  ["a non-USD price", "wallet", euro, {}],
+])("says %s can't be paid here", (_, method, order, history) => {
+  setup("2000", method, true, { history });
+  show(<Checkout detail={order} admin={false} changed={vi.fn()} />);
+  expect(screen.getByText(notHere)).toBeVisible();
+  expect(screen.queryByText(paused)).toBeNull();
+  // The wallet is not how this order gets paid, so the card says "Payment".
+  expect(screen.getByRole("heading", { name: "Payment" })).toBeVisible();
+  expect(
+    screen.queryByRole("heading", { name: "Pay from your wallet" }),
+  ).toBeNull();
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Pay / })).toBeNull();
+  expect(
+    screen.getByRole("link", { name: "Message support" }).getAttribute("href"),
+  ).toContain("/orders/order/messages");
+  expect(post).not.toHaveBeenCalled();
+});
+it("denies staff a purchase control", () => {
+  setup("2000", "");
+  const v = show(<Checkout detail={detail} admin={false} changed={vi.fn()} />);
   setup("2000");
   v.rerender(inRouter(<Checkout detail={detail} admin changed={vi.fn()} />));
   expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
