@@ -624,7 +624,7 @@
     "ofShown": "{{shown}} of {{shownLimit}} shown",
     "noWantedAccountsForYet": "No wanted accounts for {{gameName}} yet.",
     "updated": "Updated {{value}}",
-    "deleteThisCanAposTBeUndone": "Delete “{{title}}”? This can&apos;t be undone.",
+    "deleteThisCanAposTBeUndone": "Delete “{{title}}”? This can’t be undone.",
     "movedToPositionOf": "Moved to position {{value}} of {{value1}}.",
     "moveUp2": "Move up: {{title}}",
     "moveDown2": "Move down: {{title}}",
