@@ -173,8 +173,9 @@ export function MomentRegion({
   }, [visible]);
 
   // §10.4: a hidden tab ends a playing moment without replay — it resumes
-  // on its final frame, never from the start.
-  useEffect(() => {
+  // on its final frame, never from the start. Attached at commit, not after
+  // paint, so a tab hidden right after the moment commits is not missed (#298).
+  useLayoutEffect(() => {
     if (!visible) return;
     const hidden = () => {
       if (document.visibilityState === "hidden") setFinal(true);
