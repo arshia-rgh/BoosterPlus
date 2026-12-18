@@ -249,28 +249,15 @@ it.each(SUPPORTED_LOCALES)(
       timeZoneName: "short",
     }).formatToParts(new Date("2026-12-10T14:05:00Z"));
     expect(parts.some((part) => part.type === "timeZoneName")).toBe(true);
-    // ICU versions differ in the literals between fields (spaces, marks), so
-    // check the message around the date and each field, not one exact string.
-    const [before = "", after = ""] = t("admin.releaseSummary", {
-      version: new Intl.NumberFormat(locale).format(3),
-      date: "\u0001",
-    }).split("\u0001");
-    const summary =
-      document.querySelector(".coupon-history-head > span")?.textContent ?? "";
-    expect(summary.startsWith(before)).toBe(true);
-    expect(summary.endsWith(after)).toBe(true);
-    for (const part of parts)
-      if (part.type !== "literal") expect(summary).toContain(part.value);
-    // The old date: a locale's dateStyle with " UTC" glued on in English.
-    const glued =
-      new Intl.DateTimeFormat(locale, {
-        dateStyle: "medium",
-        timeStyle: "short",
-        hourCycle: "h23",
-        timeZone: "UTC",
-      }).format(new Date("2026-12-10T14:05:00Z")) + " UTC";
-    if (glued !== parts.map((part) => part.value).join(""))
-      expect(summary).not.toContain(glued);
+    // Built from the same Intl call the formatter makes, so it holds on any ICU.
+    expect(
+      document.querySelector(".coupon-history-head > span")?.textContent,
+    ).toBe(
+      t("admin.releaseSummary", {
+        version: new Intl.NumberFormat(locale).format(3),
+        date: parts.map((part) => part.value).join(""),
+      }),
+    );
     if (locale === "en")
       expect(
         screen.getByText("Release 3 · Dec 10, 2026, 14:05 UTC"),
