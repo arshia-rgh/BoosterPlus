@@ -160,6 +160,11 @@ it("adopts only a saved exact version into the private draft after explicit conf
     name: "Apply to private product draft",
   });
   expect(button).toBeDisabled();
+  // #636: on a saved, clean offer Apply is the primary and Save is not.
+  expect(button).not.toHaveClass("secondary");
+  expect(
+    screen.getByRole("button", { name: "Save private supplier offer" }),
+  ).toHaveClass("secondary");
   expect(screen.getByText("Saved review")).toBeVisible();
   expect(screen.queryByText("Needs review")).not.toBeInTheDocument();
   fireEvent.click(

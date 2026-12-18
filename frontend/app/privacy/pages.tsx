@@ -93,6 +93,8 @@ export function DataExport({ booster = false }: { booster?: boolean }) {
       title={t("pages.downloadYourData", {
         defaultValue: "Download your data",
       })}
+      // On the booster wallet, Withdraw is the view's one primary (#636).
+      variant={booster ? "secondary" : "primary"}
       label={
         next
           ? t("privacy:copy.downloadNextPage", {

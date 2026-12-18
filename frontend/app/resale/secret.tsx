@@ -78,7 +78,11 @@ export function SecretUpload({
         value={expires}
         change={setExpires}
       />
-      <Action disabled={!value || !expires} onClick={() => void save()}>
+      <Action
+        variant="primary"
+        disabled={!value || !expires}
+        onClick={() => void save()}
+      >
         {t("secret.storeProtectedTransfer", {
           defaultValue: "Store protected transfer",
         })}

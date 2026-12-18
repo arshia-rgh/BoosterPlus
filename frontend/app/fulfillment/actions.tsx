@@ -409,7 +409,7 @@ export function Assignment({
             )}
             <Action
               // Y6: changing an existing booster is not the section's next step.
-              {...(work ? { variant: "secondary" as const } : {})}
+              variant={work ? "secondary" : "primary"}
               disabled={
                 busy || staff.loading || !!staff.error || !boosters.length
               }
@@ -653,11 +653,11 @@ export function ExecutionActions({
   const action = (
     key: string,
     label: string,
-    variant?: "secondary" | "destructive",
+    variant: "primary" | "secondary" | "destructive" = "primary",
   ) => (
     <Action
       disabled={busy || !allowed(key)}
-      {...(variant ? { variant } : {})}
+      variant={variant}
       onClick={() => {
         void apply(key);
       }}
@@ -1082,6 +1082,7 @@ export function ExecutionActions({
                   t("fulfillment:copy.saveDeliveryEstimate", {
                     defaultValue: "Save delivery estimate",
                   }),
+                  "secondary",
                 )}
               </Disclosure>
             )}

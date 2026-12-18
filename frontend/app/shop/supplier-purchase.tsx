@@ -897,6 +897,7 @@ export function SupplierPurchase({
                         </Action>
                       ) : (
                         <Action
+                          variant="primary"
                           disabled={disabled || !!pending}
                           onClick={() => void reserve()}
                         >
@@ -1030,6 +1031,7 @@ export function SupplierPurchase({
             })}
           </Action>
           <Action
+            variant="destructive"
             disabled={busy}
             onClick={() => {
               blocker.proceed();

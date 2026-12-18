@@ -41,7 +41,11 @@ function AssignmentConversation() {
                 "This conversation is unavailable to your current booster session.",
             })}
       </p>
-      <Action disabled={thread.loading} onClick={thread.reload}>
+      <Action
+        variant="primary"
+        disabled={thread.loading}
+        onClick={thread.reload}
+      >
         {t("conversationBooster.checkConversationAccess", {
           defaultValue: "Check conversation access",
         })}

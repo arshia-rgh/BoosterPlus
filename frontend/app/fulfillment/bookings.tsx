@@ -352,6 +352,7 @@ function Proposal({
           )}
         </fieldset>
         <Action
+          variant="primary"
           disabled={busy || !selectedSlot || slots.loading || !!slots.error}
           onClick={() => {
             void save();
@@ -1107,6 +1108,9 @@ export default function Bookings({
                   </p>
                   <div className="catalog-actions">
                     <Action
+                      variant={
+                        currentAction === "cancel" ? "destructive" : "primary"
+                      }
                       disabled={controlsDisabled}
                       onClick={() => {
                         if (controlsDisabled) return;

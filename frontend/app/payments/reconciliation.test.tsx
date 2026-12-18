@@ -135,3 +135,10 @@ it("guides an invalid provider reference and reason before a provider read is qu
   expect(field).toHaveAccessibleDescription(/1–32 digits/);
   expect(post).not.toHaveBeenCalled();
 });
+
+it("draws Inspect provider reference as the view's one primary (#636)", () => {
+  mount();
+  expect(
+    screen.getByRole("button", { name: "Inspect provider reference" }),
+  ).not.toHaveClass("secondary");
+});

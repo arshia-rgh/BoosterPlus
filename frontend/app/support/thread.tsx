@@ -986,6 +986,7 @@ function ThreadSession({
       </p>
       {!!chat.error && (
         <Action
+          variant="primary"
           onClick={() => {
             void refresh(true);
           }}

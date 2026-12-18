@@ -1970,6 +1970,7 @@ function ConfigurationForm({
           !unavailable &&
           (onCommit ? (
             <Action
+              variant="primary"
               disabled={busy}
               onClick={() => {
                 setBusy(true);

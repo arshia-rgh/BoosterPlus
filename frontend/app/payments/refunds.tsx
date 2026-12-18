@@ -520,6 +520,7 @@ export function TransferRecord({
                     change={setReviewed}
                   />
                   <Action
+                    variant="primary"
                     disabled={!reviewed}
                     onClick={() => void act("approve")}
                   >
@@ -534,7 +535,7 @@ export function TransferRecord({
                 </>
               ) : (
                 record.may_convert && (
-                  <Action onClick={() => void act("offer")}>
+                  <Action variant="primary" onClick={() => void act("offer")}>
                     {t("refunds.offerUSDWalletCredit", {
                       defaultValue: "Offer USD wallet credit",
                     })}
@@ -573,7 +574,11 @@ export function TransferRecord({
                 value={reviewed}
                 change={setReviewed}
               />
-              <Action disabled={!reviewed} onClick={() => void act("accept")}>
+              <Action
+                variant="primary"
+                disabled={!reviewed}
+                onClick={() => void act("accept")}
+              >
                 {t("refunds.acceptExactWalletCredit", {
                   defaultValue: "Accept exact wallet credit",
                 })}
@@ -771,6 +776,7 @@ function WalletRefundApproval({
       <Issues issues={validation.issues} />
       <ErrorNotice error={error} hideIssues />
       <Action
+        variant="primary"
         disabled={!confirmed || !quote.eligible || stale}
         onClick={() => void act("approve")}
       >
@@ -1297,7 +1303,7 @@ function Proposal({
               }}
             />
           </fieldset>
-          <Action onClick={() => void propose()}>
+          <Action variant="primary" onClick={() => void propose()}>
             {pending
               ? t("refunds.retryExactRefundProposal", {
                   defaultValue: "Retry exact refund proposal",

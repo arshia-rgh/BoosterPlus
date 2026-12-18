@@ -50,6 +50,7 @@ export default function AvailabilityEditor({
   base,
   zone,
   reload,
+  primary = true,
   onBusyChange,
   onAttention,
   onDirtyChange,
@@ -58,6 +59,8 @@ export default function AvailabilityEditor({
   base: string;
   zone: string;
   reload: () => void;
+  /** False while another section on the page holds the one primary (#636). */
+  primary?: boolean;
   onBusyChange?: (busy: boolean) => void;
   onAttention?: (attention: boolean) => void;
   onDirtyChange?: ((dirty: boolean) => void) | undefined;
@@ -248,7 +251,7 @@ export default function AvailabilityEditor({
               <button
                 type="button"
                 className="btn"
-                data-variant="primary"
+                data-variant={primary ? "primary" : "secondary"}
                 onClick={review}
               >
                 {t("availabilityEditor.reviewDates", {
@@ -352,6 +355,7 @@ export default function AvailabilityEditor({
               </p>
             )}
             <Action
+              variant={primary ? "primary" : "secondary"}
               disabled={busy || !entries.length}
               onClick={() => void publish()}
             >

@@ -272,7 +272,7 @@ function SelectedEntry({
         <WalletEntryReceipt entry={resource.data} />
       )}
       {!!resource.error && (
-        <Action onClick={resource.reload}>
+        <Action variant="primary" onClick={resource.reload}>
           {t("activity.checkThisReceiptAgain", {
             defaultValue: "Check this receipt again",
           })}

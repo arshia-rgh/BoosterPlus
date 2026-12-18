@@ -214,6 +214,7 @@ export default function Handoff({
             </p>
           )}
           <Action
+            variant="primary"
             disabled={busy}
             onClick={() => {
               void save();

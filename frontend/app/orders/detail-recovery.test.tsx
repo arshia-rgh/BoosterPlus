@@ -260,6 +260,13 @@ it.each(["recent_auth_required", "mfa_required"])(
           name: "Finish signing in to this workspace",
         }),
       ).toHaveAttribute("href", "/login");
+    // One jade per view: the Verify button leads; the retry is secondary (#636).
+    const retry = screen.getByRole("button", {
+      name: "Check order access again",
+    });
+    if (verification === "recent_auth_required")
+      expect(retry).toHaveClass("secondary");
+    else expect(retry).not.toHaveClass("secondary");
     expect(get).toHaveBeenCalledTimes(2);
     refreshPending = true;
     fireEvent.click(

@@ -198,7 +198,8 @@ function ProfileEditor({
           <button
             type="button"
             className="btn"
-            data-variant="primary"
+            // "Review dates" leads a clean calendar; an edited profile's save takes the lead (#636).
+            data-variant={dirty ? "primary" : "secondary"}
             aria-disabled={busy}
             aria-busy={busy}
             onClick={() => {
@@ -262,8 +263,17 @@ function Calendar({
   const [profileBusy, setProfileBusy] = useState(false),
     [availabilityBusy, setAvailabilityBusy] = useState(false),
     [profileDirty, setProfileDirty] = useState(false),
+    // Unsaved profile edits take the one primary from "Review dates" (#636).
+    [profileEdited, setProfileEdited] = useState(false),
     [availabilityDirty, setAvailabilityDirty] = useState(false),
     [publicationUncertain, setPublicationUncertain] = useState(false);
+  const profileDirtyChange = useCallback(
+    (dirty: boolean) => {
+      setProfileEdited(dirty);
+      if (onEditState) setProfileDirty(dirty);
+    },
+    [onEditState],
+  );
   if (
     accessDenied &&
     (profileDirty ||
@@ -345,7 +355,7 @@ function Calendar({
         setProfileSaved(false);
       }}
       onBusyChange={setProfileBusy}
-      onDirtyChange={onEditState ? setProfileDirty : undefined}
+      onDirtyChange={profileDirtyChange}
       saved={(restoreFocus) => {
         focusSaved.current = restoreFocus;
         setProfileSaved(true);
@@ -386,6 +396,7 @@ function Calendar({
       base={base}
       zone={data.profile.timezone}
       reload={resource.reload}
+      primary={!profileEdited}
       onBusyChange={setAvailabilityBusy}
       onDirtyChange={onEditState ? setAvailabilityDirty : undefined}
       onUncertainChange={onEditState ? setPublicationUncertain : undefined}

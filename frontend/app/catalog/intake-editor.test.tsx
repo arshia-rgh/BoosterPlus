@@ -90,3 +90,21 @@ it("isolates the staff-typed attribute label in its summary, for Arabic", () => 
     /Account attribute: \u2068.*\u2069$/,
   );
 });
+
+it("keeps the intake editor's add controls secondary (#636)", () => {
+  render(<Editor />);
+  fireEvent.click(screen.getByLabelText("Accept account submissions"));
+  for (const name of ["Add account attribute", "Add account rule"])
+    expect(screen.getByRole("button", { name })).toHaveClass("secondary");
+  // No control in the section is drawn as the jade primary.
+  expect(
+    screen
+      .getAllByRole("button")
+      .filter(
+        (button) =>
+          button.classList.contains("button") &&
+          !button.classList.contains("secondary"),
+      )
+      .map((button) => button.textContent),
+  ).toEqual([]);
+});

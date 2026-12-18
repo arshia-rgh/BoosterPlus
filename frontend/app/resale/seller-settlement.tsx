@@ -606,7 +606,11 @@ function DecisionForm({
         />
         <Issues issues={validation.issues} />
         <ErrorNotice error={error} hideIssues />
-        <Action onClick={() => void submit()} disabled={!confirmed}>
+        <Action
+          variant="primary"
+          onClick={() => void submit()}
+          disabled={!confirmed}
+        >
           {busy
             ? t("sellerSettlement.recordingDecision", {
                 defaultValue: "Recording decision…",

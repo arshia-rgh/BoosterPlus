@@ -734,7 +734,7 @@ function ReleaseDialog({
         />
         <ErrorNotice error={error} />
         <div className="catalog-actions">
-          <Action disabled={busy} onClick={() => void pay()}>
+          <Action variant="primary" disabled={busy} onClick={() => void pay()}>
             {busy
               ? t("earnings:copy.paying", { defaultValue: "Paying…" })
               : t("earnings:copy.payNow", { defaultValue: "Pay now" })}
@@ -906,6 +906,7 @@ function AgreementActions({
         aria-label={t("page.payActions", { defaultValue: "Pay actions" })}
       >
         <Action
+          variant="primary"
           disabled={!item.release_eligible}
           onClick={() => {
             setPaying(true);
@@ -982,6 +983,7 @@ function AgreementActions({
           {!admin && item.agreement.state === "proposed" && (
             <>
               <Action
+                variant="primary"
                 onClick={() => {
                   select("accept");
                 }}
@@ -1003,6 +1005,7 @@ function AgreementActions({
           )}
           {admin && item.release_eligible && (
             <Action
+              variant="primary"
               onClick={() => {
                 setPaying(true);
               }}
@@ -1150,7 +1153,11 @@ function AgreementActions({
             )}
             <ErrorNotice error={error} />
             <div className="catalog-actions">
-              <Action disabled={busy || stale} onClick={() => void submit()}>
+              <Action
+                variant="primary"
+                disabled={busy || stale}
+                onClick={() => void submit()}
+              >
                 {busy
                   ? t("earnings:copy.saving", { defaultValue: "Saving…" })
                   : labels.get(mode)}

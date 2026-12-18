@@ -513,7 +513,11 @@ export default function ArtworkUpload({
           )}
           <div className="actions">
             {!checked && (
-              <Action disabled={busy} onClick={() => void upload()}>
+              <Action
+                variant="primary"
+                disabled={busy}
+                onClick={() => void upload()}
+              >
                 {busy
                   ? t("upload.preparing", { defaultValue: "Preparing…" })
                   : error

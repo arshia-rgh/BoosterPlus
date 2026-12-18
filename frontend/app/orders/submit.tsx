@@ -557,7 +557,11 @@ export default function SubmitOrder({
                 : t("submit.checkAgain", { defaultValue: "Check again" })}
             </Action>
           )}
-          <Action disabled={pending || conflict} onClick={() => void create()}>
+          <Action
+            variant="primary"
+            disabled={pending || conflict}
+            onClick={() => void create()}
+          >
             {pending && !conflict
               ? variant
                 ? t("submit.placingOrder", { defaultValue: "Placing order…" })

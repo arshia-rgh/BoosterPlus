@@ -165,6 +165,7 @@ export default function ForecastControls({
                   multiline
                 />
                 <Action
+                  variant="primary"
                   disabled={busy}
                   onClick={() => {
                     void apply();

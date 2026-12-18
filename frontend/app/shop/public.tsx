@@ -975,6 +975,7 @@ function ProductFlow({
           </p>
           <div className="catalog-actions">
             <Action
+              variant="primary"
               disabled={busy || session.loading || !!session.error || !signedIn}
               onClick={() => void reserve()}
             >
@@ -1064,6 +1065,7 @@ function ProductFlow({
                       })}
                     </Action>
                     <Action
+                      variant="destructive"
                       disabled={busy}
                       onClick={() => {
                         blocker.proceed();
@@ -1190,6 +1192,7 @@ function ProductFlow({
                       )}
                     {signedIn ? (
                       <Action
+                        variant="primary"
                         size="lg"
                         disabled={!valid}
                         onClick={() => {
@@ -1284,6 +1287,7 @@ function ProductFlow({
                       })}
                     </Action>
                     <Action
+                      variant="primary"
                       size="lg"
                       disabled={!valid}
                       onClick={() => {
@@ -1553,6 +1557,7 @@ function ProductFlow({
             {recovery}
             {!(pending && error) && (
               <Action
+                variant="primary"
                 disabled={!valid || !signedIn || !quoted || locked}
                 onClick={() => void reserve()}
               >

@@ -94,6 +94,7 @@ function TopupRow({ item }: { item: Topup }) {
       ) : null}
       {canPay && (
         <Action
+          variant="primary"
           onClick={() => {
             continueToProvider(item.checkout_url ?? "");
           }}

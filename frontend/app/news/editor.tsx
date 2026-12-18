@@ -375,6 +375,7 @@ function Editor({
             {t("editor.keepEditing", { defaultValue: "Keep editing" })}
           </Action>
           <Action
+            variant="destructive"
             disabled={busy}
             onClick={() => {
               blocker.proceed();
@@ -743,6 +744,7 @@ function Editor({
                         ))}
                     </div>
                     <Action
+                      variant="primary"
                       disabled={!dirty}
                       onClick={() => {
                         void mutate("draft");
@@ -905,6 +907,7 @@ function Editor({
                         hidden={publicationChoice !== "now"}
                       >
                         <Action
+                          variant="primary"
                           disabled={
                             !confirm ||
                             previewed !== saved.revision_id ||
@@ -937,6 +940,7 @@ function Editor({
                           change={setAt}
                         />
                         <Action
+                          variant="primary"
                           disabled={
                             !confirm ||
                             !at ||

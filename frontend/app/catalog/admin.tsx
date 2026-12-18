@@ -687,7 +687,12 @@ function Editor({
                 <button
                   type="button"
                   className="btn"
-                  data-variant="primary"
+                  // A clean draft's next step is Publish catalog (#636).
+                  data-variant={
+                    section === "catalog-publish" && !dirty
+                      ? "secondary"
+                      : "primary"
+                  }
                   disabled={busy || locked}
                   onClick={() => {
                     void run("save");
@@ -1327,7 +1332,7 @@ function Editor({
                   <button
                     type="button"
                     className="btn"
-                    data-variant="primary"
+                    data-variant={dirty ? "secondary" : "primary"}
                     disabled={
                       dirty ||
                       draft.archived ||
@@ -1655,7 +1660,8 @@ export default function CatalogAdmin() {
               ref={createButton}
               type="button"
               className="btn"
-              data-variant="primary"
+              // An open editor's Save is the view's one primary (#636).
+              data-variant={selected && listSettled ? "secondary" : "primary"}
               disabled={locked}
               onClick={() => {
                 setError(null);

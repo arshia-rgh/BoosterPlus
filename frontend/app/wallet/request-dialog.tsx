@@ -116,7 +116,11 @@ export default function RequestDialog({
                 },
               )}
             </p>
-            <Action disabled={wallet.loading} onClick={wallet.reload}>
+            <Action
+              variant="primary"
+              disabled={wallet.loading}
+              onClick={wallet.reload}
+            >
               {t("requestDialog.checkAgain", { defaultValue: "Check again" })}
             </Action>
           </>

@@ -419,6 +419,7 @@ export function WalletRequest({
               </ActionFields>
             )}
             <Action
+              variant="primary"
               disabled={busy}
               onClick={() => {
                 if (amountIssue && !uncertain) setIssue(amountIssue);
@@ -495,6 +496,7 @@ export function WalletRequest({
                 {t("request.back", { defaultValue: "Back" })}
               </Action>
               <Action
+                variant="primary"
                 onClick={() => {
                   if (
                     !/^0x[0-9a-fA-F]{40}$/.test(address) ||
@@ -595,7 +597,11 @@ export function WalletRequest({
               >
                 {t("request.editRequest", { defaultValue: "Edit request" })}
               </Action>
-              <Action disabled={busy} onClick={() => void submit()}>
+              <Action
+                variant="primary"
+                disabled={busy}
+                onClick={() => void submit()}
+              >
                 {busy
                   ? t("request.checking", { defaultValue: "Checking…" })
                   : uncertain

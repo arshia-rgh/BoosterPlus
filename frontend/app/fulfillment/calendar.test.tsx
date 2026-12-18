@@ -55,8 +55,19 @@ it("guides invalid calendar timezone and tags without losing the draft", async (
   const zone = screen.getByLabelText("Calendar time zone (IANA)");
   const games = screen.getByLabelText("Game capabilities (comma separated)");
   const save = screen.getByRole("button", { name: "Save calendar profile" });
+  // #636: a clean profile leaves the primary to "Review dates".
+  expect(save).toHaveAttribute("data-variant", "secondary");
+  expect(screen.getByRole("button", { name: "Review dates" })).toHaveAttribute(
+    "data-variant",
+    "primary",
+  );
   fireEvent.change(zone, { target: { value: "Not/AZone" } });
   fireEvent.change(games, { target: { value: "mlbb, wow" } });
+  expect(save).toHaveAttribute("data-variant", "primary");
+  expect(screen.getByRole("button", { name: "Review dates" })).toHaveAttribute(
+    "data-variant",
+    "secondary",
+  );
   fireEvent.click(save);
   await waitFor(() => expect(zone).toHaveFocus());
   expect(zone).toHaveAttribute("aria-invalid", "true");

@@ -727,12 +727,15 @@ function CaseConversation({
                       {t("cases.sendReply", { defaultValue: "Send reply" })}
                     </Action>
                   ) : (
-                    <Action onClick={() => void act("reply")}>
+                    <Action variant="primary" onClick={() => void act("reply")}>
                       {t("cases.sendReply", { defaultValue: "Send reply" })}
                     </Action>
                   )}
                   {decidable && (
-                    <Action onClick={() => void act("decide")}>
+                    <Action
+                      variant="primary"
+                      onClick={() => void act("decide")}
+                    >
                       {t("cases.sendDecision", {
                         defaultValue: "Send decision",
                       })}
@@ -1420,6 +1423,7 @@ export default function Cases({
                   })}
                 </Action>
                 <Action
+                  variant="destructive"
                   disabled={caseBusy}
                   onClick={() => {
                     setSelected(nextCase);

@@ -290,6 +290,10 @@ it("locks an uncertain refund proposal and retries its unchanged request", async
       value: "Return this exact amount under explicitly reviewed fees.",
     },
   });
+  // #636: the proposal form's own submit is its primary.
+  expect(
+    screen.getByRole("button", { name: "Propose refund" }),
+  ).not.toHaveClass("secondary");
   fireEvent.click(screen.getByRole("button", { name: "Propose refund" }));
   await screen.findByRole("alert");
   expect(screen.getByLabelText("Exact refund amount")).toBeDisabled();

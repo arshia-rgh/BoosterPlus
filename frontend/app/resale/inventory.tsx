@@ -323,6 +323,7 @@ function Editor({
               })}
             </Action>
             <Action
+              variant="destructive"
               disabled={busy}
               onClick={() => {
                 blocker.proceed();
@@ -803,6 +804,8 @@ function Editor({
                     })}
                   </Action>
                   <Action
+                    // A clean form's next step is publishing (#636).
+                    variant={dirty ? "secondary" : "primary"}
                     disabled={
                       !reviewed ||
                       dirty ||
@@ -852,7 +855,15 @@ function Editor({
                           })}
                   </Link>
                 )}
-                <Action disabled={!dirty} onClick={() => void act("save")}>
+                <Action
+                  variant={
+                    section === "publication" && !dirty
+                      ? "secondary"
+                      : "primary"
+                  }
+                  disabled={!dirty}
+                  onClick={() => void act("save")}
+                >
                   {t("inventory.saveAccountListing", {
                     defaultValue: "Save account listing",
                   })}

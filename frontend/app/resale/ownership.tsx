@@ -228,6 +228,7 @@ export function CreatePlayoraListing({
                 })}
               </Action>
               <Action
+                variant="destructive"
                 disabled={busy}
                 onClick={() => {
                   if (blocker.state === "blocked") blocker.proceed();

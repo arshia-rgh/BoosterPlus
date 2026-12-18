@@ -204,7 +204,7 @@ export default function Reconciliation({
           })}
         />
         {/* The view's one primary (§6.1, §13.3). */}
-        <Action onClick={inspect}>
+        <Action variant="primary" onClick={inspect}>
           {t("reconciliation.inspectProviderReference", {
             defaultValue: "Inspect provider reference",
           })}
@@ -443,7 +443,7 @@ function Inspection({
               value={reason}
               change={setReason}
             />
-            <Action onClick={queue}>
+            <Action variant="primary" onClick={queue}>
               {t("reconciliation.reconcilePayment", {
                 defaultValue: "Reconcile payment",
               })}

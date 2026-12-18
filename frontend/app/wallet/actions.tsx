@@ -112,7 +112,8 @@ export default function WalletActions({
         {withdraw && (
           <button
             type="button"
-            className="button compact secondary"
+            // A booster's wallet has no Top up, so Withdraw is its main action.
+            className={`button compact${booster ? "" : " secondary"}`}
             ref={booster ? first : undefined}
             disabled={frozen || unknown}
             aria-haspopup="dialog"

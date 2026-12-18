@@ -245,6 +245,7 @@ function ContentWorkspace({
               })}
             </Action>
             <Action
+              variant="destructive"
               disabled={busy}
               onClick={() => {
                 blocker.proceed();
@@ -498,6 +499,7 @@ function ContentWorkspace({
                           change={setConfirm}
                         />
                         <Action
+                          variant="primary"
                           disabled={
                             !confirm ||
                             previewed !== saved.version ||

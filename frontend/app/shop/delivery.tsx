@@ -327,7 +327,11 @@ function DeliveryWork({
                           "This change is recorded in order history and sent to the customer.",
                       })}
                 </p>
-                <Action disabled={busy} onClick={() => void save()}>
+                <Action
+                  variant="primary"
+                  disabled={busy}
+                  onClick={() => void save()}
+                >
                   {busy
                     ? t("delivery.saving", { defaultValue: "Saving…" })
                     : t("delivery.confirmAction", {

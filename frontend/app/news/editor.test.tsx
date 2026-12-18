@@ -90,6 +90,13 @@ it("retains article drafts across sections and returns to the filtered list only
   expect(await screen.findByLabelText("Title")).toHaveValue("Private edits");
   fireEvent.click(screen.getByRole("link", { name: /Back to articles/ }));
   expect(await screen.findByRole("alert")).toHaveFocus();
+  // #636: the choice that loses work is destructive; Keep editing is not jade.
+  expect(
+    screen.getByRole("button", { name: "Discard and leave" }),
+  ).toHaveAttribute("data-variant", "destructive");
+  expect(screen.getByRole("button", { name: "Keep editing" })).toHaveClass(
+    "secondary",
+  );
   fireEvent.click(screen.getByRole("button", { name: "Discard and leave" }));
   await screen.findByText("Article list destination");
   expect(router.state.location.search).toBe("?state=draft&q=fixture");
@@ -360,4 +367,14 @@ it("requires the exact saved preview and consent for either publication choice",
     await screen.findByRole("button", { name: "Schedule saved revision" }),
   ).toBeEnabled();
   expect(post).not.toHaveBeenCalled();
+});
+
+it("draws the form's own Save as the editor's one primary (#636)", () => {
+  mount();
+  expect(
+    screen.getByRole("button", { name: "Save article draft" }),
+  ).not.toHaveClass("secondary");
+  expect(screen.getByRole("button", { name: "Save draft" })).toHaveClass(
+    "secondary",
+  );
 });

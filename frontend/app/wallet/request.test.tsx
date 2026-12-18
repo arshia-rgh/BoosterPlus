@@ -106,6 +106,10 @@ it("names the withdrawal amount on its confirm button", () => {
   fireEvent.change(screen.getByLabelText("BNB Smart Chain receiving address"), {
     target: { value: "0x" + "1".repeat(40) },
   });
+  // #636: the address step's Review request is its one primary.
+  expect(
+    screen.getByRole("button", { name: "Review request" }),
+  ).not.toHaveClass("secondary");
   fireEvent.click(screen.getByRole("button", { name: "Review request" }));
   expect(
     screen.getByRole("button", { name: "Withdraw USD 40.00" }),

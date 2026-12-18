@@ -874,7 +874,11 @@ function AdminOrderSession() {
                 "Order details are hidden while the connection is unavailable. Ordinary unsent drafts stay in memory.",
             })}
           </p>
-          <Action disabled={resource.loading} onClick={reload}>
+          <Action
+            variant="primary"
+            disabled={resource.loading}
+            onClick={reload}
+          >
             {t("adminWorkspace.retryAdminOrder", {
               defaultValue: "Retry admin order",
             })}
