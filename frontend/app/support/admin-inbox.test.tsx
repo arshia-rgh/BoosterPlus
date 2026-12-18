@@ -1,11 +1,17 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
-import { MemoryRouter, useLocation } from "react-router";
+import {
+  createMemoryRouter,
+  MemoryRouter,
+  RouterProvider,
+  useLocation,
+} from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { get } from "../identity/api";
 import { PageHeader, PageTitleProvider } from "../ui/page-header";
@@ -562,4 +568,52 @@ it("keeps an applied search when a select changes on the landing view", async ()
     "search=Pre-sales",
   );
   expect(lastRequest().get("search")).toBe("Pre-sales desktop");
+});
+
+it("keeps a search still loading when a select changes (#658)", async () => {
+  vi.mocked(get).mockResolvedValue({ conversations: [thread], next: "" });
+  let land = () => {};
+  const gate = new Promise<null>((resolve) => {
+    land = () => {
+      resolve(null);
+    };
+  });
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/admin/support",
+        element: (
+          <PageTitleProvider>
+            <PageHeader title="Messages" afterSlot />
+            <AdminInbox />
+          </PageTitleProvider>
+        ),
+        // The search navigation stays pending until the test lets it land.
+        loader: ({ request }) =>
+          new URL(request.url).searchParams.has("search") ? gate : null,
+      },
+    ],
+    { initialEntries: ["/admin/support"] },
+  );
+  render(<RouterProvider router={router} />);
+  await screen.findByRole("link", { name: /^Owned conversation/ });
+  const filters = screen.getByRole("search", { name: "Filter conversations" });
+  fireEvent.change(
+    within(filters).getByLabelText("Search subject or full reference"),
+    { target: { value: "Needle" } },
+  );
+  fireEvent.submit(filters);
+  fireEvent.change(within(filters).getByLabelText("Conversation type"), {
+    target: { value: "presales" },
+  });
+  await act(async () => {
+    land();
+    await gate;
+  });
+  await waitFor(() => {
+    const params = new URLSearchParams(router.state.location.search);
+    expect(params.get("search")).toBe("Needle");
+    expect(params.get("kind")).toBe("presales");
+    expect(params.get("state")).toBe("open");
+  });
 });
