@@ -90,11 +90,14 @@ async function open(
 ) {
   await page.setViewportSize({ width, height: 900 });
   await page.goto(`${origin}/admin/shop?stage=${stage}`);
+  // AdmShop: the product filters card replaced the "Products" heading.
   await expect(
-    page.getByRole("heading", { name: "Products", exact: true }),
+    page.getByRole("search", { name: "Filter products" }),
   ).toBeVisible();
   if (view === "attention") await attention(page);
 }
+const productTable = (page: Page) =>
+  page.getByRole("table", { name: "Shop products" });
 const shots = process.env.PRICE_SYNC_SHOTS;
 async function shot(page: Page, name: string) {
   if (shots)
@@ -109,16 +112,17 @@ for (const width of [1280, 1440])
     page,
   }) => {
     await open(page, "mixed", width, "products");
-    const table = page.locator(".data-table table").first();
+    // AdmShop: a staff table; the product name is the first cell's link.
+    const table = productTable(page);
     const cell = table
-      .locator("td[data-primary]")
+      .locator("td:first-child")
       .filter({ hasText: /^Supercalifragilistic/ });
     await expect(cell).toBeVisible();
     const layout = await page.evaluate(() => {
-      const region = document.querySelector(".data-table-region");
-      const cell = [...document.querySelectorAll("td[data-primary]")].find(
-        (item) => item.textContent.startsWith("Supercalifragilistic"),
-      );
+      const region = document.querySelector(".staff-table-wrap");
+      const cell = [
+        ...document.querySelectorAll(".staff-t td:first-child a"),
+      ].find((item) => item.textContent.startsWith("Supercalifragilistic"));
       if (!region || !cell) throw new Error("Missing table or long cell");
       const box = region.getBoundingClientRect();
       const own = cell.getBoundingClientRect();
@@ -184,9 +188,7 @@ for (const width of [320, 390, 768, 1440]) {
     await expect(page.locator(".shop-attention-summary")).toContainText(
       "Checks every 8 hours.",
     );
-    await expect(
-      page.getByRole("heading", { name: "Products", exact: true }),
-    ).toBeVisible();
+    await expect(productTable(page)).toBeVisible();
     await attention(page);
     await expect(checks.locator(".price-alerts > li > h3")).toHaveText([
       "Diamonds · Türkiye",
@@ -265,9 +267,7 @@ for (const width of [320, 390, 768, 1440]) {
       await closeReview(page, title);
     }
     await products(page);
-    await expect(
-      page.getByRole("heading", { name: "Products", exact: true }),
-    ).toBeVisible();
+    await expect(productTable(page)).toBeVisible();
     expect(await noOverflow(page)).toBe(true);
   });
 }
@@ -283,9 +283,9 @@ test("overridden prices show exact old and new supplier costs", async ({
   const plain = await review(page, "86 Diamonds · Global");
   await expect(plain).toContainText("Your fixed price was not changed.");
   await expect(plain.locator("dt")).toHaveText(["Supplier cost", "Your price"]);
-  await expect(plain.locator("dd").first()).toHaveText(
-    "USD 1.005 → to USD 1.20",
-  );
+  // The arrow is an icon (hidden); its spoken word is "to".
+  await expect(plain.locator("dd").first()).toHaveText("USD 1.005 to USD 1.20");
+  await expect(plain.locator("dd").first().locator("svg")).toHaveCount(1);
   await expect(plain.locator("dd").nth(1)).toHaveText("USD 12.34");
   await expect(plain.locator(".price-actions > *")).toHaveText([
     "Keep my price for 86 Diamonds · Global",
@@ -425,9 +425,9 @@ test("schedule, run and loading states stay quiet and truthful", async ({
   const recent = section(page).locator(".disclosure");
   await expect(recent).not.toHaveAttribute("data-open");
   await recent.locator(".disclosure-trigger").click();
-  await expect(recent).toContainText("Customer price USD 10.00 → to USD 10.50");
+  await expect(recent).toContainText("Customer price USD 10.00 to USD 10.50");
   await expect(recent).toContainText(
-    "Supplier cost for 2 units USD 3.00 → to USD 2.80",
+    "Supplier cost for 2 units USD 3.00 to USD 2.80",
   );
   await shot(page, "quiet-open");
   await open(page, "fresh");
@@ -479,16 +479,14 @@ test("schedule, run and loading states stay quiet and truthful", async ({
   ).toBeVisible();
   await products(page);
   // The product list is never blocked by the alerts read.
-  await expect(
-    page.getByRole("heading", { name: "Products", exact: true }),
-  ).toBeVisible();
+  await expect(productTable(page)).toBeVisible();
 });
 
 test("product rows carry alert and automatic update badges", async ({
   page,
 }) => {
   await open(page, "mixed", 1440, "products");
-  const rows = page.locator(".shop-list tbody tr");
+  const rows = productTable(page).locator("tbody tr");
   await expect(
     rows.filter({ hasText: "86 Diamonds · Global" }).locator(".price-badges"),
   ).toContainText(/Supplier price changed\s*Price updated \d/);
@@ -516,7 +514,9 @@ for (const status of [
     expect(
       await page.evaluate(() => {
         const box = document.querySelector("section.price-editor");
-        return !!box?.nextElementSibling?.classList.contains("shop-toolbar");
+        // AdmShopProduct: Save and Refresh moved to the page header; the
+        // notice sits directly above the section's fields.
+        return box?.nextElementSibling?.tagName === "FIELDSET";
       }),
     ).toBe(true);
     await expect(
@@ -599,7 +599,7 @@ for (const width of [320, 390, 768, 1440]) {
     ).toHaveAttribute("href", /section=publication/);
     await closeReview(page, changedTitle);
     await products(page);
-    const rows = page.locator(".shop-list");
+    const rows = productTable(page);
     await expect(
       rows.getByText("Supplier hold", { exact: true }).first(),
     ).toBeVisible();
@@ -658,7 +658,7 @@ test("editor and supplier catalog show availability without metadata release sta
   await page.goto(`${origin}/admin/shop/suppliers`);
   await expect(
     page
-      .locator(".supplier-products")
+      .getByRole("table", { name: "Imported products" })
       .getByText("Available", { exact: true })
       .first(),
   ).toBeVisible();
@@ -730,6 +730,8 @@ test("below 768 the shop editor is for reading", async ({ page }) => {
   ).toBeVisible();
   await expect(page.locator("h1.record-title")).toBeVisible();
   await expect(page.locator("section.price-editor")).toBeHidden();
-  await expect(page.locator(".shop-toolbar")).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Save product draft" }),
+  ).toBeHidden();
   expect(await noOverflow(page)).toBe(true);
 });

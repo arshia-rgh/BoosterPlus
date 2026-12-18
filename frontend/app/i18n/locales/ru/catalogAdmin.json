@@ -2,7 +2,6 @@
   "admin": {
     "addAServiceInBoostingFormsBefore": "Добавьте услугу в формы бустинга, прежде чем настраивать её оценку.",
     "afterPayment": "После оплаты",
-    "allCatalogDrafts": "Все черновики каталога",
     "allStates": "Все состояния",
     "archived": "В архиве",
     "archivedGame": "Игра в архиве",
@@ -14,7 +13,6 @@
     "catalogConfiguration": "Настройки каталога",
     "catalogEditorPrivateDraft": "Редактор каталога · закрытый черновик",
     "catalogPublished": "Каталог опубликован.",
-    "catalogSection": "Раздел каталога",
     "catalogSections": "Разделы каталога",
     "catalogState": "Состояние каталога",
     "catalogUnavailableRetryLoadingDrafts": "Каталог недоступен. Повторите загрузку черновиков.",
@@ -133,7 +131,15 @@
     "withdrawArt": "Отозвать одобрение арта",
     "artKitOnly": "Арт в разделе «{{section}}» — отдельный: он никогда не показывается как арт игры.",
     "artApprovedSaved": "Арт одобрен.",
-    "artWithdrawnSaved": "Одобрение арта отозвано."
+    "artWithdrawnSaved": "Одобрение арта отозвано.",
+    "artApprovedPill": "Оформление одобрено",
+    "artNotApprovedPill": "Не одобрено",
+    "artAppliesAtOnce": "Применяется сразу, без публикации. Требует недавней проверки и записывается в журнал аудита.",
+    "gamesColumnActions": "Действия",
+    "view": "Просмотр",
+    "edit": "Изменить",
+    "cancel": "Отмена",
+    "closeEditor": "Закрыть редактор"
   },
   "articlePromotionTarget": {
     "checkingSelectedArticle": "Проверка выбранной статьи…",
@@ -229,7 +235,6 @@
     "oneCodePerOrderChecksAreProvisional": "Один код на заказ. Проверки предварительные, пока подлежащий оплате заказ не зарезервирует использование. Скидки никогда не создают баланс кошелька.",
     "percentage": "Процент",
     "perCustomerUsageLimit": "Лимит использований на клиента",
-    "permanentCode": "Постоянный код: {{code}}",
     "fixedWithinStaffLimits": "Положительное целое число минимальных денежных единиц, не более {{admin}}% минимальной промежуточной суммы (для владельца — {{owner}}%).",
     "refreshCouponList": "Обновить список купонов",
     "resaleDiscountsMustNotReduceAcceptedSeller": "Скидки при перепродаже не должны уменьшать согласованную выплату продавцу. Оплата перепродажи становится доступна вместе с торговлей аккаунтами.",
@@ -238,11 +243,9 @@
     "savedPolicySnapshotsExistingAcceptedContractsRetain": "Сохранённые снимки правил; уже принятые договоры сохраняют свои снимки.",
     "selectCurrency": "Выберите валюту",
     "startsAt": "Начало",
-    "statusRevision": "· {{status}} · редакция {{revision}}",
     "theEndInstantIsExclusiveEnterAn": "Момент окончания не включается. Введите дату и время ISO с часовым поясом.",
     "yourDraftIsBasedOnTheLatest": "Ваш черновик основан на последней сохранённой редакции.",
     "zeroMeansUnlimitedHeldAndRedeemedUses": "Ноль означает отсутствие лимита. Зарезервированные и использованные применения считаются по всем редакциям; изменение или возврат купона не сбрасывает счётчик.",
-    "viewCode": "Просмотреть {{code}}",
     "facts": {
       "all": "Все",
       "none": "Нет",
@@ -258,8 +261,20 @@
       "packages": "Пакеты",
       "categories": "Категории",
       "runs": "Действует",
-      "runsRange": "С <start/> по <end/>"
-    }
+      "runsRange": "С <start/> по <end/>",
+      "unlimited": "Без ограничений"
+    },
+    "couponCategory": "Категория купона",
+    "nameRevision": "{{name}} · редакция {{revision}}",
+    "limits": "Ограничения",
+    "eligibility": "Условия применения",
+    "saving": "Сохранение…",
+    "showRevisions": "Показать редакции",
+    "editLine": "Изменить {{code}} · {{status}} · редакция {{revision}}",
+    "editLineLatest": "Изменить {{code}} · {{status}} · редакция {{revision}} · Ваш черновик основан на последней сохранённой редакции.",
+    "nameStatus": "{{name}} · {{status}}",
+    "codeCannotBeRenamed": "Коды нельзя переименовывать или использовать повторно.",
+    "chooseACoupon": "Выберите купон, чтобы посмотреть или изменить его."
   },
   "couponValidation": {
     "chooseAtLeastOneCategory": "Выберите хотя бы одну категорию.",

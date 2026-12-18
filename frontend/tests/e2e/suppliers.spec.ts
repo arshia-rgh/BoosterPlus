@@ -37,33 +37,34 @@ test("draft filters show unprepared offers separately from existing listings", a
   page,
 }, info) => {
   await page.goto(origin + "/admin/shop/suppliers?stage=listing-filter");
-  const products = page.getByRole("list", { name: "Imported products" });
-  await page
-    .locator(".disclosure-trigger")
-    .filter({ hasText: "More filters" })
-    .click();
+  // AdmSuppliers: imported offers are table rows; the draft filter is a
+  // segmented control in the find card (no "More filters" disclosure).
+  const products = page.getByRole("table", { name: "Imported products" });
+  const rows = (name?: RegExp) =>
+    name
+      ? products.locator("tbody tr").filter({ hasText: name })
+      : products.locator("tbody tr");
+  const drafts = (name: string) =>
+    page
+      .getByRole("group", { name: "PLAYORA drafts" })
+      .getByRole("button", { name, exact: true })
+      .click();
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
-    await page.getByLabel("PLAYORA drafts").selectOption("not_added");
-    await expect(
-      products.getByRole("heading", { name: /Weekly Diamond Pass/ }),
-    ).toBeVisible();
-    await expect(
-      products.getByRole("heading", { name: /86 Diamonds/ }),
-    ).toHaveCount(0);
+    await drafts("Not added to drafts");
+    await expect(rows(/Weekly Diamond Pass/)).toBeVisible();
+    await expect(rows(/86 Diamonds/)).toHaveCount(0);
     await page.screenshot({
       path: info.outputPath(`not-added-${String(width)}.png`),
       fullPage: true,
     });
-    await page.getByLabel("PLAYORA drafts").selectOption("added");
+    await drafts("Already added");
     await expect(
       products.getByRole("link", { name: "Open listing draft" }),
     ).toBeVisible();
-    await expect(
-      products.getByRole("heading", { name: /Weekly Diamond Pass/ }),
-    ).toHaveCount(0);
-    await page.getByLabel("PLAYORA drafts").selectOption("");
-    await expect(products.getByRole("heading")).toHaveCount(2);
+    await expect(rows(/Weekly Diamond Pass/)).toHaveCount(0);
+    await drafts("All offers");
+    await expect(rows()).toHaveCount(2);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -159,10 +160,6 @@ test("private library and exact pricing are readable across responsive layouts",
     page.getByText("Private offer saved. Nothing was published."),
   ).toBeVisible();
   await expect(page.getByText("USD 12.50")).toBeVisible();
-  await page
-    .locator(".disclosure-trigger")
-    .filter({ hasText: "Connection settings" })
-    .click();
   await page.getByRole("button", { name: "Default markup: 15.00%" }).click();
   await page.getByLabel("Default markup (%)").fill("1001");
   await page.getByRole("button", { name: "Save default markup" }).click();
@@ -178,10 +175,6 @@ test("private library and exact pricing are readable across responsive layouts",
     ),
   ).toBeVisible();
   await expect(page.getByText("USD 12.50")).toBeVisible();
-  await page
-    .locator(".disclosure-trigger")
-    .filter({ hasText: "Refresh supplier catalog" })
-    .click();
   await page.getByRole("button", { name: "Import private catalog" }).click();
   await expect(
     page.getByRole("button", { name: "Cancel import" }),
@@ -201,10 +194,6 @@ test("failure, conflict, cancelled imports and session expiry preserve clear rec
   await expect(
     page.getByRole("heading", { name: "Start with a private import" }),
   ).toBeVisible();
-  await page
-    .locator(".disclosure-trigger")
-    .filter({ hasText: "Refresh supplier catalog" })
-    .click();
   // J2: importing is not offered on a phone; the recovery flow runs at 768.
   await phoneLocked(page, ["Import private catalog"]);
   await page.setViewportSize({ width: 768, height: 1000 });
@@ -229,18 +218,33 @@ test("failure, conflict, cancelled imports and session expiry preserve clear rec
   await expect(
     page.getByRole("heading", { name: "Discard these offer changes?" }),
   ).toBeVisible();
-  await page.screenshot({
-    path: info.outputPath("conflict-390.png"),
-    fullPage: true,
-  });
+  // A viewport shot, guarded: the page fits at scale 1 before and after.
+  // Chromium's full-page capture on the mobile project resizes the window
+  // and back, and in about 1 run of 4 leaves the visual viewport at scale 4
+  // (192 of 768 px) with nothing overflowing: a harness effect, not a state
+  // a user reaches, and it misplaced the next click.
+  await page
+    .getByRole("heading", { name: "Discard these offer changes?" })
+    .scrollIntoViewIfNeeded();
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <= innerWidth &&
+        (visualViewport?.scale ?? 1) === 1,
+    ),
+  ).toBe(true);
+  await page.screenshot({ path: info.outputPath("conflict-390.png") });
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <= innerWidth &&
+        (visualViewport?.scale ?? 1) === 1,
+    ),
+  ).toBe(true);
   await page.evaluate(() => {
     window.supplierFixtureRequests = [];
   });
   await page.getByRole("button", { name: "Discard changes" }).click();
-  await page
-    .locator(".disclosure-trigger")
-    .filter({ hasText: "Connection settings" })
-    .click();
   await page.getByRole("button", { name: "Reload saved settings" }).click();
   await page.getByRole("button", { name: "Review Account sign-in" }).click();
   await expect(page.getByLabel("Reviewed account region")).toHaveValue(
@@ -272,8 +276,9 @@ test("failure, conflict, cancelled imports and session expiry preserve clear rec
   await expect(page.getByLabel("Reviewed account region")).toHaveCount(0);
   await page.goto(origin + "/admin/shop/suppliers?stage=error");
   await expect(
-    page.getByRole("button", { name: "Retry supplier library" }),
+    page.getByText(/The supplier library could not be loaded/),
   ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   await expect(page.getByText("Supplier unit cost")).toHaveCount(0);
 });
 
@@ -287,10 +292,6 @@ test("live Nexus purchasing has clear owner controls and keeps pause available",
         "/admin/shop/suppliers?stage=live-paused&connection=nexus-production",
     );
     await expect(page.getByText("New live purchases paused")).toBeVisible();
-    await page
-      .locator(".disclosure-trigger")
-      .filter({ hasText: "Connection settings" })
-      .click();
     await expect(
       page.getByText(/Live purchases spend your Nexus balance/),
     ).toBeVisible();
@@ -329,10 +330,6 @@ test("live Nexus purchasing has clear owner controls and keeps pause available",
     await page
       .getByLabel("Supplier environment")
       .selectOption("nexus-production");
-    await page
-      .locator(".disclosure-trigger")
-      .filter({ hasText: "Connection settings" })
-      .click();
     await expect(
       page.getByRole("button", { name: "Pause new live purchases" }),
     ).toBeEnabled();

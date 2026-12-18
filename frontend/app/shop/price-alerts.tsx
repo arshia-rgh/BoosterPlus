@@ -64,7 +64,7 @@ function Arrow() {
         {" "}
         <Icon name="arrow-right" directional />{" "}
       </span>
-      <Hidden> {t("priceAlerts.to", { defaultValue: "to" })}</Hidden>
+      <Hidden> {t("priceAlerts.to", { defaultValue: "to" })} </Hidden>
     </>
   );
 }
@@ -606,7 +606,11 @@ export function PriceChecks({
               },
             ]}
           />
-          <div id={tabsId + "-products"} hidden={section !== "products"}>
+          <div
+            id={tabsId + "-products"}
+            className="price-checks-products"
+            hidden={section !== "products"}
+          >
             {children}
           </div>
         </div>

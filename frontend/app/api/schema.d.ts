@@ -8724,6 +8724,8 @@ export interface components {
       created_at: string;
       /** @description Fixed activity text. Never contains pay amounts, reasons or other private detail. */
       label: string;
+      /** @description The conversation subject, on conversation notices the reader may open (customer: own threads; staff: any). Never on booster notices. */
+      subject?: string;
     };
     ActivityNotices: {
       notifications: components["schemas"]["ActivityNotice"][];

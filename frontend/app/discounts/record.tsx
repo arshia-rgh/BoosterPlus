@@ -9,8 +9,8 @@ import { Icon } from "../ui/icon";
 import { useI18n } from "../i18n/provider";
 import { RecordReturn } from "../ui/record-return";
 import { OwnedPageTitle } from "../ui/page-header";
-import { EditorLock } from "../ui/editor-lock";
-import { useContext, useMemo, useRef, useState } from "react";
+import { EditorLock, useEditorLock } from "../ui/editor-lock";
+import { useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { APIError, errorMessage } from "../identity/api";
 import { AuthorizedIdentity } from "../identity/frame";
 import { useResource } from "../orders/resource";
@@ -21,8 +21,11 @@ import {
   useParams,
   useSearchParams,
 } from "../portal-router";
-import { OfferTag, offLabel } from "../ui/price";
-import { Button, Skeleton, StatusBadge } from "../ui/primitives";
+import { Button, Skeleton } from "../ui/primitives";
+import { Note } from "../ui/note";
+import { CardHead, Pill } from "../admin/staff-page";
+import { offLabel } from "../ui/price";
+import { pillTone } from "../admin/badge-tone";
 import { RecordDraftBoundary } from "../ui/record-drafts";
 import {
   changeDiscount,
@@ -48,6 +51,7 @@ import { Activity } from "./activity";
 import { DiscountConfirmation } from "./confirmation";
 import { DiscountEditor, type EditorResult } from "./editor";
 import "./discounts.css";
+import "../admin/catalog-pages.css";
 
 /** Return to the product editor or filtered list that opened this page. */
 export function useDiscountBack() {
@@ -76,12 +80,14 @@ export function useDiscountBack() {
     )
       return {
         to: `/admin/discounts?${new URLSearchParams(state.discountSearch).toString()}`,
-        label: t("record.discounts", { defaultValue: "Discounts" }),
+        label: t("record.backToDiscounts", {
+          defaultValue: "Back to discounts",
+        }),
       };
   }
   return {
     to: "/admin/discounts",
-    label: t("record.discounts", { defaultValue: "Discounts" }),
+    label: t("record.backToDiscounts", { defaultValue: "Back to discounts" }),
   };
 }
 function useOwner() {
@@ -158,9 +164,11 @@ function RecordActions({
   dirty,
   changed,
   reload,
+  children,
 }: {
   rule: Discount;
   dirty: boolean;
+  children?: ReactNode;
   changed: (rule: Discount, message: LocalizedText) => void;
   reload: () => void;
 }) {
@@ -202,8 +210,26 @@ function RecordActions({
     }
   }
   const actions = available(rule);
+  const status = ruleStatus(rule, t);
   return (
-    <div className="discount-record-actions">
+    <section
+      className="ui-card discount-record-actions"
+      aria-labelledby="discount-status-actions"
+    >
+      <CardHead
+        id="discount-status-actions"
+        title={t("record.discountStatusActions", {
+          defaultValue: "Discount status actions",
+        })}
+      />
+      {dirty && actions.length > 0 && (
+        <Note tone="warning">
+          {t("record.saveOrCancelYourEditsBeforeChanging", {
+            defaultValue:
+              "Save or cancel your edits before changing the status.",
+          })}
+        </Note>
+      )}
       <div
         className="discount-action-row"
         role="group"
@@ -211,12 +237,13 @@ function RecordActions({
           defaultValue: "Discount status actions",
         })}
       >
+        <Pill tone={pillTone(status.tone)}>{status.label}</Pill>
         {actions.map((action) =>
           action === "end" ? (
             <Button
               key={action}
               data-action="end"
-              variant="secondary"
+              variant="destructive"
               disabled={dirty || !!busy}
               aria-haspopup="dialog"
               onClick={() => {
@@ -251,27 +278,20 @@ function RecordActions({
           ),
         )}
         <Link
-          className="ui-button"
-          data-variant="secondary"
+          className="btn"
+          data-variant="quiet"
           to={`/admin/discounts/new?duplicate=${encodeURIComponent(rule.id)}`}
           state={location.state as unknown}
         >
           {t("record.duplicate", { defaultValue: "Duplicate" })}
         </Link>
       </div>
-      {dirty && actions.length > 0 && (
-        <p className="discount-hint">
-          {t("record.saveOrCancelYourEditsBeforeChanging", {
-            defaultValue:
-              "Save or cancel your edits before changing the status.",
-          })}
-        </p>
-      )}
+      {children}
       {confirming && (
         <DiscountConfirmation
           title={t("record.endNamed", {
             defaultValue: "End {{name}} now?",
-            name: rule.definition.name,
+            name: `\u2068${rule.definition.name}\u2069`,
           })}
           busy={busy === "end"}
           close={() => {
@@ -334,7 +354,7 @@ function RecordActions({
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -352,7 +372,11 @@ export function DiscountRecord() {
   // Each completed read (including Load latest) replaces the local copy.
   const [seen, setSeen] = useState<number | undefined>(undefined);
   const [epoch, setEpoch] = useState(0);
+  // Kept here: the editor is keyed by version, and the activity card must not
+  // vanish and come back after every save (CLS).
+  const [asideSeen, setAsideSeen] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const locked = useEditorLock();
   const arrived: unknown = location.state;
   const [message, setMessage] = useState<LocalizedText>(
     typeof arrived === "object" &&
@@ -415,66 +439,79 @@ export function DiscountRecord() {
       />
     );
   }
-  const status = ruleStatus(rule, t);
-  const [applies, detail] = scopeSummary(rule.definition, t, locale);
   const update = (next: Discount, text: LocalizedText) => {
     setRule(next);
     setMessage(text);
   };
+  const activity = (
+    <Activity key={`${rule.id}:${String(rule.version)}`} rule={rule} />
+  );
+  const status = ruleStatus(rule, t);
+  const [applies, detail] = scopeSummary(rule.definition, t, locale);
+  const note = (
+    <p
+      role="status"
+      className="discount-message"
+      data-empty={!message || undefined}
+    >
+      {resolveLocalizedText(message, t, locale)}
+    </p>
+  );
   return (
     <RecordDraftBoundary {...leaveCopy(t)}>
       <section
         className="record-shell discount-record"
         aria-label={t("record.namedDiscount", {
           defaultValue: "Discount {{name}}",
-          name: rule.definition.name,
+          name: `\u2068${rule.definition.name}\u2069`,
         })}
       >
         <header className="record-heading discount-record-heading">
-          <RecordReturn className="context-back" to={back.to}>
-            <Icon name="arrow-left" directional /> {back.label}
-          </RecordReturn>
-          <p className="eyebrow">
-            {t("record.discount", { defaultValue: "Discount" })}
-          </p>
-          <OwnedPageTitle className="discount-record-title">
-            {rule.definition.name}
-          </OwnedPageTitle>
-          <div className="discount-badges">
-            <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
-            <OfferTag>{offLabel(rule.definition.percent, t, locale)}</OfferTag>
-            <span>
-              {applies}
-              {detail ? ` · ${detail}` : ""}
-            </span>
+          <div>
+            <OwnedPageTitle className="discount-record-title">
+              {t("record.namedDiscount", {
+                defaultValue: "Discount {{name}}",
+                name: `\u2068${rule.definition.name}\u2069`,
+              })}
+            </OwnedPageTitle>
+            <p className="staff-muted">
+              {t("record.revisionDetails", {
+                defaultValue:
+                  "Revision {{version}} · Edited by {{actor}} · {{date}}",
+                version: formatNumber(rule.version),
+                actor: rule.updated_by_name
+                  ? `\u2068${rule.updated_by_name}\u2069`
+                  : t("record.staffMember", { defaultValue: "a staff member" }),
+                date: dateTime(rule.updated_at, locale),
+              })}
+            </p>
+            {locked && (
+              // R-088: a phone hides the status card, so the record keeps its summary.
+              <p className="staff-row-buttons discount-record-summary">
+                <Pill tone={pillTone(status.tone)}>{status.label}</Pill>
+                <span>{offLabel(rule.definition.percent, t, locale)}</span>
+                <span>
+                  {applies}
+                  {detail ? ` · ${detail}` : ""}
+                </span>
+              </p>
+            )}
           </div>
-          <p className="discount-hint">
-            {t("record.revisionDetails", {
-              defaultValue:
-                "Revision {{version}} · Edited by {{actor}} · {{date}}",
-              version: formatNumber(rule.version),
-              actor:
-                rule.updated_by_name ||
-                t("record.staffMember", { defaultValue: "a staff member" }),
-              date: dateTime(rule.updated_at, locale),
-            })}
-          </p>
-          <EditorLock>
-            <RecordActions
-              rule={rule}
-              dirty={dirty}
-              changed={update}
-              reload={resource.reload}
-            />
-          </EditorLock>
+          <RecordReturn className="staff-card-link" to={back.to}>
+            <Icon name="arrow-left" size="sm" directional /> {back.label}
+          </RecordReturn>
         </header>
-        <p
-          role="status"
-          className="discount-message"
-          data-empty={!message || undefined}
-        >
-          {resolveLocalizedText(message, t, locale)}
-        </p>
+        <EditorLock>
+          <RecordActions
+            rule={rule}
+            dirty={dirty}
+            changed={update}
+            reload={resource.reload}
+          >
+            {!locked && note}
+          </RecordActions>
+        </EditorLock>
+        {locked && note}
         <EditorLock>
           <DiscountEditor
             key={`${rule.id}:${String(rule.version)}:${String(epoch)}`}
@@ -487,9 +524,13 @@ export function DiscountRecord() {
             reloadLatest={resource.reload}
             onDirty={setDirty}
             cancelTo={back.to}
+            aside={locked ? undefined : activity}
+            asideSeen={asideSeen}
+            onAsideShown={setAsideSeen}
           />
         </EditorLock>
-        <Activity key={`${rule.id}:${String(rule.version)}`} rule={rule} />
+        {/* R-088: a phone hides the editor, but the history stays readable. */}
+        {locked && activity}
       </section>
     </RecordDraftBoundary>
   );

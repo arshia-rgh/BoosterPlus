@@ -20,12 +20,28 @@ import { createTranslator, loadResources } from "../i18n/runtime";
 import type { Conversation } from "./model";
 import { composerAudience, readingPosition, type Message } from "./chat-state";
 
-/** "Refresh conversation" lives in the Details disclosure: open it first. */
-function refreshConversation() {
+/**
+ * The standalone page has no "Refresh conversation" button (card #568): a
+ * reconnect asks again, and a failure is mentioned after about eight seconds.
+ * Callers run with fake timers.
+ */
+async function refreshConversation() {
+  await act(async () => {
+    window.dispatchEvent(new Event("online"));
+    await Promise.resolve();
+  });
+}
+/** Embedded chats keep "Refresh conversation" in the Details disclosure. */
+function refreshFromDetails() {
   const details = screen.getByRole("button", { name: /^Details/ });
   if (details.getAttribute("aria-expanded") !== "true")
     fireEvent.click(details);
   fireEvent.click(screen.getByRole("button", { name: "Refresh conversation" }));
+}
+async function waitPastTroubleDelay() {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(8100);
+  });
 }
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
@@ -46,6 +62,7 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.resetAllMocks();
   vi.unstubAllGlobals();
 });
@@ -88,6 +105,7 @@ const orderFixture = {
   },
 };
 it("keeps messages and drafts through an outage, and hides everything once access is denied", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
   const conversation: Conversation = {
     id: "thread",
     subject: "Private review",
@@ -139,7 +157,9 @@ it("keeps messages and drafts through an outage, and hides everything once acces
     target: { value: "Keep my private draft" },
   });
   connected = false;
-  refreshConversation();
+  await refreshConversation();
+  expect(screen.queryByText(/Connection lost/)).not.toBeInTheDocument();
+  await waitPastTroubleDelay();
   await screen.findByText("Connection lost. Your draft is safe.");
   expect(screen.getByLabelText("Message", { exact: true })).toHaveValue(
     "Keep my private draft",
@@ -156,8 +176,11 @@ it("keeps messages and drafts through an outage, and hides everything once acces
   expect(screen.getByLabelText("Message", { exact: true })).toHaveValue(
     "Keep my private draft",
   );
+  await waitFor(() => {
+    expect(screen.queryByText(/Connection lost/)).not.toBeInTheDocument();
+  });
   revoked = true;
-  refreshConversation();
+  await refreshConversation();
   await waitFor(() => {
     expect(
       screen.queryByRole("heading", { name: "Private review" }),
@@ -178,6 +201,7 @@ it("keeps messages and drafts through an outage, and hides everything once acces
 });
 
 it("recovers when online arrives before the initial request reports failure", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
   let rejectInitial: (reason: Error) => void = () => {
     throw new Error("Initial request missing");
   };
@@ -232,21 +256,20 @@ it("recovers when online arrives before the initial request reports failure", as
     screen.getByRole("heading", { name: "Recovered pending request" }),
   ).toBeVisible();
   waiting = true;
-  refreshConversation();
+  await refreshConversation();
   waiting = false;
+  await refreshConversation();
   await act(async () => {
-    refreshConversation();
+    rejectInitial(new Error("Late stalled refresh"));
     await Promise.resolve();
   });
-  await act(async () => {
-    rejectInitial(new Error("Late stalled manual refresh"));
-    await Promise.resolve();
-  });
+  await waitPastTroubleDelay();
   expect(screen.queryByText(/Connection lost/)).not.toBeInTheDocument();
   expect(screen.getByLabelText("Message", { exact: true })).toBeEnabled();
 });
 
 it("captures the latest reading position before an outage even when the scroll event is pending", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
   vi.mocked(command).mockResolvedValue(undefined);
   let offline = false;
   const date = "2026-09-25T10:00:00Z";
@@ -314,14 +337,15 @@ it("captures the latest reading position before an outage even when the scroll e
   // Deliberately do not dispatch scroll: the response can win the browser frame.
   readingPosition("isolated-view", "", { sequence: 71, offset: 0 });
   offline = true;
-  refreshConversation();
+  await refreshConversation();
+  await waitPastTroubleDelay();
   await screen.findByText("Connection lost. Your draft is safe.");
   expect(screen.getByText("Keep this reading position")).toBeInTheDocument();
   expect(readingPosition("isolated-view", "")).toEqual({
     sequence: 80,
     offset: 24,
   });
-  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
   await waitFor(() => {
     expect(readingPosition("isolated-view", "")).toEqual({
       sequence: 80,
@@ -402,11 +426,22 @@ const sideOf = (text: string) =>
     ?.classList.contains("outgoing-message")
     ? "right"
     : "left";
-const headerOf = (text: string) =>
+/** The visible header, without the decorative (aria-hidden) avatar initial. */
+const headerOf = (text: string) => {
+  const meta = screen
+    .getByText(text)
+    .closest(".message-bubble")
+    ?.querySelector(".message-meta")
+    ?.cloneNode(true);
+  if (!(meta instanceof HTMLElement)) return "";
+  meta.querySelector('.message-avatar[aria-hidden="true"]')?.remove();
+  return meta.textContent;
+};
+const avatarOf = (text: string) =>
   screen
     .getByText(text)
     .closest(".message-bubble")
-    ?.querySelector(".message-meta")?.textContent ?? "";
+    ?.querySelector(".message-avatar");
 
 it("puts only the viewer's own messages on the right for the customer", async () => {
   serve([
@@ -430,6 +465,8 @@ it("puts only the viewer's own messages on the right for the customer", async ()
   expect(headerOf("Body 1")).toContain("You");
   expect(headerOf("Body 2")).toMatch(/AlexBooster/);
   expect(headerOf("Body 3")).toMatch(/^PLAYORA support\d/);
+  expect(avatarOf("Body 3")).toHaveTextContent("P");
+  expect(avatarOf("Body 1")).toBeFalsy();
   expect(
     screen.getByText("You, Alex (booster), PLAYORA support"),
   ).toBeVisible();
@@ -461,6 +498,8 @@ it("puts the booster's own messages right and support left for the booster", asy
   expect(sideOf("Body 3")).toBe("left");
   expect(headerOf("Body 1")).toMatch(/^Customer\d/);
   expect(headerOf("Body 2")).toContain("You");
+  expect(avatarOf("Body 1")).toHaveTextContent("C");
+  expect(avatarOf("Body 2")).toBeFalsy();
   expect(screen.getByText("You, Customer, PLAYORA support")).toBeVisible();
   expect(
     screen.getByText("To: the customer and PLAYORA support"),
@@ -644,7 +683,7 @@ it("shows a sent message at once, before any poll returns", async () => {
     ),
   );
   fireEvent.change(input, { target: { value: "Sent just now" } });
-  fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
   expect(await screen.findByText("Sent just now")).toBeVisible();
   expect(sideOf("Sent just now")).toBe("right");
 });
@@ -741,7 +780,7 @@ it.each([
   rows.push(
     row(2, { mine: false, sender_kind: "booster", sender_label: "Alex" }),
   );
-  refreshConversation();
+  refreshFromDetails();
   await screen.findByText("Body 2");
   if (reduced) {
     expect(scrollTo).not.toHaveBeenCalled();
@@ -943,7 +982,7 @@ it("translates the most recent screen-reader announcement without another arriva
   const view = render(viewFor("en"));
   await screen.findByText("Body 1");
   rows.push(row(2, sender), row(3, sender));
-  refreshConversation();
+  refreshFromDetails();
   const notice = await screen.findByText(
     "2 new messages in this conversation.",
   );

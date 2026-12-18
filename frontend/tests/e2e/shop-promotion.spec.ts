@@ -46,18 +46,14 @@ test("shop availability and reviewed product offers preserve named catalog retur
     q: productID,
   });
   await page.goto(`/admin/shop?${source.toString()}`);
-  // LISTS232: the shared ListFilters (Filters opens a dialog, Apply filters
-  // applies) replaced the inline filter disclosure.
+  // AdmShop: the filters are inline in the "Filter products" search form;
+  // a select applies as soon as it changes.
   const availability = async (value: string) => {
-    await page.getByRole("button", { name: /^Filters/ }).click();
-    const dialog = page.getByRole("dialog", { name: "Filter products" });
-    await dialog
+    await page
+      .getByRole("search", { name: "Filter products" })
       .getByLabel("Purchase availability", { exact: true })
       .selectOption(value);
-    await dialog
-      .getByRole("button", { name: "Apply filters", exact: true })
-      .click();
-    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`[?&]availability=${value}(&|$)`));
   };
   await availability("unavailable");
   await expect(page.getByText(/No products match these filters/)).toBeVisible();
@@ -160,7 +156,7 @@ test("shop availability and reviewed product offers preserve named catalog retur
     page.getByText("Catalog published.", { exact: true }),
   ).toBeVisible();
   await page
-    .getByRole("link", { name: "← Back to shop product", exact: true })
+    .getByRole("link", { name: "Back to shop product", exact: true })
     .click();
   await expect(page).toHaveURL(
     new RegExp(`/admin/shop/${productID}\\?section=promotion$`),

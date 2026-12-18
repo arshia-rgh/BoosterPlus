@@ -16,7 +16,6 @@ export default function Page() {
   const { t } = useI18n("metadata");
   return (
     <Identity
-      record
       title={t("conversationAdmin.manageConversation", {
         defaultValue: "Manage conversation",
       })}

@@ -38,12 +38,7 @@ it("opens a game account request with the published name and sends its slug", as
   expect(
     screen.getByRole("group", { name: "Request an account" }),
   ).toBeVisible();
-  expect(
-    screen.getByText(
-      "Next, describe the account you want in the chat. Don’t share passwords or codes.",
-    ),
-  ).toBeVisible();
-  expect(screen.queryByText(/Questions before you order/)).toBeNull();
+  expect(screen.getByText("Never send passwords in messages.")).toBeVisible();
   expect(screen.queryByText(/use its Messages tab/)).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Start conversation" }));
   await waitFor(() => {
@@ -77,7 +72,7 @@ for (const [name, query, read] of [
     expect(
       screen.getByRole("group", { name: "Start a conversation" }),
     ).toBeVisible();
-    expect(screen.getByText(/Questions before you order/)).toBeVisible();
+    expect(screen.getByText("Never send passwords in messages.")).toBeVisible();
     expect(document.body.textContent).not.toContain("script");
     fireEvent.change(subject, { target: { value: "A question" } });
     fireEvent.click(screen.getByRole("button", { name: "Start conversation" }));

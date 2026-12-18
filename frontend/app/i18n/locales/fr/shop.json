@@ -151,7 +151,6 @@
     "stayWithThisDraft": "Garder ce brouillon",
     "stockCapacity": "Capacité du stock",
     "stockChangedReviewTheCurrentCountsBefore": "Le stock a changé. Vérifiez les quantités actuelles avant de le modifier à nouveau.",
-    "supplierOffer": "Offre fournisseur",
     "theProduct": "le produit",
     "theseSnapshotsPreserveTheDetailsAgreedAt": "Ces instantanés conservent les détails convenus lors de la publication.",
     "thisProduct": "ce produit",
@@ -161,7 +160,8 @@
     "untitledProduct": "Produit sans titre",
     "updateCapacity": "Mettre à jour la capacité de {{variant}}",
     "useCurrentStockCounts": "Utiliser les quantités actuelles du stock",
-    "yourDraftHasNotBeenOverwrittenReview": "Votre brouillon n’a pas été écrasé. Vérifiez le produit actuellement enregistré avant de remplacer vos modifications."
+    "yourDraftHasNotBeenOverwrittenReview": "Votre brouillon n’a pas été écrasé. Vérifiez le produit actuellement enregistré avant de remplacer vos modifications.",
+    "shopProductEditor": "Éditeur de produit de la boutique"
   },
   "fields": {
     "addField": "Ajouter {{label}}",
@@ -239,20 +239,20 @@
     },
     "deliveryState": {
       "all": "Non pris en charge",
-      "awaiting_payment": "en attente de paiement",
-      "cancelled": "annulée",
-      "checking": "vérification en cours",
-      "claimed": "pris en charge",
-      "completed": "terminé",
-      "failed": "échoué",
-      "held": "retenu",
-      "partial": "partiel",
-      "pending": "en attente",
-      "processing": "en cours de traitement",
-      "retryable": "nouvelle tentative possible",
-      "sending": "en cours d'envoi",
-      "submitted": "soumis",
-      "unresolved": "non résolu"
+      "awaiting_payment": "En attente de paiement",
+      "cancelled": "Annulée",
+      "checking": "Vérification en cours",
+      "claimed": "Pris en charge",
+      "completed": "Terminé",
+      "failed": "Échoué",
+      "held": "Retenu",
+      "partial": "Partiel",
+      "pending": "En attente",
+      "processing": "En cours de traitement",
+      "retryable": "Nouvelle tentative possible",
+      "sending": "En cours d'envoi",
+      "submitted": "Soumis",
+      "unresolved": "Non résolu"
     },
     "productAction": {
       "archive": "Archiver le produit",
@@ -290,7 +290,6 @@
     "firstFilterGames": "Premiers jeux du filtre",
     "firstGames": "Premiers jeux",
     "game": "Jeu",
-    "gameFilter": "Filtre des jeux",
     "keepNewProduct": "Conserver le nouveau produit",
     "loadFailedFiltersKept": "Vos filtres sont conservés. {{message}}",
     "manageSupplierDeliveriesAndYourOwnStaffDelivered": "Gérez les livraisons fournisseurs et vos produits livrés par le personnel. Les brouillons restent privés jusqu’à l’approbation de leur publication.",
@@ -307,7 +306,6 @@
     "product": "Produit",
     "productGame": "Jeu du produit",
     "productPages": "Pages de produits",
-    "products": "Produits",
     "productState": "État du produit",
     "purchaseAvailability": "Disponibilité à l’achat",
     "refreshProducts": "Actualiser les produits",
@@ -323,7 +321,8 @@
     "thereAreNoProductsOnThisPage": "Il n’y a aucun produit sur cette page.",
     "unavailableForNewOrders": "Indisponible pour de nouvelles commandes",
     "untitledProduct": "Produit sans titre",
-    "updated": "Mis à jour"
+    "updated": "Mis à jour",
+    "loadingProducts": "Chargement des produits…"
   },
   "preview": {
     "cancellation": "Annulation",
@@ -633,8 +632,6 @@
     "notAgreed": "Non convenu",
     "notClaimed": "Non pris en charge",
     "order": "Commande",
-    "orderName": "commande {{id}}, {{game}}",
-    "orderReference": "Commande <code>{{id}}</code>",
     "paidShopOrdersAppearHereForDelivery": "Les commandes boutique payées apparaissent ici pour la livraison.",
     "payment": "Paiement",
     "refreshDeliveries": "Actualiser les envois",
@@ -643,27 +640,28 @@
     "shopDeliveries": "Livraisons de la boutique",
     "shopDeliveryPages": "Pages de livraison de la boutique",
     "staffDelivering": "Livraison par le personnel en cours",
-    "staffReference": "Personnel <code>{{id}}</code>",
     "status": "Statut",
     "supplierDelivery": "Livraison fournisseur",
     "total": "Total",
     "unavailable": "Indisponible",
     "unclaimed": "Non pris en charge",
     "updated": "Mis à jour",
-    "view": {
-      "all": "Toutes les commandes boutique",
-      "attention": "À vérifier",
-      "cancelled": "Annulée",
-      "completed": "Terminée",
-      "held": "Suspendu",
-      "processing": "Traitement",
-      "ready": "Prêt à prendre en charge",
-      "submitted": "En attente de vérification de livraison",
-      "supplier": "Livraisons fournisseurs",
-      "unpaid": "Non payé / assistance paiement"
-    },
     "staffShort": "Personnel {{id}}",
-    "updatedAt": "Mis à jour <time>{{time}}</time>"
+    "deliveryQueueViews": "Vues de la file de livraison",
+    "loadingDeliveries": "Chargement des livraisons…",
+    "orderLink": "Commande {{id}}",
+    "tab": {
+      "attention": "À vérifier",
+      "ready": "Prêt à prendre en charge",
+      "processing": "Traitement",
+      "supplier": "Du fournisseur",
+      "held": "Suspendu",
+      "submitted": "Vérification de la livraison",
+      "completed": "Terminée",
+      "cancelled": "Annulée",
+      "unpaid": "Non payé",
+      "all": "Tout"
+    }
   },
   "recipientSummary": {
     "notProvided": "Non fourni"

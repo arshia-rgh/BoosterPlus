@@ -35,6 +35,22 @@ test("detects missing, extra and incompatible interpolation keys", () => {
   assert.ok(errors.some((error) => error.includes("fr:welcome: incompatible")));
 });
 
+test("rejects HTML entities, which render literally (#633)", () => {
+  const catalogs = complete();
+  catalogs.en.welcome = "Hello {{name}}, you can&apos;t";
+  catalogs.fr.welcome = "Bonjour {{name}} &#39;";
+  catalogs.ja.welcome = "{{name}} &#x27;";
+  catalogs.ru.welcome = "{{name}} & co; R&D";
+  const errors = validateCatalogs(catalogs).filter((error) =>
+    error.includes("HTML entity"),
+  );
+  assert.deepEqual(errors.sort(), [
+    "en:welcome: HTML entity; write the character",
+    "fr:welcome: HTML entity; write the character",
+    "ja:welcome: HTML entity; write the character",
+  ]);
+});
+
 test("rejects broken interpolation and markup, retaining named link placeholders", () => {
   const catalogs = complete();
   catalogs.fr.welcome = "Bonjour {{name}";

@@ -7,21 +7,20 @@ import { createTranslator, type Translator } from "../i18n/runtime";
 import { createFormatters } from "../i18n/format";
 import type { Locale } from "../i18n/locale";
 import { Trans } from "react-i18next";
-import { Icon } from "../ui/icon";
 import { useI18n } from "../i18n/provider";
 import { sellerConsentText } from "../resale/owned-terms";
-import { networkLabel } from "../payments/routes";
+import { networkLabel, paymentRoutes } from "../payments/routes";
 import { joinSeparators } from "../ui/separators";
 import { isAmount } from "../ui/money";
 import { OwnedPageTitle } from "../ui/page-header";
 import { PhoneEditNote } from "../ui/editor-lock";
 import { RecordReturn } from "../ui/record-return";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { errorMessage } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { Link, useLocation, useParams } from "../portal-router";
 import { DiscountedPrice, percentLabel } from "../ui/price";
-import { Button, Skeleton, StatusBadge, TableRegion } from "../ui/primitives";
+import { Button, Skeleton } from "../ui/primitives";
 import { CursorPagination } from "../ui/list-navigation";
 import {
   dateTime,
@@ -34,14 +33,21 @@ import {
   type SellerDiscount,
 } from "./admin-model";
 import { invalidateRequestCount } from "./request-count";
-import { Disclosure } from "../ui/primitives/disclosure";
+import { RegionError } from "../ui/feedback";
+import { CardHead, Pill, StaffEmpty } from "../admin/staff-page";
+import { Note } from "../ui/note";
+import { pillTone } from "../admin/badge-tone";
+import type { ListTone } from "../ui/list-rows";
 import "./discounts.css";
+import "../admin/catalog-pages.css";
 
 const usd = (value: string, locale: Locale = "en") =>
   /^[0-9]{1,12}$/.test(value)
     ? createFormatters(locale).formatMoney(value, "USD")
     : "—";
 const hour = 3_600_000;
+// Column widths (%) from the AdmDiscounts board (seller requests), 1280 and up.
+const requestWidths = [24, 14, 15, 15, 20, 12];
 function expiresIn(
   value: string | undefined,
   now = Date.now(),
@@ -134,18 +140,22 @@ function Change({ now, next }: { now: string; next: string }) {
       <span className="ui-visually-hidden">
         {t("sellerRequests.current", { defaultValue: "Current" })}
       </span>{" "}
-      <span className="account-money">{usd(now, locale)}</span>
-      <span aria-hidden="true"> → </span>
-      <span className="ui-visually-hidden">
-        {" "}
-        {t("sellerRequests.proposed", { defaultValue: "Proposed" })}
-      </span>{" "}
-      <span className="account-money">{usd(next, locale)}</span>
+      <s className="seller-change-was">{usd(now, locale)}</s>{" "}
+      {/* The arrow stays with the proposed price when the cell wraps. */}
+      <span className="seller-change-next">
+        {/* Mirrored in RTL so it still points from current to proposed. */}
+        <span aria-hidden="true" className="seller-change-arrow">
+          →
+        </span>{" "}
+        <span className="ui-visually-hidden">
+          {t("sellerRequests.proposed", { defaultValue: "Proposed" })}{" "}
+        </span>
+        <span className="staff-money">{usd(next, locale)}</span>
+      </span>
     </>
   );
 }
 
-/** Seller requests tab: oldest first, each row with a named Review link. */
 export function SellerRequestQueue({ after }: { after: string }) {
   const { t, locale } = useI18n("discounts");
   const location = useLocation();
@@ -153,190 +163,187 @@ export function SellerRequestQueue({ after }: { after: string }) {
     `/admin/seller-discounts?state=pending${after ? `&after=${encodeURIComponent(after)}` : ""}`,
     sellerQueueSchema,
   );
+  const intro = t("sellerRequests.sellersWithPublishedAccountsCanAskFor", {
+    defaultValue:
+      "Sellers with published accounts can ask for a discount. Their requests appear here for review.",
+  });
   if (resource.error)
     return (
-      <div className="discount-callout" data-tone="danger" role="alert">
-        <strong>
-          {t("sellerRequests.sellerRequestsDidnTLoad", {
-            defaultValue: "Seller requests didn't load.",
-          })}
-        </strong>
-        {errorMessage(resource.error, t, locale)}{" "}
-        <Button variant="text" onClick={resource.reload}>
-          {t("sellerRequests.tryAgain", { defaultValue: "Try again" })}
-        </Button>
-      </div>
+      <RegionError
+        error={resource.error}
+        message={t("sellerRequests.sellerRequestsDidnTLoadError", {
+          defaultValue: "Seller requests didn't load. {{error}}",
+          error: errorMessage(resource.error, t, locale),
+        })}
+        retry={resource.reload}
+        busy={resource.loading}
+      />
     );
   if (!resource.data)
     return (
-      <Skeleton
-        label={t("sellerRequests.loadingSellerRequests", {
+      <p className="staff-panel-line" role="status">
+        {t("sellerRequests.loadingSellerRequests", {
           defaultValue: "Loading seller requests…",
         })}
-        lines={3}
-      />
+      </p>
     );
+  const pager = (
+    <CursorPagination
+      next={resource.data.next}
+      label={t("sellerRequests.sellerRequestsPages", {
+        defaultValue: "Seller requests pages",
+      })}
+      nextLabel={t("sellerRequests.moreRequests", {
+        defaultValue: "More requests",
+      })}
+    />
+  );
   if (!resource.data.items.length)
     return (
-      <div className="discount-empty">
-        <h2>
-          {t("sellerRequests.noSellerRequestsWaiting", {
+      <>
+        <StaffEmpty
+          icon="tag"
+          level={2}
+          title={t("sellerRequests.noSellerRequestsWaiting", {
             defaultValue: "No seller requests waiting",
           })}
-        </h2>
-        <p>
-          {t("sellerRequests.sellersWithPublishedAccountsCanAskFor", {
-            defaultValue:
-              "Sellers with published accounts can ask for a discount. Their requests appear here for review.",
-          })}
-        </p>
-      </div>
+        >
+          {intro}
+        </StaffEmpty>
+        {/* A later page that came back empty still offers the way back. */}
+        {pager}
+      </>
     );
+  const heads = [
+    t("sellerRequests.listing", { defaultValue: "Listing" }),
+    t("sellerRequests.requested", { defaultValue: "Requested" }),
+    t("sellerRequests.buyerPrice", { defaultValue: "Buyer price" }),
+    t("sellerRequests.sellerPayout", { defaultValue: "Seller payout" }),
+    t("sellerRequests.reviewDeadline", { defaultValue: "Review deadline" }),
+  ];
   return (
     <>
-      <TableRegion
-        label={t("sellerRequests.sellerDiscountRequests", {
-          defaultValue: "Seller discount requests",
-        })}
-        className="discount-table-region"
-      >
-        <table className="discount-table discount-requests">
+      <p className="staff-small staff-muted">{intro}</p>
+      <div className="staff-table-wrap">
+        <table className="staff-t">
+          <caption>
+            {t("sellerRequests.sellerDiscountRequests", {
+              defaultValue: "Seller discount requests",
+            })}
+          </caption>
           <thead>
             <tr>
-              <th scope="col">
-                {t("sellerRequests.listing", { defaultValue: "Listing" })}
-              </th>
-              <th scope="col">
-                {t("sellerRequests.requested", { defaultValue: "Requested" })}
-              </th>
-              <th scope="col">
-                {t("sellerRequests.buyerPrice", {
-                  defaultValue: "Buyer price",
-                })}
-              </th>
-              <th scope="col">
-                {t("sellerRequests.sellerPayout", {
-                  defaultValue: "Seller payout",
-                })}
-              </th>
-              <th scope="col">
-                {t("sellerRequests.reviewDeadline", {
-                  defaultValue: "Review deadline",
-                })}
-              </th>
-              <th scope="col">
-                <span className="ui-visually-hidden">
-                  {t("sellerRequests.review", { defaultValue: "Review" })}
-                </span>
+              {heads.map((head, index) => (
+                <th
+                  key={head}
+                  scope="col"
+                  data-w={requestWidths.at(index)}
+                  data-end={index === 2 || index === 3 ? true : undefined}
+                >
+                  {head}
+                </th>
+              ))}
+              <th scope="col" data-end data-w={requestWidths.at(-1)}>
+                {t("sellerRequests.review", { defaultValue: "Review" })}
               </th>
             </tr>
           </thead>
           <tbody>
-            {resource.data.items.map((request) => (
-              <tr key={request.id}>
-                <td
-                  data-label={t("table.listing", { defaultValue: "Listing" })}
-                >
-                  <strong>
-                    {request.title ||
-                      t("sellerRequests.sellerAccount", {
-                        defaultValue: "Seller account",
-                      })}
-                  </strong>
-                  <small>
-                    {[
-                      request.game,
-                      t("sellerRequests.sellerConsignment", {
-                        defaultValue: "Seller consignment",
-                      }),
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </small>
-                </td>
-                <td
-                  data-label={t("table.requested", {
-                    defaultValue: "Requested",
-                  })}
-                  className="discount-percent"
-                >
-                  {percentLabel(request.percent, locale)}
-                </td>
-                <td
-                  data-label={t("table.buyerPrice", {
-                    defaultValue: "Buyer price",
-                  })}
-                >
-                  <Change
-                    now={
-                      (request.figures.current ?? request.figures.now)
-                        .buyer_total_minor
-                    }
-                    next={request.figures.if_approved.buyer_total_minor}
-                  />
-                </td>
-                <td
-                  data-label={t("table.sellerPayout", {
-                    defaultValue: "Seller payout",
-                  })}
-                >
-                  <Change
-                    now={
-                      (request.figures.current ?? request.figures.now).net_minor
-                    }
-                    next={request.figures.if_approved.net_minor}
-                  />
-                </td>
-                <td
-                  data-label={t("table.reviewDeadline", {
-                    defaultValue: "Review deadline",
-                  })}
-                >
-                  {request.view === "on_hold" ||
-                  request.reservation_state === "reserved" ? (
-                    <small>
-                      <StatusBadge tone="info">
+            {resource.data.items.map((request) => {
+              const title =
+                request.title ||
+                t("sellerRequests.sellerAccount", {
+                  defaultValue: "Seller account",
+                });
+              const to = `/admin/discounts/requests/${encodeURIComponent(request.id)}`;
+              const state = { discountSearch: location.search.slice(1) };
+              return (
+                <tr key={request.id}>
+                  <td data-label={heads[0]}>
+                    <span className="staff-cell">
+                      <Link to={to} state={state}>
+                        {title}
+                      </Link>
+                      <span className="staff-small staff-subtle">
+                        {[
+                          request.game,
+                          t("sellerRequests.sellerConsignment", {
+                            defaultValue: "Seller consignment",
+                          }),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </span>
+                  </td>
+                  <td data-label={heads[1]} className="staff-num">
+                    {t("sellerRequests.percentOff", {
+                      defaultValue: "{{percent}} off",
+                      percent: percentLabel(request.percent, locale),
+                    })}
+                  </td>
+                  <td data-label={heads[2]} data-end>
+                    <Change
+                      now={
+                        (request.figures.current ?? request.figures.now)
+                          .buyer_total_minor
+                      }
+                      next={request.figures.if_approved.buyer_total_minor}
+                    />
+                  </td>
+                  <td data-label={heads[3]} data-end>
+                    <Change
+                      now={
+                        (request.figures.current ?? request.figures.now)
+                          .net_minor
+                      }
+                      next={request.figures.if_approved.net_minor}
+                    />
+                  </td>
+                  <td data-label={heads[4]}>
+                    {request.view === "on_hold" ||
+                    request.reservation_state === "reserved" ? (
+                      <Pill tone="working">
                         {t("sellerRequests.onHoldBuyerReservation", {
                           defaultValue: "On hold · buyer reservation",
                         })}
-                      </StatusBadge>
-                    </small>
-                  ) : (
-                    <small>
-                      {expiresIn(request.expires_at, undefined, t, locale)}
-                    </small>
-                  )}
-                </td>
-                <td className="discount-open">
-                  <Link
-                    to={`/admin/discounts/requests/${encodeURIComponent(request.id)}`}
-                    state={{ discountSearch: location.search.slice(1) }}
-                    aria-label={t("sellerRequests.reviewNamed", {
-                      defaultValue: "Review {{title}} request",
-                      title:
-                        request.title ||
-                        t("sellerRequests.sellerAccount", {
-                          defaultValue: "Seller account",
-                        }),
-                    })}
-                  >
-                    {t("sellerRequests.review", { defaultValue: "Review" })}
-                  </Link>
-                </td>
-              </tr>
-            ))}
+                      </Pill>
+                    ) : (
+                      expiresIn(request.expires_at, undefined, t, locale) && (
+                        <Pill tone="action">
+                          {expiresIn(request.expires_at, undefined, t, locale)}
+                        </Pill>
+                      )
+                    )}
+                  </td>
+                  <td data-label="" data-end>
+                    <div className="staff-row-buttons">
+                      <Link
+                        className="btn"
+                        data-variant="secondary"
+                        data-size="sm"
+                        to={to}
+                        state={state}
+                        aria-label={t("sellerRequests.reviewNamed", {
+                          defaultValue: "Review {{title}} request",
+                          title,
+                        })}
+                      >
+                        <span className="staff-btn-text">
+                          {t("sellerRequests.review", {
+                            defaultValue: "Review",
+                          })}
+                        </span>
+                      </Link>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
-      </TableRegion>
-      <CursorPagination
-        next={resource.data.next}
-        label={t("sellerRequests.sellerRequestsPages", {
-          defaultValue: "Seller requests pages",
-        })}
-        nextLabel={t("sellerRequests.moreRequests", {
-          defaultValue: "More requests",
-        })}
-      />
+      </div>
+      {pager}
     </>
   );
 }
@@ -471,7 +478,6 @@ export function SellerRequestReview() {
       />
     );
   }
-  const view = requestView(request, t);
   const consent = sellerConsentText(request.figures, t, locale);
   const { now, if_approved: next } = request.figures;
   const current = request.figures.current;
@@ -485,6 +491,69 @@ export function SellerRequestReview() {
     /^[0-9]{1,12}$/.test(next.buyer_total_minor)
       ? BigInt(now.buyer_total_minor) - BigInt(next.buyer_total_minor)
       : 0n;
+  const heads = [
+    t("sellerRequests.amount", { defaultValue: "Amount" }),
+    t("sellerRequests.originalAgreement", {
+      defaultValue: "Original agreement",
+    }),
+    ...(showCurrent
+      ? [t("sellerRequests.current", { defaultValue: "Current" })]
+      : []),
+    t("sellerRequests.ifApproved", { defaultValue: "If approved" }),
+    ...(!showCurrent
+      ? [
+          t("sellerRequests.changeFromOriginal", {
+            defaultValue: "Change from original",
+          }),
+        ]
+      : []),
+  ];
+  const [, originalHead, ...restHeads] = heads;
+  const currentHead = showCurrent ? restHeads[0] : "";
+  const approvedHead = showCurrent ? restHeads[1] : restHeads[0];
+  const changeHead = showCurrent ? "" : restHeads[1];
+  const payout = ({
+    net_amount: value,
+    net_minor: minor,
+  }: {
+    net_amount?: string;
+    net_minor: string;
+  }) =>
+    // A wallet payout is USD: draw it like the USD rows above.
+    request.figures.currency === "usd" &&
+    request.figures.network === "wallet" ? (
+      <span className="staff-money">{usd(minor, locale)}</span>
+    ) : value && isAmount(value) ? (
+      <span className="staff-money">
+        {t("sellerRequests.payoutValue", {
+          defaultValue: "{{amount}} {{asset}}",
+          amount: formatDecimal(value),
+          // The short symbol ("USDT"): the full label sits in the row header.
+          asset:
+            paymentRoutes.find(
+              (route) => route.code === request.figures.currency,
+            )?.symbol ?? request.figures.currency.toUpperCase(),
+        })}
+      </span>
+    ) : (
+      value || "—"
+    );
+  const listing: [ListTone, string] =
+    request.reservation_state === "reserved"
+      ? [
+          "action",
+          t("sellerRequests.reservedByABuyer", {
+            defaultValue: "Reserved by a buyer",
+          }),
+        ]
+      : request.reservation_state === "sold"
+        ? ["closed", t("sellerRequests.sold", { defaultValue: "Sold" })]
+        : [
+            "done",
+            t("sellerRequests.publishedNotReserved", {
+              defaultValue: "Published · not reserved",
+            }),
+          ];
   return (
     <section
       className="record-shell discount-record seller-review"
@@ -494,27 +563,18 @@ export function SellerRequestReview() {
       })}
     >
       <header className="record-heading discount-record-heading">
-        <RecordReturn className="context-back" to={back}>
-          <Icon name="arrow-left" directional />{" "}
-          {t("sellerRequests.sellerRequests", {
-            defaultValue: "Seller requests",
-          })}
-        </RecordReturn>
-        <p className="eyebrow">
-          {t("sellerRequests.sellerDiscountRequest", {
-            defaultValue: "Seller discount request",
-          })}
-        </p>
-        <OwnedPageTitle className="discount-record-title">
-          {request.title ||
-            t("sellerRequests.sellerAccount", {
-              defaultValue: "Seller account",
+        <div>
+          <OwnedPageTitle className="discount-record-title">
+            {t("sellerRequests.sellerDiscountRequest", {
+              defaultValue: "Seller discount request",
             })}
-        </OwnedPageTitle>
-        <div className="discount-badges">
-          <StatusBadge tone={view.tone}>{view.label}</StatusBadge>
-          <span>
+          </OwnedPageTitle>
+          <p className="staff-muted">
             {[
+              request.title ||
+                t("sellerRequests.sellerAccount", {
+                  defaultValue: "Seller account",
+                }),
               request.game,
               t("sellerRequests.sentAt", {
                 defaultValue: "Sent {{date}}",
@@ -532,374 +592,320 @@ export function SellerRequestReview() {
             ]
               .filter(Boolean)
               .join(" · ")}
-          </span>
+          </p>
         </div>
         <Link
-          className="ui-button"
+          className="btn"
           data-variant="secondary"
           to={`/admin/accounts/${encodeURIComponent(request.listing_id)}?section=details`}
         >
           {t("sellerRequests.openListing", { defaultValue: "Open listing" })}
         </Link>
       </header>
-      <div className="seller-review-grid">
-        <section className="discount-panel" aria-labelledby="seller-changes">
-          <h2 id="seller-changes">
-            {t("sellerRequests.priceChange", { defaultValue: "Price change" })}
-          </h2>
-          <p>
-            <Trans
-              i18n={i18n}
-              t={t}
-              i18nKey={
-                request.ends_at
-                  ? "sellerRequests.proposalUntil"
-                  : "sellerRequests.proposalSold"
-              }
-              defaults={
-                request.ends_at
-                  ? "The seller asked for <offer>{{percent}} off</offer> their original price, until {{date}}."
-                  : "The seller asked for <offer>{{percent}} off</offer> their original price, until it sells."
-              }
-              values={{
-                percent: percentLabel(request.percent, locale),
-                date: request.ends_at ? shortDate(request.ends_at, locale) : "",
-              }}
-              components={{ offer: <strong className="discount-percent" /> }}
+      <p className="staff-lead">
+        <Trans
+          i18n={i18n}
+          t={t}
+          i18nKey={
+            request.ends_at
+              ? "sellerRequests.proposalUntil"
+              : "sellerRequests.proposalSold"
+          }
+          defaults={
+            request.ends_at
+              ? "The seller asked for <offer>{{percent}} off</offer> their original price, until {{date}}."
+              : "The seller asked for <offer>{{percent}} off</offer> their original price, until it sells."
+          }
+          values={{
+            percent: percentLabel(request.percent, locale),
+            date: request.ends_at ? shortDate(request.ends_at, locale) : "",
+          }}
+          components={{ offer: <strong /> }}
+        />
+      </p>
+      <div className="discount-layout seller-review-layout">
+        <div className="staff-section">
+          <section className="ui-card" aria-labelledby="seller-changes">
+            <CardHead
+              id="seller-changes"
+              title={t("sellerRequests.priceChange", {
+                defaultValue: "Price change",
+              })}
+              note={t("sellerRequests.originalAgreementAndProposedAmounts", {
+                defaultValue: "Original agreement and proposed amounts",
+              })}
             />
-          </p>
-          <TableRegion
-            label={t("sellerRequests.originalAgreementAndProposedAmounts", {
-              defaultValue: "Original agreement and proposed amounts",
-            })}
-            className="discount-table-region"
-          >
-            <table
-              className="discount-table seller-figures"
-              data-current={showCurrent || undefined}
-            >
-              <thead>
-                <tr>
-                  <th scope="col">
-                    {t("sellerRequests.amount", { defaultValue: "Amount" })}
-                  </th>
-                  <th scope="col">
-                    {t("sellerRequests.originalAgreement", {
-                      defaultValue: "Original agreement",
-                    })}
-                  </th>
-                  {showCurrent && (
-                    <th scope="col">
-                      {t("sellerRequests.current", { defaultValue: "Current" })}
-                    </th>
-                  )}
-                  <th scope="col">
-                    {t("sellerRequests.ifApproved", {
-                      defaultValue: "If approved",
-                    })}
-                  </th>
-                  {!showCurrent && (
-                    <th scope="col" className="seller-change">
-                      {t("sellerRequests.changeFromOriginal", {
-                        defaultValue: "Change from original",
-                      })}
-                    </th>
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {rows(now, next, current, t).map(
-                  ([label, detail, before, after, live], index) => (
-                    <tr key={index}>
-                      <th scope="row">
-                        {label}
-                        {detail && <small>{detail}</small>}
+            <div className="staff-table-wrap">
+              <table className="staff-t" data-cards="xl">
+                <thead>
+                  <tr>
+                    {heads.map((head, index) => (
+                      <th
+                        key={head}
+                        scope="col"
+                        data-w={index ? "22" : "34"}
+                        data-end={index ? "" : undefined}
+                      >
+                        {head}
                       </th>
-                      <td
-                        data-label={t("table.originalAgreement", {
-                          defaultValue: "Original agreement",
-                        })}
-                      >
-                        <span className="account-money">
-                          {usd(before, locale)}
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows(now, next, current, t).map(
+                    ([label, detail, before, after, live], index) => (
+                      <tr key={index}>
+                        <td role="rowheader">
+                          <span className="staff-cell">
+                            <span>{label}</span>
+                            {detail && (
+                              <span className="staff-small staff-subtle">
+                                {detail}
+                              </span>
+                            )}
+                          </span>
+                        </td>
+                        <td data-label={originalHead} data-end="">
+                          <span className="staff-money">
+                            {usd(before, locale)}
+                          </span>
+                        </td>
+                        {showCurrent && (
+                          <td data-label={currentHead} data-end="">
+                            <span className="staff-money">
+                              {live ? usd(live, locale) : "—"}
+                            </span>
+                          </td>
+                        )}
+                        <td data-label={approvedHead} data-end="">
+                          <strong className="staff-money">
+                            {usd(after, locale)}
+                          </strong>
+                        </td>
+                        {!showCurrent && (
+                          <td data-label={changeHead} data-end="">
+                            <span className="staff-num">
+                              {difference(before, after, t, locale)}
+                            </span>
+                          </td>
+                        )}
+                      </tr>
+                    ),
+                  )}
+                  <tr>
+                    <td role="rowheader">
+                      <span className="staff-cell">
+                        <span>
+                          {t("sellerRequests.payoutAmount", {
+                            defaultValue: "Payout amount",
+                          })}
                         </span>
-                      </td>
-                      {showCurrent && (
-                        <td
-                          data-label={t("table.current", {
-                            defaultValue: "Current",
+                        <span className="staff-small staff-subtle">
+                          {t("sellerRequests.agreementRate", {
+                            defaultValue: "{{asset}} · agreement rate",
+                            asset:
+                              request.figures.asset_label ??
+                              request.figures.currency.toUpperCase(),
                           })}
-                        >
-                          <span className="account-money">
-                            {live ? usd(live, locale) : "—"}
-                          </span>
-                        </td>
-                      )}
-                      <td
-                        data-label={t("table.ifApproved", {
-                          defaultValue: "If approved",
-                        })}
-                      >
-                        <strong className="account-money">
-                          {usd(after, locale)}
-                        </strong>
-                      </td>
-                      {!showCurrent && (
-                        <td
-                          data-label={t("table.changeFromOriginal", {
-                            defaultValue: "Change from original",
-                          })}
-                          className="seller-change"
-                        >
-                          <span className="account-money">
-                            {difference(before, after, t, locale)}
-                          </span>
-                        </td>
-                      )}
-                    </tr>
-                  ),
-                )}
-                <tr>
-                  <th scope="row">
-                    {t("sellerRequests.payoutAmount", {
-                      defaultValue: "Payout amount",
-                    })}
-                    <small>
-                      {t("sellerRequests.agreementRate", {
-                        defaultValue: "{{asset}} · agreement rate",
-                        asset:
-                          request.figures.asset_label ??
-                          request.figures.currency.toUpperCase(),
-                      })}
-                    </small>
-                  </th>
-                  <td
-                    data-label={t("table.originalAgreement", {
-                      defaultValue: "Original agreement",
-                    })}
-                  >
-                    <span
-                      className={
-                        isAmount(now.net_amount) ? "account-money" : undefined
-                      }
-                    >
-                      {isAmount(now.net_amount)
-                        ? formatDecimal(now.net_amount)
-                        : now.net_amount}
-                    </span>
-                  </td>
-                  {showCurrent && (
-                    <td
-                      data-label={t("table.current", {
-                        defaultValue: "Current",
-                      })}
-                    >
-                      <span
-                        className={
-                          isAmount(current.net_amount)
-                            ? "account-money"
-                            : undefined
-                        }
-                      >
-                        {isAmount(current.net_amount)
-                          ? formatDecimal(current.net_amount)
-                          : current.net_amount}
+                        </span>
                       </span>
                     </td>
-                  )}
-                  <td
-                    data-label={t("table.ifApproved", {
-                      defaultValue: "If approved",
-                    })}
-                  >
-                    <strong
-                      className={
-                        isAmount(next.net_amount) ? "account-money" : undefined
-                      }
-                    >
-                      {isAmount(next.net_amount)
-                        ? formatDecimal(next.net_amount)
-                        : next.net_amount}
-                    </strong>
-                  </td>
-                  {!showCurrent && <td className="seller-change" />}
-                </tr>
-              </tbody>
-            </table>
-          </TableRegion>
-          <p className="discount-hint">
-            {t("sellerRequests.agreedAt", {
-              defaultValue:
-                "Seller agreed to these figures on {{date}}. The original agreement remains on record.",
-              date: dateTime(request.consented_at, locale),
-            })}
-          </p>
-          <Disclosure
-            className="discount-disclosure"
-            summary={t("sellerRequests.sellerConsent", {
-              defaultValue: "Seller consent",
-            })}
-          >
-            <div className="discount-disclosure-body">
-              {consent !== request.figures.consent_text && <p>{consent}</p>}
-              <p dir="auto">
-                {consent !== request.figures.consent_text && (
-                  <>
-                    <span>
-                      {t("seller-buyer-terms:original", {
-                        defaultValue: "Original wording",
-                      })}
-                    </span>
-                    <br />
-                  </>
-                )}
-                <bdi dir="auto">{request.figures.consent_text}</bdi>
-              </p>
-              <p className="discount-hint">
-                {joinSeparators(
-                  t("sellerRequests.acceptedAt", {
-                    defaultValue:
-                      "Accepted {{date}}. Payout asset: {{asset}} · network {{network}}.",
-                    date: dateTime(request.consented_at, locale),
-                    asset:
-                      request.figures.asset_label ??
-                      request.figures.currency.toUpperCase(),
-                    network: networkLabel(request.figures.network),
-                  }),
-                )}
-              </p>
+                    <td data-label={originalHead} data-end="">
+                      {payout(now)}
+                    </td>
+                    {showCurrent && (
+                      <td data-label={currentHead} data-end="">
+                        {payout(current)}
+                      </td>
+                    )}
+                    <td data-label={approvedHead} data-end="">
+                      <strong>{payout(next)}</strong>
+                    </td>
+                    {!showCurrent && <td data-label="" />}
+                  </tr>
+                </tbody>
+              </table>
             </div>
-          </Disclosure>
-        </section>
-        <aside className="discount-panel" aria-labelledby="seller-customers">
-          <h2 id="seller-customers">
-            {t("sellerRequests.buyerPreview", {
-              defaultValue: "Buyer preview",
-            })}
-          </h2>
-          <div className="seller-customer-card">
-            <strong>
-              {request.title ||
-                t("sellerRequests.sellerAccount", {
-                  defaultValue: "Seller account",
-                })}
-            </strong>
-            <span className="discount-hint">
-              {t("sellerRequests.totalPrice", { defaultValue: "Total price" })}
-            </span>
-            <DiscountedPrice
-              size="card"
-              tone="champagne"
-              price={{
-                currency: "USD",
-                amount_minor: next.buyer_total_minor,
-                ...(saving > 0n
-                  ? {
-                      original_minor: now.buyer_total_minor,
-                      discount: {
-                        percent_off: request.figures.percent_off,
-                        amount_off_minor: saving.toString(),
-                        token: "",
-                      },
-                    }
-                  : {}),
-              }}
+          </section>
+          <section className="ui-card" aria-labelledby="seller-consent">
+            <CardHead
+              id="seller-consent"
+              title={t("sellerRequests.sellerConsent", {
+                defaultValue: "Seller consent",
+              })}
             />
-            <span className="discount-hint">
+            <p className="staff-small">
+              {t("sellerRequests.agreedAt", {
+                defaultValue:
+                  "Seller agreed to these figures on {{date}}. The original agreement remains on record.",
+                date: dateTime(request.consented_at, locale),
+              })}
+            </p>
+            {consent !== request.figures.consent_text && (
+              <p className="staff-small staff-muted">{consent}</p>
+            )}
+            <p className="staff-small staff-muted" dir="auto">
+              {consent !== request.figures.consent_text && (
+                <>
+                  <span>
+                    {t("seller-buyer-terms:original", {
+                      defaultValue: "Original wording",
+                    })}
+                  </span>
+                  <br />
+                </>
+              )}
+              <bdi dir="auto">{request.figures.consent_text}</bdi>
+            </p>
+            <p className="staff-small staff-subtle">
+              {joinSeparators(
+                t("sellerRequests.acceptedAt", {
+                  defaultValue:
+                    "Accepted {{date}}. Payout asset: {{asset}} · network {{network}}.",
+                  date: dateTime(request.consented_at, locale),
+                  asset:
+                    request.figures.asset_label ??
+                    request.figures.currency.toUpperCase(),
+                  network: networkLabel(request.figures.network),
+                }),
+              )}
+            </p>
+          </section>
+        </div>
+        <div className="staff-section">
+          <section className="ui-card" aria-labelledby="seller-customers">
+            <CardHead
+              id="seller-customers"
+              title={t("sellerRequests.buyerPreview", {
+                defaultValue: "Buyer preview",
+              })}
+            />
+            <dl className="seller-buyer-preview">
+              <div>
+                <dt className="staff-small staff-subtle">
+                  {t("sellerRequests.totalPrice", {
+                    defaultValue: "Total price",
+                  })}
+                </dt>
+                <dd>
+                  <DiscountedPrice
+                    size="card"
+                    tone="champagne"
+                    price={{
+                      currency: "USD",
+                      amount_minor: next.buyer_total_minor,
+                      ...(saving > 0n
+                        ? {
+                            original_minor: now.buyer_total_minor,
+                            discount: {
+                              percent_off: request.figures.percent_off,
+                              amount_off_minor: saving.toString(),
+                              token: "",
+                            },
+                          }
+                        : {}),
+                    }}
+                  />
+                </dd>
+              </div>
+            </dl>
+            <p className="staff-small staff-subtle">
               {t("sellerRequests.includes5BuyerCommission", {
                 defaultValue: "Includes 5% buyer commission",
               })}
-            </span>
-          </div>
-          <dl className="seller-facts">
-            <div>
-              <dt>
-                {t("sellerRequests.listingStatus", {
-                  defaultValue: "Listing status",
-                })}
-              </dt>
-              <dd>
-                {request.reservation_state === "reserved"
-                  ? t("sellerRequests.reservedByABuyer", {
-                      defaultValue: "Reserved by a buyer",
-                    })
-                  : request.reservation_state === "sold"
-                    ? t("sellerRequests.sold", { defaultValue: "Sold" })
-                    : t("sellerRequests.publishedNotReserved", {
-                        defaultValue: "Published · not reserved",
-                      })}
-              </dd>
-            </div>
-          </dl>
-        </aside>
-      </div>
-      {open ? (
-        <Decision
-          request={request}
-          decided={(next, text) => {
-            setRequest(next);
-            setMessage(text);
-          }}
-          reload={resource.reload}
-        />
-      ) : (
-        <section className="discount-panel" aria-labelledby="seller-closed">
-          <h2 id="seller-closed">
-            {t("sellerRequests.decision", { defaultValue: "Decision" })}
-          </h2>
-          <p>
-            {request.view === "rejected"
-              ? t(
-                  request.decided_at
-                    ? "sellerRequests.rejectedAt"
-                    : "sellerRequests.rejected",
-                  {
-                    defaultValue: request.decided_at
-                      ? "Not approved on {{date}}."
-                      : "Not approved.",
-                    date: request.decided_at
-                      ? dateTime(request.decided_at, locale)
-                      : "",
-                  },
-                )
-              : request.view === "approved" || request.view === "live"
-                ? t(
-                    request.decided_at
-                      ? "sellerRequests.approvedAt"
-                      : "sellerRequests.approved",
-                    {
-                      defaultValue: request.decided_at
-                        ? "Approved on {{date}}. The seller payout follows the discounted sale when it settles."
-                        : "Approved. The seller payout follows the discounted sale when it settles.",
-                      date: request.decided_at
-                        ? dateTime(request.decided_at, locale)
-                        : "",
-                    },
-                  )
-                : t("sellerRequests.thisRequestIsClosedNoActionIsNeeded", {
-                    defaultValue:
-                      "This request is closed. No action is needed.",
-                  })}
-          </p>
-          {request.decision_note && (
-            <p>
-              {t("sellerRequests.sellerReason", {
-                defaultValue: "Reason for the seller: “{{reason}}”",
-                reason: request.decision_note,
-              })}
             </p>
+          </section>
+          <section className="ui-card" aria-labelledby="seller-listing">
+            <CardHead
+              id="seller-listing"
+              title={t("sellerRequests.listingStatus", {
+                defaultValue: "Listing status",
+              })}
+            />
+            <div>
+              <Pill tone={listing[0]}>{listing[1]}</Pill>
+            </div>
+          </section>
+          {open ? (
+            <Decision
+              request={request}
+              decided={(next, text) => {
+                setRequest(next);
+                setMessage(text);
+              }}
+              reload={resource.reload}
+            />
+          ) : (
+            <section className="ui-card" aria-labelledby="seller-closed">
+              <CardHead
+                id="seller-closed"
+                title={t("sellerRequests.decision", {
+                  defaultValue: "Decision",
+                })}
+              >
+                <RequestPill request={request} />
+              </CardHead>
+              <Note>
+                {request.view === "rejected"
+                  ? t(
+                      request.decided_at
+                        ? "sellerRequests.rejectedAt"
+                        : "sellerRequests.rejected",
+                      {
+                        defaultValue: request.decided_at
+                          ? "Not approved on {{date}}."
+                          : "Not approved.",
+                        date: request.decided_at
+                          ? dateTime(request.decided_at, locale)
+                          : "",
+                      },
+                    )
+                  : request.view === "approved" || request.view === "live"
+                    ? t(
+                        request.decided_at
+                          ? "sellerRequests.approvedAt"
+                          : "sellerRequests.approved",
+                        {
+                          defaultValue: request.decided_at
+                            ? "Approved on {{date}}. The seller payout follows the discounted sale when it settles."
+                            : "Approved. The seller payout follows the discounted sale when it settles.",
+                          date: request.decided_at
+                            ? dateTime(request.decided_at, locale)
+                            : "",
+                        },
+                      )
+                    : t("sellerRequests.thisRequestIsClosedNoActionIsNeeded", {
+                        defaultValue:
+                          "This request is closed. No action is needed.",
+                      })}
+              </Note>
+              {request.decision_note && (
+                <p className="staff-small">
+                  {t("sellerRequests.sellerReason", {
+                    defaultValue: "Reason for the seller: “{{reason}}”",
+                    reason: `\u2068${request.decision_note}\u2069`,
+                  })}
+                </p>
+              )}
+            </section>
           )}
-        </section>
-      )}
-      <p
-        role="status"
-        className="discount-message"
-        data-empty={!message || undefined}
-      >
-        {resolveLocalizedText(message, t, locale)}
-      </p>
+          <p
+            role="status"
+            className="discount-message"
+            data-empty={!message || undefined}
+          >
+            {resolveLocalizedText(message, t, locale)}
+          </p>
+        </div>
+      </div>
     </section>
   );
+}
+
+function RequestPill({ request }: { request: SellerDiscount }) {
+  const { t } = useI18n("discounts");
+  const view = requestView(request, t);
+  return <Pill tone={pillTone(view.tone)}>{view.label}</Pill>;
 }
 
 function Decision({
@@ -912,18 +918,22 @@ function Decision({
   reload: () => void;
 }) {
   const { t, locale } = useI18n("discounts");
-  const [rejecting, setRejecting] = useState(false);
   const [note, setNote] = useState("");
   const [noteError, setNoteError] = useState<LocalizedText>("");
   const [busy, setBusy] = useState<"" | "approve" | "reject">("");
   const [error, setError] = useState<unknown>(null);
+  // A reload that brings the request again clears the old conflict, even at
+  // the same version (a 409 for a reserved or ended listing keeps it); a
+  // failed reload keeps the alert on screen.
+  const [seen, setSeen] = useState(request);
+  if (seen !== request) {
+    setSeen(request);
+    setError(null);
+  }
   const lock = useRef(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const reserved =
     request.view === "on_hold" || request.reservation_state === "reserved";
-  useEffect(() => {
-    if (rejecting) field.current?.focus();
-  }, [rejecting]);
   async function decide(action: "approve" | "reject") {
     if (lock.current) return;
     const trimmed = note.trim();
@@ -974,11 +984,33 @@ function Decision({
     }
   }
   return (
-    <section className="discount-panel" aria-labelledby="seller-decision">
-      <h2 id="seller-decision">
-        {t("sellerRequests.decision", { defaultValue: "Decision" })}
-      </h2>
+    <section
+      className="ui-card seller-decision"
+      aria-labelledby="seller-decision"
+    >
+      <CardHead
+        id="seller-decision"
+        title={t("sellerRequests.decision", { defaultValue: "Decision" })}
+      >
+        <RequestPill request={request} />
+      </CardHead>
       <PhoneEditNote />
+      {reserved && (
+        <Note tone="info">
+          <span id="seller-reserved">
+            {t("sellerRequests.aBuyerHasReservedThisAccountApproval", {
+              defaultValue:
+                "A buyer has reserved this account. Approval is available when the reservation ends; its review time is paused.",
+            })}
+          </span>
+        </Note>
+      )}
+      <p className="staff-small staff-muted">
+        {t("sellerRequests.approvalUpdatesTheListingPriceIfIt", {
+          defaultValue:
+            "Approval updates the listing price. If it sells at this price, the seller’s payout uses the approved figures.",
+        })}
+      </p>
       <div className="discount-action-row" data-edit-entry>
         <Button
           disabled={reserved || !!busy}
@@ -995,104 +1027,85 @@ function Decision({
             defaultValue: "Approve discount",
           })}
         </Button>
+      </div>
+      <hr className="seller-rule" />
+      <div className="seller-reject" data-edit-entry>
+        <div className="ui-field">
+          <label htmlFor="seller-reason">
+            {t("sellerRequests.reasonForTheSeller", {
+              defaultValue: "Reason for the seller",
+            })}
+          </label>
+          <textarea
+            ref={field}
+            dir="auto"
+            id="seller-reason"
+            value={note}
+            maxLength={300}
+            rows={4}
+            aria-invalid={noteError ? true : undefined}
+            aria-describedby={`seller-reason-help${noteError ? " seller-reason-error" : ""}`}
+            onChange={(event) => {
+              setNote(event.target.value);
+              setNoteError("");
+            }}
+          />
+          {noteError && (
+            <p className="field-error" id="seller-reason-error">
+              {resolveLocalizedText(noteError, t, locale)}
+            </p>
+          )}
+          <p className="ui-field-help" id="seller-reason-help">
+            {t("sellerRequests.shownToTheSeller10300Characters", {
+              defaultValue: "Shown to the seller. 10–300 characters.",
+            })}
+          </p>
+        </div>
         <Button
-          variant="secondary"
-          aria-expanded={rejecting}
-          disabled={!!busy}
+          variant="destructive"
+          busy={busy === "reject"}
+          busyLabel={t("sellerRequests.rejecting", {
+            defaultValue: "Rejecting…",
+          })}
+          disabled={!!busy && busy !== "reject"}
           onClick={() => {
-            setRejecting((value) => !value);
+            void decide("reject");
           }}
         >
-          {t("sellerRequests.reject", { defaultValue: "Reject" })}
+          {t("sellerRequests.rejectRequest", {
+            defaultValue: "Reject request",
+          })}
         </Button>
       </div>
-      {reserved && (
-        <p
-          id="seller-reserved"
-          className="discount-callout"
-          data-tone="warning"
-        >
-          {t("sellerRequests.aBuyerHasReservedThisAccountApproval", {
-            defaultValue:
-              "A buyer has reserved this account. Approval is available when the reservation ends; its review time is paused.",
-          })}
-        </p>
-      )}
-      {rejecting && (
-        <div className="seller-reject" data-edit-entry>
-          <div className="ui-field">
-            <label htmlFor="seller-reason">
-              {t("sellerRequests.reasonForTheSeller", {
-                defaultValue: "Reason for the seller",
+      {!!error &&
+        (isConflict(error) ? (
+          // Assertive, as main's alert was; a warning Note alone is polite.
+          <div role="alert">
+            <Note
+              tone="warning"
+              action={
+                <button
+                  type="button"
+                  className="btn"
+                  data-variant="secondary"
+                  data-size="sm"
+                  onClick={reload}
+                >
+                  {t("sellerRequests.reloadRequest", {
+                    defaultValue: "Reload request",
+                  })}
+                </button>
+              }
+            >
+              {t("sellerRequests.thisRequestChangedSinceYouOpenedItIt", {
+                defaultValue:
+                  "This request changed since you opened it. It may have been reserved, sold or withdrawn.",
               })}
-            </label>
-            <textarea
-              ref={field}
-              dir="auto"
-              id="seller-reason"
-              value={note}
-              maxLength={300}
-              rows={4}
-              aria-invalid={noteError ? true : undefined}
-              aria-describedby={`seller-reason-help${noteError ? " seller-reason-error" : ""}`}
-              onChange={(event) => {
-                setNote(event.target.value);
-                setNoteError("");
-              }}
-            />
-            {noteError && (
-              <p className="field-error" id="seller-reason-error">
-                {resolveLocalizedText(noteError, t, locale)}
-              </p>
-            )}
-            <p className="ui-field-help" id="seller-reason-help">
-              {t("sellerRequests.shownToTheSeller10300Characters", {
-                defaultValue: "Shown to the seller. 10–300 characters.",
-              })}
-            </p>
+            </Note>
           </div>
-          <Button
-            variant="destructive"
-            busy={busy === "reject"}
-            busyLabel={t("sellerRequests.rejecting", {
-              defaultValue: "Rejecting…",
-            })}
-            disabled={!!busy && busy !== "reject"}
-            onClick={() => {
-              void decide("reject");
-            }}
-          >
-            {t("sellerRequests.rejectRequest", {
-              defaultValue: "Reject request",
-            })}
-          </Button>
-        </div>
-      )}
-      <p className="discount-hint">
-        {t("sellerRequests.approvalUpdatesTheListingPriceIfIt", {
-          defaultValue:
-            "Approval updates the listing price. If it sells at this price, the seller’s payout uses the approved figures.",
-        })}
-      </p>
-      {!!error && (
-        <div role="alert" className="discount-inline-error">
-          <p>
-            {isConflict(error)
-              ? t("sellerRequests.thisRequestChangedSinceYouOpenedItIt", {
-                  defaultValue:
-                    "This request changed since you opened it. It may have been reserved, sold or withdrawn.",
-                })
-              : errorMessage(error, t, locale)}
-          </p>
-          {isConflict(error) && (
-            <Button variant="secondary" onClick={reload}>
-              {t("sellerRequests.reloadRequest", {
-                defaultValue: "Reload request",
-              })}
-            </Button>
-          )}
-        </div>
-      )}
+        ) : (
+          <Note tone="danger">{errorMessage(error, t, locale)}</Note>
+        ))}
     </section>
   );
 }

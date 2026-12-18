@@ -20,6 +20,7 @@ export default function Page() {
         defaultValue: "Shop deliveries",
       })}
       capability="admin"
+      afterSlot
     >
       <ShopQueue />
     </Identity>

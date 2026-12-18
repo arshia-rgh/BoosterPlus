@@ -1,8 +1,6 @@
 import { createTranslator, type Translator } from "../i18n/runtime";
-import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
-import { useSearchParams } from "../portal-router";
-import "./shop.css";
+import { Link, useSearchParams } from "../portal-router";
 import { errorMessage } from "../identity/api";
 import {
   listingSchema,
@@ -11,27 +9,38 @@ import {
 } from "../orders/model";
 import { useResource } from "../orders/resource";
 import { deliveryStateLabel } from "./labels";
-import { ListFilters, type FilterValues } from "../ui/list-filters";
-import { ListPill, pillText, type ListTone } from "../ui/list-rows";
+import type { ListTone } from "../ui/list-rows";
+import { localDateTime } from "../ui/data-table";
+import { RegionError } from "../ui/feedback";
+import { GameTag } from "../ui/primitives/surfaces";
 import {
-  DataTable,
-  TablePagination,
-  localDateTime,
-  type Column,
-} from "../ui/data-table";
-import "../orders/admin-workspace.css";
-const queueDefaults = [
-  ["", "All shop orders"],
+  CardHead,
+  PageActions,
+  PageLead,
+  Pill,
+  StaffEmpty,
+  StaffFilters,
+  StaffPager,
+  ViewTabs,
+} from "../admin/staff-page";
+import "./shop.css";
+import "../admin/shop-pages.css";
+
+// The AdmShopOrders queue tabs, in board order; "" is All.
+const queueTabs = [
   ["attention", "Needs attention"],
   ["ready", "Ready to claim"],
   ["processing", "Processing"],
-  ["supplier", "Supplier deliveries"],
+  ["supplier", "From supplier"],
   ["held", "Held"],
-  ["submitted", "Awaiting delivery review"],
+  ["submitted", "Delivery review"],
   ["completed", "Completed"],
   ["cancelled", "Cancelled"],
-  ["unpaid", "Unpaid / payment support"],
+  ["unpaid", "Unpaid"],
+  ["", "All"],
 ] as const;
+// Column widths (%) from the AdmShopOrders board, 1280 and up.
+const widths = [14, 15, 14, 13, 8, 12, 14, 10];
 type Order = ReturnType<typeof listingSchema.parse>["orders"][number];
 
 /** Staff colour: amber when staff must act (DESIGN §3.6). */
@@ -46,25 +55,21 @@ function deliveryTone(row: Order): ListTone {
 }
 
 /**
- * Shop deliveries, admin template A (04 §14.1): ListFilters, a DataTable
- * whose row opens the order's fulfilment (or payment), numbered pages.
+ * Shop deliveries (AdmShopOrders): one card with the queue tabs, the
+ * search and the ledger table; each order opens its fulfilment (or
+ * payment) record.
  */
 export default function ShopQueue() {
-  const { t, locale, i18n, formatMoney } = useI18n("shop");
-  const queues = queueDefaults.map(
-    ([value, label]) =>
-      [
-        value,
-        t(`queue.view.${value || "all"}`, { defaultValue: label }),
-      ] as const,
-  );
+  const { t, locale, formatMoney } = useI18n("shop");
   const [params, setParams] = useSearchParams();
   const query = new URLSearchParams({
     kind: "shop",
     search: params.get("search") ?? "",
     after: params.get("after") ?? "",
   });
-  const applied = params.get("queue") ?? "";
+  // An unknown ?queue= (old link, typo) means All, not a hidden filter.
+  const queue = params.get("queue") ?? "";
+  const applied = queueTabs.some(([key]) => key === queue) ? queue : "";
   if (
     [
       "processing",
@@ -86,267 +91,251 @@ export default function ShopQueue() {
     `/admin/orders?${query.toString()}`,
     listingSchema,
   );
-  const values: FilterValues = Object.fromEntries(
-    (["search", "queue"] as const).flatMap((key) => {
-      const value = params.get(key);
-      return value ? [[key, value]] : [];
-    }),
-  );
-  const filtered = Object.keys(values).length > 0;
+  const filtered = !!params.get("search") || !!applied;
   const record = (row: Order) =>
     `/admin/orders/${row.id}?section=${row.state === "awaiting_payment" ? "payment" : "fulfillment"}`;
   const returnState = {
     orderListSearch: query.toString(),
     shopQueueSearch: params.toString(),
   };
-  const columns: Column<Order>[] = [
-    {
-      key: "order",
-      header: t("queue.order", { defaultValue: "Order" }),
-      cell: (row) => row.id,
-    },
-    {
-      key: "game",
-      header: t("queue.game", { defaultValue: "Game" }),
-      cell: (row) => row.game_name,
-      sortValue: (row) => row.game_name,
-    },
-    {
-      key: "status",
-      header: t("queue.status", { defaultValue: "Status" }),
-      cell: (row) => (
-        <ListPill tone={deliveryTone(row)}>{orderStatusName(row, t)}</ListPill>
-      ),
-      sortValue: (row) => orderStatusName(row, t),
-    },
-    {
-      key: "delivery",
-      header: t("queue.delivery", { defaultValue: "Delivery" }),
-      cell: (row) => pillText(deliveryLabel(row, t)),
-      sortValue: (row) => deliveryLabel(row, t),
-    },
-    {
-      key: "payment",
-      header: t("queue.payment", { defaultValue: "Payment" }),
-      cell: (row) =>
-        row.staff?.payment_state ? (
-          pillText(paymentStateName(row.staff.payment_state, t))
-        ) : (
-          <span className="data-table-quiet">
-            {t("queue.unavailable", { defaultValue: "Unavailable" })}
-          </span>
-        ),
-    },
-    {
-      key: "total",
-      header: t("queue.total", { defaultValue: "Total" }),
-      numeric: true,
-      cell: (row) =>
-        row.accepted_price ? (
-          <span className="data-table-money">
-            {formatMoney(
-              row.accepted_price.amount_minor,
-              row.accepted_price.currency,
-            )}
-          </span>
-        ) : (
-          <span className="data-table-quiet">
-            {t("queue.notAgreed", { defaultValue: "Not agreed" })}
-          </span>
-        ),
-      sortValue: (row) => Number(row.accepted_price?.amount_minor ?? -1),
-    },
-    {
-      key: "assignment",
-      header: t("queue.assignment", { defaultValue: "Assignment" }),
-      cell: (row) =>
-        row.staff?.supplier_delivery ? (
-          t("queue.supplierDelivery", { defaultValue: "Supplier delivery" })
-        ) : row.staff?.assigned_id ? (
-          <>
-            <Trans
-              i18n={i18n}
-              ns="shop"
-              i18nKey="queue.staffReference"
-              defaults="Staff <code>{{id}}</code>"
-              values={{ id: row.staff.assigned_id.slice(0, 8) }}
-              components={{
-                code: <bdi dir="ltr" className="data-table-mono" />,
-              }}
-            />
-          </>
-        ) : (
-          t("queue.unclaimed", { defaultValue: "Unclaimed" })
-        ),
-    },
-    {
-      key: "updated",
-      header: t("queue.updated", { defaultValue: "Updated" }),
-      cell: (row) => (
-        <time dateTime={row.updated_at}>
-          {localDateTime(row.updated_at, locale)}
-        </time>
-      ),
-      sortValue: (row) => row.updated_at,
-    },
+  const tabLink = (queue: string) => {
+    const next = new URLSearchParams();
+    const search = params.get("search");
+    if (queue) next.set("queue", queue);
+    if (search) next.set("search", search);
+    return next.size ? `?${next.toString()}` : "?";
+  };
+  const heads = [
+    t("queue.order", { defaultValue: "Order" }),
+    t("queue.game", { defaultValue: "Game" }),
+    t("queue.status", { defaultValue: "Status" }),
+    t("queue.delivery", { defaultValue: "Delivery" }),
+    t("queue.payment", { defaultValue: "Payment" }),
+    t("queue.total", { defaultValue: "Total" }),
+    t("queue.assignment", { defaultValue: "Assignment" }),
+    t("queue.updated", { defaultValue: "Updated" }),
   ];
+  const rows = resource.data?.orders;
   return (
-    <section className="admin-order-list shop-delivery-queue">
-      <p>
+    <div className="staff-page shop-delivery-queue">
+      <PageLead>
         {t("queue.deliveryStartsAfterVerifiedPaymentStaffClaim", {
           defaultValue:
             "Delivery starts after verified payment. Staff claim manual products; supplier products update automatically.",
         })}
-      </p>
-      <ListFilters
-        title={t("queue.filterShopDeliveries", {
-          defaultValue: "Filter shop deliveries",
-        })}
-        values={values}
-        search={{
-          key: "search",
-          label: t("queue.findGameOrOrderReference", {
-            defaultValue: "Find game or order reference",
-          }),
-        }}
-        fields={[
-          {
-            key: "queue",
-            label: t("queue.deliveryQueue", { defaultValue: "Delivery queue" }),
-            options: queues,
-          },
-        ]}
-        apply={(next) => {
-          setParams(next);
-        }}
-      />
-      <DataTable<Order>
-        id="admin-shop-deliveries"
-        label={t("queue.shopDeliveries", { defaultValue: "Shop deliveries" })}
-        columns={columns}
-        rows={resource.data?.orders ?? null}
-        loading={resource.loading}
-        error={resource.error ? errorMessage(resource.error, t, locale) : null}
-        onRetry={resource.reload}
-        rowKey={(row) => row.id}
-        rowName={(row) =>
-          t("queue.orderName", {
-            defaultValue: "order {{id}}, {{game}}",
-            id: row.id.slice(0, 8),
-            game: row.game_name,
-          })
-        }
-        // R-091 (round 9, G4): below 1024 a card, not a label/value stack.
-        // One link (the order), the status pill, then what staff scan:
-        // game, delivery and who holds it, then the total and when.
-        card={(row) => ({
-          badge: (
-            <ListPill tone={deliveryTone(row)}>
-              {orderStatusName(row, t)}
-            </ListPill>
-          ),
-          lines: [
-            [
-              row.game_name,
-              deliveryLabel(row, t),
-              row.staff?.supplier_delivery
-                ? t("queue.supplierDelivery", {
-                    defaultValue: "Supplier delivery",
-                  })
-                : row.staff?.assigned_id
-                  ? t("queue.staffShort", {
-                      defaultValue: "Staff {{id}}",
-                      id: row.staff.assigned_id.slice(0, 8),
-                    })
-                  : t("queue.unclaimed", { defaultValue: "Unclaimed" }),
-            ].join(" · "),
-            <>
-              {row.accepted_price && (
-                <>
-                  <span className="data-table-money">
-                    {formatMoney(
-                      row.accepted_price.amount_minor,
-                      row.accepted_price.currency,
-                    )}
-                  </span>{" "}
-                  ·{" "}
-                </>
-              )}
-              <Trans
-                i18n={i18n}
-                t={t}
-                ns="shop"
-                i18nKey="queue.updatedAt"
-                defaults="Updated <time>{{time}}</time>"
-                values={{ time: localDateTime(row.updated_at, locale) }}
-                components={{ time: <time dateTime={row.updated_at} /> }}
-              />
-            </>,
-          ],
-        })}
-        rowLink={(row) => ({
-          to: record(row),
-          state: returnState,
-          label: (
-            <>
-              <Trans
-                i18n={i18n}
-                ns="shop"
-                i18nKey="queue.orderReference"
-                defaults="Order <code>{{id}}</code>"
-                values={{ id: row.id.slice(0, 8) }}
-                components={{
-                  code: <bdi dir="ltr" className="data-table-mono" />,
-                }}
-              />
-            </>
-          ),
-        })}
-        toolbar={
-          <button
-            type="button"
-            className="btn"
-            data-variant="secondary"
-            disabled={resource.loading}
-            onClick={resource.reload}
-          >
-            {t("queue.refreshDeliveries", {
-              defaultValue: "Refresh deliveries",
-            })}
-          </button>
-        }
-        empty={
-          filtered
-            ? {
-                title: t("queue.noOrdersMatchThisQueue", {
-                  defaultValue: "No orders match this queue",
-                }),
-                description: t("queue.changeTheQueueOrSearchOrClear", {
-                  defaultValue:
-                    "Change the queue or search, or clear the filters.",
-                }),
-              }
-            : {
-                title: t("queue.noShopOrdersYet", {
-                  defaultValue: "No shop orders yet",
-                }),
-                description: t("queue.paidShopOrdersAppearHereForDelivery", {
-                  defaultValue: "Paid shop orders appear here for delivery.",
-                }),
-              }
-        }
-      />
-      {resource.data && (
-        <TablePagination
-          count={resource.data.orders.length}
-          next={resource.data.next}
-          noun={["order", "orders"]}
-          label={t("queue.shopDeliveryPages", {
-            defaultValue: "Shop delivery pages",
+      </PageLead>
+      <PageActions>
+        <button
+          type="button"
+          className="btn"
+          data-variant="secondary"
+          disabled={resource.loading}
+          onClick={resource.reload}
+        >
+          {t("queue.refreshDeliveries", {
+            defaultValue: "Refresh deliveries",
           })}
+        </button>
+      </PageActions>
+      <section
+        className="ui-card shop-queue-card"
+        aria-labelledby="shop-queue-heading"
+      >
+        <CardHead
+          id="shop-queue-heading"
+          title={t("queue.deliveryQueue", { defaultValue: "Delivery queue" })}
         />
-      )}
-    </section>
+        <ViewTabs
+          label={t("queue.deliveryQueueViews", {
+            defaultValue: "Delivery queue views",
+          })}
+          items={queueTabs.map(([value, label]) => ({
+            to: tabLink(value),
+            label: t(`queue.tab.${value || "all"}`, { defaultValue: label }),
+            current: applied === value,
+          }))}
+        />
+        <StaffFilters
+          label={t("queue.filterShopDeliveries", {
+            defaultValue: "Filter shop deliveries",
+          })}
+          search={{
+            key: "search",
+            label: t("queue.findGameOrOrderReference", {
+              defaultValue: "Find game or order reference",
+            }),
+            value: params.get("search") ?? "",
+          }}
+          selects={[]}
+          apply={(key, value) => {
+            const next = new URLSearchParams();
+            if (applied) next.set("queue", applied);
+            if (value) next.set(key, value);
+            setParams(next);
+          }}
+        />
+        {resource.error ? (
+          <RegionError
+            error={resource.error}
+            message={errorMessage(resource.error, t, locale)}
+            retry={resource.reload}
+            busy={resource.loading}
+          />
+        ) : !rows ? (
+          <p className="staff-panel-line" role="status">
+            {t("queue.loadingDeliveries", {
+              defaultValue: "Loading deliveries…",
+            })}
+          </p>
+        ) : !rows.length ? (
+          filtered ? (
+            <StaffEmpty
+              title={t("queue.noOrdersMatchThisQueue", {
+                defaultValue: "No orders match this queue",
+              })}
+            >
+              {t("queue.changeTheQueueOrSearchOrClear", {
+                defaultValue:
+                  "Change the queue or search, or clear the filters.",
+              })}
+            </StaffEmpty>
+          ) : (
+            <StaffEmpty
+              icon="package"
+              title={t("queue.noShopOrdersYet", {
+                defaultValue: "No shop orders yet",
+              })}
+            >
+              {t("queue.paidShopOrdersAppearHereForDelivery", {
+                defaultValue: "Paid shop orders appear here for delivery.",
+              })}
+            </StaffEmpty>
+          )
+        ) : (
+          <>
+            <div className="staff-table-wrap">
+              <table className="staff-t">
+                <caption>
+                  {t("queue.shopDeliveries", {
+                    defaultValue: "Shop deliveries",
+                  })}
+                </caption>
+                <thead>
+                  <tr>
+                    {heads.map((head, index) => (
+                      <th
+                        key={head}
+                        scope="col"
+                        data-w={widths.at(index)}
+                        data-end={index === 5 ? "" : undefined}
+                      >
+                        {head}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.id}>
+                      <td data-label={heads[0]}>
+                        <Link
+                          to={record(row)}
+                          state={returnState}
+                          aria-label={t("queue.orderLink", {
+                            defaultValue: "Order {{id}}",
+                            id: row.id.slice(0, 8),
+                          })}
+                        >
+                          <bdi dir="ltr" className="staff-mono">
+                            {row.id.slice(0, 8)}
+                          </bdi>
+                        </Link>
+                      </td>
+                      <td data-label={heads[1]}>
+                        <GameTag game={row.slug}>{row.game_name}</GameTag>
+                      </td>
+                      <td data-label={heads[2]}>
+                        <Pill tone={deliveryTone(row)}>
+                          {orderStatusName(row, t)}
+                        </Pill>
+                      </td>
+                      <td data-label={heads[3]}>{deliveryLabel(row, t)}</td>
+                      <td data-label={heads[4]}>
+                        {row.staff?.payment_state ? (
+                          <Pill
+                            tone={
+                              row.staff.payment_state === "settled"
+                                ? "done"
+                                : "closed"
+                            }
+                          >
+                            {paymentStateName(row.staff.payment_state, t)}
+                          </Pill>
+                        ) : (
+                          <span className="staff-small staff-muted">
+                            {t("queue.unavailable", {
+                              defaultValue: "Unavailable",
+                            })}
+                          </span>
+                        )}
+                      </td>
+                      <td data-label={heads[5]} data-end="">
+                        {row.accepted_price ? (
+                          <span className="staff-money">
+                            {formatMoney(
+                              row.accepted_price.amount_minor,
+                              row.accepted_price.currency,
+                            )}
+                          </span>
+                        ) : (
+                          <span className="staff-small staff-muted">
+                            {t("queue.notAgreed", {
+                              defaultValue: "Not agreed",
+                            })}
+                          </span>
+                        )}
+                      </td>
+                      <td data-label={heads[6]}>
+                        <span className="staff-small">
+                          {row.staff?.supplier_delivery
+                            ? t("queue.supplierDelivery", {
+                                defaultValue: "Supplier delivery",
+                              })
+                            : row.staff?.assigned_id
+                              ? t("queue.staffShort", {
+                                  defaultValue: "Staff {{id}}",
+                                  id: row.staff.assigned_id.slice(0, 8),
+                                })
+                              : t("queue.unclaimed", {
+                                  defaultValue: "Unclaimed",
+                                })}
+                        </span>
+                      </td>
+                      <td data-label={heads[7]}>
+                        <time
+                          className="staff-small staff-subtle staff-num shop-updated"
+                          dateTime={row.updated_at}
+                        >
+                          {localDateTime(row.updated_at, locale)}
+                        </time>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <StaffPager
+              label={t("queue.shopDeliveryPages", {
+                defaultValue: "Shop delivery pages",
+              })}
+              count={rows.length}
+              next={resource.data?.next ?? ""}
+              nextLabel={t("ui:dataTable.next", { defaultValue: "Next" })}
+            />
+          </>
+        )}
+      </section>
+    </div>
   );
 }
 

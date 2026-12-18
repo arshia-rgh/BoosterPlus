@@ -43,16 +43,31 @@ export function ProductFields({
                 "Describe exactly what the customer receives. These details become public after an approved revision is published.",
             })}
           </p>
-          <Text
-            name="title"
-            label={t("fields.productTitle", { defaultValue: "Product title" })}
-            value={value.title}
-            change={(title) => {
-              patch({ title });
-            }}
-          />
+          <div className="catalog-grid">
+            <Text
+              name="title"
+              dir="auto"
+              label={t("fields.productTitle", {
+                defaultValue: "Product title",
+              })}
+              value={value.title}
+              change={(title) => {
+                patch({ title });
+              }}
+            />
+            <Text
+              name="category"
+              dir="auto"
+              label={t("fields.category", { defaultValue: "Category" })}
+              value={value.category}
+              change={(category) => {
+                patch({ category });
+              }}
+            />
+          </div>
           <Text
             name="description"
+            dir="auto"
             label={t("fields.productDescription", {
               defaultValue: "Product description",
             })}
@@ -60,14 +75,6 @@ export function ProductFields({
             value={value.description}
             change={(description) => {
               patch({ description });
-            }}
-          />
-          <Text
-            name="category"
-            label={t("fields.category", { defaultValue: "Category" })}
-            value={value.category}
-            change={(category) => {
-              patch({ category });
             }}
           />
           <ArtworkUpload
@@ -80,27 +87,31 @@ export function ProductFields({
               patch({ asset });
             }}
           />
-          <Text
-            name="asset_alt"
-            label={t("fields.artworkAlternativeText", {
-              defaultValue: "Artwork alternative text",
-            })}
-            value={value.asset_alt}
-            change={(asset_alt) => {
-              patch({ asset_alt });
-            }}
-          />
-          <Text
-            name="asset_source"
-            label={t("fields.artworkSourceAndPermission", {
-              defaultValue: "Artwork source and permission",
-            })}
-            multiline
-            value={value.asset_source}
-            change={(asset_source) => {
-              patch({ asset_source });
-            }}
-          />
+          <div className="catalog-grid">
+            <Text
+              name="asset_alt"
+              dir="auto"
+              label={t("fields.artworkAlternativeText", {
+                defaultValue: "Artwork alternative text",
+              })}
+              value={value.asset_alt}
+              change={(asset_alt) => {
+                patch({ asset_alt });
+              }}
+            />
+            <Text
+              name="asset_source"
+              dir="auto"
+              label={t("fields.artworkSourceAndPermission", {
+                defaultValue: "Artwork source and permission",
+              })}
+              multiline
+              value={value.asset_source}
+              change={(asset_source) => {
+                patch({ asset_source });
+              }}
+            />
+          </div>
         </>
       )}
       {value.supplier &&
