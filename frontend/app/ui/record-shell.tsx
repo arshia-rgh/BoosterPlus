@@ -11,6 +11,8 @@ import { readSection, sectionLocation } from "./record-section";
 export interface RecordSection {
   id: string;
   label: string;
+  /** A count after the label (card #566: unread messages). */
+  badge?: ReactNode;
 }
 
 /** Local navigation keeps record identity mounted. Callers own drafts and resource access. */
@@ -244,6 +246,7 @@ export function RecordShell({
                 aria-current={active === section.id ? "page" : undefined}
               >
                 {section.label}
+                {section.badge && <> {section.badge}</>}
               </Link>
             );
           })}

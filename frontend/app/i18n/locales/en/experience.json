@@ -24,7 +24,9 @@
     "updating": "Updating…"
   },
   "orderProgress": {
-    "orderSteps": "Order steps"
+    "orderSteps": "Order steps",
+    "stepCompleted": "Completed",
+    "stepNotStarted": "Not started"
   },
   "copy": {
     "ordered": "Ordered",

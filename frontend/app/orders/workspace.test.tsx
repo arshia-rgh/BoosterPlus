@@ -184,7 +184,7 @@ it("keeps unquoted requests minimal and restores only local list filters", async
     </MemoryRouter>,
   );
   await recordReady();
-  expect(screen.getByRole("link", { name: "Order list" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Orders" })).toHaveAttribute(
     "href",
     "/orders?state=submitted&search=Game",
   );
@@ -194,9 +194,16 @@ it("keeps unquoted requests minimal and restores only local list filters", async
   await waitFor(() => {
     expect(get).toHaveBeenCalled();
   });
+  // Card #566: "Selections & reorder" is an open card (canvas OrderDetail).
   expect(
-    screen.getByRole("heading", { name: "Requested selections", hidden: true }),
-  ).not.toBeVisible();
+    screen.getByRole("region", { name: "Selections & reorder" }),
+  ).toContainElement(
+    screen.getByRole("heading", {
+      name: "Requested selections",
+      hidden: true,
+      level: 3,
+    }),
+  );
 });
 it("leads completed boosts with work and feedback while keeping cases and receipts secondary", async () => {
   resources();
@@ -252,7 +259,7 @@ it("shows completed account handoff and preserves account-purchase feedback", as
   // Round 12 (L7): the accepted total is champagne (the .money value).
   expect(
     screen
-      .getByRole("region", { name: "Accepted price" })
+      .getByRole("region", { name: /^Current quote · revision/ })
       .querySelector("[data-money-slot]"),
   ).toHaveClass("money");
   fireEvent.click(screen.getByRole("link", { name: "Delivery" }));
@@ -391,7 +398,9 @@ it("explains saved custom requests without claiming payment or confusing package
   );
   await recordReady();
   expect(
-    screen.getByRole("heading", { name: "We're reviewing your request." }),
+    within(screen.getByRole("region", { name: "Order status" })).getByText(
+      "We're reviewing your request.",
+    ),
   ).toBeVisible();
   expect(
     screen.getByRole("region", { name: "Request confirmation" }),
@@ -407,7 +416,9 @@ it("explains saved custom requests without claiming payment or confusing package
     </MemoryRouter>,
   );
   expect(
-    screen.getByRole("heading", { name: "We need more from you." }),
+    within(screen.getByRole("region", { name: "Order status" })).getByText(
+      "We need more from you.",
+    ),
   ).toBeVisible();
   view.rerender(
     <MemoryRouter>
@@ -420,7 +431,9 @@ it("explains saved custom requests without claiming payment or confusing package
     </MemoryRouter>,
   );
   expect(
-    screen.getByRole("heading", { name: "We can't take this request." }),
+    within(screen.getByRole("region", { name: "Order status" })).getByText(
+      "We can't take this request.",
+    ),
   ).toBeVisible();
   view.rerender(
     <MemoryRouter>
@@ -473,8 +486,8 @@ it("retains order identity, list context and a local message draft through secti
   expect(screen.queryByText(/^Updated /)).not.toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: "Copy order reference" }),
-  ).toHaveTextContent("Copy");
-  expect(document.querySelector(".order-record-ref")).toHaveClass("mono");
+  ).toBeVisible();
+  expect(document.querySelector(".op-order-meta bdi")).toHaveClass("mono");
   fireEvent.click(screen.getByRole("link", { name: "Messages" }));
   fireEvent.change(await screen.findByLabelText("Private order draft"), {
     target: { value: "Keep this local draft" },
@@ -488,7 +501,7 @@ it("retains order identity, list context and a local message draft through secti
   expect(screen.getByRole("region", { name: "Order owned-order" })).toBe(
     heading,
   );
-  expect(screen.getByRole("link", { name: "Order list" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Orders" })).toHaveAttribute(
     "href",
     "/orders?state=quoted&search=Game",
   );
@@ -609,8 +622,12 @@ it("keeps one pay action: the banner on Overview, the pay card on Payment", asyn
   );
   expect(
     within(banner).getByRole("list", { name: "Order steps" }),
-  ).toHaveTextContent("OrderedPaidIn progressDone");
-  const total = screen.getByRole("region", { name: "Accepted price" });
+  ).toHaveTextContent(
+    "1OrderedCompleted2Paid3In progressNot started4DoneNot started",
+  );
+  const total = screen.getByRole("region", {
+    name: /^Current quote · revision/,
+  });
   expect(total).toHaveTextContent("Not paid yet.");
   expect(
     screen.queryByRole("link", { name: "Continue to payment" }),
@@ -763,3 +780,46 @@ it.each([
     ).toHaveTextContent(tab);
   },
 );
+
+it("counts unread messages on the Messages tab (card #566)", async () => {
+  resources();
+  const unread = detailSchema.parse({
+    ...detail(),
+    order: { ...detail().order, unread_count: 2 },
+  });
+  render(
+    <MemoryRouter>
+      <CustomerWorkspace
+        detail={unread}
+        session={session}
+        refreshing={false}
+        reload={vi.fn()}
+      />
+    </MemoryRouter>,
+  );
+  await recordReady();
+  const tab = screen.getByRole("link", { name: /^Messages/ });
+  expect(tab).toHaveAccessibleName("Messages 2 unread messages");
+  expect(tab.querySelector(".ui-count-badge")).toHaveTextContent("2");
+  expect(tab.querySelector(".ui-count-badge")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
+});
+
+it("keeps the note's channel-switching action on the Messages tab (card #566)", async () => {
+  resources();
+  render(
+    <MemoryRouter initialEntries={["/orders/owned-order/messages"]}>
+      <CustomerWorkspace
+        detail={detail("on_hold")}
+        session={session}
+        refreshing={false}
+        reload={vi.fn()}
+      />
+    </MemoryRouter>,
+  );
+  await recordReady();
+  const note = screen.getByRole("region", { name: "Order status" });
+  expect(within(note).getByRole("link", { name: "Message us" })).toBeVisible();
+});

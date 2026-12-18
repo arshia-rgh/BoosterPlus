@@ -85,7 +85,21 @@
     "paidFromYourWalletRich": "<amount/> dibayar dari dompet Anda",
     "paidFromTheirWalletRich": "<amount/> dibayar dari dompet mereka",
     "cashOnlyRich": "<detail/> tunai",
-    "walletCheckExpired": "Pemeriksaan dompet ini sudah kedaluwarsa."
+    "walletCheckExpired": "Pemeriksaan dompet ini sudah kedaluwarsa.",
+    "availableCash": "Tunai tersedia",
+    "spendingCredit": "Kredit belanja",
+    "creditFirstWalletOnly": "Kredit digunakan terlebih dahulu, lalu tunai. Tanpa kartu atau kripto di langkah ini.",
+    "openMessages": "Buka pesan",
+    "paidFromCash": "Dibayar dari tunai",
+    "paidFromCredit": "Dibayar dari kredit",
+    "receipt": "Tanda terima",
+    "recordingYourPayment": "Mencatat pembayaran Anda… Biarkan halaman ini tetap terbuka.",
+    "total": "Total",
+    "walletActivity": "Aktivitas dompet",
+    "receiptDetail": "Detail tanda terima",
+    "value": "Nilai",
+    "fromCash": "Dari tunai",
+    "fromCredit": "Dari kredit"
   },
   "refundRows": {
     "refunds": "Pengembalian dana",

@@ -85,7 +85,21 @@
     "paidFromYourWalletRich": "ウォレットから<amount/>支払い済み",
     "paidFromTheirWalletRich": "相手のウォレットから<amount/>支払い済み",
     "cashOnlyRich": "現金<detail/>",
-    "walletCheckExpired": "このウォレット確認の有効期限が切れました。"
+    "walletCheckExpired": "このウォレット確認の有効期限が切れました。",
+    "availableCash": "利用可能な現金",
+    "spendingCredit": "利用クレジット",
+    "creditFirstWalletOnly": "クレジットを先に使い、次に現金を使います。この手順ではカードや暗号資産は使いません。",
+    "openMessages": "メッセージを開く",
+    "paidFromCash": "現金から支払い",
+    "paidFromCredit": "クレジットから支払い",
+    "receipt": "領収書",
+    "recordingYourPayment": "支払いを記録しています…このページを開いたままにしてください。",
+    "total": "合計",
+    "walletActivity": "ウォレットの履歴",
+    "receiptDetail": "領収書の詳細",
+    "value": "内容",
+    "fromCash": "現金から",
+    "fromCredit": "クレジットから"
   },
   "refundRows": {
     "refunds": "返金",

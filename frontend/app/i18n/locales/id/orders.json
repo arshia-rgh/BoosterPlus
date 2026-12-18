@@ -286,7 +286,15 @@
     "progressAfterPayment": "Progres dan penjadwalan tersedia setelah pembayaran Anda diverifikasi.",
     "agreedClock": "Jam kalender yang berlalu setelah pembayaran diverifikasi serta informasi pengiriman dan akses yang diperlukan siap.",
     "copyFailedFullReference": "Tidak dapat menyalin. Referensi lengkapnya adalah {{id}}.",
-    "copy": "Salin"
+    "copy": "Salin",
+    "backToOrders": "Pesanan",
+    "acceptedKeepsItsTerms": "Kesepakatan yang diterima tetap memakai ketentuannya sendiri.",
+    "acceptedOn": "Diterima <time/>.",
+    "percentReported": "{{percent}} dilaporkan",
+    "progress": "Progres",
+    "reportedProgress": "Progres yang dilaporkan",
+    "total": "Total",
+    "unreadMessages_other": "{{countLabel}} pesan belum dibaca"
   },
   "orderStatusBanner": {
     "inProgress": "Sedang dikerjakan",
@@ -362,7 +370,9 @@
     "latestExplanation": "Penjelasan terbaru: {{reason}}",
     "rejectThisRequest": "Tolak permintaan ini?",
     "theCustomerSeesYourExplanation": "Pelanggan akan melihat penjelasan Anda.",
-    "keepReviewing": "Lanjutkan meninjau"
+    "keepReviewing": "Lanjutkan meninjau",
+    "noPaymentVerifiedSeePaymentTab": "Belum ada pembayaran terverifikasi untuk pesanan ini. Lihat tab Pembayaran.",
+    "selectionLabel": "<label>{{label}}</label>:"
   },
   "quoteEditor": {
     "preparing": "Menyiapkan…",
@@ -431,7 +441,14 @@
     "viewOrder": "Lihat pesanan {{id}} · {{product}} · {{game}} · {{status}}",
     "reference": "Ref. <id>{{id}}</id>",
     "newestOrders": "Pesanan terbaru",
-    "nextOrders": "Pesanan berikutnya"
+    "nextOrders": "Pesanan berikutnya",
+    "order": "Pesanan",
+    "orders": "Pesanan",
+    "searchPlaceholder": "Game atau ID pesanan lengkap",
+    "tryAnotherStatusOrSearch": "Coba status atau pencarian lain.",
+    "yourBoostsPurchasesAndAccounts": "Boost, pembelian, dan akun Anda.",
+    "viewOrderUnreadCount": "Lihat pesanan {{id}} · {{product}} · {{game}} · {{status}} · {{unread}}",
+    "orderReference": "Pesanan <id>{{id}}</id>"
   },
   "shopOutcome": {
     "deliveryFailed": "Pengiriman gagal",

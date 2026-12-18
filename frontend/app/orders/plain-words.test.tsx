@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import {
   createMemoryRouter,
   MemoryRouter,
@@ -186,9 +186,12 @@ describe.each(["overview", "progress", "fulfillment", "history", "payment"])(
         </MemoryRouter>,
       );
       await screen.findByRole("region", { name: "Order status" });
+      // Card #566: the status note under the steps says it.
       await waitFor(() => {
         expect(
-          screen.getByRole("heading", { level: 2, name: /sign-in/ }),
+          within(
+            screen.getByRole("region", { name: "Order status" }),
+          ).getByText(/sign-in/),
         ).toBeVisible();
       });
       expect(visibleText(view.container)).not.toMatch(forbidden);
@@ -337,9 +340,7 @@ it.each(["payment", "progress"])(
     expect(screen.queryByRole("link", { name: "Open form" })).toBeNull();
     fail(new Error("temporarily unavailable"));
     expect(
-      await screen.findByRole("heading", {
-        name: /help request status couldn.t load/i,
-      }),
+      await screen.findByText(/help request status couldn.t load/i),
     ).toBeVisible();
     expect(screen.queryByText(/share your game sign-in/i)).toBeNull();
 

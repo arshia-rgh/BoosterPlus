@@ -73,9 +73,10 @@ export async function payFromFixtureWallet(page: Page) {
     })
     .check();
   await page.getByRole("button", { name: /^Pay USD [\d,.]+$/ }).click();
-  await expect(page.locator(".order-paid-line strong")).toHaveText(
-    // The paid line names the source (checkout.tsx: "Paid USD 25.00 from
-    // your wallet").
-    /^Paid USD [\d,.]+ from your wallet$/,
-  );
+  // Card #566: the receipt card splits the wallet cash and credit it used.
+  const receipt = page.getByRole("article", { name: "Payment recorded" });
+  await expect(receipt).toBeVisible();
+  await expect(
+    receipt.getByRole("rowheader", { name: "Paid from cash" }),
+  ).toBeVisible();
 }

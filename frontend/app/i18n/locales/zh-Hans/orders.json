@@ -286,7 +286,15 @@
     "progressAfterPayment": "付款核实后即可查看进度并安排时间。",
     "agreedClock": "付款核实且交付所需信息和访问权限准备就绪后经过的自然小时数。",
     "copyFailedFullReference": "无法复制。完整参考号为 {{id}}。",
-    "copy": "复制"
+    "copy": "复制",
+    "backToOrders": "订单",
+    "acceptedKeepsItsTerms": "已接受的协议保留其自身条款。",
+    "acceptedOn": "接受于 <time/>。",
+    "percentReported": "已报告 {{percent}}",
+    "progress": "进度",
+    "reportedProgress": "已报告进度",
+    "total": "总计",
+    "unreadMessages_other": "{{countLabel}} 条未读消息"
   },
   "orderStatusBanner": {
     "inProgress": "进行中",
@@ -362,7 +370,9 @@
     "latestExplanation": "最新说明：{{reason}}",
     "rejectThisRequest": "要拒绝此请求吗？",
     "theCustomerSeesYourExplanation": "客户会看到您的说明。",
-    "keepReviewing": "继续审核"
+    "keepReviewing": "继续审核",
+    "noPaymentVerifiedSeePaymentTab": "此订单尚无已确认的付款。请查看“付款”标签页。",
+    "selectionLabel": "<label>{{label}}</label>："
   },
   "quoteEditor": {
     "preparing": "正在准备…",
@@ -431,7 +441,14 @@
     "viewOrder": "查看订单{{id}} · {{product}} · {{game}} · {{status}}",
     "reference": "参考编号 <id>{{id}}</id>",
     "newestOrders": "最新订单",
-    "nextOrders": "下一批订单"
+    "nextOrders": "下一批订单",
+    "order": "订单",
+    "orders": "订单",
+    "searchPlaceholder": "游戏或完整订单 ID",
+    "tryAnotherStatusOrSearch": "请尝试其他状态或搜索词。",
+    "yourBoostsPurchasesAndAccounts": "您的代练、购买和账号。",
+    "viewOrderUnreadCount": "查看订单{{id}} · {{product}} · {{game}} · {{status}} · {{unread}}",
+    "orderReference": "订单 <id>{{id}}</id>"
   },
   "shopOutcome": {
     "deliveryFailed": "交付失败",

@@ -13,6 +13,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/fulfillment"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/ordercontract"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/predicate"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopdelivery"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpurchase"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierroutingplan"
@@ -91,21 +92,9 @@ func (s *Store) listContext(ctx context.Context, p *identity.Principal, admin bo
 			prices[record.ID] = record
 		}
 	}
-	unread, err := s.client.Order.Query().Where(order.IDIn(ids...), func(selector *sql.Selector) {
-		thread := sql.Table(conversation.Table)
-		linked := sql.Select(thread.C(conversation.FieldID)).From(thread).Where(sql.And(
-			sql.Or(sql.ColumnsEQ(thread.C(conversation.FieldOrderID), selector.C(order.FieldID)), sql.ColumnsEQ(thread.C(conversation.FieldLinkedOrderID), selector.C(order.FieldID)), sql.ColumnsEQ(thread.C(conversation.FieldFulfillmentOrderID), selector.C(order.FieldID))),
-			sql.ColumnsEQ(thread.C(conversation.FieldUserID), selector.C(order.FieldUserID)),
-			communication.HasUnread(thread.C(conversation.FieldID), p.User.ID, admin),
-		))
-		selector.Where(sql.Exists(linked))
-	}).IDs(ctx)
+	counts, err := s.unreadCounts(ctx, p.User.ID, admin, true, rows)
 	if err != nil {
 		return err
-	}
-	flags := map[string]bool{}
-	for _, id := range unread {
-		flags[id] = true
 	}
 	shopIDs := []string{}
 	for _, row := range rows {
@@ -141,8 +130,8 @@ func (s *Store) listContext(ctx context.Context, p *identity.Principal, admin bo
 			assigned := assignments[row.ID]
 			item.Staff = &StaffSummary{SupplierDelivery: supplierOrders[row.ID], SupplierAttention: attention[row.ID], DeliveryState: deliveryStates[row.ID], CustomerID: row.UserID, AssignedID: assigned, PaymentState: "no_agreement", CustomerName: names[row.UserID].customer, AssignedName: names[assigned].staff, StateChangedAt: row.StateChangedAt}
 		}
-		flag := flags[row.ID]
-		item.Unread = &flag
+		flag, count := counts[row.ID] > 0, counts[row.ID]
+		item.Unread, item.UnreadCount = &flag, &count
 		if row.CurrentContract != "" {
 			contract := prices[row.CurrentContract]
 			if contract == nil || contract.OrderID != row.ID || contract.UserID != row.UserID {
@@ -160,6 +149,74 @@ func (s *Store) listContext(ctx context.Context, p *identity.Principal, admin bo
 		result.Orders = append(result.Orders, item)
 	}
 	return nil
+}
+
+// unreadCounts sums the reader's unread incoming messages per order across the
+// order's own threads (shared, linked support and fulfillment), as the unread
+// flag always counted them. Without linked, a pre-sales thread linked to the
+// order is left out: the record's Messages tab never opens it, so its count
+// could not be cleared there. Only threads that have unread messages are read,
+// and only their counts leave this function: never bodies or sender IDs.
+func (s *Store) unreadCounts(ctx context.Context, readerID string, admin, linked bool, rows []*ent.Order) (map[string]int, error) {
+	owners := make(map[string]string, len(rows))
+	ids := make([]string, 0, len(rows))
+	users := make([]string, 0, len(rows))
+	for _, row := range rows {
+		owners[row.ID] = row.UserID
+		ids = append(ids, row.ID)
+		if !slices.Contains(users, row.UserID) {
+			users = append(users, row.UserID)
+		}
+	}
+	// linked_order_id has no index, so it joins the OR only for the list; the
+	// user filter (the same owner rule applied below) keeps the read on the
+	// customer index instead of the whole table.
+	byOrder := []predicate.Conversation{conversation.OrderIDIn(ids...), conversation.FulfillmentOrderIDIn(ids...)}
+	if linked {
+		byOrder = append(byOrder, conversation.LinkedOrderIDIn(ids...))
+	}
+	threads, err := s.client.Conversation.Query().Where(
+		conversation.UserIDIn(users...),
+		conversation.Or(byOrder...),
+		func(selector *sql.Selector) {
+			selector.Where(communication.HasUnread(selector.C(conversation.FieldID), readerID, admin))
+		},
+	).Select(conversation.FieldID, conversation.FieldUserID, conversation.FieldOrderID, conversation.FieldLinkedOrderID, conversation.FieldFulfillmentOrderID).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	threadIDs := make([]string, 0, len(threads))
+	for _, thread := range threads {
+		threadIDs = append(threadIDs, thread.ID)
+	}
+	unread, err := communication.UnreadBatch(ctx, s.client, threadIDs, readerID, admin)
+	if err != nil {
+		return nil, err
+	}
+	counts := make(map[string]int, len(rows))
+	for _, thread := range threads {
+		// A thread counts once for each order it names, and only for the order's own customer.
+		named := []*string{thread.OrderID, thread.FulfillmentOrderID}
+		if linked {
+			named = append(named, thread.LinkedOrderID)
+		}
+		for _, orderID := range uniqueIDs(named...) {
+			if owner, listed := owners[orderID]; listed && owner == thread.UserID {
+				counts[orderID] += unread[thread.ID].Count
+			}
+		}
+	}
+	return counts, nil
+}
+
+func uniqueIDs(values ...*string) []string {
+	out := make([]string, 0, len(values))
+	for _, value := range values {
+		if value != nil && *value != "" && !slices.Contains(out, *value) {
+			out = append(out, *value)
+		}
+	}
+	return out
 }
 
 // acceptedListPrice uses only the captured contract. A later rule/coupon change

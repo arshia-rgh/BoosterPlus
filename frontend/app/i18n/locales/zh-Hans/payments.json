@@ -85,7 +85,21 @@
     "paidFromYourWalletRich": "已从您的钱包支付 <amount/>",
     "paidFromTheirWalletRich": "已从其钱包支付 <amount/>",
     "cashOnlyRich": "<detail/> 现金",
-    "walletCheckExpired": "此次钱包检查已过期。"
+    "walletCheckExpired": "此次钱包检查已过期。",
+    "availableCash": "可用现金",
+    "spendingCredit": "消费额度",
+    "creditFirstWalletOnly": "先使用消费额度，再使用现金。此步骤不使用银行卡或加密货币。",
+    "openMessages": "打开消息",
+    "paidFromCash": "现金支付",
+    "paidFromCredit": "消费额度支付",
+    "receipt": "收据",
+    "recordingYourPayment": "正在记录您的付款……请保持此页面打开。",
+    "total": "总计",
+    "walletActivity": "钱包记录",
+    "receiptDetail": "收据明细",
+    "value": "内容",
+    "fromCash": "来自现金",
+    "fromCredit": "来自消费额度"
   },
   "refundRows": {
     "refunds": "退款",

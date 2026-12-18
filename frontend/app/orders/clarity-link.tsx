@@ -1,5 +1,6 @@
 import type { Location } from "../portal-router";
 import { Link, useLocation } from "../portal-router";
+import { Icon, type IconName } from "../ui/icon";
 import type { ClarityAction } from "./order-clarity";
 import { sectionLocation } from "../ui/record-section";
 
@@ -19,14 +20,20 @@ function bringIntoView(id: string) {
 export function ClarityLink({
   action,
   className,
+  icon,
+  "data-variant": variant,
 }: {
   action: ClarityAction;
   className?: string;
+  /** A decorative icon before the label. */
+  icon?: IconName;
+  "data-variant"?: string;
 }) {
   const location: Location<unknown> = useLocation();
   if (action.href)
     return (
-      <Link className={className} to={action.href}>
+      <Link className={className} data-variant={variant} to={action.href}>
+        {icon && <Icon name={icon} />}
         {action.label}
       </Link>
     );
@@ -46,6 +53,7 @@ export function ClarityLink({
   return (
     <Link
       className={className}
+      data-variant={variant}
       state={location.state}
       preventScrollReset
       to={target}
@@ -53,6 +61,7 @@ export function ClarityLink({
         if (action.focus) bringIntoView(action.focus);
       }}
     >
+      {icon && <Icon name={icon} />}
       {action.label}
     </Link>
   );

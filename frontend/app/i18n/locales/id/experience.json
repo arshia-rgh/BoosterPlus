@@ -50,6 +50,8 @@
     "yourBoost": "Boosting Anda"
   },
   "orderProgress": {
-    "orderSteps": "Tahapan pesanan"
+    "orderSteps": "Tahapan pesanan",
+    "stepCompleted": "Selesai",
+    "stepNotStarted": "Belum dimulai"
   }
 }

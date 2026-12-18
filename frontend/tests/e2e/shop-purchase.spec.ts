@@ -53,7 +53,7 @@ async function capture(page: Page, name: string, width: number) {
                 name: "Continue to payment",
               }),
             ]
-          : [page.getByRole("link", { name: "See it in your wallet" })];
+          : [page.getByRole("link", { name: "Wallet activity" })];
       for (const [index, target] of targets.entries()) {
         await target.evaluate((element) => {
           element.scrollIntoView({ block: "center" });
@@ -205,7 +205,7 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
     await integratedCapture(
       buyer,
       `shop-payment-${info.project.name}`,
-      buyer.getByRole("link", { name: "See it in your wallet" }),
+      buyer.getByRole("link", { name: "Wallet activity" }),
     );
     await expect
       .poll(
@@ -362,7 +362,7 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
     // K7 (round 11): the delivery section has no Order or Delivery tiles;
     // the status is said once, in the pill by the h1 (round 8, F3), and the
     // status card names the outcome.
-    await expect(buyer.locator(".order-record-meta .list-pill")).toHaveText(
+    await expect(buyer.locator(".op-order-meta .list-pill")).toHaveText(
       "Completed",
     );
     await expect(

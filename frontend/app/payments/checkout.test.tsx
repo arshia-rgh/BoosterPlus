@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type { ReactElement } from "react";
 import { I18nProvider } from "../i18n/provider";
 import { loadResources } from "../i18n/runtime";
@@ -122,9 +128,17 @@ it("states the shortfall and offers Top up for exactly that amount", () => {
     "href",
     "/account/wallet?action=topup&order=order&amount=1034",
   );
-  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /Pay USD/ })).toBeNull();
-  expect(screen.getByText("Payment terms")).toBeInTheDocument();
+  // Card #566: Pay stays in place, off, with the reason beside it; the
+  // terms stay readable in the consent box, which can't be ticked.
+  expect(screen.getByRole("checkbox")).toBeDisabled();
+  const pay = screen.getByRole("button", { name: "Pay USD 12.34" });
+  expect(pay).toBeDisabled();
+  fireEvent.click(pay);
+  expect(screen.getByRole("region", { name: "Wallet terms" })).toBeVisible();
+  expect(screen.getByText("Available cash").nextSibling).toHaveTextContent(
+    "USD 2.00",
+  );
+  expect(screen.queryByText("After payment")).toBeNull();
   expect(post).not.toHaveBeenCalled();
 });
 it("binds explicit consent to the current contract, price and policy and locks duplicate clicks", async () => {
@@ -132,8 +146,17 @@ it("binds explicit consent to the current contract, price and policy and locks d
   setup("2000");
   vi.mocked(post).mockResolvedValue({});
   show(<Checkout detail={detail} admin={false} changed={changed} />);
+  // Card #566: "Price details", then "Pay from your wallet".
   expect(
-    screen.getByRole("heading", { level: 2, name: "Payment" }),
+    screen.getByRole("heading", { level: 2, name: "Price details" }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("heading", { level: 2, name: "Pay from your wallet" }),
+  ).toBeVisible();
+  expect(
+    screen.getByText(
+      "Credit is used first, then cash. No card or crypto at this step.",
+    ),
   ).toBeVisible();
   // F-03: the order record shows only its order tracker, no purchase steps.
   expect(
@@ -186,12 +209,16 @@ it("shows the amount due, the wallet and what stays after payment, with the term
   );
   expect(screen.queryByText("Credit used first")).toBeNull();
   // Customers always see their credit, even at zero (§6.8).
-  expect(screen.getByText("Wallet").nextSibling).toHaveTextContent(
-    "USD 20.00 cash · USD 0.00 credit",
+  expect(screen.getByText("Available cash").nextSibling).toHaveTextContent(
+    "USD 20.00",
+  );
+  expect(screen.getByText("Spending credit").nextSibling).toHaveTextContent(
+    "USD 0.00",
   );
   expect(screen.getByText("After payment").nextSibling).toHaveTextContent(
     "USD 7.66 cash",
   );
+  // An agreement with no lines shows only its amount due.
   expect(document.querySelector(".order-pay-lines")).toBeNull();
   // No leftover receipts or support link under an unpaid order.
   expect(view.container).not.toHaveTextContent(/Receipts|No payment has been/);
@@ -222,9 +249,14 @@ it("shows credit used first and the wallet after payment", () => {
   const rows = [...document.querySelectorAll(".order-pay-split dt")].map(
     (node) => node.textContent,
   );
-  expect(rows).toEqual(["Wallet", "Credit used first", "After payment"]);
-  expect(screen.getByText("Wallet").nextSibling).toHaveTextContent(
-    "USD 20.00 cash · USD 5.00 credit",
+  expect(rows).toEqual([
+    "Available cash",
+    "Spending credit",
+    "Credit used first",
+    "After payment",
+  ]);
+  expect(screen.getByText("Spending credit").nextSibling).toHaveTextContent(
+    "USD 5.00",
   );
   expect(screen.getByText("Credit used first").nextSibling).toHaveTextContent(
     "USD 5.00",
@@ -280,7 +312,7 @@ it("keeps a struck price and badge and shows several lines in place", () => {
   expect(screen.getByText("−17%")).toBeVisible();
   // The parts are what is paid for, so they are visible, not tucked away.
   const lines = document.querySelector(".order-pay-lines");
-  expect(lines).toHaveAttribute("aria-label", "Price details");
+  expect(lines?.closest("section")).toHaveAccessibleName("Price details");
   expect(lines?.closest(".disclosure")).toBeNull();
   expect(lines).toHaveTextContent("Epic to Legend");
   expect(lines).toHaveTextContent("−USD 2.66");
@@ -450,6 +482,11 @@ it("pauses checkout under a legacy agreement and denies staff a purchase control
     ),
   ).toBeVisible();
   expect(screen.queryByRole("checkbox")).toBeNull();
+  // Card #566: Pay stays in place, off, under the reason; nothing is sent.
+  const pay = screen.getByRole("button", { name: "Pay USD 12.34" });
+  expect(pay).toBeDisabled();
+  fireEvent.click(pay);
+  expect(post).not.toHaveBeenCalled();
   setup("2000");
   v.rerender(inRouter(<Checkout detail={detail} admin changed={vi.fn()} />));
   expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
@@ -479,7 +516,7 @@ it("moves focus to the payment heading when arriving from the review", () => {
   show(<Checkout detail={detail} admin={false} changed={vi.fn()} />, {
     focusPayment: true,
   });
-  expect(screen.getByRole("heading", { name: "Payment" })).toHaveFocus();
+  expect(screen.getByRole("heading", { name: "Price details" })).toHaveFocus();
 });
 
 const paid = {
@@ -524,25 +561,37 @@ const walletPaid = {
 it("shows a wallet payment once, in plain words, with its IDs closed away", () => {
   setup("2000", "wallet", true, { history: walletPaid });
   const view = show(<Checkout detail={paid} admin={false} changed={vi.fn()} />);
+  // Card #566 (canvas, payment done): the receipt card says what happened
+  // and what comes next, with the cash and credit parts in a table.
+  const card = screen.getByRole("article", { name: "Payment recorded" });
   expect(
-    screen.getByRole("heading", { level: 2, name: "Payment" }),
+    within(card).getByRole("heading", { level: 2, name: "Payment recorded" }),
   ).toBeVisible();
-  // Success is a page state: check icon and "Paid … from your wallet".
-  // R23: the amount is its own money span inside the line.
+  const cells = [...card.querySelectorAll("td")].map(
+    (cell) => cell.textContent,
+  );
+  expect(cells.slice(1)).toEqual(["USD 20.00", "USD 5.00", "USD 25.00"]);
+  expect(cells[0]).toContain("receipt");
+  // One row per fact (canvas: "Receipt detail" / "Value").
   expect(
-    screen.getByText(
-      (_, element) =>
-        element?.tagName === "STRONG" &&
-        element.textContent === "Paid USD 25.00 from your wallet",
-    ),
-  ).toBeVisible();
-  expect(document.querySelector(".order-paid-icon")).not.toBeNull();
+    within(card)
+      .getAllByRole("columnheader")
+      .map((cell) => cell.textContent),
+  ).toEqual(["Receipt detail", "Value"]);
   expect(
-    screen.getByText("Made up of USD 20.00 cash and USD 5.00 credit."),
-  ).toBeVisible();
+    within(card)
+      .getAllByRole("rowheader")
+      .map((cell) => cell.textContent),
+  ).toEqual(["Receipt", "Paid from cash", "Paid from credit", "Total"]);
+  expect(card.querySelector(".op-receipt-check")).not.toBeNull();
   expect(
-    screen.getByRole("link", { name: "See it in your wallet" }),
+    within(card).getByRole("link", { name: "Wallet activity" }),
   ).toHaveAttribute("href", "/account/wallet?entry=entry-1");
+  expect(
+    within(card)
+      .getByRole("link", { name: "Open messages" })
+      .getAttribute("href"),
+  ).toContain("/orders/order/messages");
   expect(view.container).not.toHaveTextContent(
     /allocated|settled|Paid from PLAYORA wallet/,
   );
@@ -561,6 +610,47 @@ it("shows a wallet payment once, in plain words, with its IDs closed away", () =
     "false",
   );
   expect(screen.queryByRole("button", { name: /Pay USD/ })).toBeNull();
+});
+it("says what comes next only until the order has moved on", () => {
+  // Design-taste round 1 (card #566): no "assigns a booster" once work runs.
+  setup("2000", "wallet", true, { history: walletPaid });
+  const queued = {
+    ...paid,
+    order: { ...paid.order, kind: "package", state: "queued" },
+  } as unknown as Detail;
+  const view = show(
+    <Checkout detail={queued} admin={false} changed={vi.fn()} />,
+  );
+  expect(
+    screen.getByRole("article", { name: "Payment recorded" }),
+  ).toHaveTextContent("Next: PLAYORA assigns a booster");
+  view.unmount();
+  setup("2000", "wallet", true, { history: walletPaid });
+  const running = {
+    ...paid,
+    order: { ...paid.order, kind: "package", state: "in_progress" },
+  } as unknown as Detail;
+  show(<Checkout detail={running} admin={false} changed={vi.fn()} />);
+  expect(
+    screen.getByRole("article", { name: "Payment recorded" }),
+  ).not.toHaveTextContent("Next:");
+});
+it("never calls a receipt still being checked paid", () => {
+  // Engineer round 4 (card #566): the split rows say "Paid" only once paid.
+  setup("2000", "wallet", true, {
+    history: {
+      ...walletPaid,
+      receipts: [{ ...walletPaid.receipts[0], state: "detected" }],
+    },
+  });
+  show(<Checkout detail={paid} admin={false} changed={vi.fn()} />);
+  const card = screen.getByRole("article", { name: "Being checked" });
+  expect(
+    within(card)
+      .getAllByRole("rowheader")
+      .map((cell) => cell.textContent),
+  ).toEqual(["Receipt", "From cash", "From credit", "Total"]);
+  expect(card).not.toHaveTextContent(/Paid from/);
 });
 it("lists the customer's refunds on the Payment tab", () => {
   setup("2000", "wallet", true, {

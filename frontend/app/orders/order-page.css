@@ -1,0 +1,790 @@
+/* Customer Orders and order record (card #566), built from the canvas
+   boards Orders and OrderDetail. Cards, pills, notes and buttons are the
+   shared components; this sheet lays them out. */
+@layer features {
+  .op-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-inline-size: 0;
+  }
+  /* The record waits hidden behind its skeleton (R-007); this layer's
+     display would otherwise beat the base [hidden] rule. */
+  .op-page[hidden] {
+    display: none;
+  }
+
+  /* The page header: the workspace h1 (h2 type, workspace.css), the lead
+     6 px under it. */
+  :is(.workspace-experience, .admin-app) .page-heading.op-head {
+    margin-block-end: 0;
+  }
+  .op-lead {
+    margin: var(--space-2) 0 0;
+    color: var(--text-muted);
+  }
+
+  /* Filters: search two parts, status one, on one line from 500 px. */
+  .op-filters {
+    display: flex;
+    flex-flow: row wrap;
+    gap: var(--space-4);
+    align-items: flex-end;
+  }
+  .op-filter-search {
+    position: relative;
+    flex: 2 1 280px;
+  }
+  .op-filter-state {
+    flex: 1 1 200px;
+  }
+
+  /* One card of rows, each a link. */
+  .ui-card.op-rows {
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    list-style: none;
+  }
+  .op-rows > li + li {
+    border-block-start: 1px solid var(--line);
+  }
+  .op-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-3) var(--space-4);
+    color: var(--text);
+    text-decoration: none;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  .op-row:hover {
+    background: var(--row-hover);
+    color: var(--text);
+  }
+  .op-row:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+  .op-row-start {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    min-inline-size: 0;
+  }
+  .op-row-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-0-5);
+    min-inline-size: 0;
+  }
+  .op-row-text strong {
+    font-weight: 600;
+  }
+  .op-row-text small {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .op-row-meta > :is(span, bdi) {
+    white-space: nowrap;
+  }
+  .op-receipt-table td time {
+    white-space: nowrap;
+  }
+  /* flex: 1 keeps the money one column when a row wraps on a phone. */
+  .op-row-end {
+    display: flex;
+    flex: 1 0 auto;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .op-row-price {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: baseline;
+    justify-content: flex-end;
+    min-inline-size: 110px;
+    text-align: end;
+  }
+  .op-row-was {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .op-subtle {
+    color: var(--text-subtle);
+  }
+  .op-page .list-pager {
+    justify-content: space-between;
+  }
+
+  /* Order board (OrderDetail): header, steps, then the tabs' cards. */
+  .op-detail {
+    gap: var(--space-6);
+  }
+  :is(.workspace-experience, .admin-app) .page-heading.op-order-head {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+  }
+  .op-order-head .page-heading-before {
+    margin: 0;
+  }
+  .op-order-top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-5) var(--space-6);
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+  .op-order-title {
+    display: flex;
+    gap: var(--space-4);
+    align-items: center;
+    min-inline-size: 0;
+  }
+  .op-order-name {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .op-order-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    align-items: center;
+    margin: 0;
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .op-copy {
+    min-block-size: 32px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+  }
+  .op-copied:empty {
+    display: none;
+  }
+  .op-order-total {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    align-items: flex-end;
+    margin: 0;
+  }
+  .op-order-total > span {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .op-order-total > .money {
+    font-size: var(--fs-title);
+  }
+
+  /* The four numbered steps: done ringed in jade, the current one filled. */
+  .op-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-2);
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .op-steps li {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    color: var(--text-subtle);
+    font-size: var(--fs-control);
+  }
+  .op-steps li + li::before {
+    content: "";
+    inline-size: 32px;
+    block-size: 1px;
+    margin-inline-end: var(--space-2);
+    background: var(--line-strong);
+  }
+  .op-step-dot {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: 28px;
+    block-size: 28px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px var(--line-control);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+  }
+  .op-steps li[data-state="on"] {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .op-steps [data-state="on"] > .op-step-dot {
+    background: var(--action);
+    color: var(--on-action);
+    box-shadow: none;
+  }
+  .op-steps li[data-state="done"] {
+    color: var(--text-muted);
+  }
+  .op-steps [data-state="done"] > .op-step-dot {
+    color: var(--action);
+    box-shadow: inset 0 0 0 1px var(--action);
+  }
+  .op-status {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .op-status:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  @media not (min-width: 768px) {
+    /* A wrapped row's pill starts on the title's edge; the price ends it. */
+    .op-row-end {
+      justify-content: flex-start;
+      padding-inline-start: calc(var(--space-12) + var(--space-3));
+    }
+    .op-row-end > .op-row-price {
+      margin-inline-start: auto;
+    }
+    .op-order-total {
+      flex-direction: row;
+      gap: var(--space-2);
+      align-items: baseline;
+    }
+    /* Numbers plus the current label fit a phone; a long label wraps
+       rather than scrolling (a scroll box with nothing focusable fails
+       axe scrollable-region-focusable). */
+    .op-steps {
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
+    .op-steps li {
+      flex: none;
+    }
+    .op-steps li + li::before {
+      inline-size: 12px;
+    }
+    /* As the board: only the step under way keeps its label on a phone;
+       the others stay readable to assistive technology. */
+    .op-steps :not([data-state="on"]) > .op-step-label {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  /* Cards inside the tabs. Sections the shared components draw take the
+     same card. */
+  /* The empty state sits one page gap (24 px) under the filters. */
+  .op-empty > .ui-panel-state {
+    margin-block-start: 0;
+  }
+  /* A part with nothing to say takes no gap. */
+  .op-section > div:empty {
+    display: none;
+  }
+  .op-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  /* Progress details (fulfillment panel): no rule before its first part,
+     and its inner groups are ruled rows, not tinted panels. */
+  .order-task-controls > .order-game-id-saved:first-of-type {
+    margin-block-start: 0;
+    padding-block-start: 0;
+    border-block-start: 0;
+  }
+  .op-section .catalog-section .catalog-section {
+    margin: 0;
+    padding: var(--space-4) 0 0;
+    border: 0;
+    border-block-start: 1px solid var(--line);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  /* Selections (canvas OrderDetail): small muted lines, the reorder
+     button at the start. */
+  .op-flat .catalog-section dl {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .op-flat .catalog-section dl > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-1);
+  }
+  .op-flat .catalog-section dt {
+    margin: 0;
+    font-weight: 500;
+  }
+  /* Every activity row reads the same (canvas OrderDetail). */
+  .op-flat .order-timeline-status {
+    color: inherit;
+    font-size: var(--fs-small);
+    font-weight: 400;
+  }
+  /* A question label ("How would you like to play?") takes no colon. */
+  .op-flat .catalog-section dd {
+    margin: 0;
+    white-space: normal;
+  }
+  .op-flat .ui-state-actions {
+    justify-content: flex-start;
+  }
+  /* Order activity (canvas OrderDetail): rows of dot, sentence and time,
+     ruled between; the newest dot is the active one. */
+  .op-flat .order-timeline {
+    gap: 0;
+    margin: 0;
+  }
+  .op-flat .order-timeline li {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    align-items: baseline;
+    padding: var(--space-3) 0;
+    border: 0;
+    border-block-start: 1px solid var(--line);
+    font-size: var(--fs-small);
+  }
+  .op-flat .order-timeline > *::before {
+    content: "";
+    inline-size: var(--status-dot);
+    block-size: var(--status-dot);
+    border-radius: var(--radius-pill);
+    background: var(--text-subtle);
+  }
+  /* Only .op-flat rows draw the dot (content above), so this stays local. */
+  .order-timeline > :first-child::before {
+    background: var(--action);
+  }
+  .op-flat .order-timeline li > p {
+    grid-column: 2;
+    font-size: var(--fs-small);
+  }
+  .op-flat .order-timeline .order-timeline-when {
+    grid-row: 1;
+    grid-column: 3;
+    color: var(--text-subtle);
+  }
+  /* The board's tabs: label and count 8 px apart. */
+  .op-detail .record-sections a {
+    gap: var(--space-2);
+  }
+  .op-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: var(--space-5);
+  }
+  .op-section .op-grid > .catalog-section,
+  .op-section > :is(.catalog-section, .ui-action-fields) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    margin: 0;
+    padding: var(--space-6);
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .op-section .catalog-section > h2,
+  .op-card-title {
+    margin: 0;
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  /* A shared section inside a card is the card's body: its own heading
+     stays for the outline, under the card's title. */
+  .op-flat > .catalog-section,
+  .op-section > .ui-action-fields > .catalog-section {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .op-flat > .catalog-section > :is(h2, h3) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .op-between {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .op-muted {
+    color: var(--text-muted);
+  }
+  .op-small {
+    font-size: var(--fs-small);
+  }
+
+  /* Progress: the two rank emblems either side of the reported bar. */
+  .op-climb {
+    display: flex;
+    gap: var(--space-4);
+    align-items: center;
+  }
+  .op-climb .offer-art[data-size="emblem"] {
+    --offer-art-size: 56px;
+    --emblem-size: 56px;
+  }
+  .op-climb-bar {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+  .op-climb-labels {
+    display: flex;
+    gap: var(--space-2);
+    justify-content: space-between;
+    margin: 0;
+    font-size: var(--fs-small);
+  }
+  .op-bar {
+    inline-size: 100%;
+    block-size: 8px;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--surface-3);
+    appearance: none;
+  }
+  .op-bar::-webkit-progress-bar {
+    background: var(--surface-3);
+  }
+  .op-bar::-webkit-progress-value {
+    border-radius: var(--radius-pill);
+    background: linear-gradient(90deg, var(--rank-1), var(--action));
+  }
+  .op-bar::-moz-progress-bar {
+    border-radius: var(--radius-pill);
+    background: linear-gradient(90deg, var(--rank-1), var(--action));
+  }
+  .op-bar:dir(rtl)::-webkit-progress-value {
+    background: linear-gradient(270deg, var(--rank-1), var(--action));
+  }
+  .op-bar:dir(rtl)::-moz-progress-bar {
+    background: linear-gradient(270deg, var(--rank-1), var(--action));
+  }
+  .op-lines {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .op-lines > li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding-block: var(--space-3);
+    border-block-start: 1px solid var(--line);
+  }
+  .op-lines p {
+    margin: 0;
+  }
+
+  /* Payment: "Price details" three parts, the wallet card two. */
+  .order-pay.op-pay {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-5);
+    align-items: flex-start;
+  }
+  .op-pay-price {
+    flex: 3 1 480px;
+  }
+  .op-pay-wallet {
+    flex: 2 1 320px;
+    gap: var(--space-3);
+  }
+  .op-pay .order-pay-lines,
+  .op-pay .op-pay-rows.order-pay-split,
+  .op-pay-rows {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin: 0;
+  }
+  .op-pay :is(.order-pay-lines, .op-pay-rows) > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .op-pay :is(.order-pay-lines, .op-pay-rows) dt {
+    color: var(--text-muted);
+  }
+  .op-pay :is(.order-pay-lines, .op-pay-rows) dd {
+    margin: 0;
+  }
+  .op-pay .order-pay-total {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    align-items: baseline;
+    justify-content: space-between;
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--line);
+    font-weight: 600;
+  }
+  .op-pay .order-pay-total {
+    padding-block-end: 0;
+    border-block-end: 0;
+  }
+  .op-pay .order-pay-total > :first-child {
+    color: var(--text);
+  }
+  .op-pay .order-pay-total .money {
+    font-size: var(--fs-kpi);
+  }
+  .op-pay-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  /* Pay stays inside the wallet card at every width: rebuilt pages fix
+     nothing to the bottom of the screen (DESIGN §7.5). /checkout keeps
+     its bar until it is rebuilt. */
+  .op-pay .order-pay-bar > .button {
+    inline-size: 100%;
+  }
+  @media not (min-width: 1024px) {
+    :root:has(.op-pay .order-pay-bar) {
+      --actionbar-h: 0px;
+    }
+    .op-pay .order-pay-bar {
+      position: static;
+      min-block-size: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+      visibility: visible;
+    }
+    .op-pay .order-pay-bar-amount {
+      display: none;
+    }
+  }
+  /* Receipt actions are buttons, not underlined links (canvas btn s / g). */
+  .op-receipt .op-actions .btn {
+    text-decoration: none;
+  }
+  /* A paused or blocked Pay keeps a visible edge on the raised card. */
+  .op-pay :is(.btn, .button):disabled {
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .op-pay-history {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+  /* Payment terms and Receipt details share one start edge here (no box). */
+  .op-pay-history > .payment-policy-disclosure > .disclosure-trigger {
+    padding-inline: 0;
+  }
+  .op-pay-history .payment-policy-disclosure-body {
+    padding-inline: 0;
+  }
+  .op-table-scroll {
+    overflow-x: auto;
+  }
+  .op-table {
+    inline-size: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: var(--radius-md);
+    outline: 1px solid var(--line);
+    outline-offset: -1px;
+    font-size: var(--fs-control);
+  }
+  .op-table thead th:first-child {
+    border-start-start-radius: var(--radius-md);
+  }
+  .op-table thead th:last-child {
+    border-start-end-radius: var(--radius-md);
+  }
+  .op-table th {
+    padding: var(--space-3) var(--space-4);
+    border-block-end: 1px solid var(--line);
+    background: var(--surface-sunken);
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+    font-weight: 500;
+    text-align: start;
+  }
+  .op-table td {
+    padding: var(--space-3) var(--space-4);
+    vertical-align: middle;
+  }
+  /* Receipt (canvas OrderDetail, payment done): a check beside the title,
+     then one row per fact, the value at the end. */
+  .op-receipt {
+    gap: var(--space-4);
+  }
+  .op-receipt-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .op-receipt-head p {
+    margin: var(--space-0-5) 0 0;
+  }
+  .op-receipt-check {
+    flex: none;
+    /* Canvas draws --success; R-004 keeps that green to the status dot. */
+    color: var(--action);
+  }
+  .op-receipt-table tbody th {
+    white-space: nowrap;
+    background: none;
+    color: var(--text);
+    font-size: var(--fs-control);
+    font-weight: 400;
+    border-block-end: 0;
+  }
+  .op-receipt-table :is(thead th + th, td) {
+    text-align: end;
+  }
+  .op-receipt-table tbody tr + tr > * {
+    border-block-start: 1px solid var(--line);
+  }
+  .op-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  /* Phones (design-taste round 1): rank names never break inside a word,
+     the activity time sits under its sentence, the receipt drops its
+     column header (DESIGN §6.9 label/value rows below 1280). */
+  @media not (min-width: 768px) {
+    .op-climb .offer-art[data-size="emblem"] {
+      --offer-art-size: 40px;
+      --emblem-size: 40px;
+    }
+    .op-climb-labels {
+      flex-wrap: wrap;
+    }
+    .op-climb-labels > * {
+      overflow-wrap: normal;
+      word-break: keep-all;
+    }
+    .op-climb-labels > :nth-child(2) {
+      flex-basis: 100%;
+      order: 3;
+    }
+    .op-flat .order-timeline .order-timeline-when {
+      grid-row: auto;
+      grid-column: 2;
+    }
+  }
+  @media not (min-width: 1280px) {
+    .op-receipt-table thead {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  /* Selections: the requested coupon reads like the list above it. */
+  .op-flat .catalog-section dl + p {
+    margin: var(--space-2) 0 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  /* Progress details reads at the density of the Progress card above. */
+  .op-section .order-task-controls :is(p, li) {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  /* Help (canvas: one card, ruled rows, no boxes two deep). The section's
+     own "Something wrong?" heading stays for assistive technology only:
+     the card already says Help. */
+  .op-detail .case-something-wrong > h3 {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .op-detail .case-something-wrong ul {
+    gap: 0;
+  }
+  .op-detail .case-something-wrong li {
+    padding: var(--space-3) 0;
+    border: 0;
+    border-block-start: 1px solid var(--line);
+    border-radius: 0;
+  }
+  /* Shown on keyboard focus inside the search field's end, out of the
+     layout, so nothing moves and no label length can meet it. */
+  .op-filter-submit:focus-visible {
+    position: absolute;
+    inset-block-end: var(--space-1);
+    inset-inline-end: var(--space-1);
+    /* Height stays content-driven (base.css overrides); the smaller text
+       and an inset ring keep it inside the field. */
+    min-block-size: 0;
+    font-size: var(--fs-small);
+    font-weight: 500;
+    outline-offset: -2px;
+  }
+  /* The field's own text stops before the focused button. */
+  .op-filter-search:has(.op-filter-submit:focus-visible) :where(input) {
+    padding-inline-end: calc(var(--space-12) * 2 + var(--space-6));
+  }
+  .op-filter-submit:not(:focus-visible) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

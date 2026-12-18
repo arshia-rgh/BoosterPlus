@@ -85,7 +85,21 @@
     "paidFromYourWalletRich": "دُفع <amount/> من محفظتك",
     "paidFromTheirWalletRich": "دُفع <amount/> من محفظته",
     "cashOnlyRich": "<detail/> نقدًا",
-    "walletCheckExpired": "انتهت صلاحية فحص المحفظة هذا."
+    "walletCheckExpired": "انتهت صلاحية فحص المحفظة هذا.",
+    "availableCash": "النقد المتاح",
+    "spendingCredit": "رصيد الإنفاق",
+    "creditFirstWalletOnly": "يُستخدم الرصيد أولًا، ثم النقد. لا بطاقة ولا عملات مشفّرة في هذه الخطوة.",
+    "openMessages": "فتح الرسائل",
+    "paidFromCash": "مدفوع من النقد",
+    "paidFromCredit": "مدفوع من الرصيد",
+    "receipt": "الإيصال",
+    "recordingYourPayment": "جارٍ تسجيل دفعتك… أبقِ هذه الصفحة مفتوحة.",
+    "total": "الإجمالي",
+    "walletActivity": "نشاط المحفظة",
+    "receiptDetail": "تفاصيل الإيصال",
+    "value": "القيمة",
+    "fromCash": "من النقد",
+    "fromCredit": "من الرصيد"
   },
   "refundRows": {
     "refunds": "المبالغ المستردة",

@@ -658,10 +658,16 @@ export function Decisions({
                   ? t("parts.thisUnpaidContractWasRetired", {
                       defaultValue: "This unpaid price was replaced.",
                     })
-                  : t("parts.noPaymentHasBeenVerifiedForThisOrder", {
-                      defaultValue:
-                        "No payment has been verified for this order. See payment details below.",
-                    })}
+                  : admin
+                    ? t("parts.noPaymentHasBeenVerifiedForThisOrder", {
+                        defaultValue:
+                          "No payment has been verified for this order. See payment details below.",
+                      })
+                    : // The customer record keeps payment on its own tab.
+                      t("parts.noPaymentVerifiedSeePaymentTab", {
+                        defaultValue:
+                          "No payment has been verified for this order. See the Payment tab.",
+                      })}
             </p>
           )}
         </fieldset>
@@ -773,7 +779,9 @@ export function RequestDetails({
   admin: boolean;
   done: () => void;
 }) {
-  const { t, locale } = useI18n("orders");
+  const { t, i18n, locale } = useI18n("orders");
+  // The customer card has its own h2 ("Selections & reorder") above this.
+  const Heading = admin ? "h2" : "h3";
   const [editing, setEditing] = useState(false),
     [editedFrom, setEditedFrom] = useState(detail.order.version),
     [refused, setRefused] = useState(false),
@@ -822,42 +830,63 @@ export function RequestDetails({
   return (
     <>
       <section className="catalog-section">
-        <h2 id="order-request" tabIndex={-1}>
+        <Heading id="order-request" tabIndex={-1}>
           {t("parts.requestedSelections", {
             defaultValue: "Requested selections",
           })}
-        </h2>
-        <p>
-          {t("parts.catalogRelease", {
-            defaultValue: "Catalog version {{version}}",
-            version: detail.offer.version,
-          })}
-        </p>
+        </Heading>
+        {/* The catalog version is a staff detail (card #566). */}
+        {admin && (
+          <p>
+            {t("parts.catalogRelease", {
+              defaultValue: "Catalog version {{version}}",
+              version: detail.offer.version,
+            })}
+          </p>
+        )}
         <dl>
-          {Object.entries(detail.answers).map(([key, value]) => (
-            <div key={key}>
-              <dt>
-                {service?.fields.find((field) => field.key === key)?.label ??
-                  key}
-              </dt>
-              <dd>
-                {service?.fields.find((field) => field.key === key)?.type ===
-                  "attachment" && Array.isArray(value)
-                  ? value.map((id) => (
-                      <Suspense key={id} fallback={null}>
-                        <DownloadImage id={id} admin={admin} />
-                      </Suspense>
-                    ))
-                  : selectionLabel(
-                      service?.fields.find((field) => field.key === key),
-                      value,
-                      detail.offer.configuration,
-                      t,
-                      locale,
-                    )}
-              </dd>
-            </div>
-          ))}
+          {Object.entries(detail.answers).map(([key, value]) => {
+            const label =
+              service?.fields.find((field) => field.key === key)?.label ?? key;
+            return (
+              <div key={key}>
+                <dt>
+                  {/* Catalog wording may be in another script (Arabic RTL).
+                      A question label takes no colon; the colon is localized
+                      (card #566). */}
+                  {/* Staff keep the bare label (card #566 is customer-only). */}
+                  {admin || /[?؟？]$/.test(label) ? (
+                    <bdi>{label}</bdi>
+                  ) : (
+                    <Trans
+                      i18n={i18n}
+                      t={t}
+                      i18nKey="parts.selectionLabel"
+                      defaults="<label>{{label}}</label>:"
+                      values={{ label }}
+                      components={{ label: <bdi /> }}
+                    />
+                  )}
+                </dt>
+                <dd>
+                  {service?.fields.find((field) => field.key === key)?.type ===
+                    "attachment" && Array.isArray(value)
+                    ? value.map((id) => (
+                        <Suspense key={id} fallback={null}>
+                          <DownloadImage id={id} admin={admin} />
+                        </Suspense>
+                      ))
+                    : selectionLabel(
+                        service?.fields.find((field) => field.key === key),
+                        value,
+                        detail.offer.configuration,
+                        t,
+                        locale,
+                      )}
+                </dd>
+              </div>
+            );
+          })}
         </dl>
         {detail.coupon_code && (
           <p>

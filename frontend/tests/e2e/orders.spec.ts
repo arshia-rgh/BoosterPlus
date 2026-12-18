@@ -323,15 +323,16 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     await expect(
       buyer.getByRole("heading", { level: 1, name: "Rank boost", exact: true }),
     ).toBeVisible();
-    await expect(buyer.locator(".order-record-facts")).toContainText(
+    await expect(buyer.locator(".op-order-meta")).toContainText(
       "Order journey game",
     );
-    await expect(buyer.locator(".order-record-meta .list-pill")).toHaveText(
+    await expect(buyer.locator(".op-order-meta .list-pill")).toHaveText(
       "Submitted",
     );
-    await expect(
-      buyer.locator('.order-steps [aria-current="step"]'),
-    ).toHaveText("Requested");
+    // Card #566 (DESIGN §6.5): the filled step under way is the current one.
+    await expect(buyer.locator('.op-steps [aria-current="step"]')).toHaveText(
+      "2Price accepted",
+    );
     // DESIGN §10.2: the motion state is on <html> (was .experience "reduced").
     await expect(buyer.locator("html")).toHaveAttribute(
       "data-motion",
@@ -364,7 +365,11 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     await page
       .getByRole("link", { name: "Messages & proof", exact: true })
       .click();
-    await page.getByRole("link", { name: "← Media", exact: true }).click();
+    // The record's back link (arrow icon + "Media"), not the menu's Media.
+    await page
+      .locator(".record-heading")
+      .getByRole("link", { name: "Media", exact: true })
+      .click();
     await expect(page).toHaveURL(/\/admin\/media\?.*state=ready/);
     await page.goto("/admin/orders");
     await page.getByLabel("Search game or full order ID").fill(orderID);
@@ -414,10 +419,10 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     await expect(
       buyer.getByRole("heading", { level: 1, name: "Rank boost", exact: true }),
     ).toBeVisible();
-    await expect(buyer.locator(".order-record-facts")).toContainText(
+    await expect(buyer.locator(".op-order-meta")).toContainText(
       "Order journey game",
     );
-    await expect(buyer.locator(".order-record-meta .list-pill")).toHaveText(
+    await expect(buyer.locator(".op-order-meta .list-pill")).toHaveText(
       "Submitted",
     );
     await page
@@ -496,8 +501,9 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       .click();
     // Accepting the price goes straight to paying for it.
     await expect(buyer).toHaveURL(/\/orders\/[a-f0-9-]+\/payment$/);
+    // Card #566: the pay card's first heading takes focus.
     await expect(
-      buyer.getByRole("heading", { name: "Payment", exact: true }),
+      buyer.getByRole("heading", { name: "Price details", exact: true }),
     ).toBeFocused();
     await buyer
       .getByRole("navigation", { name: "Order sections", exact: true })
@@ -546,10 +552,10 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     await expect(
       buyer.getByRole("heading", { level: 1, name: "Rank boost", exact: true }),
     ).toBeVisible();
-    await expect(buyer.locator(".order-record-facts")).toContainText(
+    await expect(buyer.locator(".op-order-meta")).toContainText(
       "Order journey game",
     );
-    await expect(buyer.locator(".order-record-meta .list-pill")).toHaveText(
+    await expect(buyer.locator(".op-order-meta .list-pill")).toHaveText(
       "Cancelled",
     );
     // Hold application scripts to reproduce a slow first load: server-rendered
@@ -619,8 +625,9 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       .click();
     // Confirming the order goes straight to paying for it.
     await expect(buyer).toHaveURL(/\/orders\/[a-f0-9-]+\/payment$/);
+    // Card #566: the pay card's first heading takes focus.
     await expect(
-      buyer.getByRole("heading", { name: "Payment", exact: true }),
+      buyer.getByRole("heading", { name: "Price details", exact: true }),
     ).toBeFocused();
     await buyer
       .getByRole("navigation", { name: "Order sections", exact: true })
@@ -635,21 +642,20 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       buyer.getByRole("region", { name: "Accepted agreement" }),
     ).toContainText("USD 12.34");
     await buyer.goto("/orders");
-    await expect(buyer.locator(".order-list li")).toHaveCount(2);
-    // LISTS232: the status is a pill beside the game name; the meta line names the kind.
+    await expect(buyer.locator(".op-rows li")).toHaveCount(2);
+    // Card #566 (canvas Orders): the product, then the status pill and price.
     const fixedPackageOrder = buyer
-      .locator(".order-list li")
-      .filter({ hasText: "Fixed package" })
+      .locator(".op-rows li")
+      .filter({ hasText: "Starter pack" })
       .filter({ hasText: "Awaiting payment" });
     await expect(fixedPackageOrder).toHaveCount(1);
-    await expect(fixedPackageOrder.locator(".order-list-price")).toContainText(
-      "Accepted total",
+    await expect(fixedPackageOrder.locator(".op-row-price .money")).toHaveText(
+      "USD 12.34",
     );
-    await expect(
-      fixedPackageOrder.locator(".order-list-price .ui-price-now"),
-    ).toHaveText("USD 12.34");
-    await expect(buyer.locator(".order-list")).toContainText(
-      "Check payment instructions",
+    // An unpaid order opens on its payment.
+    await expect(fixedPackageOrder.getByRole("link")).toHaveAttribute(
+      "href",
+      /\/orders\/[a-f0-9-]+\/payment$/,
     );
     await buyer.screenshot({
       path: `.cache/r03-orders-${info.project.name}.png`,

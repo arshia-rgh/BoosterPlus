@@ -50,6 +50,8 @@
     "yourBoost": "رفع تصنيفك"
   },
   "orderProgress": {
-    "orderSteps": "مراحل الطلب"
+    "orderSteps": "مراحل الطلب",
+    "stepCompleted": "مكتملة",
+    "stepNotStarted": "لم تبدأ بعد"
   }
 }

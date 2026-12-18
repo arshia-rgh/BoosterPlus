@@ -23,7 +23,7 @@ export function packageArt(pack: Package) {
 export function fixedClimb(
   release: Release,
   service: Service | undefined,
-  variant: Variant,
+  variant: Pick<Variant, "preset_answers">,
   t?: TFunction,
 ) {
   const answers = variant.preset_answers;

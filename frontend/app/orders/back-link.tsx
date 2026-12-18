@@ -4,7 +4,7 @@ import { Icon } from "../ui/icon";
 import { z } from "../validation";
 
 /**
- * "← Order list" above the order record's h1 (round 8, F4). It keeps the
+ * "← Orders" above the order record's h1 (round 8, F4). It keeps the
  * list's search and filters when the record was opened from the list.
  */
 export function OrderBackLink() {
@@ -21,7 +21,7 @@ export function OrderBackLink() {
   return (
     <Link className="context-back" to={to}>
       <Icon name="arrow-left" directional />{" "}
-      {t("customerWorkspace.orderList", { defaultValue: "Order list" })}
+      {t("customerWorkspace.backToOrders", { defaultValue: "Orders" })}
     </Link>
   );
 }

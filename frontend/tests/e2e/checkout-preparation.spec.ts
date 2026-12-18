@@ -226,9 +226,9 @@ for (const width of [320, 390, 1440]) {
       exact: true,
     });
     const split = page.locator(".order-pay-split");
-    await expect(split).toContainText(
-      "WalletUSD 80.00 cash · USD 20.00 credit",
-    );
+    // Card #566: cash and credit are rows of their own.
+    await expect(split).toContainText("Available cashUSD 80.00");
+    await expect(split).toContainText("Spending creditUSD 20.00");
     await expect(split).toContainText("Credit used firstUSD 20.00");
     await expect(split).toContainText(
       "After paymentUSD 50.00 cash · USD 0.00 credit",

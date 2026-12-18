@@ -50,6 +50,8 @@
     "yourBoost": "您的代练"
   },
   "orderProgress": {
-    "orderSteps": "订单步骤"
+    "orderSteps": "订单步骤",
+    "stepCompleted": "已完成",
+    "stepNotStarted": "未开始"
   }
 }

@@ -286,7 +286,15 @@
     "progressAfterPayment": "支払いの確認後に、進捗とスケジュールをご利用いただけます。",
     "agreedClock": "暦時間で数え、支払いが確認され、納品に必要な情報とアクセスがそろった時点から計算します。",
     "copyFailedFullReference": "コピーできませんでした。完全な参照番号は {{id}} です。",
-    "copy": "コピー"
+    "copy": "コピー",
+    "backToOrders": "注文",
+    "acceptedKeepsItsTerms": "承諾済みの合意には、その時点の条件がそのまま適用されます。",
+    "acceptedOn": "<time/>に承諾済み。",
+    "percentReported": "{{percent}} 報告済み",
+    "progress": "進捗",
+    "reportedProgress": "報告済みの進捗",
+    "total": "合計",
+    "unreadMessages_other": "未読メッセージ {{countLabel}} 件"
   },
   "orderStatusBanner": {
     "inProgress": "進行中",
@@ -362,7 +370,9 @@
     "latestExplanation": "最新の説明: {{reason}}",
     "rejectThisRequest": "このリクエストを却下しますか？",
     "theCustomerSeesYourExplanation": "お客様にはあなたの説明が表示されます。",
-    "keepReviewing": "確認を続ける"
+    "keepReviewing": "確認を続ける",
+    "noPaymentVerifiedSeePaymentTab": "この注文の支払いは確認されていません。「支払い」タブをご確認ください。",
+    "selectionLabel": "<label>{{label}}</label>："
   },
   "quoteEditor": {
     "preparing": "準備中…",
@@ -431,7 +441,14 @@
     "viewOrder": "注文{{id}}を見る · {{product}} · {{game}} · {{status}}",
     "reference": "参照番号 <id>{{id}}</id>",
     "newestOrders": "最新の注文",
-    "nextOrders": "次の注文"
+    "nextOrders": "次の注文",
+    "order": "注文",
+    "orders": "注文",
+    "searchPlaceholder": "ゲームまたは注文IDの全体",
+    "tryAnotherStatusOrSearch": "別のステータスや検索語を試してください。",
+    "yourBoostsPurchasesAndAccounts": "ブースト、購入、アカウントの一覧です。",
+    "viewOrderUnreadCount": "注文{{id}}を見る · {{product}} · {{game}} · {{status}} · {{unread}}",
+    "orderReference": "注文 <id>{{id}}</id>"
   },
   "shopOutcome": {
     "deliveryFailed": "提供失敗",

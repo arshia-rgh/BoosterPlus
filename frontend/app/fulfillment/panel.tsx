@@ -23,6 +23,7 @@ export default function FulfillmentPanel({
   localCoordination = false,
   state,
   readiness,
+  progress = true,
 }: {
   detail: Detail;
   admin: boolean;
@@ -32,6 +33,8 @@ export default function FulfillmentPanel({
   localCoordination?: boolean;
   state: OrderWorkState;
   readiness?: WorkReadinessState;
+  /** The customer order (card #566) shows progress in its own card. */
+  progress?: boolean;
 }) {
   const { t } = useI18n("fulfillment");
   const { Assignment, ExecutionActions, ForecastControls } = useStaffSlots();
@@ -43,6 +46,14 @@ export default function FulfillmentPanel({
   };
   return (
     <section className="catalog-section">
+      {/* Card #566: the customer's card is titled like its legend. */}
+      {!admin && !progress && (
+        <h2 className="op-card-title">
+          {t("fulfillment:copy.progressDetails", {
+            defaultValue: "Progress details",
+          })}
+        </h2>
+      )}
       {admin && (
         <>
           <h2>{t("panel.work", { defaultValue: "Work" })}</h2>
@@ -81,7 +92,7 @@ export default function FulfillmentPanel({
             {!admin && active(work) && work.state !== "in_progress" && (
               <Handoff detail={detail} work={work} reload={refresh} />
             )}
-            <WorkSummary work={work} customer={!admin} />
+            <WorkSummary work={work} customer={!admin} progress={progress} />
             {/* Round 14 (S2): below 768 the admin is for reading (R-088). The
                 work's status, progress and booster stay; no control does. */}
             {admin && active(work) && (

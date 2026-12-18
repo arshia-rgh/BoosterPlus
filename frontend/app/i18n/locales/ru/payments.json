@@ -85,7 +85,21 @@
     "paidFromYourWalletRich": "Оплачено <amount/> из вашего кошелька",
     "paidFromTheirWalletRich": "Оплачено <amount/> из кошелька клиента",
     "cashOnlyRich": "<detail/> денежными средствами",
-    "walletCheckExpired": "Срок проверки кошелька истёк."
+    "walletCheckExpired": "Срок проверки кошелька истёк.",
+    "availableCash": "Доступные денежные средства",
+    "spendingCredit": "Баланс для покупок",
+    "creditFirstWalletOnly": "Сначала используется баланс для покупок, затем денежные средства. На этом шаге без карты и криптовалюты.",
+    "openMessages": "Открыть сообщения",
+    "paidFromCash": "Оплачено денежными средствами",
+    "paidFromCredit": "Оплачено балансом для покупок",
+    "receipt": "Квитанция",
+    "recordingYourPayment": "Записываем ваш платёж… Не закрывайте эту страницу.",
+    "total": "Итого",
+    "walletActivity": "Операции кошелька",
+    "receiptDetail": "Данные квитанции",
+    "value": "Значение",
+    "fromCash": "Из денежных средств",
+    "fromCredit": "Из баланса для покупок"
   },
   "refundRows": {
     "refunds": "Возвраты",

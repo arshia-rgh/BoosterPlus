@@ -35632,6 +35632,11 @@
           "unread": {
             "type": "boolean"
           },
+          "unread_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Incoming messages the reader has not read across the order's threads (card #566). Present wherever unread is, and on the customer's own order record."
+          },
           "staff": {
             "type": "object",
             "description": "Internal references included only in authorized administrative lists.",

@@ -179,16 +179,6 @@ function OrderSession() {
     const suspended = refreshFailed;
     return (
       <>
-        {!suspended && unavailable && (
-          <p className="order-quiet-retry" role="status">
-            {t("detail.refreshFailed", {
-              defaultValue: "We couldn't refresh this order just now.",
-            })}{" "}
-            <Action variant="secondary" onClick={reload}>
-              {t("detail.tryAgain", { defaultValue: "Try again" })}
-            </Action>
-          </p>
-        )}
         {suspended && (
           <section
             aria-label={t("detail.orderConnectionRecovery", {
@@ -224,6 +214,20 @@ function OrderSession() {
             refreshing={(manual && reading) || suspended}
             suspended={suspended}
             reload={reload}
+            // Card #566: OrderHead owns the h1, so the note follows it.
+            notice={
+              !suspended &&
+              unavailable && (
+                <p className="order-quiet-retry" role="status">
+                  {t("detail.refreshFailed", {
+                    defaultValue: "We couldn't refresh this order just now.",
+                  })}{" "}
+                  <Action variant="secondary" onClick={reload}>
+                    {t("detail.tryAgain", { defaultValue: "Try again" })}
+                  </Action>
+                </p>
+              )
+            }
           />
         </div>
       </>
