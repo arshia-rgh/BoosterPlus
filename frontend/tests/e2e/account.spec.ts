@@ -106,7 +106,8 @@ test("account overview, settings and mobile menu preserve focus, privacy and pre
         list.getByRole("link", { name: "Overview", exact: true }),
       ).toHaveAttribute("aria-current", "page");
       await page.keyboard.press("Escape");
-      await expect(list).toBeHidden();
+      // The picker is the landmark and stays; its list closes (card #586).
+      await expect(list.locator(".section-picker-list")).toBeHidden();
     }
   }
   await page.setViewportSize(
