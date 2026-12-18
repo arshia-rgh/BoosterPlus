@@ -24,7 +24,7 @@ test("home and game catalog are accessible and navigate correctly", async ({
   // The canvas's short name ("MLBB") where the kit has one, else the name.
   await expect(title.locator("bdi")).toHaveText(/\S/);
   await expect(
-    hero.getByRole("navigation", { name: "Games", exact: true }),
+    hero.getByRole("navigation", { name: "Choose a game", exact: true }),
   ).toContainText(lead.name);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.setViewportSize({ width: 390, height: 844 });
