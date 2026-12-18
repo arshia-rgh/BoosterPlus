@@ -546,3 +546,63 @@ it("leaves the editor column blank when no coupon exists yet", async () => {
     screen.queryByText("Choose a coupon to view or edit it."),
   ).not.toBeInTheDocument();
 });
+
+it("returns focus to the coupon's row, or the list card for a new one, when the editor closes (#656)", async () => {
+  vi.mocked(get).mockResolvedValue({
+    coupons: [
+      {
+        id: "c1",
+        version: 3,
+        definition: {
+          code: "SEASON38",
+          name: "Season coupon",
+          enabled: true,
+          kind: "percentage",
+          value: "10",
+          currency: "USD",
+          starts_at: "2099-01-01T00:00:00Z",
+          ends_at: "2099-02-01T00:00:00Z",
+          minimum_subtotal: "1000",
+          maximum_discount: "",
+          global_limit: 0,
+          customer_limit: 1,
+          games: [],
+          services: [],
+          packages: [],
+          categories: ["boosting"],
+        },
+      },
+    ],
+    next: "",
+  });
+  const router = createMemoryRouter(
+    [{ path: "/admin/coupons", element: <Coupons /> }],
+    { initialEntries: ["/admin/coupons"] },
+  );
+  render(<RouterProvider router={router} />);
+  const row = await screen.findByRole("button", { name: "Edit SEASON38" });
+  // Unedited: closing lands on the row.
+  fireEvent.click(row);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Discard changes / close" }),
+  );
+  expect(screen.getByRole("button", { name: "Edit SEASON38" })).toHaveFocus();
+  fireEvent.click(screen.getByRole("button", { name: "Edit SEASON38" }));
+  // Edit a field, so the list is locked while the editor is dirty.
+  fireEvent.change(await screen.findByLabelText("Coupon code"), {
+    target: { value: "SEASON39" },
+  });
+  const close = screen.getByRole("button", {
+    name: "Discard changes / close",
+  });
+  close.focus();
+  fireEvent.click(close);
+  expect(close).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Edit SEASON38" })).toHaveFocus();
+  // A new coupon has no row: the list card takes focus.
+  fireEvent.click(screen.getByRole("button", { name: "New coupon" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Discard changes / close" }),
+  );
+  expect(screen.getByRole("region", { name: "Manage coupons" })).toHaveFocus();
+});
