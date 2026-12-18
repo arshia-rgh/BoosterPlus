@@ -4,6 +4,9 @@ import { expect, it, vi } from "vitest";
 import { get, post, APIError } from "../identity/api";
 import Coupons from "./coupons";
 import { LanguageSelector } from "../i18n/selector";
+import { I18nProvider } from "../i18n/provider";
+import { createFormatters } from "../i18n/format";
+import { createTranslator, loadResources } from "../i18n/runtime";
 import { Link } from "../portal-router";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
@@ -550,6 +553,144 @@ it("leaves the editor column blank when no coupon exists yet", async () => {
     screen.queryByText("Choose a coupon to view or edit it."),
   ).not.toBeInTheDocument();
 });
+
+it.each(["en", "ar"] as const)(
+  "shows a fixed coupon's amounts as money in its own currency, in %s (#652)",
+  async (locale) => {
+    vi.mocked(get).mockResolvedValue({
+      coupons: [
+        {
+          id: "c1",
+          version: 1,
+          definition: {
+            code: "FIXED12",
+            name: "Fixed coupon",
+            enabled: true,
+            kind: "fixed",
+            value: "1250",
+            currency: "EUR",
+            starts_at: "2099-01-01T00:00:00Z",
+            ends_at: "2099-02-01T00:00:00Z",
+            // Both validators accept a zero fraction on a whole amount.
+            minimum_subtotal: "100000.00",
+            maximum_discount: "2500",
+            global_limit: 0,
+            customer_limit: 1,
+            games: [],
+            services: [],
+            packages: [],
+            categories: ["boosting"],
+          },
+        },
+      ],
+      next: "",
+    });
+    const resources = await loadResources(locale, ["catalogAdmin"]);
+    const t = createTranslator(locale, resources, "catalogAdmin");
+    const router = createMemoryRouter(
+      [{ path: "/admin/coupons", element: <Coupons /> }],
+      { initialEntries: ["/admin/coupons"] },
+    );
+    render(
+      <I18nProvider locale={locale} resources={resources}>
+        <RouterProvider router={router} />
+      </I18nProvider>,
+    );
+    await screen.findAllByText("FIXED12");
+    const view = screen
+      .getAllByRole("button")
+      .find((button) => button.closest(".coupon-view"));
+    fireEvent.click(view as HTMLElement);
+    const facts = document.querySelector(".coupon-facts");
+    expect(facts).not.toBeNull();
+    const { formatMoney } = createFormatters(locale);
+    for (const [key, minor] of [
+      ["discount", "1250"],
+      ["minimumSubtotal", "100000"],
+      ["maximumDiscount", "2500"],
+    ] as const)
+      expect(facts).toHaveTextContent(
+        (t(`coupons.facts.${key}`) + formatMoney(minor, "EUR")).replace(
+          /\s+/gu,
+          " ",
+        ),
+      );
+    if (locale === "en") {
+      expect(facts).toHaveTextContent("DiscountEUR 12.50");
+      expect(facts).toHaveTextContent("Minimum subtotalEUR 1000.00");
+      expect(facts).toHaveTextContent("Maximum discountEUR 25.00");
+    }
+    // Real amounts carry the staff money style (DESIGN.md §6.8).
+    expect(facts?.querySelectorAll(".staff-money")).toHaveLength(3);
+    // Never the raw minor units.
+    expect(facts).not.toHaveTextContent(/100000|2500\b|1250\b/);
+  },
+);
+
+it.each([
+  ["JPY", "1250", "0 minor units JPY"],
+  ["KWD", "1250", "0 minor units KWD"],
+  ["KWD", "5", "0 minor units KWD"],
+  // Bad data in a two-decimal currency is labelled too, never shown as money.
+  ["EUR", "1.0.0", "EUR 0.00"],
+  ["EUR", "5.5", "EUR 0.00"],
+  // A well-formed code the backend refuses: Intl calls it two-decimal.
+  ["BTC", "100000000", "0 minor units BTC"],
+] as const)(
+  "labels %s minor units %s as minor units, never as an amount (#652, #706)",
+  async (currency, value, minimum) => {
+    vi.mocked(get).mockResolvedValue({
+      coupons: [
+        {
+          id: "c1",
+          version: 1,
+          definition: {
+            code: "EXPONENT",
+            name: "Exponent coupon",
+            enabled: true,
+            kind: "fixed",
+            value,
+            currency,
+            starts_at: "2099-01-01T00:00:00Z",
+            ends_at: "2099-02-01T00:00:00Z",
+            minimum_subtotal: "0",
+            maximum_discount: "",
+            global_limit: 0,
+            customer_limit: 1,
+            games: [],
+            services: [],
+            packages: [],
+            categories: ["boosting"],
+          },
+        },
+      ],
+      next: "",
+    });
+    const router = createMemoryRouter(
+      [{ path: "/admin/coupons", element: <Coupons /> }],
+      { initialEntries: ["/admin/coupons"] },
+    );
+    render(<RouterProvider router={router} />);
+    await screen.findAllByText("EXPONENT");
+    fireEvent.click(
+      screen
+        .getAllByRole("button")
+        .find((button) => button.closest(".coupon-view")) as HTMLElement,
+    );
+    const facts = document.querySelector(".coupon-facts");
+    expect(facts).not.toBeNull();
+    // The real currency code stays, and the stored value is never shifted by
+    // two decimals or read as a whole amount.
+    expect(facts).toHaveTextContent(`Discount${value} minor units ${currency}`);
+    // A labelled fallback is never styled as money.
+    const discount = Array.from(facts?.querySelectorAll("dt") ?? []).find(
+      (term) => term.textContent === "Discount",
+    )?.nextElementSibling;
+    expect(discount).toHaveTextContent(`${value} minor units ${currency}`);
+    expect(discount?.querySelector(".staff-money")).toBeNull();
+    expect(facts).toHaveTextContent(`Minimum subtotal${minimum}`);
+  },
+);
 
 it("returns focus to the coupon's row, or the list card for a new one, when the editor closes (#656)", async () => {
   vi.mocked(get).mockResolvedValue({

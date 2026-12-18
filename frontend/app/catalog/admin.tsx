@@ -196,12 +196,16 @@ export function History({
                       {t("admin.releaseSummary", {
                         defaultValue: "Release {{version}} · {{date}}",
                         version: formatNumber(release.version),
-                        date:
-                          formatDate(release.created_at, {
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                            timeZone: "UTC",
-                          }) + " UTC",
+                        // The formatter names the zone in the locale's words.
+                        date: formatDate(release.created_at, {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          timeZone: "UTC",
+                          timeZoneName: "short",
+                        }),
                       })}
                     </span>
                     <span className="staff-small staff-subtle">
