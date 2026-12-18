@@ -86,9 +86,13 @@ function CreateArticle({ search }: { search: string }) {
           search={search}
           close={() => {
             setOpen(false);
-            const next = new URLSearchParams(params);
-            next.delete("new");
-            setParams(next, { replace: true, preventScrollReset: true });
+            setParams(
+              (next) => {
+                next.delete("new");
+                return next;
+              },
+              { replace: true, preventScrollReset: true },
+            );
           }}
         />
       </div>

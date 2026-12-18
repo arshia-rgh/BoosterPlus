@@ -106,7 +106,7 @@
     color: var(--accent);
     border: 1px solid var(--line-control);
   }
-  .catalog-import-controls .button:disabled {
+  .catalog-import-controls .button:is(:disabled, [aria-disabled="true"]) {
     opacity: 0.55;
     cursor: not-allowed;
   }
@@ -420,8 +420,12 @@
     margin-inline-start: 0;
   }
 
-  .experience .game-panel .button.secondary:hover:not(:disabled),
-  .experience .guided-configuration .button.secondary:hover:not(:disabled) {
+  .experience
+    .game-panel
+    .button.secondary:hover:not(:disabled, [aria-disabled="true"]),
+  .experience
+    .guided-configuration
+    .button.secondary:hover:not(:disabled, [aria-disabled="true"]) {
     background: var(--line);
     color: var(--text);
   }

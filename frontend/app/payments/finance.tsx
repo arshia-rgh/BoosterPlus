@@ -80,14 +80,14 @@ function FinanceWorkspace() {
   const after = params.get("after") ?? "";
   const filter = params.get("filter") === "all" ? "" : "exceptions";
   const setAfter = (after: string) => {
-    setParams({ ...Object.fromEntries(params), after });
+    setParams((previous) => ({ ...Object.fromEntries(previous), after }));
   };
   const setFilter = (filter: string) => {
-    setParams({
-      ...Object.fromEntries(params),
+    setParams((previous) => ({
+      ...Object.fromEntries(previous),
       filter: filter ? "exceptions" : "all",
       after: "",
-    });
+    }));
   };
   const queryReference = params.get("reference") ?? "";
   const boundedReference = /^[1-9][0-9]{0,31}$/.test(queryReference)

@@ -68,6 +68,12 @@ test("workspace shortcuts remain readable with enlarged text and restore drawer 
       name: role === "booster" ? "Pro navigation" : "Account section",
       exact: true,
     });
+    // The customer picker is itself the landmark and stays on screen; only
+    // its list opens and closes (card #586).
+    const panel =
+      role === "booster"
+        ? navigation
+        : navigation.locator(".section-picker-list");
     // 04 §1.2: the page header is the h1 alone; the shell names the workspace.
     await expect(page.locator(".page-heading .eyebrow")).toHaveCount(0);
     expect(
@@ -85,30 +91,28 @@ test("workspace shortcuts remain readable with enlarged text and restore drawer 
     // Measure the longest word as well as the page: overflow checks alone miss
     // labels broken into letter stacks inside artificially narrow grid columns.
     await opener.click();
-    await expect(navigation).toBeVisible();
-    const problems = await navigation
-      .locator("a,button")
-      .evaluateAll((items) => {
-        return items
-          .filter((item) => {
-            const style = getComputedStyle(item);
-            const measure = document.createElement("span");
-            measure.style.font = style.font;
-            measure.style.whiteSpace = "nowrap";
-            measure.textContent =
-              item.textContent
-                .split(/\s+/)
-                .sort((a, b) => b.length - a.length)[0] ?? "";
-            document.body.append(measure);
-            const width = measure.getBoundingClientRect().width;
-            measure.remove();
-            return width > item.clientWidth;
-          })
-          .map((item) => item.textContent);
-      });
+    await expect(panel).toBeVisible();
+    const problems = await panel.locator("a,button").evaluateAll((items) => {
+      return items
+        .filter((item) => {
+          const style = getComputedStyle(item);
+          const measure = document.createElement("span");
+          measure.style.font = style.font;
+          measure.style.whiteSpace = "nowrap";
+          measure.textContent =
+            item.textContent
+              .split(/\s+/)
+              .sort((a, b) => b.length - a.length)[0] ?? "";
+          document.body.append(measure);
+          const width = measure.getBoundingClientRect().width;
+          measure.remove();
+          return width > item.clientWidth;
+        })
+        .map((item) => item.textContent);
+    });
     expect(problems).toEqual([]);
     await page.keyboard.press("Escape");
-    await expect(navigation).not.toBeVisible();
+    await expect(panel).not.toBeVisible();
     await expect(opener).toBeFocused();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
@@ -120,7 +124,7 @@ test("workspace shortcuts remain readable with enlarged text and restore drawer 
         ? page.getByRole("button", { name: "Account menu", exact: true })
         : opener;
     await more.click();
-    const drawer = role === "booster" ? page.getByRole("menu") : navigation;
+    const drawer = role === "booster" ? page.getByRole("menu") : panel;
     await expect(drawer).toBeVisible();
     const destination =
       role === "booster" ? "/booster/account/security" : "/account/settings";

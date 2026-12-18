@@ -94,6 +94,8 @@
      touch target (§4.5). */
   .purchase-steps-compact-back .purchase-steps-back {
     min-block-size: 44px;
+    min-inline-size: 44px;
+    text-align: start;
   }
   @media not (min-width: 768px) {
     .purchase-steps {
@@ -121,9 +123,14 @@
       clip-path: inset(50%);
       white-space: nowrap;
     }
+    /* The previous step's back link is the compact one above the list. */
+    .purchase-steps-wide {
+      display: none;
+    }
   }
   @media (min-width: 768px) {
-    .purchase-steps-compact-back {
+    .purchase-steps-compact-back,
+    .purchase-steps-narrow {
       display: none;
     }
   }

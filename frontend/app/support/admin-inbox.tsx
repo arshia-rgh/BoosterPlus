@@ -26,6 +26,24 @@ import "./inbox.css";
 
 type Query = Record<string, string>;
 
+/** The filters a URL carries, without empty ones. */
+function filters(params: URLSearchParams): Query {
+  return Object.fromEntries(
+    ["state", "assigned", "customer", "search", "kind", "unread"].flatMap(
+      (key) => {
+        const value = params.get(key);
+        return value ? [[key, value]] : [];
+      },
+    ),
+  );
+}
+
+/** The status a filter set asks for: none on the landing view means open. */
+function status(set: Query) {
+  if (Object.keys(set).length === 0) return "open";
+  return set.state === "all" ? "" : (set.state ?? "");
+}
+
 /**
  * Staff Messages (board AdmMessages, card #568): saved views, one filter
  * row, a table that becomes cards below 1280, and Previous / Next. The
@@ -35,16 +53,10 @@ export default function AdminInbox() {
   const { t, locale } = useI18n("support");
   const [params, setParams] = useSearchParams();
   const base = "/admin/support";
-  const keys = ["state", "assigned", "customer", "search", "kind", "unread"];
-  const set: Query = Object.fromEntries(
-    keys.flatMap((key) => {
-      const value = params.get(key);
-      return value ? [[key, value]] : [];
-    }),
-  );
+  const set = filters(params);
   // The landing view is "Needs staff reply"; "all" asks for every status.
   const landing = Object.keys(set).length === 0;
-  const state = landing ? "open" : set.state === "all" ? "" : (set.state ?? "");
+  const state = status(set);
   const views: { label: string; query: Query }[] = [
     {
       label: t("support:copy.needsStaffReply", {
@@ -99,20 +111,25 @@ export default function AdminInbox() {
   // The status shown stays the status asked for: with no other filter an
   // absent state means "open" (the landing view), with one it means every
   // status, so write it whenever it differs from what the URL would imply.
+  // Built on the latest URL, so a search still loading stays (#658).
   const apply = (key: string, value: string) => {
-    const next = new URLSearchParams(set);
-    next.delete("state");
-    if (key !== "state") {
-      if (value) next.set(key, value);
-      else next.delete(key);
-    }
-    const status = key === "state" ? value : state;
-    const implied = [...next.keys()].length > 0 ? "" : "open";
-    if (status !== implied) next.set("state", status || "all");
-    // Render before the next event: a select changed right after Enter must
-    // build on the search, not on the render before it (navigation is a
-    // transition otherwise).
-    setParams(next, { flushSync: true });
+    setParams(
+      (previous) => {
+        const set = filters(previous);
+        const next = new URLSearchParams(set);
+        next.delete("state");
+        if (key !== "state") {
+          if (value) next.set(key, value);
+          else next.delete(key);
+        }
+        const asked = key === "state" ? value : status(set);
+        const implied = [...next.keys()].length > 0 ? "" : "open";
+        if (asked !== implied) next.set("state", asked || "all");
+        return next;
+      },
+      // Outside a data router updates build on rendered params: render first.
+      { flushSync: true },
+    );
   };
   const rows = resource.data?.conversations;
   const labels = {

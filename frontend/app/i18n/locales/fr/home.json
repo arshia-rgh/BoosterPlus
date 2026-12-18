@@ -45,6 +45,7 @@
     "openNow": "Ouvert",
     "buildClimb": "Préparer une progression",
     "games": "Jeux",
+    "chooseGame": "Choisissez un jeu",
     "lead": "Choisissez un rang, un pack ou un compte prêt. Payez avec votre portefeuille PLAYORA et suivez chaque étape dans le chat de votre commande.",
     "paused": "{{game}} est en pause pour le moment.",
     "notOpen": "{{game}} n’est pas encore ouvert.",

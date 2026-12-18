@@ -321,10 +321,11 @@ function PurchaseReviewList({ admin = false }: { admin?: boolean }) {
   const state = params.get("state") ?? (admin ? "pending" : ""),
     after = params.get("after") ?? "",
     setAfter = (v: string) => {
-      const q = new URLSearchParams(params);
-      if (v) q.set("after", v);
-      else q.delete("after");
-      setParams(q);
+      setParams((q) => {
+        if (v) q.set("after", v);
+        else q.delete("after");
+        return q;
+      });
     },
     base = admin ? "/admin/reviews" : "/reviews",
     resource = useResource(

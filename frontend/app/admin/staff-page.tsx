@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../i18n/provider";
 import {
@@ -156,29 +150,30 @@ export function StaffFilters({
     options: readonly (readonly [string, string])[];
     disabled?: boolean;
   }[];
+  /**
+   * Must build on the latest URL (a functional update through
+   * portal-router's useSearchParams), not this render's params: a select
+   * applies while a search may still be loading (#658).
+   */
   apply: (key: string, value: string) => void;
 }) {
   const [query, setQuery] = useState(search?.value ?? "");
   const [shown, setShown] = useState(search?.value ?? "");
   // The search this form sent and the URL has not reached yet.
   const [sent, setSent] = useState<string | null>(null);
-  // A select changed while that search was loading: callers build the URL
-  // from params that lack it, so hold the choice until the search lands, then
-  // apply it (#658).
-  // shortcut: holds the last select only (the shop list and directory have two); queue them if staff lose a choice made within one search load.
-  const [held, setHeld] = useState<readonly [string, string] | null>(null);
-  const [due, setDue] = useState<readonly [string, string] | null>(null);
+  // Selects changed while that search loads. Each applies at once and
+  // callers build on the pending URL (portal-router's useSearchParams), so the
+  // search is kept (#658); until the URL lands, show what was chosen.
+  const [chosen, setChosen] = useState<Readonly<Record<string, string>>>({});
   const { key: at } = useLocation();
   const navigationType = useNavigationType();
   const [seen, setSeen] = useState(at);
   const applied = search?.value ?? "";
   // Any navigation settles what is pending. Only our own search landing
-  // releases a held choice and keeps what was typed since; anything else (a
-  // back or forward step, a page link) replaced it, so the form follows the
-  // URL and drops what was held.
+  // keeps what was typed since; anything else (a back or forward step, a page
+  // link) replaced it, so the form follows the URL.
   if (seen !== at || shown !== applied) {
-    // Back or Forward to an entry with the same search is not our landing:
-    // releasing then would push straight after it.
+    // Back or Forward to an entry with the same search is not our landing.
     const ours =
       sent !== null &&
       applied === sent &&
@@ -190,18 +185,8 @@ export function StaffFilters({
     // Our search landed: drop the spaces it was sent without.
     else if (ours && query.trim() === applied) setQuery(applied);
     setSent(null);
-    setHeld(null);
-    setDue(ours ? held : null);
+    setChosen({});
   }
-  // The released choice reached the URL: stop drawing it over the value.
-  if (due && selects.find((select) => select.key === due[0])?.value === due[1])
-    setDue(null);
-  const release = useEffectEvent((key: string, value: string) => {
-    apply(key, value);
-  });
-  useEffect(() => {
-    if (due) release(...due);
-  }, [due]);
   return (
     <form
       role="search"
@@ -235,21 +220,12 @@ export function StaffFilters({
         <div className="staff-filter-select" key={select.key}>
           <Select
             label={select.label}
-            value={
-              held?.[0] === select.key
-                ? held[1]
-                : due?.[0] === select.key
-                  ? due[1]
-                  : select.value
-            }
+            value={chosen[select.key] ?? select.value}
             options={select.options}
             disabled={select.disabled ?? false}
             change={(value) => {
-              if (sent !== null) {
-                setHeld([select.key, value]);
-                return;
-              }
-              setDue(null);
+              if (sent !== null)
+                setChosen((was) => ({ ...was, [select.key]: value }));
               apply(select.key, value);
             }}
           />

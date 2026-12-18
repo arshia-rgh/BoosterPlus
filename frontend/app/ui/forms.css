@@ -354,7 +354,7 @@
       .shop-summary,
       .configuration-actions
     )
-    .button.secondary:hover:not(:disabled) {
+    .button.secondary:hover:not(:disabled, [aria-disabled="true"]) {
     background: var(--surface-3);
     color: var(--text);
   }
@@ -363,7 +363,11 @@
     color: var(--danger);
     border: 1px solid var(--danger);
   }
-  body.storefront-app .button[data-variant="destructive"]:hover:not(:disabled) {
+  body.storefront-app
+    .button[data-variant="destructive"]:hover:not(
+      :disabled,
+      [aria-disabled="true"]
+    ) {
     background: var(--danger-bg);
   }
   /* Below 480 action rows stack and buttons take the full width (§6.1). */

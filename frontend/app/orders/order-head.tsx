@@ -126,7 +126,8 @@ export function OrderHead({
 /**
  * The order's four numbered steps (canvas OrderDetail): finished steps are
  * ringed, the step under way is filled. `reached` is orderStep's index of
- * the last step reached; a reached "In progress" is still under way.
+ * the last step reached; a reached "In progress" is still under way, and
+ * so is a custom boost's reached "Paid" until it is completed (card #645).
  */
 export function OrderTrack({
   reached,
@@ -155,10 +156,13 @@ export function OrderTrack({
     ],
   ]);
   // The finished order has every step done; otherwise one step is under way.
+  // A custom boost has no "In progress" step, so a reached Paid stays under
+  // way until the order is completed (card #645).
   const on =
     reached === steps.length - 1
       ? -1
-      : steps.at(reached) === "in-progress"
+      : steps.at(reached) === "in-progress" ||
+          (custom && steps.at(reached) === "paid")
         ? reached
         : reached + 1;
   return (

@@ -143,6 +143,9 @@ function ContentWorkspace({
   const [saved, setSaved] = useState(latest),
     [dirty, setDirty] = useState(false),
     [busy, setBusy] = useState(false),
+    // This Form's own save, through the reload it starts: its busy submit
+    // keeps focus, so neither locks it (#637).
+    [saving, setSaving] = useState(false),
     [formVersion, setFormVersion] = useState(0),
     [previewed, setPreviewed] = useState(0),
     [confirm, setConfirm] = useState(false),
@@ -150,6 +153,12 @@ function ContentWorkspace({
     [message, setMessage] = useState<LocalizedText>(""),
     [error, setError] = useState<unknown>(null),
     [after, setAfter] = useState("");
+  // The save's reload has finished once loading falls back.
+  const [wasLoading, setWasLoading] = useState(loading);
+  if (wasLoading !== loading) {
+    setWasLoading(loading);
+    if (!loading) setSaving(false);
+  }
   const homeNavigation = useHomeNavigation();
   const history = useResource(
     `/admin/site/${saved.kind}/history?after=${encodeURIComponent(after)}`,
@@ -389,9 +398,12 @@ function ContentWorkspace({
                           : {})}
                         disabled={
                           saved.kind === "home" &&
-                          (busy || loading || offline || stale)
+                          (((busy || loading) && !saving) || offline || stale)
                         }
                         submit={async (data) => {
+                          // A press during this save's own reload does nothing:
+                          // the save already succeeded (#637).
+                          if (saving && loading) return;
                           if (busy || loading || offline || stale)
                             throw new APIError(
                               t(
@@ -403,6 +415,7 @@ function ContentWorkspace({
                               ),
                             );
                           setBusy(true);
+                          setSaving(true);
                           try {
                             const result = await post(
                               `/admin/site/${saved.kind}`,
@@ -420,6 +433,9 @@ function ContentWorkspace({
                             setConfirm(false);
                             reload();
                             history.reload();
+                          } catch (cause) {
+                            setSaving(false);
+                            throw cause;
                           } finally {
                             setBusy(false);
                           }

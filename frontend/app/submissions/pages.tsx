@@ -38,10 +38,14 @@ export function SubmissionList() {
   const after = params.get("after") ?? "";
   const state = params.get("state") ?? "";
   const setAfter = (after: string) => {
-    setParams({ ...Object.fromEntries(params), after });
+    setParams((previous) => ({ ...Object.fromEntries(previous), after }));
   };
   const setState = (state: string) => {
-    setParams({ ...Object.fromEntries(params), state, after: "" });
+    setParams((previous) => ({
+      ...Object.fromEntries(previous),
+      state,
+      after: "",
+    }));
   };
   const resource = useResource(
     `/submissions?after=${encodeURIComponent(after)}&state=${encodeURIComponent(state)}`,

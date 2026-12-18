@@ -133,8 +133,10 @@
       grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
     }
   }
-  .account-inventory .button.secondary:hover:not(:disabled),
-  .ownership-record .button.secondary:hover:not(:disabled) {
+  .account-inventory
+    .button.secondary:hover:not(:disabled, [aria-disabled="true"]),
+  .ownership-record
+    .button.secondary:hover:not(:disabled, [aria-disabled="true"]) {
     background: var(--line);
     color: var(--text);
   }

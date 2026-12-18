@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter, useLocation } from "react-router";
+import { Suspense, use } from "react";
+import { createMemoryRouter, MemoryRouter, useLocation } from "react-router";
+import { RouterProvider } from "react-router/dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { useResource } from "../orders/resource";
 import { BoosterQueue } from "./booster-workspace";
@@ -65,4 +67,41 @@ it("offers Clear filters when filtered results are empty", () => {
     "search=",
   );
   expect(screen.getByLabelText("Search game or full order ID")).toHaveValue("");
+});
+
+it("searches without the cleared status while Clear filters is still rendering (card #634)", () => {
+  vi.mocked(useResource).mockReturnValue({
+    data: { items: [], next: "" },
+    error: null,
+    loading: false,
+    reload: vi.fn(),
+  });
+  const never = new Promise<never>(() => undefined);
+  // Holds the router's transition after Clear filters, as a slow render does.
+  function Slow() {
+    if (!useLocation().search.includes("state=")) use(never);
+    return null;
+  }
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/booster/orders",
+        element: (
+          <>
+            <BoosterQueue />
+            <Suspense fallback={null}>
+              <Slow />
+            </Suspense>
+          </>
+        ),
+      },
+    ],
+    { initialEntries: ["/booster/orders?state=completed"] },
+  );
+  render(<RouterProvider router={router} />);
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  const search = screen.getByLabelText("Search game or full order ID");
+  fireEvent.change(search, { target: { value: "Fulfillment journey" } });
+  fireEvent.submit(search);
+  expect(router.state.location.search).toBe("?search=Fulfillment+journey");
 });

@@ -140,12 +140,21 @@ test("foundation variants, field-linked errors and keyboard table scrolling", as
   const before = await action.evaluate(
     (el) => el.getBoundingClientRect().width,
   );
-  await action.click();
+  // Keyboard press: WebKit does not focus a button on mouse click.
+  await action.focus();
+  await page.keyboard.press("Enter");
+  // Busy keeps its own label beside the ring and stays focusable (#637).
   const pending = page.getByRole("button", {
-    name: "Please wait…",
+    name: "Save fixture profile",
     exact: true,
   });
-  await expect(pending).toBeDisabled();
+  await expect(pending).toHaveAttribute("aria-busy", "true");
+  await expect(pending).toHaveAttribute("aria-disabled", "true");
+  // Playwright's toBeEnabled reads aria-disabled too; check the property.
+  expect(await pending.evaluate((el: HTMLButtonElement) => el.disabled)).toBe(
+    false,
+  );
+  await expect(pending).toBeFocused();
   expect(await pending.evaluate((el) => el.getBoundingClientRect().width)).toBe(
     before,
   );

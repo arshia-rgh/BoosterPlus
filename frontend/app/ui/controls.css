@@ -193,12 +193,12 @@
     opacity: 1;
     translate: 0 0;
   }
+  /* Entry only (§6.4). No display/overlay hold on close: nothing animates
+     out, and a held frame showed callers' cleared content (card #698). */
   dialog:where(:not([data-money-dialog])) {
     transition:
       opacity var(--dur-value) var(--ease-out),
-      translate var(--dur-value) var(--ease-out),
-      display var(--dur-value) allow-discrete,
-      overlay var(--dur-value) allow-discrete;
+      translate var(--dur-value) var(--ease-out);
   }
   @starting-style {
     dialog[open]:where(:not([data-money-dialog])) {
@@ -326,9 +326,9 @@
 }
 @layer primitives {
   /* Again above the legacy `.button` (styles.css), which a <Button> also
-     carries: otherwise the hidden busy label takes up width (#558). Sign-in
-     only for now (admin: shell.css); other pages move with their own card. */
-  :where(.sign-in-layout) .ui-button {
+     carries: its idle and busy labels share one grid cell, so the width and
+     centring stay (#558, #637). */
+  .ui-button {
     display: inline-grid;
   }
   :is(.btn, .ui-button, .button) {
@@ -408,7 +408,10 @@
     background: transparent;
     opacity: 0.45;
   }
+  /* Busy keeps the disabled fill but holds its shape on a surface-2 ground
+     (dialogs, admin cards), where that fill alone would vanish (#637). */
   :is(.btn, .ui-button, .button)[aria-busy="true"] {
+    box-shadow: inset 0 0 0 1px var(--line-strong);
     cursor: progress;
   }
 }

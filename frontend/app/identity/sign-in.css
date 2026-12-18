@@ -289,7 +289,8 @@
   }
   @media (hover: hover) {
     /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-    .identity-card .button.google-sign-in:hover:not(:disabled) {
+    .identity-card
+      .button.google-sign-in:hover:not(:disabled, [aria-disabled="true"]) {
       background: var(--google-surface-hover);
     }
     /* stylelint-enable selector-max-specificity */

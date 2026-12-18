@@ -20,6 +20,17 @@ async function api(page: Page, path: string, data: unknown) {
   expect(out.ok(), path + ": " + String(out.status())).toBe(true);
   return out.json() as Promise<unknown>;
 }
+// Dialogs and disclosures fade in (DESIGN §10); axe must read settled
+// colours, not a half-faded frame (card #664, as wallet222.spec.ts). Only
+// short running entry motions; longer ambient ones may keep running.
+async function settled(page: Page) {
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => {
+      const end = Number(a.effect?.getComputedTiming().endTime ?? 0);
+      return a.playState !== "running" || !(end <= 1000);
+    }),
+  );
+}
 async function capture(page: Page, name: string, width: number) {
   for (const size of width === 1440 ? [1440, 768] : [393, 320]) {
     await page.setViewportSize({ width: size, height: 900 });
@@ -38,6 +49,7 @@ async function capture(page: Page, name: string, width: number) {
           ? page.getByRole("menu", { name: "Account menu" })
           : page.getByRole("dialog", { name: "Menu" });
       await expect(panel).toBeVisible();
+      await settled(page);
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       await page.keyboard.press("Escape");
       await expect(panel).toBeHidden();
@@ -84,6 +96,7 @@ async function capture(page: Page, name: string, width: number) {
         path: `.cache/di11-${name}-viewport-${String(size)}.png`,
       });
     }
+    await settled(page);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     expect(
       await page.evaluate(
@@ -368,10 +381,13 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
     await expect(buyer.locator(".op-order-meta .list-pill")).toHaveText(
       "Completed",
     );
+    // Card #566 (owner-approved preview): the outcome is the bold title of
+    // the status note under the steps, not a heading.
     await expect(
       buyer
         .getByRole("region", { name: "Order status" })
-        .getByRole("heading", { name: "Your order is finished.", exact: true }),
+        .getByRole("status")
+        .getByText("Your order is finished.", { exact: true }),
     ).toBeVisible();
     await expect(
       buyer

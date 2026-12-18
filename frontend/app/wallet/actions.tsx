@@ -62,18 +62,23 @@ export default function WalletActions({
     event: MouseEvent<HTMLButtonElement>,
   ) {
     launcher.current = event.currentTarget;
-    const next = new URLSearchParams(params);
-    next.delete("topup");
-    next.delete("withdrawal");
-    next.delete("entry");
-    next.delete("grant");
-    next.set("action", kind);
-    setParams(next);
+    setParams((next) => {
+      next.delete("topup");
+      next.delete("withdrawal");
+      next.delete("entry");
+      next.delete("grant");
+      next.set("action", kind);
+      return next;
+    });
   }
   function close() {
-    const next = new URLSearchParams(params);
-    next.delete("action");
-    setParams(next, { replace: true });
+    setParams(
+      (next) => {
+        next.delete("action");
+        return next;
+      },
+      { replace: true },
+    );
   }
   function receipt(id: string, auto: boolean) {
     const next = new URLSearchParams();

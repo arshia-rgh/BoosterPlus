@@ -280,6 +280,7 @@
     "requestedClock": "暦時間で数え、支払いが確認され、納品に必要な情報とアクセスがそろった時点から計算します。現時点ではご要望であり、まだ合意事項ではありません。",
     "sectionLabel": "注文ワークスペース · {{section}}",
     "quoteRevision": "現在の見積もり · 改訂{{revision}}",
+    "closedQuoteRevision": "終了した見積もり · 改訂{{revision}}",
     "originalEstimate": "当初の概算：{{price}}。",
     "finalPriceReview": "最終価格は当社のチームが確定します。",
     "lockedDiscount": "<time/>までにお送りする見積もりには、{{percent}}の割引が保持されます。",

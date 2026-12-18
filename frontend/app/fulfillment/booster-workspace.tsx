@@ -123,7 +123,10 @@ export function BoosterQueue() {
             else result.delete(key);
           return result;
         },
-        { replace },
+        // Commit outside a transition, before the next event: the next
+        // change builds on the rendered params (#634). This holds while
+        // query changes run no loader (shouldRevalidateLocale).
+        { replace, flushSync: true },
       );
     },
     [setParams],
@@ -144,6 +147,8 @@ export function BoosterQueue() {
     };
   }, [draft, applied, apply]);
   const page = (after: string) => {
+    // Only `after` may be stale here; every other write goes through
+    // apply(), which commits before the next event and drops `after`.
     setParams((previous) => {
       const result = new URLSearchParams(previous);
       if (after) result.set("after", after);

@@ -101,12 +101,13 @@ function DirectoryView({
       "This person is not on the current page. Change the search or page to find them.",
   });
   const apply = (key: string, value: string) => {
-    const next = new URLSearchParams(params);
-    if (value) next.set(key, value);
-    else next.delete(key);
-    for (const page of ["after", "offset", "pages"]) next.delete(page);
-    if (audience !== "customer") next.set("portal_filter", audience);
-    setParams(next);
+    setParams((next) => {
+      if (value) next.set(key, value);
+      else next.delete(key);
+      for (const page of ["after", "offset", "pages"]) next.delete(page);
+      if (audience !== "customer") next.set("portal_filter", audience);
+      return next;
+    });
   };
   // Customers open their profile (#527) and boosters their wallet record;
   // staff have neither.

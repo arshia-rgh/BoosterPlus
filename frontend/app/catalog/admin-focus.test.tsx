@@ -391,9 +391,14 @@ it("loads earlier releases once even when the button is pressed twice", async ()
   const earlier = await screen.findByRole("button", {
     name: "Earlier releases",
   });
+  earlier.focus();
   fireEvent.click(earlier);
   fireEvent.click(earlier);
-  expect(earlier).toBeDisabled();
+  // Busy keeps focus on the button (#637) and ignores the second press.
+  expect(earlier).not.toBeDisabled();
+  expect(earlier).toHaveAttribute("aria-disabled", "true");
+  expect(earlier).toHaveAttribute("aria-busy", "true");
+  expect(earlier).toHaveFocus();
   expect(
     vi.mocked(get).mock.calls.filter(([path]) => path.includes("before=")),
   ).toHaveLength(1);

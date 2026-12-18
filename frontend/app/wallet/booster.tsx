@@ -184,9 +184,10 @@ export default function BoosterWallet() {
           })}
           fallbackFocus={withdrawalSummary}
           onClose={() => {
-            const next = new URLSearchParams(params);
-            next.delete("withdrawal");
-            setParams(next);
+            setParams((next) => {
+              next.delete("withdrawal");
+              return next;
+            });
           }}
         >
           {receipt ? (

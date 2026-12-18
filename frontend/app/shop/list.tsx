@@ -105,9 +105,13 @@ export function ShopProducts() {
     listingSchema,
   );
   const closeCreate = () => {
-    const next = new URLSearchParams(params);
-    next.delete("new");
-    setParams(next, { preventScrollReset: true });
+    setParams(
+      (next) => {
+        next.delete("new");
+        return next;
+      },
+      { preventScrollReset: true },
+    );
   };
   const filtered = filterKeys.some((key) => query.has(key));
   const game = params.get("game") ?? "";
@@ -227,13 +231,15 @@ export function ShopProducts() {
             apply={(key, value) => {
               // Filters return to the first page and keep an open create
               // dialog.
-              const next = new URLSearchParams();
-              for (const name of filterKeys) {
-                const current = name === key ? value : params.get(name);
-                if (current) next.set(name, current);
-              }
-              if (creating) next.set("new", "1");
-              setParams(next);
+              setParams((previous) => {
+                const next = new URLSearchParams();
+                for (const name of filterKeys) {
+                  const current = name === key ? value : previous.get(name);
+                  if (current) next.set(name, current);
+                }
+                if (previous.get("new") === "1") next.set("new", "1");
+                return next;
+              });
             }}
           />
           {(!!games.error || !!games.data?.next || !!gamesAfter) && (
