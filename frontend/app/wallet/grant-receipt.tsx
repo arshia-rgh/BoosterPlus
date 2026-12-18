@@ -94,9 +94,10 @@ export default function SelectedGrant({
       })}
       {...(fallbackFocus ? { fallbackFocus } : {})}
       onClose={() => {
-        const next = new URLSearchParams(params);
-        next.delete("grant");
-        setParams(next);
+        setParams((next) => {
+          next.delete("grant");
+          return next;
+        });
       }}
     >
       <ErrorNotice error={resource.error} />

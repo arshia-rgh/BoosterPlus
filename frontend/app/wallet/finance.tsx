@@ -837,23 +837,25 @@ function WithdrawalQueueView() {
   const portal = params.get("portal") === "booster" ? "booster" : "customer";
   const state = params.get("state") ?? "";
   function filter(values: Record<string, string>) {
-    const next = new URLSearchParams({
-      ...Object.fromEntries(params),
-      view: "withdrawals",
-      portal,
-      ...values,
-      after: "",
+    setParams((previous) => {
+      const next = new URLSearchParams({
+        ...Object.fromEntries(previous),
+        view: "withdrawals",
+        portal: previous.get("portal") === "booster" ? "booster" : "customer",
+        ...values,
+        after: "",
+      });
+      next.delete("withdrawal");
+      return next;
     });
-    next.delete("withdrawal");
-    setParams(next);
   }
   function setCursor(after: string) {
-    setParams({
-      ...Object.fromEntries(params),
+    setParams((previous) => ({
+      ...Object.fromEntries(previous),
       view: "withdrawals",
-      portal,
+      portal: previous.get("portal") === "booster" ? "booster" : "customer",
       after,
-    });
+    }));
   }
   const queue = useResource(
     "/admin/finance/withdrawals?" +

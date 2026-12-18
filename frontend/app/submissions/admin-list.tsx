@@ -117,10 +117,12 @@ export default function AdminSubmissionList() {
           },
         ]}
         apply={(next) => {
-          const query = filterQuery(params, { state: next.state ?? "" });
-          query.delete("offset");
-          query.delete("pages");
-          setParams(query);
+          setParams((previous) => {
+            const query = filterQuery(previous, { state: next.state ?? "" });
+            query.delete("offset");
+            query.delete("pages");
+            return query;
+          });
         }}
       />
       <DataTable<Row>

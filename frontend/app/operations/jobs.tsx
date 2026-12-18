@@ -324,12 +324,13 @@ export default function BackgroundJobs() {
               },
             ]}
             apply={(key, value) => {
-              const query = new URLSearchParams(params);
-              if (value) query.set(key, value);
-              else query.delete(key);
-              for (const name of ["task", "after", "offset", "pages"])
-                query.delete(name);
-              setParams(query);
+              setParams((query) => {
+                if (value) query.set(key, value);
+                else query.delete(key);
+                for (const name of ["task", "after", "offset", "pages"])
+                  query.delete(name);
+                return query;
+              });
             }}
           />
           <button

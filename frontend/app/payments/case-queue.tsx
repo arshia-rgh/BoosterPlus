@@ -41,7 +41,10 @@ export default function CaseQueue() {
   const [params, setParams] = useSearchParams();
   const after = params.get("casesAfter") ?? "";
   const setAfter = (after: string) => {
-    setParams({ ...Object.fromEntries(params), casesAfter: after });
+    setParams((previous) => ({
+      ...Object.fromEntries(previous),
+      casesAfter: after,
+    }));
   };
   const resource = useResource(
     `/admin/cases?after=${encodeURIComponent(after)}`,
@@ -49,7 +52,10 @@ export default function CaseQueue() {
   );
   const outgoingAfter = params.get("outgoingAfter") ?? "";
   const setOutgoingAfter = (after: string) => {
-    setParams({ ...Object.fromEntries(params), outgoingAfter: after });
+    setParams((previous) => ({
+      ...Object.fromEntries(previous),
+      outgoingAfter: after,
+    }));
   };
   const outgoing = useResource(
     `/admin/finance/outgoing?after=${encodeURIComponent(outgoingAfter)}`,

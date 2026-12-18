@@ -527,11 +527,12 @@ export default function WalletPage() {
           }
           fallbackFocus={topupID ? topupSummary : withdrawalSummary}
           onClose={() => {
-            const next = new URLSearchParams(params);
-            if (order) next.set("order", order);
-            next.delete("topup");
-            next.delete("withdrawal");
-            setParams(next);
+            setParams((next) => {
+              if (order) next.set("order", order);
+              next.delete("topup");
+              next.delete("withdrawal");
+              return next;
+            });
           }}
         >
           {selectedTopup ? (

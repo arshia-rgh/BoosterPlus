@@ -250,13 +250,14 @@ function HistoryPages({
 }: {
   next: string;
   params: URLSearchParams;
-  change: (params: URLSearchParams) => void;
+  change: (update: (previous: URLSearchParams) => URLSearchParams) => void;
 }) {
   const { t } = useI18n("wallet");
   function page(after: string) {
-    const value = new URLSearchParams(params);
-    value.set("after", after);
-    change(value);
+    change((value) => {
+      value.set("after", after);
+      return value;
+    });
   }
   return (
     <nav
@@ -316,12 +317,12 @@ function FinanceWalletActivityView() {
         })}
         value={portal}
         onChange={(value) => {
-          setParams(
+          setParams((previous) =>
             Object.fromEntries(
               Object.entries({
                 portal: value,
-                user_id: params.get("user_id") ?? "",
-                kind: params.get("kind") ?? "",
+                user_id: previous.get("user_id") ?? "",
+                kind: previous.get("kind") ?? "",
               }).filter(([, entry]) => !!entry),
             ),
           );
@@ -420,7 +421,10 @@ function FinanceWalletActivityView() {
           },
         ]}
         apply={(next) => {
-          setParams({ ...(portal ? { portal } : {}), ...next });
+          setParams((previous) => {
+            const portal = previous.get("portal") ?? "";
+            return { ...(portal ? { portal } : {}), ...next };
+          });
         }}
       />
       <div className="admin-list-actions">
