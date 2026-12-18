@@ -117,6 +117,38 @@ it("leaves no focus target behind when filtering from an empty page cursor", () 
   );
   expect(screen.getByLabelText("Order status")).not.toHaveFocus();
 });
+// ui-ux-pro-max round 5: the live regions stay mounted through loading and
+// only their text changes, so each new count or "no match" is announced.
+it("keeps the count status mounted while loading and announces no match", () => {
+  vi.mocked(useResource).mockReturnValue({
+    data: null,
+    error: null,
+    loading: true,
+    reload: vi.fn(),
+  });
+  const view = render(
+    <MemoryRouter initialEntries={["/orders?state=completed"]}>
+      <OrderList />
+    </MemoryRouter>,
+  );
+  const live = view.container.querySelectorAll(
+    ".ui-visually-hidden [role=status]",
+  );
+  expect(live).toHaveLength(2);
+  live.forEach((region) => expect(region).toBeEmptyDOMElement());
+  mock([]);
+  view.rerender(
+    <MemoryRouter initialEntries={["/orders?state=completed"]}>
+      <OrderList />
+    </MemoryRouter>,
+  );
+  const after = view.container.querySelectorAll(
+    ".ui-visually-hidden [role=status]",
+  );
+  expect(after[0]).toBe(live[0]);
+  expect(after[1]).toBe(live[1]);
+  expect(after[1]).toHaveTextContent("No orders match these filters");
+});
 it("keeps an unsent search draft out of a status change", () => {
   mock([order]);
   render(
@@ -233,7 +265,9 @@ it("applies the status at once and the search on Enter, keeping the URL history 
     "state=completed",
   );
   expect(screen.getByLabelText("Search game or full order ID")).toHaveValue("");
-  expect(screen.getByText("No orders match these filters")).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: "No orders match these filters" }),
+  ).toBeVisible();
   expect(screen.getByText("Try another status or search.")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
   expect(

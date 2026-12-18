@@ -237,17 +237,24 @@ function OrderListView() {
           </div>
         </form>
       )}
-      {/* The filters apply in place, so the count is announced (WCAG 4.1.3). */}
-      {resource.data && (
-        <div className="ui-visually-hidden">
-          <ResultsBar
-            count={resource.data.orders.length}
-            singular="order"
-            plural="orders"
-            more={!!resource.data.next}
-          />
-        </div>
-      )}
+      {/* The filters apply in place, so the count is announced (WCAG 4.1.3).
+          Both regions stay mounted through loading and only their text
+          changes, so screen readers announce each new result. */}
+      <div className="ui-visually-hidden">
+        <ResultsBar
+          count={resource.data ? resource.data.orders.length : null}
+          singular="order"
+          plural="orders"
+          more={!!resource.data?.next}
+        />
+        <p role="status">
+          {filtered && resource.data && !resource.data.orders.length
+            ? t("list.noOrdersMatchTheseFilters", {
+                defaultValue: "No orders match these filters",
+              })
+            : ""}
+        </p>
+      </div>
       {!!resource.error && !!resource.data && (
         <RegionError
           error={resource.error}
