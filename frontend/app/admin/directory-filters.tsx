@@ -33,9 +33,12 @@ export function useDirectoryFilters() {
     query,
     after: current.get("after") ?? "",
     setAfter: (v: string) => {
-      if (v) current.set("after", v);
-      else current.delete("after");
-      setParams(current);
+      setParams((previous) => {
+        const next = new URLSearchParams(directorySearch(previous.toString()));
+        if (v) next.set("after", v);
+        else next.delete("after");
+        return next;
+      });
     },
     apply: (customer: string, state: string) => {
       setParams(new URLSearchParams({ customer, state }));

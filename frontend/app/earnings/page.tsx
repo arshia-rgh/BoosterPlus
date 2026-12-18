@@ -77,7 +77,7 @@ function EarningsListView({ admin }: { admin: boolean }) {
   const { region, retry } = useListRetry(query.toString(), resource);
   useRefreshOnReturn(resource.reload);
   const changePage = (after: string) => {
-    setParams({ ...Object.fromEntries(params), after });
+    setParams((previous) => ({ ...Object.fromEntries(previous), after }));
   };
   return (
     <section className="catalog-section wallet-admin" ref={region}>
@@ -186,9 +186,10 @@ function EarningsListView({ admin }: { admin: boolean }) {
             },
           ]}
           apply={(next) => {
-            const kept = new URLSearchParams(params);
-            for (const key of ["user_id", "state", "after"]) kept.delete(key);
-            setParams({ ...Object.fromEntries(kept), ...next });
+            setParams((kept) => {
+              for (const key of ["user_id", "state", "after"]) kept.delete(key);
+              return { ...Object.fromEntries(kept), ...next };
+            });
           }}
         />
       )}

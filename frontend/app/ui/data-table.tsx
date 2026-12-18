@@ -77,7 +77,7 @@ export type Sort = { key: string; direction: "ascending" | "descending" };
  */
 export function useUrlSort(
   params: URLSearchParams,
-  setParams: (next: URLSearchParams) => void,
+  setParams: (update: (previous: URLSearchParams) => URLSearchParams) => void,
   fallback: Sort,
   keys: string[],
 ): { sort: Sort; change: (next: Sort) => void; query: Record<string, string> } {
@@ -96,11 +96,12 @@ export function useUrlSort(
       dir: sort.direction === "ascending" ? "asc" : "desc",
     },
     change: (next) => {
-      const query = new URLSearchParams(params);
-      for (const name of ["after", "offset", "pages"]) query.delete(name);
-      query.set("sort", next.key);
-      query.set("dir", next.direction === "ascending" ? "asc" : "desc");
-      setParams(query);
+      setParams((query) => {
+        for (const name of ["after", "offset", "pages"]) query.delete(name);
+        query.set("sort", next.key);
+        query.set("dir", next.direction === "ascending" ? "asc" : "desc");
+        return query;
+      });
     },
   };
 }

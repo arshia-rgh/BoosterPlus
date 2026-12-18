@@ -307,9 +307,13 @@ function Editor({
     tabs.find(([key]) => key === params.get("section"))?.[0] ??
     "catalog-basics";
   const choose = (section: string) => {
-    const next = new URLSearchParams(params);
-    next.set("section", section);
-    setParams(next, { preventScrollReset: true, state: location.state });
+    setParams(
+      (next) => {
+        next.set("section", section);
+        return next;
+      },
+      { preventScrollReset: true, state: location.state },
+    );
   };
   const shownDraft = useRef("");
   // The row never wraps: bring the current section's tab into view (DESIGN
@@ -1564,13 +1568,17 @@ export default function CatalogAdmin() {
   const location: Location<unknown> = useLocation();
   const selected = params.get("game") ?? "";
   const setSelected = (game: string) => {
-    const next = new URLSearchParams(params);
-    if (game) next.set("game", game);
-    else next.delete("game");
-    next.delete("section");
     // The editor opens under the list: keep the scroll and let the editor
     // bring itself into view (Editor's first section focus).
-    setParams(next, { preventScrollReset: true, state: location.state });
+    setParams(
+      (next) => {
+        if (game) next.set("game", game);
+        else next.delete("game");
+        next.delete("section");
+        return next;
+      },
+      { preventScrollReset: true, state: location.state },
+    );
   };
   const [name, setName] = useState(""),
     [slug, setSlug] = useState(""),
@@ -1621,11 +1629,15 @@ export default function CatalogAdmin() {
     return { search: `?${next.toString()}` };
   };
   const filter = (key: string, value: string) => {
-    const next = new URLSearchParams(params);
-    if (value) next.set(key, value);
-    else next.delete(key);
-    next.delete("after");
-    setParams(next, { state: location.state });
+    setParams(
+      (next) => {
+        if (value) next.set(key, value);
+        else next.delete(key);
+        next.delete("after");
+        return next;
+      },
+      { state: location.state },
+    );
   };
   const stateLabel = (game: Listing["games"][number]) =>
     game.archived

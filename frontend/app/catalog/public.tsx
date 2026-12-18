@@ -451,9 +451,13 @@ function PackageDetails({
       ? pack.variants[0]?.key
       : pack.variants.find((v) => v.key === selected)?.key) ?? "";
   function setKey(value: string) {
-    const next = new URLSearchParams(params);
-    next.set("variant", value);
-    setParams(next, { preventScrollReset: true });
+    setParams(
+      (next) => {
+        next.set("variant", value);
+        return next;
+      },
+      { preventScrollReset: true },
+    );
   }
   const variant = pack.variants.find((v) => v.key === key),
     service = release.configuration.services.find(
