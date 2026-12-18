@@ -2,7 +2,6 @@
   "admin": {
     "addAServiceInBoostingFormsBefore": "概算料金を設定する前に、ブースティングフォームにサービスを追加してください。",
     "afterPayment": "支払い後",
-    "allCatalogDrafts": "すべてのカタログ下書き",
     "allStates": "すべての状態",
     "archived": "アーカイブ済み",
     "archivedGame": "アーカイブ済みゲーム",
@@ -14,7 +13,6 @@
     "catalogConfiguration": "カタログ設定",
     "catalogEditorPrivateDraft": "カタログ編集 · 非公開の下書き",
     "catalogPublished": "カタログを公開しました。",
-    "catalogSection": "カタログのセクション",
     "catalogSections": "カタログのセクション",
     "catalogState": "カタログの状態",
     "catalogUnavailableRetryLoadingDrafts": "カタログを利用できません。下書きの読み込みを再試行してください。",
@@ -133,7 +131,15 @@
     "withdrawArt": "アートの承認を取り消す",
     "artKitOnly": "「{{section}}」のアートワークは別物で、ゲームアートとして表示されることはありません。",
     "artApprovedSaved": "アートを承認しました。",
-    "artWithdrawnSaved": "アートの承認を取り消しました。"
+    "artWithdrawnSaved": "アートの承認を取り消しました。",
+    "artApprovedPill": "アート承認済み",
+    "artNotApprovedPill": "未承認",
+    "artAppliesAtOnce": "公開せずにすぐ適用されます。直近の本人確認が必要で、監査ログに記録されます。",
+    "gamesColumnActions": "操作",
+    "view": "表示",
+    "edit": "編集",
+    "cancel": "キャンセル",
+    "closeEditor": "エディターを閉じる"
   },
   "articlePromotionTarget": {
     "checkingSelectedArticle": "選択した記事を確認中…",
@@ -229,7 +235,6 @@
     "oneCodePerOrderChecksAreProvisional": "1注文につき1コードです。支払い可能な注文が使用枠を確保するまで確認結果は暫定です。割引によってウォレット残高が生まれることはありません。",
     "percentage": "パーセント",
     "perCustomerUsageLimit": "お客様ごとの使用回数上限",
-    "permanentCode": "固定コード：{{code}}",
     "fixedWithinStaffLimits": "補助通貨単位の正の整数。最小小計の{{admin}}%まで（オーナーは{{owner}}%まで）。",
     "refreshCouponList": "クーポン一覧を更新",
     "resaleDiscountsMustNotReduceAcceptedSeller": "再販売の割引で合意済みの出品者受取額を減らしてはいけません。再販売の決済はアカウント取引機能で利用可能になります。",
@@ -238,11 +243,9 @@
     "savedPolicySnapshotsExistingAcceptedContractsRetain": "保存済みルールのスナップショットです。既存の合意済み契約はそれぞれのスナップショットを保持します。",
     "selectCurrency": "通貨を選択",
     "startsAt": "開始日時",
-    "statusRevision": "· {{status}} · リビジョン {{revision}}",
     "theEndInstantIsExclusiveEnterAn": "終了時刻は対象に含まれません。タイムゾーン付きのISO日時を入力してください。",
     "yourDraftIsBasedOnTheLatest": "下書きは最新の保存済みリビジョンに基づいています。",
     "zeroMeansUnlimitedHeldAndRedeemedUses": "0は無制限です。確保済みと利用済みの回数は全リビジョンで合算されます。クーポンの編集や返金で使用回数はリセットされません。",
-    "viewCode": "{{code}}を表示",
     "facts": {
       "all": "すべて",
       "none": "なし",
@@ -258,8 +261,20 @@
       "packages": "パッケージ",
       "categories": "カテゴリー",
       "runs": "有効期間",
-      "runsRange": "<start/>～<end/>"
-    }
+      "runsRange": "<start/>～<end/>",
+      "unlimited": "無制限"
+    },
+    "couponCategory": "クーポンのカテゴリー",
+    "nameRevision": "{{name}} · リビジョン {{revision}}",
+    "limits": "上限",
+    "eligibility": "対象条件",
+    "saving": "保存中…",
+    "showRevisions": "リビジョンを表示",
+    "editLine": "{{code}}を編集 · {{status}} · リビジョン {{revision}}",
+    "editLineLatest": "{{code}}を編集 · {{status}} · リビジョン {{revision}} · 下書きは最新の保存済みリビジョンに基づいています。",
+    "nameStatus": "{{name}} · {{status}}",
+    "codeCannotBeRenamed": "コードの変更や再利用はできません。",
+    "chooseACoupon": "表示または編集するクーポンを選んでください。"
   },
   "couponValidation": {
     "chooseAtLeastOneCategory": "カテゴリを1つ以上選択してください。",

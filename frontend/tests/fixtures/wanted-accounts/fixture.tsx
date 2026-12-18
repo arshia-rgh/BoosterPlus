@@ -11,7 +11,7 @@ import { capabilitiesFor } from "../../../app/catalog/public-discovery";
 import { publicListingSchema } from "../../../app/resale/model";
 import { customerSession } from "../supplier-shop/data";
 import Inbox from "../../../app/support/inbox";
-import { PageHeader } from "../../../app/ui/page-header";
+import { PageHeader, PageTitleProvider } from "../../../app/ui/page-header";
 import catalog from "../mlbb-catalog/configuration167.json";
 import account from "../readability/account.json";
 import "../../../app/ui/base.css";
@@ -201,10 +201,18 @@ const router = createBrowserRouter([
       {
         path: "/support",
         element: (
-          <main id="main" className="page identity-page" data-portal="customer">
-            <PageHeader title="Support" eyebrow="My account" />
-            <Inbox />
-          </main>
+          // Card #568: the inbox fills the header's reserved slots, as Identity
+          // gives the real route (PageTitleProvider + afterSlot).
+          <PageTitleProvider>
+            <main
+              id="main"
+              className="page identity-page"
+              data-portal="customer"
+            >
+              <PageHeader title="Support" eyebrow="My account" afterSlot />
+              <Inbox />
+            </main>
+          </PageTitleProvider>
         ),
       },
       {

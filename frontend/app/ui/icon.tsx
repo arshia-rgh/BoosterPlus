@@ -42,6 +42,8 @@ export type IconName =
   | "minus-circle"
   | "newspaper"
   | "package"
+  | "paper-plane-tilt"
+  | "paperclip"
   | "percent"
   | "plugs-connected"
   | "pulse"

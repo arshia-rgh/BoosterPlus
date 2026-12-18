@@ -2,7 +2,6 @@
   "admin": {
     "addAServiceInBoostingFormsBefore": "配置估算前，请先在代练表单中添加服务。",
     "afterPayment": "付款后",
-    "allCatalogDrafts": "所有目录草稿",
     "allStates": "所有状态",
     "archived": "已归档",
     "archivedGame": "已归档游戏",
@@ -14,7 +13,6 @@
     "catalogConfiguration": "目录配置",
     "catalogEditorPrivateDraft": "目录编辑器 · 私有草稿",
     "catalogPublished": "目录已发布。",
-    "catalogSection": "目录分区",
     "catalogSections": "目录分区",
     "catalogState": "目录状态",
     "catalogUnavailableRetryLoadingDrafts": "目录不可用。请重试加载草稿。",
@@ -133,7 +131,15 @@
     "withdrawArt": "撤回美术批准",
     "artKitOnly": "“{{section}}”中的美术图是独立的：从不作为游戏美术图显示。",
     "artApprovedSaved": "美术已批准。",
-    "artWithdrawnSaved": "美术批准已撤回。"
+    "artWithdrawnSaved": "美术批准已撤回。",
+    "artApprovedPill": "美术已批准",
+    "artNotApprovedPill": "未批准",
+    "artAppliesAtOnce": "无需发布即可立即生效。需要近期验证，并记入审计日志。",
+    "gamesColumnActions": "操作",
+    "view": "查看",
+    "edit": "编辑",
+    "cancel": "取消",
+    "closeEditor": "关闭编辑器"
   },
   "articlePromotionTarget": {
     "checkingSelectedArticle": "正在检查已选文章…",
@@ -229,7 +235,6 @@
     "oneCodePerOrderChecksAreProvisional": "每个订单限用一个代码。检查结果为暂定值，直到可支付订单预留其使用次数。折扣绝不会生成钱包余额。",
     "percentage": "百分比",
     "perCustomerUsageLimit": "每位客户使用次数上限",
-    "permanentCode": "永久代码：{{code}}",
     "fixedWithinStaffLimits": "正整数最小货币单位，最多为最低小计的 {{admin}}%（所有者为 {{owner}}%）。",
     "refreshCouponList": "刷新优惠券列表",
     "resaleDiscountsMustNotReduceAcceptedSeller": "转售折扣不得减少已接受的卖家所得。账号交易功能开放后可进行转售结账。",
@@ -238,11 +243,9 @@
     "savedPolicySnapshotsExistingAcceptedContractsRetain": "已保存的政策快照；现有已接受合同保留各自的快照。",
     "selectCurrency": "选择货币",
     "startsAt": "开始时间",
-    "statusRevision": "· {{status}} · 修订版本 {{revision}}",
     "theEndInstantIsExclusiveEnterAn": "不包含结束时刻。请输入带时区的ISO时间戳。",
     "yourDraftIsBasedOnTheLatest": "您的草稿基于最新保存的修订版本。",
     "zeroMeansUnlimitedHeldAndRedeemedUses": "零表示无限制。预留和已核销次数跨所有修订版本累计；编辑或退款不会重置优惠券使用次数。",
-    "viewCode": "查看{{code}}",
     "facts": {
       "all": "全部",
       "none": "无",
@@ -258,8 +261,20 @@
       "packages": "套餐",
       "categories": "类别",
       "runs": "有效期",
-      "runsRange": "<start/>至<end/>"
-    }
+      "runsRange": "<start/>至<end/>",
+      "unlimited": "无限制"
+    },
+    "couponCategory": "优惠券类别",
+    "nameRevision": "{{name}} · 修订版本 {{revision}}",
+    "limits": "限制",
+    "eligibility": "适用条件",
+    "saving": "正在保存…",
+    "showRevisions": "显示修订版本",
+    "editLine": "编辑{{code}} · {{status}} · 修订版本 {{revision}}",
+    "editLineLatest": "编辑{{code}} · {{status}} · 修订版本 {{revision}} · 您的草稿基于最新保存的修订版本。",
+    "nameStatus": "{{name}} · {{status}}",
+    "codeCannotBeRenamed": "代码无法重命名或重复使用。",
+    "chooseACoupon": "选择一张优惠券以查看或编辑。"
   },
   "couponValidation": {
     "chooseAtLeastOneCategory": "请至少选择一个类别。",

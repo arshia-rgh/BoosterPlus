@@ -1,9 +1,12 @@
-import { StrictMode } from "react";
+import { StrictMode, useEffect } from "react";
 import { act, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The live tier in these tests; the host is replaced so no WebGL is needed.
 const registered: { model: unknown }[] = [];
+// Runs once from the stage's first passive effect, which React flushes before
+// the region's own passive effects: a tab hidden in that gap.
+let atFirstEffect: (() => void) | null = null;
 const scenes = vi.hoisted(() => ({ tier: "light" }));
 vi.mock("./gate", () => ({
   useSceneState: () => ({ tier: scenes.tier, minimal: false, paused: false }),
@@ -24,6 +27,11 @@ vi.mock("./stage", () => ({
     poster: React.ReactNode;
   }) => {
     registered.push({ model });
+    useEffect(() => {
+      const run = atFirstEffect;
+      atFirstEffect = null;
+      run?.();
+    }, []);
     return (
       <div data-testid="moment-stage" data-kind={model?.kind}>
         {poster}
@@ -78,6 +86,7 @@ beforeEach(() => {
   window.localStorage.clear();
   registered.length = 0;
   digests.length = 0;
+  atFirstEffect = null;
   const digest = crypto.subtle.digest.bind(crypto.subtle);
   vi.spyOn(crypto.subtle, "digest").mockImplementation((...args) => {
     const result = digest(...args);
@@ -220,5 +229,18 @@ describe("MomentRegion", () => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
     expect((registered.at(-1)?.model as { final: boolean }).final).toBe(true);
+  });
+  it("a tab hidden as the moment appears still ends it (§10.4)", async () => {
+    // The listener is attached at commit, so a hide before passive effects
+    // flush (a loaded test run, or a fast tab switch) is not missed.
+    const state = vi.spyOn(document, "visibilityState", "get");
+    atFirstEffect = () => {
+      state.mockReturnValue("hidden");
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+    render(region(payment, "hidden-at-mount"));
+    await waitFor(() => {
+      expect((registered.at(-1)?.model as { final: boolean }).final).toBe(true);
+    });
   });
 });

@@ -224,7 +224,9 @@ test("private codes wrap, expire after reveal and disappear on changed order con
     page.getByRole("heading", { name: "Delivery needs support review" }),
   ).toBeVisible();
 });
-test("delivery actions handle errors and reject a foreign verification destination", async ({
+// #344 moved the foreign-host check to the server (suppliers.verificationURL);
+// the page still refuses an unsafe URL shape (http, embedded credentials).
+test("delivery actions handle errors and reject an unsafe verification URL", async ({
   page,
 }, info) => {
   await page.goto(origin + "/delivery?state=pending&stage=error");
@@ -577,26 +579,25 @@ test("admin list and queue distinguish supplier orders from manual work", async 
     .getByRole("navigation", { name: "Admin navigation", exact: true })
     .getByRole("link", { name: "Shop deliveries" })
     .click();
-  // From 768 the queue is a table; below 768 it is a list of rows whose
-  // summary line reads "Game · Status · Delivery" (list rows, LISTS232).
-  const narrow = (page.viewportSize()?.width ?? 1280) < 768;
+  // AdmShopOrders: one "Shop deliveries" table at every width (label/value
+  // cards below 1280, so a cell's name may start with its column label).
   const cell = (value: string) =>
-    narrow
-      ? page
-          .getByRole("list", { name: "Shop deliveries" })
-          .getByRole("listitem")
-          .filter({ hasText: value })
-      : page.getByRole("cell", { name: new RegExp(`(?:^|\\s)${value}$`) });
+    page
+      .getByRole("table", { name: "Shop deliveries" })
+      .getByRole("cell", { name: new RegExp(`(?:^|\\s)${value}$`) });
   await expect(cell("Supplier delivery")).toBeVisible();
   await expect(cell("Unclaimed")).toBeVisible();
-  // ListFilters (§6.9): the queue is a grouped filter in the dialog.
-  await page.getByRole("button", { name: /^Filters/ }).click();
-  const filters = page.getByRole("dialog", { name: "Filter shop deliveries" });
-  await filters
-    .getByLabel("Delivery queue", { exact: true })
-    .selectOption("supplier");
-  await filters
-    .getByRole("button", { name: "Apply filters", exact: true })
+  // Each row still says when its delivery last changed.
+  await expect(
+    page
+      .getByRole("table", { name: "Shop deliveries" })
+      .locator("tbody time[datetime]")
+      .first(),
+  ).toBeVisible();
+  // The queue is a row of view tabs.
+  await page
+    .getByRole("navigation", { name: "Delivery queue views" })
+    .getByRole("link", { name: "From supplier", exact: true })
     .click();
   await expect(cell("Unclaimed")).toHaveCount(0);
   const orderLink = page.getByRole("link", {
@@ -640,14 +641,20 @@ test("admin list and queue distinguish supplier orders from manual work", async 
 test("shop editor toolbar actions share one gap and left edge", async ({
   page,
 }) => {
-  // R-088: below 768 the editor's toolbar is not shown, so the narrowest
-  // width that shows it is 768.
+  // AdmShopProduct: Refresh and Save sit in the page header. R-088: below
+  // 768 the editor is for reading, so Save is not shown; 768 is the
+  // narrowest width that shows it.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(origin + "/admin/shop/synthetic-product");
-  await expect(page.locator(".shop-toolbar")).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Save product draft" }),
+  ).toBeHidden();
   await page.setViewportSize({ width: 768, height: 1024 });
+  await expect(
+    page.getByRole("button", { name: "Save product draft" }),
+  ).toBeVisible();
   const actions = page.locator(
-    ".shop-toolbar > :is(.btn, .button, [data-edit-entry])",
+    ".shop-editor-actions > :is(.btn, [data-edit-entry])",
   );
   await expect(actions.first()).toBeVisible();
   expect(

@@ -28,7 +28,7 @@ function mount(draft: Draft) {
     [{ path: "/admin/catalog", element: <CatalogAdmin /> }],
     {
       initialEntries: [
-        `/admin/catalog?game=${draft.id}&section=catalog-publish`,
+        `/admin/catalog?game=${draft.id}&section=catalog-basics`,
       ],
     },
   );
@@ -74,6 +74,10 @@ it("approves a game's art at once, without publishing (#374)", async () => {
   approve.blur();
   answer({ ...mlbb, revision: 5, art_approved: true });
   expect(await screen.findByText("Art approved.")).toBeInTheDocument();
+  // Announced through a live region that was mounted before the result.
+  expect(
+    screen.getByText("Art approved.").closest(".ui-note")?.parentElement,
+  ).toHaveAttribute("role", "status");
   await waitFor(() => {
     expect(
       screen.getByRole("button", { name: "Withdraw art approval" }),

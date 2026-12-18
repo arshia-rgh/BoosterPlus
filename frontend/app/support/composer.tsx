@@ -11,11 +11,13 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type ReactNode,
   type SubmitEvent,
 } from "react";
 import { useRecordDraft } from "../ui/record-drafts";
 import { post, APIError } from "../identity/api";
 import { ErrorNotice, Select, Issues } from "../catalog/controls";
+import { Icon } from "../ui/icon";
 import { UploadImage } from "../media/attachment";
 import { messageSchema } from "./model";
 import { denied, uncertain, type Message } from "./chat-state";
@@ -36,6 +38,8 @@ export default function Composer({
   unavailable,
   done,
   fail,
+  tools,
+  showAudience = false,
 }: {
   base: string;
   admin: boolean;
@@ -45,8 +49,12 @@ export default function Composer({
   unavailable: boolean;
   done: (message: Message) => void;
   fail: (error: unknown) => void;
+  /** Staff: beside the audience control (board AdmConversation: "Send a form"). */
+  tools?: ReactNode;
+  /** Order chats keep the "To:" line: there a booster may read along. */
+  showAudience?: boolean;
 }) {
-  const { t, locale } = useI18n("support");
+  const { t, locale, formatNumber } = useI18n("support");
   const audience =
     audienceProp ??
     t("support:copy.customerAndPLAYORASupport", {
@@ -77,6 +85,20 @@ export default function Composer({
   const key = useRef(crypto.randomUUID()),
     lock = useRef(false),
     composing = useRef(false);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia(
+      "(min-width: 851px) and (hover: hover) and (pointer: fine)",
+    );
+    const update = () => {
+      setDesktop(query.matches);
+    };
+    update();
+    query.addEventListener("change", update);
+    return () => {
+      query.removeEventListener("change", update);
+    };
+  }, []);
   const input = useRef<HTMLTextAreaElement>(null);
   const attachButton = useRef<HTMLButtonElement>(null);
   const attachmentID = useId();
@@ -133,25 +155,35 @@ export default function Composer({
     !!drafts.public || !!drafts.internal || !!attachment || unknown,
     busy || uploadPending,
   );
-  useEffect(() => {
-    if (typeof window.matchMedia !== "function") return;
-    const query = window.matchMedia(
-      "(min-width: 851px) and (hover: hover) and (pointer: fine)",
-    );
-    const update = () => {
-      setDesktop(query.matches);
-    };
-    update();
-    query.addEventListener("change", update);
-    return () => {
-      query.removeEventListener("change", update);
-    };
-  }, []);
+  const valid =
+    body.trim().length > 0 &&
+    body.length <= 4000 &&
+    !uploadPending &&
+    (purpose !== "proof" ||
+      (proofAllowed && visibility === proofVisibility && !!attachment));
+  function shortcut(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (
+      event.key !== "Enter" ||
+      event.shiftKey ||
+      event.ctrlKey ||
+      event.altKey ||
+      event.metaKey ||
+      !desktop ||
+      !enterToSend ||
+      composing.current ||
+      event.nativeEvent.isComposing ||
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- Retain legacy IME-confirm detection alongside isComposing.
+      event.keyCode === 229
+    )
+      return;
+    event.preventDefault();
+    if (valid && editable) event.currentTarget.form?.requestSubmit();
+  }
   useEffect(() => {
     if (!input.current) return;
     input.current.style.height = "auto";
     input.current.style.height =
-      String(Math.min(128, input.current.scrollHeight)) + "px";
+      String(Math.min(160, input.current.scrollHeight)) + "px";
   }, [body]);
   useEffect(() => {
     if (busy) return;
@@ -172,15 +204,6 @@ export default function Composer({
     key.current = crypto.randomUUID();
   }, []);
   const editable = !busy && !unknown && !unavailable;
-  const valid =
-    body.trim().length > 0 &&
-    body.length <= 4000 &&
-    !uploadPending &&
-    (purpose !== "proof" ||
-      (proofAllowed &&
-        visibility === proofVisibility &&
-        (proofVisibility !== "internal" || admin) &&
-        !!attachment));
   async function send(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (lock.current || unavailable || uploadPending) return;
@@ -292,24 +315,6 @@ export default function Composer({
       setBusy(false);
     }
   }
-  function shortcut(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (
-      event.key !== "Enter" ||
-      event.shiftKey ||
-      event.ctrlKey ||
-      event.altKey ||
-      event.metaKey ||
-      !desktop ||
-      !enterToSend ||
-      composing.current ||
-      event.nativeEvent.isComposing ||
-      // eslint-disable-next-line @typescript-eslint/no-deprecated -- Retain legacy IME-confirm detection alongside isComposing.
-      event.keyCode === 229
-    )
-      return;
-    event.preventDefault();
-    if (valid && editable) event.currentTarget.form?.requestSubmit();
-  }
   return (
     <FieldValidation value={validation}>
       <form
@@ -327,56 +332,102 @@ export default function Composer({
           void send(event);
         }}
       >
-        <div className="composer-audience">
-          {admin ? (
-            <Select
-              name="visibility"
-              label={t("composer.messageAudience", {
+        {admin && (
+          <div className="composer-tools">
+            <div
+              className="composer-seg"
+              role="group"
+              aria-label={t("composer.messageAudience", {
                 defaultValue: "Message audience",
               })}
-              value={visibility}
-              disabled={!editable}
-              options={[
-                ["public", t("support:copy.reply", { defaultValue: "Reply" })],
+            >
+              {(
                 [
-                  "internal",
-                  t("support:copy.internalNote", {
-                    defaultValue: "Internal note",
-                  }),
-                ],
-              ]}
-              change={(next) => {
-                setVisibility(next);
-                setIssues([]);
-                setPurpose("message");
-                setAttachment("");
-                setUploadPending(false);
-                setUploadVersion((current) => current + 1);
-                setAttachmentsOpen(false);
-                setError(null);
-                setNotice(
-                  localizedText(
-                    "support:copy.separateDraftsAttachmentsResetWhenSwitchingAudience",
-                    {
-                      defaultValue:
-                        "Separate drafts. Attachments reset when switching audience.",
-                    },
-                  ),
-                );
-                key.current = crypto.randomUUID();
-              }}
-            />
-          ) : (
-            <strong>
-              {t("support:composer.to", {
-                defaultValue: "To: {{audience}}",
-                audience: audience,
-              })}
-            </strong>
-          )}
-          {proofAllowed &&
-            visibility === proofVisibility &&
-            (proofVisibility !== "internal" || admin) && (
+                  [
+                    "public",
+                    t("support:copy.reply", { defaultValue: "Reply" }),
+                  ],
+                  [
+                    "internal",
+                    t("support:copy.internalNote", {
+                      defaultValue: "Internal note",
+                    }),
+                  ],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={visibility === value}
+                  disabled={!editable}
+                  onClick={() => {
+                    if (visibility === value) return;
+                    setVisibility(value);
+                    setIssues([]);
+                    setPurpose("message");
+                    setAttachment("");
+                    setUploadPending(false);
+                    setUploadVersion((current) => current + 1);
+                    setAttachmentsOpen(false);
+                    setError(null);
+                    setNotice(
+                      localizedText(
+                        "support:copy.separateDraftsAttachmentsResetWhenSwitchingAudience",
+                        {
+                          defaultValue:
+                            "Separate drafts. Attachments reset when switching audience.",
+                        },
+                      ),
+                    );
+                    key.current = crypto.randomUUID();
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {proofAllowed && visibility === proofVisibility && (
+              <div className="composer-type">
+                <Select
+                  name="purpose"
+                  label={t("composer.messageType", {
+                    defaultValue: "Message type",
+                  })}
+                  value={purpose}
+                  disabled={!editable}
+                  options={[
+                    [
+                      "message",
+                      t("support:copy.message", { defaultValue: "Message" }),
+                    ],
+                    [
+                      "proof",
+                      proofVisibility === "internal"
+                        ? t("support:copy.internalProof", {
+                            defaultValue: "Internal proof",
+                          })
+                        : t("support:copy.publishedProof", {
+                            defaultValue: "Published proof",
+                          }),
+                    ],
+                  ]}
+                  change={(next) => {
+                    setPurpose(next);
+                    setIssues([]);
+                    key.current = crypto.randomUUID();
+                    if (next === "proof") setAttachmentsOpen(true);
+                  }}
+                />
+              </div>
+            )}
+            {tools}
+          </div>
+        )}
+        {!admin &&
+          proofAllowed &&
+          visibility === proofVisibility &&
+          proofVisibility !== "internal" && (
+            <div className="composer-type">
               <Select
                 name="purpose"
                 label={t("composer.messageType", {
@@ -391,13 +442,9 @@ export default function Composer({
                   ],
                   [
                     "proof",
-                    proofVisibility === "internal"
-                      ? t("support:copy.internalProof", {
-                          defaultValue: "Internal proof",
-                        })
-                      : t("support:copy.proofImages", {
-                          defaultValue: "Proof images",
-                        }),
+                    t("support:copy.publishedProof", {
+                      defaultValue: "Published proof",
+                    }),
                   ],
                 ]}
                 change={(next) => {
@@ -407,9 +454,9 @@ export default function Composer({
                   if (next === "proof") setAttachmentsOpen(true);
                 }}
               />
-            )}
-        </div>
-        {admin && visibility === "public" && (
+            </div>
+          )}
+        {showAudience && visibility === "public" && (
           <p className="composer-recipients">
             {t("support:composer.to", {
               defaultValue: "To: {{audience}}",
@@ -424,59 +471,61 @@ export default function Composer({
             })}
           </p>
         )}
-        <label htmlFor={labelID} className="sr-only">
-          {visibility === "internal"
-            ? t("support:copy.internalNote", { defaultValue: "Internal note" })
-            : t("support:copy.message", { defaultValue: "Message" })}
-        </label>
-        <textarea
-          id={labelID}
-          ref={input}
-          rows={1}
-          maxLength={4000}
-          disabled={!editable}
-          value={body}
-          aria-invalid={bodyError ? true : undefined}
-          aria-describedby={[helpID, bodyError ? labelID + "-error" : ""]
-            .filter(Boolean)
-            .join(" ")}
-          placeholder={
-            visibility === "internal"
-              ? t("support:copy.writeAPrivateStaffNote", {
-                  defaultValue: "Write a private staff note…",
+        <div className="composer-box">
+          <label htmlFor={labelID} className="sr-only">
+            {visibility === "internal"
+              ? t("support:copy.internalNote", {
+                  defaultValue: "Internal note",
                 })
-              : t("support:copy.writeYourMessage", {
-                  defaultValue: "Write your message…",
-                })
-          }
-          onChange={(event) => {
-            const text = event.target.value;
-            setDrafts((current) => ({ ...current, [visibility]: text }));
-            validation.correct("body");
-            key.current = crypto.randomUUID();
-            setError(null);
-            setNotice("");
-          }}
-          onKeyDown={shortcut}
-          onCompositionStart={() => {
-            composing.current = true;
-          }}
-          onCompositionEnd={() => {
-            composing.current = false;
-          }}
-        />
-        {bodyError && (
-          <p className="field-error" id={labelID + "-error"}>
-            {bodyError}
-          </p>
-        )}
-        <div className="composer-toolbar">
+              : t("support:copy.message", { defaultValue: "Message" })}
+          </label>
+          <textarea
+            id={labelID}
+            ref={input}
+            dir="auto"
+            rows={1}
+            maxLength={4000}
+            disabled={!editable}
+            value={body}
+            aria-invalid={bodyError ? true : undefined}
+            aria-describedby={[helpID, bodyError ? labelID + "-error" : ""]
+              .filter(Boolean)
+              .join(" ")}
+            placeholder={
+              visibility === "internal"
+                ? t("support:copy.writeAPrivateStaffNote", {
+                    defaultValue: "Write a private staff note…",
+                  })
+                : t("support:copy.writeYourMessage", {
+                    defaultValue: "Write your message…",
+                  })
+            }
+            onChange={(event) => {
+              const text = event.target.value;
+              setDrafts((current) => ({ ...current, [visibility]: text }));
+              validation.correct("body");
+              key.current = crypto.randomUUID();
+              setError(null);
+              setNotice("");
+            }}
+            onKeyDown={shortcut}
+            onCompositionStart={() => {
+              composing.current = true;
+            }}
+            onCompositionEnd={() => {
+              composing.current = false;
+            }}
+          />
           <button
             type="button"
-            className="chat-text-button"
+            className="btn composer-attach"
+            data-variant="quiet"
             disabled={!editable}
             ref={attachButton}
             id={attachmentID + "-trigger"}
+            aria-label={t("composer.attachImage", {
+              defaultValue: "Attach image",
+            })}
             aria-describedby={
               attachmentError ? attachmentID + "-error" : undefined
             }
@@ -486,16 +535,22 @@ export default function Composer({
               setAttachmentsOpen((current) => !current);
             }}
           >
-            {t("composer.attachImage", { defaultValue: "Attach image" })}
+            <Icon name="paperclip" />
           </button>
-          <small>{String(body.length)} / 4,000</small>
           <button
-            className="button"
+            className="btn"
+            data-variant={visibility === "internal" ? "secondary" : "primary"}
             type="submit"
             ref={sendButton}
             aria-describedby={error ? failureID : undefined}
             disabled={busy || unavailable || uploadPending}
           >
+            {visibility === "public" &&
+              !busy &&
+              !unknown &&
+              purpose !== "proof" && (
+                <Icon name="paper-plane-tilt" size="sm" directional />
+              )}
             {busy
               ? t("support:copy.sending", { defaultValue: "Sending…" })
               : unknown
@@ -514,17 +569,29 @@ export default function Composer({
                     ? t("support:copy.publishProof", {
                         defaultValue: "Publish proof",
                       })
-                    : t("support:copy.sendMessage", {
-                        defaultValue: "Send message",
-                      })}
+                    : admin
+                      ? t("support:copy.sendMessage", {
+                          defaultValue: "Send message",
+                        })
+                      : t("support:composer.send", { defaultValue: "Send" })}
           </button>
         </div>
+        {bodyError && (
+          <p className="field-error" id={labelID + "-error"}>
+            {bodyError}
+          </p>
+        )}
         {attachmentError && (
           <p id={attachmentID + "-error"} className="field-error">
             {attachmentError}
           </p>
         )}
-        <div id={attachmentID} ref={attachmentPanel} hidden={!attachmentsOpen}>
+        <div
+          id={attachmentID}
+          ref={attachmentPanel}
+          className="composer-attachment-panel"
+          hidden={!attachmentsOpen}
+        >
           <fieldset disabled={!editable} className="composer-attachment">
             <button
               type="button"
@@ -548,32 +615,42 @@ export default function Composer({
             />
           </fieldset>
         </div>
-        {desktop && (
-          <label className="composer-enter-preference">
-            <input
-              type="checkbox"
-              checked={enterToSend}
-              onChange={(event) => {
-                setEnterToSend(event.target.checked);
-              }}
-            />
-            {t("support:composer.pressEnter", {
-              defaultValue: "Press Enter to send",
-            })}
-          </label>
-        )}
-        <p id={helpID} className="composer-help">
-          {desktop && enterToSend
-            ? t("support:copy.enterToSendShiftEnterForANewLine", {
-                defaultValue: "Enter to send · Shift+Enter for a new line. ",
-              })
-            : t("support:copy.useTheSendButtonWhenReady", {
-                defaultValue: "Use the send button when ready. ",
+        <div className="composer-foot">
+          <p id={helpID} className="composer-help">
+            {!admin && <Icon name="lock-simple" size="sm" />}
+            <span>
+              {desktop && enterToSend
+                ? t("support:copy.enterToSendShiftEnterForANewLine", {
+                    defaultValue:
+                      "Enter to send · Shift+Enter for a new line. ",
+                  })
+                : t("support:copy.useTheSendButtonWhenReady", {
+                    defaultValue: "Use the send button when ready. ",
+                  })}
+              {!admin &&
+                t("support:composer.noPasswords", {
+                  defaultValue: "Never send passwords in messages.",
+                })}
+            </span>
+          </p>
+          {desktop && (
+            <label className="composer-enter-preference">
+              <input
+                type="checkbox"
+                checked={enterToSend}
+                onChange={(event) => {
+                  setEnterToSend(event.target.checked);
+                }}
+              />
+              {t("support:composer.pressEnter", {
+                defaultValue: "Press Enter to send",
               })}
-          {t("support:composer.noPasswords", {
-            defaultValue: "Never send passwords in messages.",
-          })}
-        </p>
+            </label>
+          )}
+          <small className="composer-count">
+            {formatNumber(body.length)} / {formatNumber(4000)}
+          </small>
+        </div>
         <div id={failureID}>
           {unknown && (
             <p role="status">

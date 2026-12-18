@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../i18n/provider";
 import { Link } from "../portal-router";
 import { Icon } from "../ui/icon";
@@ -79,6 +80,31 @@ export function StepList({
   const previous = index > 0 ? labels[index - 1] : undefined;
   const previousBack =
     previous === undefined ? undefined : targets.get(previous);
+  // Below 768 the row scrolls sideways when the text is enlarged; only then
+  // is it a tab stop, so keyboard users can scroll it (WCAG 2.1.1; axe
+  // scrollable-region-focusable, card #586) without an idle stop elsewhere.
+  const list = useRef<HTMLOListElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  const key = labels.join("\n");
+  useEffect(() => {
+    const element = list.current;
+    if (!element) return;
+    const measure = () => {
+      setScrolls(element.scrollWidth > element.clientWidth);
+    };
+    measure();
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? undefined
+        : new ResizeObserver(measure);
+    observer?.observe(element);
+    // A step's label can grow (current step, text size) without the row
+    // itself changing size.
+    for (const item of element.children) observer?.observe(item);
+    return () => {
+      observer?.disconnect();
+    };
+  }, [key]);
   return (
     // `data-step-track`: the hook A's money check uses (H-BT05-1).
     <div className="purchase-stepper" data-step-track>
@@ -88,7 +114,13 @@ export function StepList({
           <BackToStep label={displayLabel(previous)} back={previousBack} />
         </p>
       )}
-      <ol className="purchase-steps" aria-label={name}>
+      <ol
+        className="purchase-steps"
+        ref={list}
+        aria-label={name}
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scroll container while it scrolls, see above
+        tabIndex={scrolls ? 0 : undefined}
+      >
         {labels.map((label, i) => {
           const target = i < index ? targets.get(label) : undefined;
           return (

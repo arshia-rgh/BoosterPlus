@@ -22,8 +22,7 @@
   .catalog-editor section {
     margin: 2.5rem 0;
   }
-  .catalog-preview,
-  .catalog-publication {
+  .catalog-preview {
     border: 1px solid var(--line);
     border-radius: var(--radius-sm);
     padding: 1.2rem;
@@ -40,13 +39,6 @@
   .catalog-editor-fields > legend {
     font-size: 1.5rem;
     margin-bottom: 1rem;
-  }
-  .catalog-heading {
-    display: flex;
-    gap: 1rem;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
   }
   .catalog-json {
     max-height: 30rem;

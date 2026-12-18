@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
@@ -811,4 +812,101 @@ it("keeps staff and booster wording in the third person on a shared form", async
   await screen.findByText(
     "For the customer. You and PLAYORA support can see the answers.",
   );
+});
+
+// Card #568: the staff page puts "Send a form" inside the composer's form;
+// the editor's own submits must never reach it (it would send the draft).
+it("keeps the form editor's submits away from an enclosing composer form", async () => {
+  vi.mocked(get).mockResolvedValue({
+    open: true,
+    booster: false,
+    purposes: [
+      {
+        key: "information",
+        label: "Information",
+        modes: ["request", "share"],
+        max_hours: 720,
+      },
+    ],
+    unavailable: [],
+  });
+  const composer = vi.fn((event: { preventDefault: () => void }) => {
+    event.preventDefault();
+  });
+  render(
+    <MemoryRouter>
+      <form onSubmit={composer}>
+        <CreateChatForm base="/admin/conversations/chat" changed={vi.fn()} />
+      </form>
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /Send a form/ }));
+  fireEvent.change(await screen.findByLabelText("Title"), {
+    target: { value: "Schedule" },
+  });
+  fireEvent.change(screen.getByLabelText("Field label"), {
+    target: { value: "Available time" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Check and send" }));
+  expect(
+    screen.getByRole("heading", { name: "What they’ll see" }),
+  ).toBeInTheDocument();
+  expect(composer).not.toHaveBeenCalled();
+});
+
+// Designer review r1 (card #568): the footer Cancel asks before it drops a
+// draft, as the close button does, and closes at once when nothing is typed.
+it("guards the Send a form Cancel like the close button", async () => {
+  vi.mocked(get).mockResolvedValue({
+    open: true,
+    booster: false,
+    purposes: [
+      {
+        key: "information",
+        label: "Information",
+        modes: ["request", "share"],
+        max_hours: 720,
+      },
+    ],
+    unavailable: [],
+  });
+  render(
+    <MemoryRouter>
+      <CreateChatForm base="/admin/conversations/chat" changed={vi.fn()} />
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /Send a form/ }));
+  expect(
+    await screen.findByText("They answer here in the chat."),
+  ).toBeVisible();
+  fireEvent.change(screen.getByLabelText("Title"), {
+    target: { value: "Schedule" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  expect(screen.getByLabelText("Title")).toHaveValue("Schedule");
+});
+
+// Engineer review r12 (card #568): no empty footer strip until the form can
+// be sent; a closed conversation only says to reopen it.
+it("shows no footer in the Send a form dialog of a closed conversation", async () => {
+  vi.mocked(get).mockResolvedValue({
+    open: false,
+    booster: false,
+    purposes: [],
+    unavailable: [],
+  });
+  render(
+    <MemoryRouter>
+      <CreateChatForm base="/admin/conversations/chat" changed={vi.fn()} />
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /Send a form/ }));
+  const dialog = await screen.findByRole("dialog", { name: "Send a form" });
+  expect(
+    await within(dialog).findByText(
+      "Reopen the conversation before sending a form.",
+    ),
+  ).toBeVisible();
+  expect(dialog.querySelector(".form-dialog-foot")).toBeNull();
 });

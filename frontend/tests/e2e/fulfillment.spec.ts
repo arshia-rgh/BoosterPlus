@@ -256,7 +256,10 @@ test("paid work supports both modes, narrow booster access and reviewed completi
     expect(sharedHref).toBeTruthy();
     expect(sharedHref).toContain(`/admin/orders/${accountID}?`);
     await shared.click();
-    await page.getByLabel("Message audience").selectOption("internal");
+    await page
+      .getByRole("group", { name: "Message audience" })
+      .getByRole("button", { name: "Internal note" })
+      .click();
     await page
       .getByLabel("Internal note", { exact: true })
       .fill("Internal scope never shared with boosters");
@@ -270,9 +273,7 @@ test("paid work supports both modes, narrow booster access and reviewed completi
     await buyer
       .getByLabel("Message", { exact: true })
       .fill("Ready to coordinate with assigned staff");
-    await buyer
-      .getByRole("button", { name: "Send message", exact: true })
-      .click();
+    await buyer.getByRole("button", { name: "Send", exact: true }).click();
     await expect(buyer.locator(".message-list")).toContainText(
       "Ready to coordinate with assigned staff",
     );

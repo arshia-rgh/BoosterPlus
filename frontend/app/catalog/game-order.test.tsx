@@ -2,11 +2,12 @@ import {
   act,
   fireEvent,
   render,
+  within,
   screen,
   waitFor,
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 import { get, post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { gameGroups, homeState, staffHomeStates } from "./game-state";
@@ -197,7 +198,8 @@ it("saves a position at once, without publishing", async () => {
     revision: 5,
     display_order: 2,
   });
-  const router = mount(`/admin/catalog?game=${id}&section=catalog-publish`);
+  // The position card sits beside the game fields (AdmCatalog board).
+  const router = mount(`/admin/catalog?game=${id}&section=catalog-basics`);
   const field = await screen.findByLabelText("Position (1–999)");
   const save = screen.getByRole("button", { name: "Save position" });
   expect(save).toBeDisabled();
@@ -247,10 +249,10 @@ it("saves a position at once, without publishing", async () => {
   });
   // Leaving the section and coming back keeps the normal section focus.
   await act(() =>
-    router.navigate(`/admin/catalog?game=${id}&section=catalog-basics`),
+    router.navigate(`/admin/catalog?game=${id}&section=catalog-faq`),
   );
   await act(() =>
-    router.navigate(`/admin/catalog?game=${id}&section=catalog-publish`),
+    router.navigate(`/admin/catalog?game=${id}&section=catalog-basics`),
   );
   expect(field).not.toHaveFocus();
 });
@@ -268,7 +270,7 @@ it("guards leaving with a typed position, and Discard restores it", async () => 
     display_order: 100,
     configuration: emptyConfiguration("Dota 2"),
   } satisfies Draft);
-  mount(`/admin/catalog?game=${id}&section=catalog-publish`);
+  const router = mount(`/admin/catalog?game=${id}&section=catalog-basics`);
   const field = await screen.findByLabelText("Position (1–999)");
   // "100.0" is not the saved "100": Enter shows the error instead of nothing.
   fireEvent.change(field, { target: { value: "100.0" } });
@@ -279,18 +281,101 @@ it("guards leaving with a typed position, and Discard restores it", async () => 
     await screen.findByText("Enter a whole number from 1 to 999."),
   ).toBeInTheDocument();
   fireEvent.change(field, { target: { value: "6" } });
-  fireEvent.click(screen.getByRole("button", { name: "All catalog drafts" }));
+  // Closing the draft (the game leaves the address) is guarded.
+  await act(() => router.navigate("/admin/catalog"));
   expect(
     await screen.findByText("You have unsaved catalog edits."),
   ).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Stay in editor" }));
   expect(field).toHaveValue("6");
   fireEvent.click(
-    // Inside the closed Maintenance disclosure.
-    screen.getByRole("button", { name: "Discard unsaved edits", hidden: true }),
+    within(screen.getByRole("region", { name: "Maintenance" })).getByRole(
+      "button",
+      { name: "Discard unsaved edits" },
+    ),
   );
   expect(field).toHaveValue("100");
   expect(post).not.toHaveBeenCalled();
+});
+
+it("opens a linked draft only once the game list above it has loaded (no layout shift)", async () => {
+  vi.mocked(get).mockReturnValue(new Promise(() => {}));
+  vi.mocked(useResource).mockReturnValue({
+    data: null,
+    loading: true,
+    error: null,
+    reload: vi.fn(),
+  });
+  const router = createMemoryRouter(
+    [{ path: "/admin/catalog", element: <CatalogAdmin /> }],
+    {
+      initialEntries: [
+        "/admin/catalog?game=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      ],
+    },
+  );
+  render(<RouterProvider router={router} />);
+  expect(screen.queryByText("Loading draft…")).not.toBeInTheDocument();
+  vi.mocked(useResource).mockReturnValue({
+    data: listing,
+    loading: false,
+    error: null,
+    reload: vi.fn(),
+  });
+  // Any navigation re-renders the page with the loaded list.
+  await act(() =>
+    router.navigate(
+      "/admin/catalog?game=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb&state=",
+    ),
+  );
+  expect(screen.getByText("Loading draft…")).toBeInTheDocument();
+  // A filter resets the list, but the open editor (and its edits) stays.
+  vi.mocked(useResource).mockReturnValue({
+    data: null,
+    loading: true,
+    error: null,
+    reload: vi.fn(),
+  });
+  await act(() =>
+    router.navigate(
+      "/admin/catalog?game=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb&search=dota",
+    ),
+  );
+  expect(screen.getByText("Loading draft…")).toBeInTheDocument();
+  // Close returns to the plain list.
+  fireEvent.click(screen.getByRole("button", { name: "Close editor" }));
+  await waitFor(() => {
+    expect(router.state.location.search).not.toContain("game=");
+  });
+  expect(screen.queryByText("Loading draft…")).not.toBeInTheDocument();
+});
+
+it("keeps the open editor and its section when paging the game list", async () => {
+  vi.mocked(get).mockReturnValue(new Promise(() => {}));
+  vi.mocked(useResource).mockReturnValue({
+    data: { ...listing, next: "page-2" },
+    loading: false,
+    error: null,
+    reload: vi.fn(),
+  });
+  const game = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const router = createMemoryRouter(
+    [{ path: "/admin/catalog", element: <CatalogAdmin /> }],
+    { initialEntries: [`/admin/catalog?game=${game}&section=catalog-faq`] },
+  );
+  render(<RouterProvider router={router} />);
+  fireEvent.click(screen.getByRole("link", { name: "More drafts" }));
+  await waitFor(() => {
+    expect(router.state.location.search).toContain("after=page-2");
+  });
+  expect(router.state.location.search).toContain(`game=${game}`);
+  expect(router.state.location.search).toContain("section=catalog-faq");
+  expect(screen.getByText("Loading draft…")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("link", { name: "First catalog page" }));
+  await waitFor(() => {
+    expect(router.state.location.search).not.toContain("after=");
+  });
+  expect(router.state.location.search).toContain(`game=${game}`);
 });
 
 it("keeps the pages already read when a later page fails", async () => {
@@ -304,4 +389,182 @@ it("keeps the pages already read when a later page fails", async () => {
   vi.stubGlobal("fetch", fetcher);
   const listing = await loadAllGames();
   expect(listing.games.map((g) => g.slug)).toEqual(["a"]);
+});
+
+it("closes the editor after deleting an unpublished draft, with no leave prompt", async () => {
+  const id = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  const draft: Draft = {
+    id,
+    slug: "new-game",
+    revision: 1,
+    published: false,
+    paused: false,
+    archived: false,
+    current_release: "",
+    configuration: emptyConfiguration("New game"),
+  };
+  vi.mocked(get).mockResolvedValue(draft);
+  vi.mocked(post).mockResolvedValue(null);
+  // The Maintenance card (and its delete control) is on Basics.
+  const router = mount(`/admin/catalog?game=${id}&section=catalog-basics`);
+  fireEvent.click(
+    await screen.findByLabelText("Delete this unpublished draft permanently"),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Delete unpublished draft" }),
+  );
+  await waitFor(() => {
+    expect(router.state.location.search).not.toContain("game=");
+  });
+  // The URL changes before React re-renders: wait for the editor to go too.
+  await waitFor(() => {
+    expect(screen.queryByRole("region", { name: /Catalog editor/ })).toBeNull();
+  });
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+it("brings the open editor into view on Edit, keeping its section", async () => {
+  const draft: Draft = {
+    id: "dota-2",
+    slug: "dota-2",
+    revision: 1,
+    published: false,
+    paused: false,
+    archived: false,
+    current_release: "",
+    configuration: emptyConfiguration("dota-2"),
+  };
+  vi.mocked(get).mockResolvedValue(draft);
+  const scroll = vi.fn();
+  Element.prototype.scrollIntoView = scroll;
+  const router = mount("/admin/catalog?game=dota-2&section=catalog-faq");
+  await screen.findByRole("heading", { name: /Catalog editor/ });
+  const before = router.state.location.search;
+  fireEvent.click(screen.getByRole("button", { name: "Edit dota-2" }));
+  expect(router.state.location.search).toBe(before);
+  expect(scroll).toHaveBeenCalledWith({ block: "start" });
+  expect(scroll.mock.contexts.at(-1)).toHaveAttribute(
+    "id",
+    "catalog-editor-title",
+  );
+  // Focus moves with the view, onto the open section's tab.
+  expect(
+    within(
+      screen.getByRole("navigation", { name: "Catalog sections" }),
+    ).getByRole("link", { name: "FAQ" }),
+  ).toHaveFocus();
+});
+it("nests the Game & ranks cards under the section heading", async () => {
+  const draft: Draft = {
+    id: "dota-2",
+    slug: "dota-2",
+    revision: 1,
+    published: false,
+    paused: false,
+    archived: false,
+    current_release: "",
+    configuration: emptyConfiguration("dota-2"),
+  };
+  vi.mocked(get).mockResolvedValue(draft);
+  mount("/admin/catalog?game=dota-2&section=catalog-basics");
+  expect(
+    await screen.findByRole("heading", { level: 4, name: "Homepage position" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { level: 4, name: "Game art" }),
+  ).toBeInTheDocument();
+  // English game copy keeps its own direction in an Arabic workspace.
+  expect(screen.getByLabelText("Game name")).toHaveAttribute("dir", "auto");
+  expect(screen.getByLabelText("Game description")).toHaveAttribute(
+    "dir",
+    "auto",
+  );
+});
+it("focuses the leave prompt when a list action meets unsaved edits", async () => {
+  const id = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  const draft: Draft = {
+    id,
+    slug: "new-game",
+    revision: 1,
+    published: false,
+    paused: false,
+    archived: false,
+    current_release: "",
+    configuration: emptyConfiguration("New game"),
+  };
+  vi.mocked(get).mockResolvedValue(draft);
+  mount(`/admin/catalog?game=${id}&section=catalog-basics`);
+  fireEvent.change(await screen.findByLabelText("Game name"), {
+    target: { value: "Edited name" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Close editor" }));
+  const prompt = await screen.findByText("You have unsaved catalog edits.");
+  await waitFor(() => {
+    expect(prompt.closest(".catalog-leave")).toHaveFocus();
+  });
+});
+
+it("creates a draft from the dialog and opens it under the game list (AdmCatalog)", async () => {
+  const id = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  const created: Draft = {
+    id,
+    slug: "new-game",
+    revision: 1,
+    published: false,
+    paused: false,
+    archived: false,
+    current_release: "",
+    configuration: emptyConfiguration("New game"),
+  };
+  vi.mocked(post).mockResolvedValue(created);
+  vi.mocked(get).mockResolvedValue(created);
+  // jsdom has no modal dialogs.
+  Object.defineProperties(HTMLDialogElement.prototype, {
+    showModal: {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.setAttribute("open", "");
+      },
+    },
+    close: {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.removeAttribute("open");
+      },
+    },
+  });
+  onTestFinished(() => {
+    Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+    Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
+  });
+  mount("/admin/catalog");
+  const table = screen.getByRole("table", { name: "Game catalogs" });
+  expect(within(table).getByText("/mobile-legends")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Create a game draft" }));
+  const dialog = await screen.findByRole("dialog", {
+    name: "Create a game draft",
+  });
+  fireEvent.change(within(dialog).getByLabelText("New game name"), {
+    target: { value: "New game" },
+  });
+  fireEvent.change(within(dialog).getByLabelText(/New game slug/), {
+    target: { value: "new-game" },
+  });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Create draft" }));
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledWith(
+      "/admin/catalog/games",
+      expect.objectContaining({ slug: "new-game" }),
+      expect.anything(),
+    );
+  });
+  expect(
+    await screen.findByRole("region", {
+      name: "Catalog editor · private draft",
+    }),
+  ).toBeInTheDocument();
+  // The list stays on the page beside the open draft.
+  expect(screen.getByRole("table", { name: "Game catalogs" })).toBeVisible();
+  expect(
+    screen.queryByRole("dialog", { name: "Create a game draft" }),
+  ).not.toBeInTheDocument();
 });

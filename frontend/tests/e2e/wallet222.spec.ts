@@ -1124,15 +1124,16 @@ test("shop proof is composed internally and public replies stay ordinary message
   await page.setViewportSize({ width: 390, height: 960 });
   const state = await fixture(page, "admin");
   await page.goto(origin + "/admin/review?scene=proof");
-  await expect(page.getByLabel("Message audience")).toBeVisible();
+  const audience = page.getByRole("group", { name: "Message audience" });
+  await expect(audience).toBeVisible();
   await expect(page.getByLabel("Message type")).toHaveCount(0);
-  await page.getByLabel("Message audience").selectOption("internal");
+  await audience.getByRole("button", { name: "Internal note" }).click();
   await page.getByLabel("Message type").selectOption("proof");
   await expect(
     page.getByRole("button", { name: "Save staff proof (internal)" }),
   ).toBeVisible();
   await capture(page, "internal-shop-proof-390");
-  await page.getByLabel("Message audience").selectOption("public");
+  await audience.getByRole("button", { name: "Reply" }).click();
   await expect(page.getByLabel("Message type")).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Send message" }),

@@ -1,0 +1,155 @@
+/* Notifications (customer), Activity (booster, admin): the canvas boards
+   Notifications, ProActivity and AdmActivity (card #568). */
+@layer features {
+  .activity-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-inline-size: 0;
+  }
+  .activity-link {
+    color: var(--action);
+    font-size: var(--fs-small);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  @media (hover: hover) {
+    .activity-link:hover {
+      color: var(--action-hover);
+    }
+  }
+  .activity-busy {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .activity-spinner {
+    inline-size: var(--icon-sm);
+    block-size: var(--icon-sm);
+  }
+
+  /* The list card: rows divided by a hairline, the first one included. */
+  .activity-card {
+    margin: 0;
+    padding: var(--space-2) 20px;
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+    list-style: none;
+  }
+  .activity-state {
+    padding-block: var(--space-4);
+    color: var(--text-muted);
+  }
+  .activity-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px var(--space-1);
+    border-block-start: 1px solid var(--line);
+    color: var(--text);
+    text-decoration: none;
+  }
+  .activity-row:focus-visible {
+    outline-offset: -2px;
+  }
+  .activity-tile {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: 40px;
+    block-size: 40px;
+    border-radius: 50%;
+    background: var(--surface-3);
+    color: var(--action);
+  }
+  .activity-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-inline-size: 0;
+  }
+  .activity-label {
+    overflow-wrap: anywhere;
+  }
+  /* Boards: only the customer Notifications page bolds unread titles;
+     ProActivity and AdmActivity mark them with the dot alone. */
+  [data-portal="customer"] [data-unread] .activity-label {
+    font-weight: 600;
+  }
+  .activity-meta {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+    overflow-wrap: anywhere;
+  }
+  .activity-unread {
+    flex: none;
+    inline-size: var(--status-dot);
+    block-size: var(--status-dot);
+    border-radius: 50%;
+    background: var(--action);
+  }
+
+  /* Booster and staff: a plain list of rail rows with an info dot. */
+  .activity-card[data-rail] {
+    padding: var(--space-2) var(--space-3);
+  }
+  .activity-row[data-rail] {
+    padding: 14px var(--space-2);
+    border-block-start: 0;
+    border-radius: var(--radius-md);
+    transition: background-color var(--dur-base) var(--ease-out);
+  }
+  [data-rail] > .activity-item + .activity-item {
+    border-block-start: 1px solid var(--line);
+  }
+  @media (hover: hover) {
+    /* DESIGN §3.3: surface-2 is the hover row (surface-1 was the card). */
+    .activity-row[data-rail]:hover {
+      background: var(--surface-2);
+    }
+    .activity-row:hover .activity-label {
+      color: var(--action-hover);
+    }
+  }
+  .activity-dot {
+    flex: none;
+    inline-size: var(--status-dot);
+    block-size: var(--status-dot);
+    border-radius: 50%;
+    background: var(--info);
+    opacity: 0;
+  }
+  .activity-row[data-unread] .activity-dot {
+    opacity: 1;
+  }
+  .activity-chevron {
+    flex: none;
+    color: var(--text-subtle);
+  }
+  .activity-pager {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-3);
+  }
+  /* Staff and booster: Mark all read lands with the list, so the header
+     never grows under the reader; it sits close to the list it acts on. */
+  .activity-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    margin-block-end: calc(var(--space-3) - var(--space-6));
+  }
+  /* The customer's link and Mark all read share one row under the h1 (board
+     Notifications 390) at every width, since titles wrap differently per
+     language; the row keeps its height whether or not the button shows. */
+  .page-heading-actions:has(.activity-link) {
+    flex-basis: 100%;
+    min-block-size: var(--control-h-sm);
+  }
+}

@@ -1,10 +1,12 @@
 import { useLayoutEffect } from "react";
 import {
   act,
+  configure,
   fireEvent,
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -12,6 +14,9 @@ import { APIError, get, post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import CatalogAdmin from "./admin";
 import { emptyConfiguration, type Draft } from "./model";
+// These tests render the whole catalog page; under a parallel build one took
+// 1531 ms, past the 1 s default for finds and waits.
+configure({ asyncUtilTimeout: 3000 });
 
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
@@ -259,14 +264,12 @@ it("does not pull focus away from later navigation when a save fails", async () 
   expect(screen.getByRole("alert")).toHaveTextContent("Unavailable");
 });
 
-it("keeps the draft and section identity when the narrow catalog selector changes", async () => {
+it("keeps the draft and section identity when the catalog section tab changes", async () => {
   const router = mount();
   fireEvent.change(await screen.findByLabelText("Game name"), {
     target: { value: "Retained catalog draft" },
   });
-  fireEvent.change(screen.getByLabelText("Catalog section"), {
-    target: { value: "catalog-faq" },
-  });
+  fireEvent.click(screen.getByRole("link", { name: "FAQ" }));
   await waitFor(() => {
     expect(router.state.location.search).toContain("section=catalog-faq");
   });
@@ -296,36 +299,257 @@ it("retains exact saved-preview publish guards and keeps maintenance separate", 
   );
   mount();
   await screen.findByLabelText("Game name");
-  fireEvent.change(screen.getByLabelText("Catalog section"), {
-    target: { value: "catalog-publish" },
-  });
+  // Maintenance is its own card beside the game fields, not in the publish step.
+  const maintenance = screen.getByRole("region", { name: "Maintenance" });
+  expect(maintenance.closest("#catalog-basics")).not.toBeNull();
+  expect(
+    within(maintenance).getByRole("button", { name: "Resume ordering" }),
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole("link", { name: "Review & publish" }));
   expect(
     screen.getByRole("button", { name: "Publish catalog" }),
   ).toBeDisabled();
   expect(
     screen.queryByRole("button", { name: "Save draft" }),
   ).not.toBeInTheDocument();
-  const maintenance = screen.getByRole("button", { name: /^Maintenance/ });
-  expect(maintenance.closest(".catalog-maintenance")).not.toBeNull();
-  expect(maintenance).toHaveAttribute("aria-expanded", "false");
-  expect(screen.getByText(/Ordering paused/, { selector: "p" })).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Preview saved draft" }));
   await waitFor(() =>
     expect(
       screen.getByRole("button", { name: "Publish catalog" }),
     ).toBeEnabled(),
   );
-  fireEvent.change(screen.getByLabelText("Catalog section"), {
-    target: { value: "catalog-basics" },
-  });
+  fireEvent.click(screen.getByRole("link", { name: "Game & ranks" }));
   fireEvent.change(screen.getByLabelText("Game description"), {
     target: { value: "An unsent change" },
   });
-  fireEvent.change(screen.getByLabelText("Catalog section"), {
-    target: { value: "catalog-publish" },
-  });
+  fireEvent.click(screen.getByRole("link", { name: "Review & publish" }));
   expect(
     screen.getByRole("button", { name: "Publish catalog" }),
   ).toBeDisabled();
   expect(post).not.toHaveBeenCalled();
+});
+
+it("scrolls a newly opened draft into view once, then keeps the scroll on tab changes", async () => {
+  const focus = vi.spyOn(HTMLElement.prototype, "focus");
+  mount();
+  await screen.findByLabelText("Game name");
+  // The editor opens under the game list: its first section focus scrolls.
+  await waitFor(() => {
+    const calls = focus.mock.calls.map(([options], index) => ({
+      id: (focus.mock.contexts.at(index) as HTMLElement).id,
+      preventScroll: options?.preventScroll,
+    }));
+    expect(calls).toContainEqual({
+      id: "catalog-basics",
+      preventScroll: false,
+    });
+  });
+  focus.mockClear();
+  fireEvent.click(screen.getByRole("link", { name: "FAQ" }));
+  await waitFor(() => {
+    expect(document.getElementById("catalog-faq")).toHaveFocus();
+  });
+  const faqCall = focus.mock.contexts.findIndex(
+    (element) => (element as HTMLElement).id === "catalog-faq",
+  );
+  expect(focus.mock.calls.at(faqCall)?.[0]).toEqual({ preventScroll: true });
+});
+
+it("loads earlier releases once even when the button is pressed twice", async () => {
+  const draft: Draft = {
+    id,
+    slug: "synthetic-game",
+    revision: 1,
+    published: false,
+    paused: false,
+    archived: false,
+    current_release: "",
+    configuration: emptyConfiguration("Synthetic game"),
+  };
+  const releases = Array.from({ length: 20 }, (_, index) => ({
+    id: `release-${String(index)}`,
+    game_id: id,
+    slug: draft.slug,
+    version: 20 - index,
+    paused: false,
+    created_at: "2026-12-01T10:00:00Z",
+    configuration: draft.configuration,
+  }));
+  vi.mocked(get).mockImplementation((path: string) =>
+    path.includes("/history?before=")
+      ? new Promise(() => {})
+      : Promise.resolve(path.includes("/history") ? { releases } : draft),
+  );
+  const router = createMemoryRouter(
+    [{ path: "/admin/catalog", element: <CatalogAdmin /> }],
+    { initialEntries: [`/admin/catalog?game=${id}&section=catalog-publish`] },
+  );
+  render(<RouterProvider router={router} />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "View release history" }),
+  );
+  const earlier = await screen.findByRole("button", {
+    name: "Earlier releases",
+  });
+  fireEvent.click(earlier);
+  fireEvent.click(earlier);
+  expect(earlier).toBeDisabled();
+  expect(
+    vi.mocked(get).mock.calls.filter(([path]) => path.includes("before=")),
+  ).toHaveLength(1);
+});
+
+it("stops offering earlier releases once an earlier page comes back empty", async () => {
+  const draft: Draft = {
+    id,
+    slug: "synthetic-game",
+    revision: 1,
+    published: false,
+    paused: false,
+    archived: false,
+    current_release: "",
+    configuration: emptyConfiguration("Synthetic game"),
+  };
+  const releases = Array.from({ length: 20 }, (_, index) => ({
+    id: `release-${String(index)}`,
+    game_id: id,
+    slug: draft.slug,
+    version: 20 - index,
+    paused: false,
+    created_at: "2026-12-01T10:00:00Z",
+    configuration: draft.configuration,
+  }));
+  vi.mocked(get).mockImplementation((path: string) =>
+    Promise.resolve(
+      path.includes("/history?before=")
+        ? { releases: [] }
+        : path.includes("/history")
+          ? { releases }
+          : draft,
+    ),
+  );
+  const router = createMemoryRouter(
+    [{ path: "/admin/catalog", element: <CatalogAdmin /> }],
+    { initialEntries: [`/admin/catalog?game=${id}&section=catalog-publish`] },
+  );
+  render(<RouterProvider router={router} />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "View release history" }),
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Earlier releases" }),
+  );
+  await waitFor(() => {
+    expect(
+      screen.queryByRole("button", { name: "Earlier releases" }),
+    ).toBeNull();
+  });
+  expect(screen.getAllByText(/^Release \d+ ·/)).toHaveLength(20);
+  // The pressed button is gone: focus stays in the list, not on <body>.
+  await waitFor(() => {
+    expect(document.querySelector(".catalog-history ul")).toHaveFocus();
+  });
+});
+
+it("does not move focus later for an earlier-releases request that failed", async () => {
+  const draft: Draft = {
+    id,
+    slug: "synthetic-game",
+    revision: 1,
+    published: false,
+    paused: false,
+    archived: false,
+    current_release: "",
+    configuration: emptyConfiguration("Synthetic game"),
+  };
+  const release = (version: number) => ({
+    id: `release-${String(version)}`,
+    game_id: id,
+    slug: draft.slug,
+    version,
+    paused: false,
+    created_at: "2026-12-01T10:00:00Z",
+    configuration: draft.configuration,
+  });
+  let firstHistory = true;
+  vi.mocked(get).mockImplementation((path: string) => {
+    if (path.includes("/history?before="))
+      return Promise.reject(new APIError("Temporary outage"));
+    if (path.includes("/history")) {
+      const releases = firstHistory
+        ? Array.from({ length: 20 }, (_, index) => release(20 - index))
+        : [release(2), release(1)];
+      firstHistory = false;
+      return Promise.resolve({ releases });
+    }
+    return Promise.resolve(draft);
+  });
+  const router = createMemoryRouter(
+    [{ path: "/admin/catalog", element: <CatalogAdmin /> }],
+    { initialEntries: [`/admin/catalog?game=${id}&section=catalog-publish`] },
+  );
+  render(<RouterProvider router={router} />);
+  const view = await screen.findByRole("button", {
+    name: "View release history",
+  });
+  fireEvent.click(view);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Earlier releases" }),
+  );
+  expect(await screen.findByText("Temporary outage")).toBeInTheDocument();
+  view.focus();
+  fireEvent.click(view);
+  await waitFor(() => {
+    expect(screen.getAllByText(/^Release \d+ ·/)).toHaveLength(2);
+  });
+  expect(document.querySelector(".catalog-history ul")).not.toHaveFocus();
+});
+
+it("scrolls the section row so the current section's tab is visible", async () => {
+  const draft: Draft = {
+    id,
+    slug: "synthetic-game",
+    revision: 1,
+    published: false,
+    paused: false,
+    archived: false,
+    current_release: "",
+    configuration: emptyConfiguration("Synthetic game"),
+  };
+  vi.mocked(get).mockResolvedValue(draft);
+  const box = (left: number, right: number) =>
+    ({
+      left,
+      right,
+      top: 0,
+      bottom: 48,
+      width: right - left,
+      height: 48,
+    }) as DOMRect;
+  const rects = vi
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains("catalog-section-nav")) return box(0, 300);
+      if (this.matches('.catalog-section-nav [aria-current="page"]'))
+        return box(500, 600);
+      return box(0, 0);
+    });
+  const scrolled = vi.spyOn(Element.prototype, "scrollLeft", "set");
+  try {
+    const router = createMemoryRouter(
+      [{ path: "/admin/catalog", element: <CatalogAdmin /> }],
+      {
+        initialEntries: [`/admin/catalog?game=${id}&section=catalog-publish`],
+      },
+    );
+    render(<RouterProvider router={router} />);
+    await screen.findByRole("navigation", { name: "Catalog sections" });
+    // 600 − (300 − 40 px end fade) = 340 px to bring it clear of the fade.
+    await waitFor(() => {
+      expect(scrolled).toHaveBeenCalledWith(340);
+    });
+  } finally {
+    rects.mockRestore();
+    scrolled.mockRestore();
+  }
 });

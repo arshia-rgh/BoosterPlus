@@ -2,7 +2,6 @@
   "admin": {
     "addAServiceInBoostingFormsBefore": "Tambahkan layanan di formulir boosting sebelum mengatur estimasinya.",
     "afterPayment": "Setelah pembayaran",
-    "allCatalogDrafts": "Semua draf katalog",
     "allStates": "Semua status",
     "archived": "Diarsipkan",
     "archivedGame": "Game diarsipkan",
@@ -14,7 +13,6 @@
     "catalogConfiguration": "Konfigurasi katalog",
     "catalogEditorPrivateDraft": "Editor katalog · draf privat",
     "catalogPublished": "Katalog diterbitkan.",
-    "catalogSection": "Bagian katalog",
     "catalogSections": "Bagian katalog",
     "catalogState": "Status katalog",
     "catalogUnavailableRetryLoadingDrafts": "Katalog tidak tersedia. Coba muat draf lagi.",
@@ -133,7 +131,15 @@
     "withdrawArt": "Tarik persetujuan gambar",
     "artKitOnly": "Gambar di {{section}} terpisah: tidak pernah ditampilkan sebagai gambar game.",
     "artApprovedSaved": "Gambar disetujui.",
-    "artWithdrawnSaved": "Persetujuan gambar ditarik."
+    "artWithdrawnSaved": "Persetujuan gambar ditarik.",
+    "artApprovedPill": "Gambar disetujui",
+    "artNotApprovedPill": "Belum disetujui",
+    "artAppliesAtOnce": "Berlaku seketika tanpa publikasi. Memerlukan verifikasi terbaru dan dicatat di log audit.",
+    "gamesColumnActions": "Tindakan",
+    "view": "Lihat",
+    "edit": "Ubah",
+    "cancel": "Batal",
+    "closeEditor": "Tutup editor"
   },
   "articlePromotionTarget": {
     "checkingSelectedArticle": "Memeriksa artikel terpilih…",
@@ -229,7 +235,6 @@
     "oneCodePerOrderChecksAreProvisional": "Satu kode per pesanan. Pemeriksaan bersifat sementara hingga pesanan yang dapat dibayar mencadangkan penggunaannya. Diskon tidak pernah menghasilkan saldo dompet.",
     "percentage": "Persentase",
     "perCustomerUsageLimit": "Batas penggunaan per pelanggan",
-    "permanentCode": "Kode permanen: {{code}}",
     "fixedWithinStaffLimits": "Bilangan bulat positif dalam unit minor, paling banyak {{admin}}% dari subtotal minimum ({{owner}}% untuk pemilik).",
     "refreshCouponList": "Segarkan daftar kupon",
     "resaleDiscountsMustNotReduceAcceptedSeller": "Diskon penjualan ulang tidak boleh mengurangi hasil penjual yang telah disepakati. Checkout penjualan ulang tersedia bersama perdagangan akun.",
@@ -238,11 +243,9 @@
     "savedPolicySnapshotsExistingAcceptedContractsRetain": "Salinan kebijakan tersimpan; kontrak yang sudah diterima mempertahankan salinannya sendiri.",
     "selectCurrency": "Pilih mata uang",
     "startsAt": "Mulai pada",
-    "statusRevision": "· {{status}} · revisi {{revision}}",
     "theEndInstantIsExclusiveEnterAn": "Waktu akhir tidak termasuk. Masukkan stempel waktu ISO dengan zona waktu.",
     "yourDraftIsBasedOnTheLatest": "Draf Anda berdasarkan revisi tersimpan terbaru.",
     "zeroMeansUnlimitedHeldAndRedeemedUses": "Nol berarti tanpa batas. Penggunaan yang dicadangkan dan ditebus dihitung di semua revisi; mengedit atau mengembalikan dana kupon tidak mengatur ulang penggunaannya.",
-    "viewCode": "Lihat {{code}}",
     "facts": {
       "all": "Semua",
       "none": "Tidak ada",
@@ -258,8 +261,20 @@
       "packages": "Paket",
       "categories": "Kategori",
       "runs": "Berlaku",
-      "runsRange": "<start/> hingga <end/>"
-    }
+      "runsRange": "<start/> hingga <end/>",
+      "unlimited": "Tidak terbatas"
+    },
+    "couponCategory": "Kategori kupon",
+    "nameRevision": "{{name}} · revisi {{revision}}",
+    "limits": "Batas",
+    "eligibility": "Kelayakan",
+    "saving": "Menyimpan…",
+    "showRevisions": "Tampilkan revisi",
+    "editLine": "Edit {{code}} · {{status}} · revisi {{revision}}",
+    "editLineLatest": "Edit {{code}} · {{status}} · revisi {{revision}} · Draf Anda berdasarkan revisi tersimpan terbaru.",
+    "nameStatus": "{{name}} · {{status}}",
+    "codeCannotBeRenamed": "Kode tidak dapat diganti namanya atau digunakan ulang.",
+    "chooseACoupon": "Pilih kupon untuk melihat atau mengeditnya."
   },
   "couponValidation": {
     "chooseAtLeastOneCategory": "Pilih setidaknya satu kategori.",
