@@ -11,6 +11,7 @@ import { workSchema } from "../fulfillment/model";
 import { conversationSchema, orderConversationRequest } from "./model";
 import Thread from "./thread";
 import { deliverySchema } from "../shop/model";
+import { CountBadge } from "../ui/primitives/surfaces";
 function ShopProofThread({
   id,
   conversationID,
@@ -241,19 +242,48 @@ export default function OrderMessages({
   detail,
   visible,
   admin = false,
+  snapshot = detail,
 }: {
   detail: Detail;
   visible: boolean;
   admin?: boolean;
+  /** The order read as loaded (stable between reads), for the unread counts. */
+  snapshot?: unknown;
 }) {
-  const { t } = useI18n("support");
+  const { t, formatNumber } = useI18n("support");
   const location: Location<unknown> = useLocation();
   const query = new URLSearchParams(location.search);
   const allowed =
     detail.order.kind !== "account" &&
     detail.order.kind !== "shop" &&
     detail.contract?.payment_state === "settled";
-  const shared = allowed && query.get("channel") === "coordination";
+  // Card #649: the record's count, split by channel (the customer's only).
+  const total = admin ? 0 : (detail.order.unread_count ?? 0);
+  const inShared = allowed
+    ? Math.min(total, detail.order.unread_shared_count ?? 0)
+    : 0;
+  const inSupport = total - inShared;
+  // With no channel asked for, Messages opens where the unread messages are.
+  // It is decided while the section is hidden, so reading a channel never
+  // switches it under the customer.
+  const lead = inSupport === 0 && inShared > 0;
+  const [leadShared, setLeadShared] = useState(lead);
+  if (!visible && leadShared !== lead) setLeadShared(lead);
+  const asked = query.get("channel");
+  const shared =
+    allowed && (asked === "coordination" || (!asked && leadShared));
+  // A channel's count shows until it is read: the open channel marks its
+  // messages read, so the order read that was current while it was open
+  // carries an old count; the next read has the real one (as the record's
+  // Messages tab does).
+  const [seenFor, setSeenFor] = useState<{
+    support?: unknown;
+    coordination?: unknown;
+  }>({});
+  if (visible && !shared && seenFor.support !== snapshot)
+    setSeenFor({ ...seenFor, support: snapshot });
+  if (visible && shared && seenFor.coordination !== snapshot)
+    setSeenFor({ ...seenFor, coordination: snapshot });
   const [visited, setVisited] = useState({
     support: !shared,
     coordination: shared,
@@ -261,7 +291,11 @@ export default function OrderMessages({
   if (shared && !visited.coordination)
     setVisited({ ...visited, coordination: true });
   if (!shared && !visited.support) setVisited({ ...visited, support: true });
-  const link = (channel: string, label: string) => {
+  const link = (channel: "support" | "coordination", label: string) => {
+    const [count, seenAt] =
+      channel === "coordination"
+        ? [inShared, seenFor.coordination]
+        : [inSupport, seenFor.support];
     const next = new URLSearchParams(query);
     next.set("section", "messages");
     next.set("channel", channel);
@@ -281,6 +315,20 @@ export default function OrderMessages({
         aria-current={(channel === "coordination") === shared || undefined}
       >
         {label}
+        {count > 0 && seenAt !== snapshot && (
+          <>
+            {" "}
+            <CountBadge
+              count={formatNumber(count)}
+              label={t("orders:customerWorkspace.unreadMessages", {
+                count,
+                countLabel: formatNumber(count),
+                defaultValue_one: "{{countLabel}} unread message",
+                defaultValue_other: "{{countLabel}} unread messages",
+              })}
+            />
+          </>
+        )}
       </Link>
     );
   };

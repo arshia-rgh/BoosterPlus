@@ -92,7 +92,11 @@ func (s *Store) listContext(ctx context.Context, p *identity.Principal, admin bo
 			prices[record.ID] = record
 		}
 	}
-	counts, err := s.unreadCounts(ctx, p.User.ID, admin, true, rows)
+	// Card #649: a customer's row counts only the threads the record's Messages
+	// tab opens, so the row and the record agree; a linked pre-sales thread's
+	// unread messages show in the customer's Messages inbox instead. Staff rows
+	// still count linked threads.
+	counts, _, err := s.unreadCounts(ctx, p.User.ID, admin, admin, rows)
 	if err != nil {
 		return err
 	}
@@ -152,12 +156,16 @@ func (s *Store) listContext(ctx context.Context, p *identity.Principal, admin bo
 }
 
 // unreadCounts sums the reader's unread incoming messages per order across the
-// order's own threads (shared, linked support and fulfillment), as the unread
-// flag always counted them. Without linked, a pre-sales thread linked to the
-// order is left out: the record's Messages tab never opens it, so its count
-// could not be cleared there. Only threads that have unread messages are read,
-// and only their counts leave this function: never bodies or sender IDs.
-func (s *Store) unreadCounts(ctx context.Context, readerID string, admin, linked bool, rows []*ent.Order) (map[string]int, error) {
+// order's own threads (its support and fulfillment threads, and with linked a
+// pre-sales thread linked to it). Only staff rows pass linked: the record's
+// Messages tab never opens a linked pre-sales thread, so the customer's record
+// and row leave it out (card #649) and it is read in the Messages inbox. Only
+// threads that have unread messages are read, and only their counts leave this
+// function: never bodies or sender IDs.
+// unreadCounts also returns, per order, the part of the count that is in the
+// order's shared chat (its fulfillment thread), so the record can say which
+// channel holds the unread messages (card #649).
+func (s *Store) unreadCounts(ctx context.Context, readerID string, admin, linked bool, rows []*ent.Order) (map[string]int, map[string]int, error) {
 	owners := make(map[string]string, len(rows))
 	ids := make([]string, 0, len(rows))
 	users := make([]string, 0, len(rows))
@@ -183,7 +191,7 @@ func (s *Store) unreadCounts(ctx context.Context, readerID string, admin, linked
 		},
 	).Select(conversation.FieldID, conversation.FieldUserID, conversation.FieldOrderID, conversation.FieldLinkedOrderID, conversation.FieldFulfillmentOrderID).All(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	threadIDs := make([]string, 0, len(threads))
 	for _, thread := range threads {
@@ -191,9 +199,9 @@ func (s *Store) unreadCounts(ctx context.Context, readerID string, admin, linked
 	}
 	unread, err := communication.UnreadBatch(ctx, s.client, threadIDs, readerID, admin)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	counts := make(map[string]int, len(rows))
+	counts, shared := make(map[string]int, len(rows)), make(map[string]int, len(rows))
 	for _, thread := range threads {
 		// A thread counts once for each order it names, and only for the order's own customer.
 		named := []*string{thread.OrderID, thread.FulfillmentOrderID}
@@ -203,10 +211,13 @@ func (s *Store) unreadCounts(ctx context.Context, readerID string, admin, linked
 		for _, orderID := range uniqueIDs(named...) {
 			if owner, listed := owners[orderID]; listed && owner == thread.UserID {
 				counts[orderID] += unread[thread.ID].Count
+				if thread.FulfillmentOrderID != nil && *thread.FulfillmentOrderID == orderID {
+					shared[orderID] += unread[thread.ID].Count
+				}
 			}
 		}
 	}
-	return counts, nil
+	return counts, shared, nil
 }
 
 func uniqueIDs(values ...*string) []string {

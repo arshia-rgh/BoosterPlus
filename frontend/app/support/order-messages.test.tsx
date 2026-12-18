@@ -261,3 +261,103 @@ it("links a customer's audiences without ?section= on the Messages path (round 3
     "/orders/owned-order/messages?channel=support",
   );
 });
+
+// Card #649: the record's unread count, split by channel. Messages opens the
+// channel that holds the unread messages, and each channel link shows its own
+// count until it is read.
+function unreadOrder(total: number, shared: number) {
+  const order = detail("in_progress");
+  order.contract = { id: "contract", payment_state: "settled", data: price };
+  order.order.unread_count = total;
+  order.order.unread_shared_count = shared;
+  vi.mocked(get).mockResolvedValue({
+    order_id: order.order.id,
+    coordination_id: "shared-thread",
+  });
+  vi.mocked(post).mockResolvedValue({ id: "private-thread" });
+  return order;
+}
+
+it("opens the shared chat when only it has unread messages, and stays there once read", async () => {
+  const order = unreadOrder(2, 2);
+  const view = render(
+    <MemoryRouter initialEntries={["/orders/owned-order/messages"]}>
+      <OrderMessages detail={order} visible={false} />
+    </MemoryRouter>,
+  );
+  view.rerender(
+    <MemoryRouter initialEntries={["/orders/owned-order/messages"]}>
+      <OrderMessages detail={order} visible />
+    </MemoryRouter>,
+  );
+  const shared = await screen.findByRole("link", { name: /^Shared chat/ });
+  expect(shared).toHaveAttribute("aria-current", "true");
+  // The open channel's messages are being read: no count on it.
+  expect(shared).toHaveAccessibleName("Shared chat");
+  expect(
+    screen.getByRole("link", { name: "Private support" }),
+  ).not.toHaveAttribute("aria-current");
+  // The next read of the order has no unread messages: nothing switches.
+  view.rerender(
+    <MemoryRouter initialEntries={["/orders/owned-order/messages"]}>
+      <OrderMessages detail={unreadOrder(0, 0)} visible />
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole("link", { name: "Shared chat" })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+});
+
+it("counts each channel on its own link", async () => {
+  render(
+    <MemoryRouter initialEntries={["/orders/owned-order/messages"]}>
+      <OrderMessages detail={unreadOrder(3, 1)} visible />
+    </MemoryRouter>,
+  );
+  // Private support has unread messages, so it stays the first channel.
+  const support = await screen.findByRole("link", { name: "Private support" });
+  expect(support).toHaveAttribute("aria-current", "true");
+  const shared = screen.getByRole("link", { name: /^Shared chat/ });
+  expect(shared).toHaveAccessibleName("Shared chat 1 unread message");
+  expect(shared.querySelector(".ui-count-badge")).toHaveTextContent("1");
+});
+
+it("shows staff no customer counts", async () => {
+  render(
+    <MemoryRouter
+      initialEntries={["/admin/orders/owned-order?section=messages"]}
+    >
+      <OrderMessages detail={unreadOrder(2, 2)} visible admin />
+    </MemoryRouter>,
+  );
+  expect(
+    await screen.findByRole("link", { name: "Private support" }),
+  ).toHaveAttribute("aria-current", "true");
+  expect(screen.getByRole("link", { name: "Shared chat" })).toBeVisible();
+});
+
+it("counts a new reply on a channel read earlier, even at the same count", async () => {
+  const first = unreadOrder(1, 0);
+  const at = (order: Detail) => (
+    <MemoryRouter initialEntries={["/orders/owned-order/messages"]}>
+      <OrderMessages detail={order} visible />
+    </MemoryRouter>
+  );
+  const view = render(at(first));
+  // Private support is open, so its one message is being read.
+  expect(
+    await screen.findByRole("link", { name: "Private support" }),
+  ).toHaveAttribute("aria-current", "true");
+  fireEvent.click(screen.getByRole("link", { name: "Shared chat" }));
+  expect(
+    screen.getByRole("link", { name: "Private support" }),
+  ).not.toHaveAttribute("aria-current");
+  // Same order read: its count is the old one, already read.
+  expect(screen.getByRole("link", { name: "Private support" })).toBeVisible();
+  // The next read has one new private reply: the same count, but new.
+  view.rerender(at(unreadOrder(1, 0)));
+  expect(
+    screen.getByRole("link", { name: /^Private support/ }),
+  ).toHaveAccessibleName("Private support 1 unread message");
+});

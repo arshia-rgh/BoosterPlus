@@ -825,6 +825,7 @@ export default function CustomerWorkspace({
               {section === "messages" && (
                 <OrderMessages
                   detail={detail}
+                  snapshot={input}
                   visible={visible && !suspended}
                 />
               )}

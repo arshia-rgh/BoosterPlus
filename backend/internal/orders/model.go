@@ -144,6 +144,11 @@ type Summary struct {
 	// Title is the product name from the order's immutable snapshots (see
 	// orderTitle); it is omitted when those snapshots carry no usable name.
 	Title string `json:"title,omitempty"`
+
+	// UnreadSharedCount is the part of UnreadCount in the order's shared chat;
+	// the rest is in Private support. Only the customer record sets it (card
+	// #649), so Messages can lead to the channel that has the messages.
+	UnreadSharedCount *int `json:"unread_shared_count,omitempty"`
 }
 
 // ShopFinancialOutcome is the verified wallet refund total for the paid order.
