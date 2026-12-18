@@ -57,9 +57,6 @@
       inset 0 0 0 1px var(--line-strong);
     color: var(--text);
   }
-  .section-picker-nav {
-    display: block;
-  }
   .section-picker-list ul {
     display: grid;
     margin: 0;

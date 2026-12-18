@@ -72,12 +72,17 @@ it.each(["customer", "admin", "booster"])(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
     expect(send).toHaveAttribute("data-size", "lg");
-    if (portal !== "customer")
+    if (portal !== "customer") {
+      const steps = screen.getByRole("list", { name: "Sign-in steps" });
       expect(
-        within(screen.getByRole("list", { name: "Sign-in steps" }))
+        within(steps)
           .getAllByRole("listitem")
           .map((item) => item.getAttribute("aria-current")),
       ).toEqual(["step", null, null]);
+      // The row scrolls on phones at enlarged text: it takes keyboard focus
+      // (axe scrollable-region-focusable, card #586).
+      expect(steps).toHaveAttribute("tabindex", "0");
+    }
     expect(screen.queryByText(/or use email/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/no password/i)).not.toBeInTheDocument();
     if (portal === "customer") {

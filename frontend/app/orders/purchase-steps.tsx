@@ -88,7 +88,15 @@ export function StepList({
           <BackToStep label={displayLabel(previous)} back={previousBack} />
         </p>
       )}
-      <ol className="purchase-steps" aria-label={name}>
+      <ol
+        className="purchase-steps"
+        aria-label={name}
+        // Below 768 the row scrolls sideways when the text is enlarged, so
+        // keyboard users must be able to focus it (WCAG 2.1.1; axe
+        // scrollable-region-focusable, card #586).
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scroll container, see above
+        tabIndex={0}
+      >
         {labels.map((label, i) => {
           const target = i < index ? targets.get(label) : undefined;
           return (
