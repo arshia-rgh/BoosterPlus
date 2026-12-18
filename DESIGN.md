@@ -609,7 +609,7 @@ Error                         ← 13 px --danger, under the control, in aria-des
 
 | Component | Spec |
 |---|---|
-| **Pill** (`.pill`) | 26 px, `--radius-pill`, 13 px / 500, padding 0 10, `white-space: nowrap`; variants `act`, `warn`, `bad`, `info` and neutral (§3.6). Top-aligned in cards |
+| **Pill** (`.pill`) | 26 px, `--radius-pill`, 13 px / 500, padding 0 10, `white-space: nowrap`; variants `act`, `warn`, `bad`, `info` and neutral (§3.6). Top-aligned in cards. The order record header's status pill takes `--radius-lg` and may wrap when it cannot fit (§9, card #673) |
 | **Dot** (`.dot`) | 8 px circle: `ok` `--success`, `warn`, `bad`, `info`, neutral `--text-subtle`; always beside a word |
 | **Count badge** (`.badge`) | 20 px pill, `--action` fill, `--on-action`, 12 px / 700; unread counts in navigation |
 | **Discount badge** | A jade label (§3.5), "[DISCOUNT] off", beside the struck old price and the new champagne price (invariant 6) |

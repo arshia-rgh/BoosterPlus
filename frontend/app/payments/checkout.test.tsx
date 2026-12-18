@@ -572,6 +572,10 @@ it("shows a wallet payment once, in plain words, with its IDs closed away", () =
   );
   expect(cells.slice(1)).toEqual(["USD 20.00", "USD 5.00", "USD 25.00"]);
   expect(cells[0]).toContain("receipt");
+  // Card #673: the dot wraps with its date, never alone at a line end.
+  const when = card.querySelector(".op-receipt-when");
+  expect(when?.textContent.startsWith("·\u00a0")).toBe(true);
+  expect(when?.querySelector("time")).not.toBeNull();
   // One row per fact (canvas: "Receipt detail" / "Value").
   expect(
     within(card)

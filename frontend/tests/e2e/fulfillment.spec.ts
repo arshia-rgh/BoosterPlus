@@ -509,11 +509,13 @@ test("paid work supports both modes, narrow booster access and reviewed completi
     ).toContainText("Status changed from In progress to Completed.");
     await accessible(page);
     await buyer.reload();
+    // Card #566 (owner-approved preview): the outcome is the bold title of
+    // the status note under the steps, not a heading.
     await expect(
-      buyer.getByRole("heading", {
-        name: "Your order is finished.",
-        exact: true,
-      }),
+      buyer
+        .getByRole("region", { name: "Order status" })
+        .getByRole("status")
+        .getByText("Your order is finished.", { exact: true }),
     ).toBeVisible();
     await expect(
       buyer.getByLabel("Temporary game login instructions"),

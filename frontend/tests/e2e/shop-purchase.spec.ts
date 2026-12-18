@@ -365,10 +365,13 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
     await expect(buyer.locator(".op-order-meta .list-pill")).toHaveText(
       "Completed",
     );
+    // Card #566 (owner-approved preview): the outcome is the bold title of
+    // the status note under the steps, not a heading.
     await expect(
       buyer
         .getByRole("region", { name: "Order status" })
-        .getByRole("heading", { name: "Your order is finished.", exact: true }),
+        .getByRole("status")
+        .getByText("Your order is finished.", { exact: true }),
     ).toBeVisible();
     await expect(
       buyer

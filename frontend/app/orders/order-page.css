@@ -175,6 +175,17 @@
   .op-copied:empty {
     display: none;
   }
+  /* Card #673 (§9 1.4.10): at 320 px with 200% text a long status
+     ("Delivery processing") wraps rather than widening the page. */
+  .op-order-meta .list-pill {
+    /* 16 px stays a capsule on one 26 px line; two lines read as a
+       rounded rectangle, not a squeezed oval. */
+    border-radius: var(--radius-lg);
+    white-space: normal;
+    text-wrap: balance;
+    /* No effect on one line; two lines sit centred in the chip. */
+    text-align: center;
+  }
   .op-order-total {
     display: flex;
     flex-direction: column;
@@ -262,6 +273,7 @@
     }
     .op-order-total {
       flex-direction: row;
+      flex-wrap: wrap;
       gap: var(--space-2);
       align-items: baseline;
     }
@@ -274,6 +286,8 @@
     }
     .op-steps li {
       flex: none;
+      /* Card #673: "Sedang dikerjakan" at 200% text wraps in the card. */
+      max-inline-size: 100%;
     }
     .op-steps li + li::before {
       inline-size: 12px;
@@ -719,6 +733,45 @@
     .op-flat .order-timeline .order-timeline-when {
       grid-row: auto;
       grid-column: 2;
+    }
+    /* Card #673 (§6.9 label/value rows, §9 1.4.10): a value drops under
+       its label, still at the end, only when both don't fit on one line
+       (320 px with 200% text); the rule moves from the cells to the row. */
+    .op-receipt-table,
+    .op-receipt-table tbody {
+      display: block;
+    }
+    /* The row carries the cells' padding, so a dropped value sits close
+       under its label (4 px), not a row's gap away. */
+    .op-receipt-table tbody tr {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1) var(--space-3);
+      align-items: baseline;
+      padding: var(--space-3) var(--space-4);
+    }
+    .op-receipt-table tbody :is(th, td) {
+      padding: 0;
+    }
+    /* Labels, and the receipt's date, wrap between words in any language
+       ("Payé avec le crédit"). */
+    .op-receipt-table tbody th,
+    .op-receipt-table td time {
+      white-space: normal;
+    }
+    /* The dot and date move to their own line together
+       ("· 14 Dec, 14:00"). */
+    .op-receipt-when {
+      display: inline-block;
+    }
+    .op-receipt-table tbody td {
+      margin-inline-start: auto;
+    }
+    .op-receipt-table tbody tr + tr {
+      border-block-start: 1px solid var(--line);
+    }
+    .op-receipt-table tbody tr + tr > * {
+      border-block-start: 0;
     }
   }
   @media not (min-width: 1280px) {
