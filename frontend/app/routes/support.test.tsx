@@ -21,7 +21,9 @@ vi.mock("../identity/identity", () => ({
     children: ReactNode;
   }) => <section aria-label={capability}>{children}</section>,
 }));
-vi.mock("../support/inbox", () => ({
+// Partial: the staff inbox shares this module's helpers.
+vi.mock("../support/inbox", async (original) => ({
+  ...(await original<typeof import("../support/inbox")>()),
   default: ({ admin = false }: { admin?: boolean }) => (
     <p>{admin ? "Staff inbox" : "My conversations"}</p>
   ),

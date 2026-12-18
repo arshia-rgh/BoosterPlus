@@ -28,17 +28,19 @@ export function ProductPreview({
         })}
       </p>
       <ShopArtwork source={value.asset} alt={value.asset_alt} />
-      <h3>
+      {/* Staff-typed values take their own direction (an English term in
+          Arabic keeps its full stop at the end). */}
+      <h3 dir="auto">
         {value.title ||
           t("preview.untitledProduct", { defaultValue: "Untitled product" })}
       </h3>
-      <p>{value.description}</p>
+      <p dir="auto">{value.description}</p>
       <ProductNotices notices={notices} />
-      <p>{value.category}</p>
+      <p dir="auto">{value.category}</p>
       <ul>
         {value.variants.map((variant) => (
           <li key={variant.key}>
-            <strong>{variant.label || variant.key}</strong> ·{" "}
+            <strong dir="auto">{variant.label || variant.key}</strong> ·{" "}
             {value.supplier ? (
               <Trans
                 i18n={i18n}
@@ -119,23 +121,31 @@ export function ProductPreview({
         <dd>{productDeliveryLabel(value, t, locale)}</dd>
         <dt>{t("preview.delivery", { defaultValue: "Delivery" })}</dt>
         <dd>
-          {ownedTerm(value.policy.delivery_terms, t) ||
-            t("preview.notSpecified", { defaultValue: "Not specified" })}
+          <bdi>
+            {ownedTerm(value.policy.delivery_terms, t) ||
+              t("preview.notSpecified", { defaultValue: "Not specified" })}
+          </bdi>
         </dd>
         <dt>{t("preview.cancellation", { defaultValue: "Cancellation" })}</dt>
         <dd>
-          {ownedTerm(value.policy.cancellation_terms, t) ||
-            t("preview.notSpecified", { defaultValue: "Not specified" })}
+          <bdi>
+            {ownedTerm(value.policy.cancellation_terms, t) ||
+              t("preview.notSpecified", { defaultValue: "Not specified" })}
+          </bdi>
         </dd>
         <dt>{t("preview.refunds", { defaultValue: "Refunds" })}</dt>
         <dd>
-          {ownedTerm(value.policy.refund_terms, t) ||
-            t("preview.notSpecified", { defaultValue: "Not specified" })}
+          <bdi>
+            {ownedTerm(value.policy.refund_terms, t) ||
+              t("preview.notSpecified", { defaultValue: "Not specified" })}
+          </bdi>
         </dd>
         <dt>{t("preview.fees", { defaultValue: "Fees" })}</dt>
         <dd>
-          {ownedTerm(value.policy.fees, t) ||
-            t("preview.notSpecified", { defaultValue: "Not specified" })}
+          <bdi>
+            {ownedTerm(value.policy.fees, t) ||
+              t("preview.notSpecified", { defaultValue: "Not specified" })}
+          </bdi>
         </dd>
       </dl>
       <p>

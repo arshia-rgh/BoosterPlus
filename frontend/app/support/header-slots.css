@@ -1,0 +1,21 @@
+/* Header lead and actions of the messages and activity pages (card #568). */
+@layer features {
+  .support-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  /* The legacy `.identity-page button { font: inherit }` outranks the base small size. */
+  .support-actions .btn[data-size="sm"] {
+    font: 500 var(--fs-small) / 1.2 var(--font-sans);
+  }
+  .support-lead {
+    max-inline-size: 62ch;
+    margin: 0;
+    color: var(--text-muted);
+  }
+  .page-heading-after:has(> .support-lead) {
+    margin-block-start: 6px;
+  }
+}

@@ -197,16 +197,17 @@ export function viewerStateLabel(
   if (viewer === "customer") return customerStateLabel(state, t);
   return viewer === "admin" || state !== "open" ? stateLabel(state, t) : "";
 }
-/** Customer wording: whose move it is, never staff queue words. */
+/** Customer wording, never staff queue words. */
 export function customerStateLabel(
   state: string,
   t: Translator = createTranslator("en"),
 ) {
+  // Card #568 (board Messages): Open, Answered, Closed.
   return state === "waiting"
-    ? t("support:copy.waitingForYou", { defaultValue: "Waiting for you" })
+    ? t("support:status.answered", { defaultValue: "Answered" })
     : state === "open"
-      ? t("support:copy.withSupport", { defaultValue: "With support" })
-      : t("support:copy.resolved", { defaultValue: "Resolved" });
+      ? t("support:status.open", { defaultValue: "Open" })
+      : t("support:status.closed", { defaultValue: "Closed" });
 }
 export function stateLabel(
   state: string,

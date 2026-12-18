@@ -24,10 +24,11 @@ for (const [Component, label, response, retry] of [
         <Component />
       </MemoryRouter>,
     );
-    await screen.findByText("Temporarily unavailable");
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "We couldn’t load your",
+    // Card #568: one region error (design system 2.1) carries the sentence.
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "We couldn’t load your activity.",
     );
+    expect(screen.queryByRole("button", { name: /refresh/i })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: retry }));
     await screen.findByText(/No .*yet/);
     expect(get).toHaveBeenCalledTimes(2);

@@ -1,8 +1,10 @@
+import "../../tests/dialog";
 import {
   act,
   fireEvent,
   render,
   screen,
+  within,
   waitFor,
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -10,6 +12,7 @@ import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { APIError, get, post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { ShopProductEditor } from "./editor";
+import { EditorLockContext } from "../ui/editor-lock";
 import { emptyDefinition, type Draft } from "./model";
 import { invalidNumericFields } from "../ui/numeric-fields";
 vi.mock("../identity/api", async (original) => ({
@@ -66,10 +69,20 @@ function mount(section = "basics") {
       ],
     },
   );
-  return { ...render(<RouterProvider router={router} />), router };
+  return {
+    ...render(
+      <EditorLockContext value={false}>
+        <RouterProvider router={router} />
+      </EditorLockContext>,
+    ),
+    router,
+  };
 }
 it("preserves product drafts across local sections and guards leaving with list context", async () => {
   const { router } = mount();
+  // Product copy keeps its own direction in an Arabic workspace.
+  for (const label of ["Product title", "Category", "Product description"])
+    expect(screen.getByLabelText(label)).toHaveAttribute("dir", "auto");
   fireEvent.change(screen.getByLabelText("Product title"), {
     target: { value: "Unsaved item" },
   });
@@ -243,8 +256,153 @@ it("publishes only a saved preview and preserves the acknowledged revision durin
       expect.anything(),
     );
   });
-  expect(await screen.findByText("Saved revision 2")).toBeVisible();
+  expect(await screen.findByText("Saved revision 2")).toBeInTheDocument();
+  // The state word comes from the reloaded record (reload is mocked here).
+  expect(screen.getByText("Draft · Revision 2")).toBeVisible();
   expect(reload).toHaveBeenCalled();
+});
+/** Opens the publish confirmation from a reviewed, previewed draft. */
+async function openPublishConfirmation() {
+  fireEvent.click(
+    screen.getByRole("button", { name: "Preview saved revision" }),
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Publish reviewed revision" }),
+  );
+  return screen.getByRole("dialog", { name: "Confirm publish" });
+}
+it("shows a failed confirmation inside its dialog, not behind it", async () => {
+  row.draft.reviewed = true;
+  vi.mocked(get).mockResolvedValue({ draft: structuredClone(row), issues: [] });
+  mount("publication");
+  const dialog = await openPublishConfirmation();
+  vi.mocked(post).mockRejectedValue(new Error("Publish failed"));
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Confirm publish" }),
+  );
+  expect(await within(dialog).findByRole("alert")).toBeInTheDocument();
+  expect(dialog).toHaveAttribute("open");
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+});
+it("closes the confirmation on field issues so the page summary can be read", async () => {
+  row.draft.reviewed = true;
+  vi.mocked(get).mockResolvedValue({ draft: structuredClone(row), issues: [] });
+  const { router } = mount("publication");
+  const dialog = await openPublishConfirmation();
+  vi.mocked(post).mockRejectedValue(
+    Object.assign(new APIError("Check the highlighted product fields."), {
+      code: "validation_failed",
+      issues: [{ path: "state", message: "This listing was merged." }],
+    }),
+  );
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Confirm publish" }),
+  );
+  await waitFor(() => {
+    expect(dialog).not.toBeInTheDocument();
+  });
+  expect(await screen.findByText(/This listing was merged\./)).toBeVisible();
+  // Going back to Publication must not reopen the failed confirmation.
+  await act(() => router.navigate(`/admin/shop/${id}?section=publication`));
+  expect(
+    await screen.findByRole("button", { name: "Preview saved revision" }),
+  ).toBeVisible();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+it("drops a failed confirmation when leaving Publication, so its error shows", async () => {
+  row.draft.reviewed = true;
+  vi.mocked(get).mockResolvedValue({ draft: structuredClone(row), issues: [] });
+  const { router } = mount("publication");
+  const dialog = await openPublishConfirmation();
+  vi.mocked(post).mockRejectedValue(new Error("Publish failed"));
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Confirm publish" }),
+  );
+  expect(await within(dialog).findByRole("alert")).toBeInTheDocument();
+  await act(() => router.navigate(`/admin/shop/${id}?section=basics`));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(await screen.findByRole("alert")).toBeVisible();
+  await act(() => router.navigate(`/admin/shop/${id}?section=publication`));
+  expect(
+    await screen.findByRole("button", { name: "Preview saved revision" }),
+  ).toBeVisible();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+it("steps the confirmation aside while a leave prompt is showing", async () => {
+  row.draft.reviewed = true;
+  vi.mocked(get).mockResolvedValue({ draft: structuredClone(row), issues: [] });
+  const { router } = mount("publication");
+  const dialog = await openPublishConfirmation();
+  let fail: (cause: Error) => void = () => undefined;
+  vi.mocked(post).mockReturnValue(
+    new Promise((_resolve, reject) => {
+      fail = reject;
+    }),
+  );
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Confirm publish" }),
+  );
+  await act(() => router.navigate("/admin/shop"));
+  expect(await screen.findByText("Keep your product draft?")).toBeVisible();
+  expect(dialog).not.toHaveAttribute("open");
+  // A failure while the dialog is aside shows on the page, not nowhere.
+  act(() => {
+    fail(new Error("Publish failed"));
+  });
+  await waitFor(() => {
+    expect(
+      screen
+        .getAllByRole("alert")
+        .some(
+          (alert) => !dialog.contains(alert) && alert.tagName !== "SECTION",
+        ),
+    ).toBe(true);
+  });
+});
+it("opens a new confirmation without the previous failure in it", async () => {
+  row.draft.reviewed = true;
+  vi.mocked(get).mockResolvedValue({ draft: structuredClone(row), issues: [] });
+  mount("publication");
+  const dialog = await openPublishConfirmation();
+  vi.mocked(post).mockRejectedValue(new Error("Publish failed"));
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Confirm publish" }),
+  );
+  expect(await within(dialog).findByRole("alert")).toBeInTheDocument();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Publish reviewed revision" }),
+  );
+  const again = screen.getByRole("dialog", { name: "Confirm publish" });
+  expect(within(again).queryByRole("alert")).toBeNull();
+});
+it("suspends the confirmation while the editor is locked below 768 (R-088)", async () => {
+  row.draft.reviewed = true;
+  vi.mocked(get).mockResolvedValue({ draft: structuredClone(row), issues: [] });
+  const { router, rerender } = mount("publication");
+  const dialog = await openPublishConfirmation();
+  expect(dialog).toHaveAttribute("open");
+  rerender(
+    <EditorLockContext value>
+      <RouterProvider router={router} />
+    </EditorLockContext>,
+  );
+  await waitFor(() => {
+    expect(dialog).not.toHaveAttribute("open");
+  });
+  rerender(
+    <EditorLockContext value={false}>
+      <RouterProvider router={router} />
+    </EditorLockContext>,
+  );
+  await waitFor(() => {
+    expect(
+      screen.getByRole("dialog", { name: "Confirm publish" }),
+    ).toHaveAttribute("open");
+  });
 });
 it("never overwrites a dirty draft on a newer revision or publishes unsaved edits", async () => {
   const { router } = mount();
@@ -256,6 +414,13 @@ it("never overwrites a dirty draft on a newer revision or publishes unsaved edit
     await router.navigate("?section=publication");
   });
   expect(screen.getByText("A newer revision is available")).toBeVisible();
+  expect(
+    screen
+      .getAllByRole("alert")
+      .some((alert) =>
+        alert.textContent.includes("A newer revision is available"),
+      ),
+  ).toBe(true);
   expect(
     screen.getByRole("button", { name: "Preview saved revision" }),
   ).toBeDisabled();
@@ -415,4 +580,47 @@ it("links validation to the correct local section and associates the field error
   await waitFor(() => expect(input).toHaveFocus());
   expect(input).toHaveAttribute("aria-invalid", "true");
   expect(input).toHaveAccessibleDescription("Provide explicit delivery terms.");
+});
+it("lets staff-typed preview text take its own direction, for Arabic", async () => {
+  row.draft.reviewed = true;
+  vi.mocked(get).mockResolvedValue({ draft: structuredClone(row), issues: [] });
+  mount("publication");
+  fireEvent.click(
+    screen.getByRole("button", { name: "Preview saved revision" }),
+  );
+  const preview = await screen.findByRole("article", {
+    name: "Private customer preview",
+  });
+  // An English title in an RTL page keeps its full stop at the end.
+  expect(within(preview).getByRole("heading", { level: 3 })).toHaveAttribute(
+    "dir",
+    "auto",
+  );
+  for (const term of preview.querySelectorAll("dd"))
+    if (
+      term.previousElementSibling?.textContent !== "Delivery method" &&
+      term.previousElementSibling?.textContent !== "Estimated delivery"
+    )
+      // Isolated inside the dd, so it stays by its label (RTL start).
+      expect(term.firstElementChild?.tagName).toBe("BDI");
+});
+it("names the variants tab Variants for a supplier product too, as the board does", async () => {
+  row.draft.supplier = {
+    method: "id",
+    quantity: { kind: "fixed", min: "1", max: "1", step: "1" },
+    fields: [],
+    eligibility: {
+      global: true,
+      regions: null,
+      countries: null,
+      excluded_countries: null,
+      policy_kind: "",
+      policy_countries: null,
+    },
+    testing: false,
+  };
+  mount();
+  expect(await screen.findByRole("link", { name: "Variants" })).toBeVisible();
+  expect(screen.queryByRole("link", { name: "Supplier offer" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Stock" })).toBeNull();
 });

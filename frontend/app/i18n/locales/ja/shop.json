@@ -151,7 +151,6 @@
     "stayWithThisDraft": "この下書きに留まる",
     "stockCapacity": "在庫容量",
     "stockChangedReviewTheCurrentCountsBefore": "在庫が変更されました。再編集する前に現在の数量を確認してください。",
-    "supplierOffer": "仕入先オファー",
     "theProduct": "商品",
     "theseSnapshotsPreserveTheDetailsAgreedAt": "これらのスナップショットは、公開時に合意した詳細を保持します。",
     "thisProduct": "この商品",
@@ -161,7 +160,8 @@
     "untitledProduct": "無題の商品",
     "updateCapacity": "{{variant}} の容量を更新",
     "useCurrentStockCounts": "現在の在庫数を使用",
-    "yourDraftHasNotBeenOverwrittenReview": "下書きは上書きされていません。編集内容を置き換える前に、現在保存されている商品を確認してください。"
+    "yourDraftHasNotBeenOverwrittenReview": "下書きは上書きされていません。編集内容を置き換える前に、現在保存されている商品を確認してください。",
+    "shopProductEditor": "ショップ商品エディター"
   },
   "fields": {
     "addField": "{{label}} を追加",
@@ -290,7 +290,6 @@
     "firstFilterGames": "絞り込み用の最初のゲーム",
     "firstGames": "最初のゲーム",
     "game": "ゲーム",
-    "gameFilter": "ゲームの絞り込み",
     "keepNewProduct": "新商品の内容を保持",
     "loadFailedFiltersKept": "絞り込み条件は保持されています。{{message}}",
     "manageSupplierDeliveriesAndYourOwnStaffDelivered": "仕入先による受け渡しと、自社スタッフが受け渡す商品を管理します。下書きは公開が承認されるまで非公開です。",
@@ -307,7 +306,6 @@
     "product": "商品",
     "productGame": "商品のゲーム",
     "productPages": "商品ページ",
-    "products": "商品",
     "productState": "商品の状態",
     "purchaseAvailability": "購入可否",
     "refreshProducts": "商品を更新",
@@ -323,7 +321,8 @@
     "thereAreNoProductsOnThisPage": "このページに商品はありません。",
     "unavailableForNewOrders": "新規注文不可",
     "untitledProduct": "無題の商品",
-    "updated": "更新日時"
+    "updated": "更新日時",
+    "loadingProducts": "商品を読み込み中…"
   },
   "preview": {
     "cancellation": "キャンセル",
@@ -626,8 +625,6 @@
     "notAgreed": "未合意",
     "notClaimed": "未担当",
     "order": "注文",
-    "orderName": "注文 {{id}}、{{game}}",
-    "orderReference": "注文 <code>{{id}}</code>",
     "paidShopOrdersAppearHereForDelivery": "支払い済みのショップ注文が受け渡し用にここに表示されます。",
     "payment": "支払い",
     "refreshDeliveries": "配信状況を更新",
@@ -636,27 +633,28 @@
     "shopDeliveries": "ショップ配送",
     "shopDeliveryPages": "ショップ受け渡しページ",
     "staffDelivering": "スタッフが受け渡し中",
-    "staffReference": "スタッフ <code>{{id}}</code>",
     "status": "状態",
     "supplierDelivery": "仕入先による受け渡し",
     "total": "合計",
     "unavailable": "利用できません",
     "unclaimed": "未担当",
     "updated": "更新日時",
-    "view": {
-      "all": "すべてのショップ注文",
-      "attention": "要確認",
-      "cancelled": "キャンセル済み",
-      "completed": "完了",
-      "held": "保留中",
-      "processing": "処理中",
-      "ready": "担当可能",
-      "submitted": "受け渡しの確認待ち",
-      "supplier": "仕入先の受け渡し",
-      "unpaid": "未払い／支払いサポート"
-    },
     "staffShort": "スタッフ {{id}}",
-    "updatedAt": "更新 <time>{{time}}</time>"
+    "deliveryQueueViews": "配送キューの表示",
+    "loadingDeliveries": "配送を読み込み中…",
+    "orderLink": "注文 {{id}}",
+    "tab": {
+      "attention": "要確認",
+      "ready": "担当可能",
+      "processing": "処理中",
+      "supplier": "サプライヤーから",
+      "held": "保留中",
+      "submitted": "配送の確認",
+      "completed": "完了",
+      "cancelled": "キャンセル済み",
+      "unpaid": "未払い",
+      "all": "すべて"
+    }
   },
   "recipientSummary": {
     "notProvided": "未提供"

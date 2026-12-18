@@ -21,7 +21,6 @@
   },
   "inbox": {
     "filterConversations": "会話を絞り込む",
-    "yourConversations": "あなたの会話",
     "newConversation": "新しい会話",
     "cancel": "キャンセル",
     "conversationResults": "会話の検索結果",
@@ -47,7 +46,22 @@
     "rowName": "会話 {{subject}}",
     "conversation": "会話",
     "loadFailure": "会話を読み込めませんでした。",
-    "conversationsTitle": "会話"
+    "conversationsTitle": "会話",
+    "searchPlaceholder": "件名または参照番号",
+    "anyStatus": "すべてのステータス",
+    "kindOrders": "注文",
+    "kindGeneral": "一般",
+    "updatedAt": "<time/>に更新",
+    "close": "閉じる",
+    "lead": "PLAYORA サポートとの会話です。",
+    "staffLead": "顧客、出品者、注文に関する会話です。",
+    "readAll": "すべて",
+    "anyone": "担当者を問わない",
+    "showAllCustomers": "すべての顧客を表示",
+    "oneCustomer": "1 人の顧客の会話を表示しています。",
+    "nothingWaiting": "スタッフの返信が必要な会話はありません。",
+    "staffEmptyHint": "顧客、出品者、注文の会話がここに表示されます。",
+    "customerEmptyHint": "PLAYORA との会話がここに表示されます。"
   },
   "notifications": {
     "manageEmailPreferences": "メール設定を管理",
@@ -55,11 +69,16 @@
     "nextNotices": "次の通知",
     "newestActivity": "最新のアクティビティ",
     "orderReference": " · 注文 {{id}}",
-    "emailOffNote": "。メールをオフにしても、更新はここに表示されます。",
     "loadFailed": "アクティビティを読み込めませんでした。",
-    "unreadSuffix": "、未読",
     "markingAllRead": "既読にしています…",
-    "markAllRead": "すべて既読にする"
+    "markAllRead": "すべて既読にする",
+    "reviewReference": "レビュー {{id}}",
+    "orderLine": "注文 {{id}}",
+    "submissionReference": "申請 {{id}}",
+    "emailOffLead": "メールをオフにしても、更新はここに表示されます。",
+    "markFailed": "アクティビティを既読にできませんでした。",
+    "unread": "未読",
+    "pages": "アクティビティのページ"
   },
   "new": {
     "loading": "読み込み中…",
@@ -67,7 +86,14 @@
     "creationWasNotConfirmedKeepThisRequest": "会話が作成されたか確認できませんでした。同じ会話を開くには、内容を変更せずにもう一度お試しください。",
     "accountRequestSubject": "アカウントのリクエスト — {{game}}",
     "listingQuestion": "アカウント {{listing}} についての質問",
-    "orderSubject": "{{name}} の注文サポート"
+    "orderSubject": "{{name}} の注文サポート",
+    "subjectPlaceholder": "どのようなご用件ですか？",
+    "firstMessage": "最初のメッセージ",
+    "message": "メッセージ",
+    "messagePlaceholder": "詳しく教えてください",
+    "messageNotConfirmed": "会話は開始されましたが、メッセージの送信を確認できませんでした。再試行して確認してください。二重に送信されることはありません。",
+    "openWithoutMessage": "会話を開く",
+    "retrySend": "送信を再試行"
   },
   "composer": {
     "messageAudience": "メッセージの公開範囲",
@@ -78,7 +104,8 @@
     "sendNotConfirmedYourMessageIsKept": "メッセージが送信されたか確認できませんでした。入力内容はこのページに残っています。もう一度試して送信状況をご確認ください。同じメッセージが二重に送られることはありません。",
     "to": "宛先：{{audience}}",
     "pressEnter": "Enterで送信",
-    "noPasswords": "メッセージでパスワードを送らないでください。"
+    "noPasswords": "メッセージでパスワードを送らないでください。",
+    "send": "送信"
   },
   "staffControls": {
     "manageConversation": "会話の管理",
@@ -91,15 +118,16 @@
     "linkToCustomerOrderID": "顧客の注文IDにリンク",
     "theOrderMustBelongToThisConversationS": "注文はこの会話の顧客のものである必要があります。元の会話は保持されます。",
     "linkOrder": "注文をリンク",
-    "changed": "編集中に会話が変更されました。保存前に最新の操作項目を確認してください。"
+    "changed": "編集中に会話が変更されました。保存前に最新の操作項目を確認してください。",
+    "boosterSharing": "ブースターとの共有",
+    "boosterCanRead": "担当ブースターはこのチャットを閲覧できます。",
+    "sharingPaused": "ブースターとの共有は一時停止中です。"
   },
   "thread": {
-    "conversationSwitcher": "会話の切り替え",
     "inbox": "受信トレイ",
     "allConversations": "すべての会話",
     "loadingInbox": "受信トレイを読み込んでいます…",
     "recentConversations": "最近の会話",
-    "refreshRecentConversations": "最近の会話を更新",
     "chat": "チャット",
     "status": "状態",
     "unread": "未読",
@@ -121,7 +149,12 @@
     "added_one": "この会話に新着メッセージが{{countLabel}}件あります。",
     "added_other": "この会話に新着メッセージが{{countLabel}}件あります。",
     "unreadCount": "未読 {{countLabel}}",
-    "newMessagesCount": "新着メッセージ（{{countLabel}}）"
+    "newMessagesCount": "新着メッセージ（{{countLabel}}）",
+    "reconnect": "再接続",
+    "breadcrumb": "パンくずリスト",
+    "messages": "メッセージ",
+    "conversation": "会話",
+    "conversationStarted": "会話の開始 · {{when}}"
   },
   "card": {
     "checkAccessAgain": "アクセスを再確認",
@@ -154,7 +187,7 @@
     "availableUntilTime": "{{time}}まで利用できます。"
   },
   "create": {
-    "sendAForm": "＋ フォームを送信",
+    "sendAForm": "フォームを送信",
     "sendAForm2": "フォームを送信",
     "steps": "手順",
     "1Write": "1. 入力",
@@ -183,7 +216,7 @@
     "choicesOnePerLine": "選択肢（1行に1つ）",
     "required": "必須",
     "protectedSensitive": "保護対象／機密",
-    "addField": "＋ 項目を追加",
+    "addField": "項目を追加",
     "expiresAfterHours": "有効期間（時間）",
     "customerFallback": "お客様",
     "sentTo": "{{recipient}}にフォームを送信しました",
@@ -228,7 +261,6 @@
     "orderSupport": "注文サポート",
     "preSalesSupport": "購入前サポート",
     "waitingForYou": "あなたの対応待ち",
-    "withSupport": "サポート対応中",
     "resolved": "解決済み",
     "needsStaffReply": "スタッフの返信が必要",
     "waitingForCustomer": "顧客の対応待ち",
@@ -320,7 +352,6 @@
     "previouslySharedAccess": "以前共有したアクセス情報",
     "chooseOneOfTheListedOptions": "表示された選択肢から選んでください。",
     "completeThisFieldUsingAtMost2000Characters": "この項目は2,000文字以内で入力してください。",
-    "closeNewConversation": "新しい会話を閉じる",
     "newConversation": "新しい会話",
     "order": "注文",
     "submission": "申請",
@@ -387,7 +418,6 @@
     "reply": "返信",
     "separateDraftsAttachmentsResetWhenSwitchingAudience": "下書きは別々です。公開範囲を切り替えると添付はリセットされます。",
     "internalProof": "内部用証拠",
-    "proofImages": "証拠画像",
     "retrySameForm": "同じフォームを再試行",
     "sendForm": "フォームを送信",
     "shortText": "短文",
@@ -502,5 +532,10 @@
     "label22": "報酬が解放されました",
     "label23": "プレイセッションが確定しました",
     "label24": "作業が承認されました"
+  },
+  "status": {
+    "answered": "回答済み",
+    "open": "対応中",
+    "closed": "終了"
   }
 }

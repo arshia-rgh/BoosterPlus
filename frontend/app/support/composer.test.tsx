@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { APIError, post } from "../identity/api";
 import Composer from "./composer";
@@ -39,6 +45,13 @@ afterEach(() => {
   vi.resetAllMocks();
   vi.unstubAllGlobals();
 });
+function choose(audience: "Reply" | "Internal note") {
+  const button = within(
+    screen.getByRole("group", { name: "Message audience" }),
+  ).getByRole("button", { name: audience });
+  fireEvent.click(button);
+  expect(button).toHaveAttribute("aria-pressed", "true");
+}
 function view(admin = true) {
   return render(
     <Composer
@@ -56,18 +69,14 @@ it("keeps reply and internal-note drafts separate and sends only the selected au
   fireEvent.change(screen.getByLabelText("Message", { exact: true }), {
     target: { value: "Customer reply draft" },
   });
-  fireEvent.change(screen.getByLabelText("Message audience"), {
-    target: { value: "internal" },
-  });
+  choose("Internal note");
   expect(screen.getByLabelText("Internal note", { exact: true })).toHaveValue(
     "",
   );
   fireEvent.change(screen.getByLabelText("Internal note", { exact: true }), {
     target: { value: "Private staff draft" },
   });
-  fireEvent.change(screen.getByLabelText("Message audience"), {
-    target: { value: "public" },
-  });
+  choose("Reply");
   expect(screen.getByLabelText("Message", { exact: true })).toHaveValue(
     "Customer reply draft",
   );
@@ -84,9 +93,7 @@ it("keeps reply and internal-note drafts separate and sends only the selected au
     }),
     expect.anything(),
   );
-  fireEvent.change(screen.getByLabelText("Message audience"), {
-    target: { value: "internal" },
-  });
+  choose("Internal note");
   expect(screen.getByLabelText("Internal note", { exact: true })).toHaveValue(
     "Private staff draft",
   );
@@ -116,7 +123,10 @@ it("locks an ambiguous send and retries exactly the same payload without duplica
     "One message only",
   );
   expect(screen.getByLabelText("Message", { exact: true })).toBeDisabled();
-  expect(screen.getByLabelText("Message audience")).toBeDisabled();
+  for (const button of within(
+    screen.getByRole("group", { name: "Message audience" }),
+  ).getAllByRole("button"))
+    expect(button).toBeDisabled();
   expect(done).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Retry same message" }));
   await screen.findByText("Message sent.");
@@ -132,14 +142,14 @@ it("lets a definite validation rejection be corrected but reports access revocat
   view(false);
   const input = screen.getByLabelText("Message", { exact: true });
   fireEvent.change(input, { target: { value: "Rejected draft" } });
-  fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
   await screen.findByText("Review your message");
   expect(input).toBeEnabled();
   fireEvent.change(input, { target: { value: "Corrected draft" } });
   const refusal = new APIError("Access ended");
   refusal.status = 403;
   vi.mocked(post).mockRejectedValueOnce(refusal);
-  fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
   await waitFor(() => {
     expect(fail).toHaveBeenCalledWith(refusal);
   });
@@ -185,31 +195,79 @@ it("uses explicit Send on touch keyboards and clears drafts on thread unmount", 
   fireEvent.change(screen.getByLabelText("Message", { exact: true }), {
     target: { value: "New recipient" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
   await screen.findByText("Message sent.");
 });
-
-it("names the shared recipients separately from private staff notes", () => {
-  render(
-    <Composer
-      base="/admin/conversations/shared"
-      admin
-      audience="Customer, assigned booster and PLAYORA staff"
-      proofAllowed
-      unavailable={false}
-      done={done}
-      fail={fail}
-    />,
+it("labels Send for customers, Send message for staff and makes notes secondary", () => {
+  const customer = view(false);
+  expect(screen.getByRole("button", { name: "Send" })).toHaveAttribute(
+    "data-variant",
+    "primary",
   );
+  customer.unmount();
+  view();
+  expect(screen.getByRole("button", { name: "Send message" })).toHaveAttribute(
+    "data-variant",
+    "primary",
+  );
+  choose("Internal note");
+  expect(
+    screen.getByRole("button", { name: "Save internal note" }),
+  ).toHaveAttribute("data-variant", "secondary");
+});
+it("opens and closes the attachment panel from the attach button", () => {
+  view(false);
+  const attach = screen.getByRole("button", { name: "Attach image" });
+  const panel = document.getElementById(
+    attach.getAttribute("aria-controls") ?? "",
+  );
+  expect(panel).not.toBeNull();
+  expect(attach).toHaveAttribute("aria-expanded", "false");
+  expect(panel).not.toBeVisible();
+  fireEvent.click(attach);
+  expect(attach).toHaveAttribute("aria-expanded", "true");
+  expect(panel).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Close attachments" }));
+  expect(attach).toHaveAttribute("aria-expanded", "false");
+  expect(panel).not.toBeVisible();
+  expect(attach).toHaveFocus();
+  fireEvent.click(attach);
+  fireEvent.keyDown(
+    screen.getByRole("button", { name: "Use approved fixture image" }),
+    { key: "Escape" },
+  );
+  expect(panel).not.toBeVisible();
+  expect(attach).toHaveFocus();
+});
+
+it("names the shared recipients in order chats and hides them for private staff notes", () => {
+  const props = {
+    base: "/admin/conversations/shared",
+    admin: true,
+    audience: "Customer, assigned booster and PLAYORA staff",
+    proofAllowed: true,
+    unavailable: false,
+    done,
+    fail,
+  };
+  const standalone = render(<Composer {...props} />);
+  expect(screen.queryByText(/^To: /)).not.toBeInTheDocument();
+  standalone.unmount();
+  render(<Composer {...props} showAudience />);
   expect(
     screen.getByText("To: Customer, assigned booster and PLAYORA staff"),
   ).toBeVisible();
-  fireEvent.change(screen.getByLabelText("Message audience"), {
-    target: { value: "internal" },
-  });
+  choose("Internal note");
+  expect(screen.queryByText(/^To: /)).not.toBeInTheDocument();
   expect(
     screen.getByText("Private note · visible to administrators only."),
   ).toBeVisible();
+  expect(
+    screen.getByRole("form", { name: "Compose internal note" }),
+  ).toBeVisible();
+  expect(
+    screen.getByLabelText("Internal note", { exact: true }),
+  ).toHaveAttribute("placeholder", "Write a private staff note…");
 });
 it("shows message and proof errors beside their controls and never sends an incomplete proof", async () => {
   render(
@@ -259,9 +317,7 @@ it("keeps new shop proof internal while preserving public fulfillment proof", as
     />,
   );
   expect(screen.queryByLabelText("Message type")).not.toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Message audience"), {
-    target: { value: "internal" },
-  });
+  choose("Internal note");
   fireEvent.change(screen.getByLabelText("Message type"), {
     target: { value: "proof" },
   });
@@ -284,9 +340,7 @@ it("keeps new shop proof internal while preserving public fulfillment proof", as
     }),
     expect.anything(),
   );
-  fireEvent.change(screen.getByLabelText("Message audience"), {
-    target: { value: "public" },
-  });
+  choose("Reply");
   expect(screen.queryByLabelText("Message type")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Send message" })).toBeVisible();
   first.unmount();
@@ -301,7 +355,7 @@ it("keeps new shop proof internal while preserving public fulfillment proof", as
     />,
   );
   expect(
-    screen.getByRole("option", { name: "Proof images" }),
+    screen.getByRole("option", { name: "Published proof" }),
   ).toBeInTheDocument();
 });
 
@@ -324,7 +378,7 @@ it("updates the confirmation language after sending and keeps the original messa
   fireEvent.change(screen.getByLabelText("Message", { exact: true }), {
     target: { value: "Help with order 12 — 質問" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
   await screen.findByText("Message sent.");
   view.rerender(composer("ja"));
   expect(screen.getByText(t("copy.messageSent"))).toBeVisible();

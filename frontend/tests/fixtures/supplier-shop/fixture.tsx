@@ -22,7 +22,7 @@ import { ActionVerificationDialog } from "../../../app/identity/action-verificat
 import { GameShell } from "../../../app/catalog/game-shell";
 import { SiteHeader } from "../../../app/ui/site-chrome";
 import { emptyConfiguration, type Release } from "../../../app/catalog/model";
-import { PageHeader } from "../../../app/ui/page-header";
+import { PageHeader, PageTitleProvider } from "../../../app/ui/page-header";
 import { AuthorizedIdentity } from "../../../app/identity/frame";
 import AdminShell from "../../../app/admin/shell";
 import type { Session } from "../../../app/identity/api";
@@ -387,8 +387,10 @@ window.fetch = async (input, init) => {
     return send({
       kind: "verification",
       url:
+        // #344: the API refuses a foreign host (suppliers.verificationURL);
+        // the customer page re-checks only the shape, so send a bad shape.
         stage === "unsafe"
-          ? "https://foreign.example.invalid/verify"
+          ? "http://user:secret@foreign.example.invalid/verify"
           : "https://nexus-sandbox.amadeustech.dev/verify/synthetic",
       employee: "",
       profile_url: "",
@@ -537,16 +539,20 @@ function AdminPage({
     >
       <AdminShell session={adminSession} title={title}>
         <main id="main" className="page identity-page" data-portal="admin">
-          <PageHeader title={title} />
-          {editor ? (
-            <ShopProductEditor />
-          ) : view === "products" ? (
-            <ShopProducts />
-          ) : view === "queue" ? (
-            <ShopQueue />
-          ) : (
-            <SupplierLibrary />
-          )}
+          {/* As in the app: the Identity frame's PageTitleProvider and the
+              routes' afterSlot (header lead and actions). */}
+          <PageTitleProvider>
+            <PageHeader title={title} afterSlot />
+            {editor ? (
+              <ShopProductEditor />
+            ) : view === "products" ? (
+              <ShopProducts />
+            ) : view === "queue" ? (
+              <ShopQueue />
+            ) : (
+              <SupplierLibrary />
+            )}
+          </PageTitleProvider>
         </main>
       </AdminShell>
     </AuthorizedIdentity>

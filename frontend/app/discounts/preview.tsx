@@ -1,8 +1,12 @@
 import { useI18n } from "../i18n/provider";
 import { errorMessage } from "../identity/api";
 import { Disclosure } from "../ui/primitives/disclosure";
-import { OfferTag, offLabel, percentLabel } from "../ui/price";
-import { Button, StatusBadge, TableRegion } from "../ui/primitives";
+import { offLabel, percentLabel } from "../ui/price";
+import { Button } from "../ui/primitives";
+import { Note } from "../ui/note";
+import { Pill } from "../admin/staff-page";
+import type { Translator } from "../i18n/runtime";
+import type { Locale } from "../i18n/locale";
 import {
   discountError,
   excludedLabel,
@@ -30,69 +34,86 @@ function needsPriceReview(item: PreviewItem) {
   );
 }
 
+/** The board's Result pill: one word per outcome (AdmDiscountNew). */
 function Result({ item }: { item: PreviewItem }) {
-  const { t, locale } = useI18n("discounts");
+  const { t } = useI18n("discounts");
   switch (item.outcome) {
     case "discounted":
-      return <OfferTag>{offLabel(item.percent_off, t, locale)}</OfferTag>;
+      return (
+        <Pill tone="done">
+          {t("preview.lowerPrice", { defaultValue: "Lower price" })}
+        </Pill>
+      );
     case "limited":
+      // Below a known cost floor the price needs review, not "no reduction".
       if (needsPriceReview(item))
         return item.floor_reason ? (
-          <small>{floorLabel(item.floor_reason, undefined, t)}</small>
+          <span className="staff-small staff-subtle">
+            {floorLabel(item.floor_reason, false, t)}
+          </span>
         ) : null;
       return (
-        <>
-          {(
-            item.amount_minor && item.with_minor
-              ? BigInt(item.with_minor) < BigInt(item.amount_minor)
-              : item.percent_off > 0
-          ) ? (
-            <OfferTag>{offLabel(item.percent_off, t, locale)}</OfferTag>
-          ) : (
-            <StatusBadge>
-              {t("preview.noReduction", { defaultValue: "No reduction" })}
-            </StatusBadge>
-          )}
-          {item.floor_reason && (
-            <small>{floorLabel(item.floor_reason, undefined, t)}</small>
-          )}
-        </>
+        item.amount_minor && item.with_minor
+          ? BigInt(item.with_minor) >= BigInt(item.amount_minor)
+          : item.percent_off <= 0
+      ) ? (
+        <Pill tone="closed">
+          {t("preview.noReduction", { defaultValue: "No reduction" })}
+        </Pill>
+      ) : (
+        <Pill tone="action">
+          {t("preview.limitedReduction", {
+            defaultValue: "Limited reduction",
+          })}
+        </Pill>
       );
     case "better":
       return (
-        <StatusBadge>
-          {t("preview.betterOffer", {
-            defaultValue: "Better offer: {{name}} · {{offer}}",
-            name:
-              item.better_name ??
-              t("preview.anotherDiscount", {
-                defaultValue: "another discount",
-              }),
-            offer: offLabel(
-              item.better_percent_off ?? item.percent_off,
-              t,
-              locale,
-            ),
-          })}
-        </StatusBadge>
+        <Pill tone="working">
+          {t("preview.betterDiscount", { defaultValue: "Better discount" })}
+        </Pill>
       );
     default:
       return (
-        <>
-          <StatusBadge>
-            {t("preview.notIncluded", { defaultValue: "Not included" })}
-          </StatusBadge>
-          <small>{excludedLabel(item.reason, t)}</small>
-        </>
+        <Pill tone="closed">
+          {t("preview.notIncluded", { defaultValue: "Not included" })}
+        </Pill>
       );
+  }
+}
+/** Why an item did not take the full discount, for the footnote line. */
+function detail(item: PreviewItem, t: Translator, locale: Locale): string {
+  switch (item.outcome) {
+    case "limited":
+      // A price-review item already names its floor in the Result cell.
+      return item.floor_reason && !needsPriceReview(item)
+        ? t("preview.limitedByDetail", {
+            defaultValue: "limited by {{floor}}",
+            floor: floorLabel(item.floor_reason, true, t),
+          })
+        : "";
+    case "better":
+      return t("preview.betterOfferDetail", {
+        defaultValue: "better offer {{name}} · {{offer}}",
+        name: item.better_name
+          ? `\u2068${item.better_name}\u2069`
+          : t("preview.anotherDiscount", { defaultValue: "another discount" }),
+        offer: offLabel(item.better_percent_off ?? item.percent_off, t, locale),
+      });
+    case "excluded":
+      return excludedLabel(item.reason, t);
+    default:
+      return "";
   }
 }
 function Regular({ item }: { item: PreviewItem }) {
   const { t, locale } = useI18n("discounts");
   return item.amount_minor ? (
-    <>{priceText(item.currency, item.amount_minor, locale)}</>
+    <span className="staff-money">
+      {priceText(item.currency, item.amount_minor, locale)}
+    </span>
   ) : (
-    <span className="discount-muted">
+    <span className="staff-muted">
       {t("preview.quoteRequired", { defaultValue: "Quote required" })}
     </span>
   );
@@ -101,31 +122,35 @@ function Pays({ item }: { item: PreviewItem }) {
   const { t, locale } = useI18n("discounts");
   if (needsPriceReview(item))
     return (
-      <StatusBadge tone="warning">
+      <Pill tone="action">
         {t("preview.priceReviewRequired", {
           defaultValue: "Price review required",
         })}
-      </StatusBadge>
+      </Pill>
     );
   if (!item.amount_minor)
     return item.outcome === "excluded" ? (
-      <span className="discount-muted">
+      <span className="staff-muted">
         {t("preview.quoteRequired", { defaultValue: "Quote required" })}
       </span>
     ) : (
-      <strong>
+      <span>
         {t("preview.onQuotes", {
           defaultValue: "{{offer}} on quotes",
           offer: offLabel(item.percent_off, t, locale),
         })}
-      </strong>
+      </span>
     );
   const value =
     item.outcome === "excluded" ? item.amount_minor : item.with_minor;
-  return item.outcome === "excluded" || !value ? (
-    <>{priceText(item.currency, item.amount_minor, locale)}</>
-  ) : (
-    <strong>{priceText(item.currency, value, locale)}</strong>
+  return (
+    <span className="staff-money">
+      {priceText(
+        item.currency,
+        item.outcome === "excluded" || !value ? item.amount_minor : value,
+        locale,
+      )}
+    </span>
   );
 }
 
@@ -134,10 +159,13 @@ export function PreviewPanel({
   state,
   more,
   retry,
+  live = false,
 }: {
   state: PreviewState;
   more: () => void;
   retry: () => void;
+  /** The rule is live, so its changes reach new purchases now. */
+  live?: boolean;
 }) {
   const { t, locale, formatNumber } = useI18n("discounts");
   const data =
@@ -156,19 +184,36 @@ export function PreviewPanel({
     ).length ?? 0);
   const complete =
     !!data && !data.next && !data.truncated && data.items.length === total;
+  const heads = {
+    item: t("preview.item", { defaultValue: "Item" }),
+    regular: t("preview.regularPrice", { defaultValue: "Regular price" }),
+    customer: t("preview.customerPrice", { defaultValue: "Customer price" }),
+    result: t("preview.result", { defaultValue: "Result" }),
+  };
+  const notes = (data?.items ?? [])
+    .map((item) => [item.title, detail(item, t, locale)] as const)
+    .filter(([, why]) => why)
+    .map(([title, why]) =>
+      t("preview.itemNote", {
+        defaultValue: "{{title}}: {{detail}}.",
+        title: `\u2068${title}\u2069`,
+        detail: why,
+      }),
+    )
+    .join(" ");
   return (
     <section
-      className="discount-panel discount-preview"
+      className="ui-card discount-preview"
       aria-labelledby="discount-preview-heading"
       aria-busy={state.kind === "loading"}
     >
-      <h2 id="discount-preview-heading">
+      <h2 id="discount-preview-heading" className="staff-h3">
         {t("preview.pricePreview", { defaultValue: "Price preview" })}
       </h2>
-      <p className="discount-hint">
-        {t("preview.theBestAvailablePriceAppliesDiscountsDo", {
+      <p className="staff-small staff-muted">
+        {t("preview.theLowestEligiblePriceAppliesWithOne", {
           defaultValue:
-            "The best available price applies. Discounts do not combine.",
+            "The lowest eligible price applies, with one discount per item. Excluded items may still receive another discount.",
         })}
       </p>
       {state.kind === "blocked" && (
@@ -239,12 +284,6 @@ export function PreviewPanel({
               <dd>{formatNumber(count("excluded"))}</dd>
             </div>
           </dl>
-          <p className="discount-hint">
-            {t("preview.theLowestEligiblePriceAppliesWithOne", {
-              defaultValue:
-                "The lowest eligible price applies, with one discount per item. Excluded items may still receive another discount.",
-            })}
-          </p>
           {data.overlaps.length > 0 && (
             <Disclosure
               className="discount-disclosure"
@@ -271,7 +310,7 @@ export function PreviewPanel({
                           overlap.phase === "scheduled"
                             ? "{{name}} ({{percent}}, scheduled) covers {{countLabel}} of these items"
                             : "{{name}} ({{percent}}) covers {{countLabel}} of these items",
-                        name: overlap.name,
+                        name: `\u2068${overlap.name}\u2069`,
                         percent: percentLabel(overlap.percent, locale),
                         count: overlap.items,
                         countLabel: formatNumber(overlap.items),
@@ -286,14 +325,12 @@ export function PreviewPanel({
           {total > 0 &&
             lowers === 0 &&
             (count("limited") === 0 || complete) && (
-              <div className="discount-callout" data-tone="warning">
-                <strong>
-                  {t("preview.thisDiscountDoesNotLowerAnyPrice", {
-                    defaultValue:
-                      "This discount does not lower any price right now.",
-                  })}
-                </strong>
-              </div>
+              <Note tone="warning">
+                {t("preview.thisDiscountDoesNotLowerAnyPrice", {
+                  defaultValue:
+                    "This discount does not lower any price right now.",
+                })}
+              </Note>
             )}
           {total === 0 ? (
             <p className="discount-hint">
@@ -302,72 +339,60 @@ export function PreviewPanel({
               })}
             </p>
           ) : (
-            <TableRegion
-              label={t("preview.affectedItems", {
-                defaultValue: "Affected items",
-              })}
-              className="discount-table-region"
-            >
-              <table className="discount-table discount-preview-table">
-                <thead>
-                  <tr>
-                    <th scope="col">
-                      {t("preview.item", { defaultValue: "Item" })}
-                    </th>
-                    <th scope="col">
-                      {t("preview.regularPrice", {
-                        defaultValue: "Regular price",
-                      })}
-                    </th>
-                    <th scope="col">
-                      {t("preview.customerPrice", {
-                        defaultValue: "Customer price",
-                      })}
-                    </th>
-                    <th scope="col">
-                      {t("preview.result", { defaultValue: "Result" })}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.items.map((item) => (
-                    <tr key={`${item.target.kind}:${item.ref}`}>
-                      <td
-                        data-label={t("table.item", { defaultValue: "Item" })}
-                      >
-                        <strong>{item.title}</strong>
-                        <small>{item.game_name}</small>
-                      </td>
-                      <td
-                        data-label={t("table.regularPrice", {
-                          defaultValue: "Regular price",
-                        })}
-                      >
-                        <Regular item={item} />
-                      </td>
-                      <td
-                        data-label={t("table.customerPrice", {
-                          defaultValue: "Customer price",
-                        })}
-                      >
-                        <Pays item={item} />
-                      </td>
-                      <td
-                        data-label={t("table.result", {
-                          defaultValue: "Result",
-                        })}
-                        className="discount-result"
-                      >
-                        <Result item={item} />
-                      </td>
+            <>
+              <div className="staff-table-wrap">
+                <table className="staff-t" data-cards="xl">
+                  <caption>
+                    {t("preview.affectedItems", {
+                      defaultValue: "Affected items",
+                    })}
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col" data-w="34">
+                        {heads.item}
+                      </th>
+                      <th scope="col" data-w="22" data-end>
+                        {heads.regular}
+                      </th>
+                      <th scope="col" data-w="22" data-end>
+                        {heads.customer}
+                      </th>
+                      <th scope="col" data-w="22">
+                        {heads.result}
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TableRegion>
+                  </thead>
+                  <tbody>
+                    {data.items.map((item) => (
+                      <tr key={`${item.target.kind}:${item.ref}`}>
+                        <td data-label={heads.item}>
+                          <span className="staff-cell">
+                            <span>{item.title}</span>
+                            <span className="staff-small staff-subtle">
+                              {item.game_name}
+                            </span>
+                          </span>
+                        </td>
+                        <td data-label={heads.regular} data-end>
+                          <Regular item={item} />
+                        </td>
+                        <td data-label={heads.customer} data-end>
+                          <Pays item={item} />
+                        </td>
+                        <td data-label={heads.result}>
+                          <Result item={item} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {notes && <p className="staff-small staff-subtle">{notes}</p>}
+            </>
           )}
           {total > 0 && (
-            <p className="discount-hint discount-showing">
+            <p className="staff-small staff-subtle discount-showing">
               {t(
                 data.truncated ? "preview.showingTruncated" : "preview.showing",
                 {
@@ -394,6 +419,14 @@ export function PreviewPanel({
                 </>
               )}
             </p>
+          )}
+          {live && (
+            <Note tone="info">
+              {t("editor.newPurchasesUseThesePricesExistingOrders", {
+                defaultValue:
+                  "New purchases use these prices. Existing orders keep their agreed price.",
+              })}
+            </Note>
           )}
         </div>
       )}

@@ -1,0 +1,652 @@
+/* Staff catalog, discounts, coupons, shop and suppliers (card #574): the
+   AdmCatalog … AdmSuppliers board pieces that staff-page.css does not draw. */
+@layer features {
+  /* Tab count (canvas `.badge`): jade, 20 px, after the tab label. */
+  .staff-tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 20px;
+    block-size: 20px;
+    padding-inline: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--action);
+    color: var(--on-action);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  /* A status segment row with one select at the end (canvas `.between`). */
+  .staff-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-4);
+  }
+  .staff-filter-row > .segmented-control {
+    max-inline-size: 100%;
+  }
+  .staff-filter-end {
+    inline-size: 100%;
+  }
+  /* Discount editor (AdmDiscountNew, AdmDiscount): cards on the start
+     column, the price preview beside them from 768. */
+  .discount-layout {
+    display: grid;
+    gap: var(--space-6);
+    align-items: start;
+  }
+  .discount-main {
+    gap: var(--space-6);
+  }
+  .discount-card {
+    margin: 0;
+    border: 0;
+  }
+  .discount-card > legend {
+    padding: 0;
+  }
+  .discount-card .discount-grid {
+    gap: var(--space-4);
+  }
+  .discount-role {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) 10px;
+    margin: 0;
+  }
+  .discount-exclusions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  /* Radio segments drawn as the canvas `.seg` (the inputs stay for forms). */
+  .discount-editor .discount-segmented {
+    display: inline-flex;
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+    gap: 0;
+    max-inline-size: 100%;
+    inline-size: max-content;
+    padding: var(--space-1);
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .discount-editor .discount-segmented label {
+    position: relative;
+    align-items: center;
+    min-block-size: 38px;
+    padding: 6px var(--space-4);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: var(--fs-control);
+  }
+  .discount-segmented label[data-checked] {
+    background: var(--surface-3);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    color: var(--text);
+    font-weight: 600;
+  }
+  .discount-editor .discount-segmented input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .discount-segmented label:has(input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .discount-editor .discount-choices > legend {
+    margin-block-end: var(--space-2);
+    font-size: var(--fs-small);
+    font-weight: 500;
+  }
+  /* Fields: the canvas `.in` (48 px, sunken, line-control ring). */
+  .discount-editor .ui-field :is(input, select) {
+    border-radius: var(--radius-sm);
+    background-color: var(--surface-sunken);
+  }
+  .discount-editor .ui-field > label {
+    font-size: var(--fs-small);
+    font-weight: 500;
+  }
+  .discount-editor :is(.ui-field-help, .discount-hint) {
+    margin: 0;
+    color: var(--text-subtle);
+    font-size: var(--fs-micro);
+  }
+  .discount-editor .discount-check input {
+    inline-size: 22px;
+    block-size: 22px;
+    accent-color: var(--action);
+  }
+  .discount-editor .discount-actions {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .discount-preview > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  @media (min-width: 768px) {
+    .discount-layout {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    }
+    .discount-grid-name {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    }
+  }
+  .staff-empty > .btn {
+    margin-block-start: var(--space-1);
+  }
+
+  @media (min-width: 768px) {
+    .staff-filter-end {
+      inline-size: 260px;
+    }
+  }
+  /* Board column widths staff-page.css does not list (data-w, in %). */
+  @media (min-width: 1280px) {
+    .staff-t th[data-w="20"] {
+      inline-size: 20%;
+    }
+  }
+
+  /* Discount record (AdmDiscount): title and revision line, the way back at
+     the end; the status card; activity as plain rows under the preview. */
+  .discount-record .discount-record-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-4);
+  }
+  .discount-record .discount-record-heading p {
+    margin: var(--space-1) 0 0;
+  }
+  .discount-record .discount-record-title {
+    font-size: var(--fs-h2);
+    font-weight: 560;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+  }
+  .discount-record .discount-record-actions {
+    display: flex;
+    justify-items: normal;
+  }
+  .discount-record .discount-message {
+    padding: var(--space-3) var(--space-4);
+    border: 0;
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .discount-activity .discount-timeline {
+    gap: var(--space-2);
+  }
+  .discount-activity .discount-timeline > li {
+    padding: var(--space-3) var(--space-4);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .discount-timeline-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  /* Seller request review (AdmDiscountRequest): figures beside the
+     decision, 1.6 : 1 from 768. */
+  @media (min-width: 768px) {
+    .seller-review .seller-review-layout {
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    }
+  }
+  .seller-review .staff-lead strong {
+    color: var(--text);
+  }
+  .seller-buyer-preview,
+  .seller-buyer-preview dd {
+    margin: 0;
+  }
+  .seller-buyer-preview > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .seller-rule {
+    inline-size: 100%;
+    margin: 0;
+    border: 0;
+    border-block-start: 1px solid var(--line);
+  }
+  .seller-decision .seller-reject {
+    gap: var(--space-3);
+    max-inline-size: none;
+  }
+  .seller-decision .seller-reject textarea {
+    min-block-size: 96px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--line-control);
+    font-size: var(--fs-control);
+  }
+  .seller-reject textarea[aria-invalid="true"] {
+    box-shadow: inset 0 0 0 1px var(--danger);
+  }
+
+  /* Coupons (AdmCoupons): the policy card, then the coupon rail beside the
+     definition (1 : 2 from 1024); fields two up from 768. */
+  .coupon-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+  .coupon-layout {
+    display: grid;
+    gap: var(--space-6);
+    align-items: start;
+  }
+  .coupon-pick {
+    display: none;
+  }
+  .coupon-rails {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .coupon-rails ul,
+  .coupon-history-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .coupon-rail {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    inline-size: 100%;
+    min-block-size: 44px;
+    padding: var(--space-2);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+  .coupon-rail:hover {
+    background: var(--surface-1);
+  }
+  .coupon-rail[aria-current="true"] {
+    background: var(--surface-2);
+  }
+  .coupon-rail:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .coupon-rail .staff-cell {
+    align-items: flex-start;
+  }
+  .coupon-edit-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+  .coupon-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .coupon-grid {
+    display: grid;
+    gap: var(--space-4);
+    align-items: start;
+  }
+  .coupon-page .catalog-label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .coupon-page .catalog-label > .quiet {
+    color: var(--text-subtle);
+    font-size: var(--fs-micro);
+  }
+  .coupon-label {
+    margin: 0;
+    font-size: var(--fs-small);
+    font-weight: 500;
+  }
+  /* A group heading (Limits, Eligibility) sits 24 px below the group before
+     it: 8 px on the form's 16 px gap, with no paragraph margin added. */
+  .coupon-page .coupon-group {
+    margin-block-start: var(--space-2);
+  }
+  .coupon-page .staff-small:has(+ .coupon-group) {
+    margin-block-end: 0;
+  }
+  /* The phone row: code and name at the start, status at the end. */
+  /* Unstretched, so the LTR code sits on the row's start side in Arabic. */
+  .coupon-view .staff-cell {
+    align-items: start;
+  }
+  .coupon-view .disclosure-summary {
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    inline-size: 100%;
+  }
+  /* The code reads as code, at the field's own size and padding. */
+  /* As specific as staff-page.css's `font: inherit` field rule, and later. */
+  .staff-page .catalog-label .coupon-code-field {
+    direction: ltr;
+    font-family: var(--font-mono);
+  }
+  .coupon-switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+  .coupon-page .staff-row-buttons {
+    justify-content: flex-start;
+  }
+  .coupon-leave {
+    flex-wrap: wrap;
+  }
+  .coupon-leave > p {
+    margin: 0;
+  }
+  .coupon-history-list > li {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .coupon-history-head {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    inline-size: 100%;
+  }
+  @media (min-width: 768px) {
+    .coupon-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .coupon-grid[data-columns="3"] {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1024px) {
+    .coupon-layout {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    }
+    .coupon-pick {
+      display: block;
+    }
+  }
+
+  /* Catalog editor (AdmCatalog): the game list, then the open draft as one
+     card with its tabs; Game & ranks puts art, position and maintenance
+     beside the fields (1.3 : 1 from 1024). */
+  .catalog-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+  .catalog-game-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .catalog-thumb {
+    flex: none;
+    inline-size: 64px;
+    block-size: 40px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-sunken);
+    overflow: hidden;
+  }
+  .catalog-thumb > img[hidden] {
+    display: none;
+  }
+  .catalog-thumb > img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  .catalog-thumb[data-closed] > img {
+    filter: grayscale(1);
+    opacity: 0.6;
+  }
+  /* Empty until an action fails: no flex gap for nothing. */
+  .catalog-action-result:empty {
+    display: none;
+  }
+  /* Legacy item and disclosure margins add to grid and flex gaps and to the
+     rhythm below; the rhythm rule after this restores the start margin. */
+  .catalog-editor
+    .catalog-edit-section
+    :is(.catalog-item, .catalog-disclosure, .artwork-upload) {
+    margin-block: 0;
+  }
+  /* staff-page.css zeroes the legacy .catalog-label margins that spaced
+     every editor field on main; the editor's block containers (all of them
+     plain block flow) take the board's 16 px rhythm instead, above the
+     editor's 0,2,1 `p` reset. An empty slot div takes none (its margin
+     would collapse out and double the gap); hints, errors and dd stay on
+     their own control, and an out-of-flow sr-only legend counts as no sibling. Buttons on one line keep their row. */
+  .catalog-editor
+    .catalog-edit-section
+    :is(
+      :where(fieldset, section:not(.ui-card), div:not([class])),
+      .catalog-section,
+      .featured-promotion-editor,
+      .catalog-disclosure-body,
+      .artwork-preview-status,
+      .catalog-faq-editor,
+      .disclosure-panel
+    )
+    > :where(:not(.sr-only))
+    + :where(:not(div:empty, .check-hint, .field-error, dd)) {
+    margin-block-start: var(--space-4);
+  }
+  .catalog-editor .catalog-edit-section .catalog-choices > * + * {
+    margin-block-start: var(--space-2);
+  }
+  .catalog-editor .catalog-grid {
+    row-gap: var(--space-4);
+  }
+  /* Editor only: other staff pages space their button rows with gap. */
+  .catalog-editor
+    .catalog-edit-section
+    :is(
+      :where(fieldset, section:not(.ui-card), div:not([class])),
+      .catalog-section,
+      .featured-promotion-editor,
+      .catalog-disclosure-body,
+      .artwork-preview-status,
+      .catalog-faq-editor,
+      .disclosure-panel
+    )
+    > :where(.button, .btn)
+    + :where(.button, .btn) {
+    margin-block-start: 0;
+    margin-inline-start: var(--space-2);
+  }
+  .catalog-page tr[aria-current="true"] {
+    background: var(--surface-1);
+  }
+  .catalog-page .catalog-pages {
+    justify-content: flex-start;
+  }
+  .catalog-return {
+    align-self: flex-start;
+  }
+  .catalog-editor.ui-card {
+    gap: var(--space-5);
+  }
+  /* Hints and errors keep their shared margins: attached and indented. The
+     stock hint's legacy 1rem end margin would push an error under it away;
+     the rhythm already spaces the next block. */
+  .catalog-editor .catalog-edit-section :where(.catalog-check) + .check-hint {
+    margin-block-end: 0;
+  }
+  .catalog-editor section,
+  .catalog-editor
+    .catalog-edit-section
+    p:where(:not(.check-hint, .field-error)) {
+    margin: 0;
+  }
+  .catalog-editor-tools {
+    align-items: center;
+  }
+  .catalog-editor .catalog-section-nav {
+    display: flex;
+  }
+  .catalog-lbl {
+    margin: 0;
+    font-size: var(--fs-small);
+    font-weight: 500;
+  }
+  .catalog-editor .catalog-edit-section:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .catalog-basics {
+    display: grid;
+    gap: var(--space-6);
+    align-items: start;
+  }
+  .catalog-basics-main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+  /* The empty status region stays rendered for screen readers; cancel the
+     flex gap it would add until it has a message. */
+  .catalog-art > :where([role="status"]:empty) {
+    margin-block-start: calc(-1 * var(--space-4));
+  }
+  .catalog-art-state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin: 0;
+  }
+  .catalog-position {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  /* Numeric inputs are about 12ch wide (DESIGN §6.3, R-081). */
+  .catalog-position input {
+    max-inline-size: 12ch;
+  }
+  .catalog-position-save {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .catalog-position-save > p {
+    margin: 0;
+  }
+  .catalog-maintenance .staff-row-buttons,
+  .catalog-publish-actions {
+    justify-content: flex-start;
+  }
+  .catalog-leave {
+    flex-wrap: wrap;
+  }
+  .catalog-leave > p {
+    margin: 0;
+  }
+  .catalog-history {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .catalog-page .catalog-create fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  @media (min-width: 1024px) {
+    .catalog-basics {
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    }
+  }
+}
+
+/* The preview table stays label/value cards until 1440 (canvas `cards-xl`):
+   its column is too narrow for four columns before. It undoes the shared
+   1280 table mode, so it sits in the overrides layer. */
+@layer overrides {
+  @media (min-width: 1280px) {
+    @media not (min-width: 1440px) {
+      :where(.staff-t[data-cards="xl"]),
+      :where(.staff-t[data-cards="xl"]) :is(tbody, tr) {
+        display: block;
+      }
+      :where(.staff-t[data-cards="xl"]) thead {
+        display: none;
+      }
+      :where(.staff-t[data-cards="xl"]) tr {
+        padding-block: 10px;
+        border-block-end: 1px solid var(--line);
+      }
+      :where(.staff-t[data-cards="xl"]) tbody tr:last-child {
+        border-block-end: 0;
+      }
+      :where(.staff-t[data-cards="xl"]) td {
+        display: block;
+        padding: 5px var(--space-4);
+        border: 0;
+        text-align: end;
+      }
+      :where(.staff-t[data-cards="xl"]) td:first-child {
+        text-align: start;
+      }
+      :where(.staff-t[data-cards="xl"]) td:not(:first-child)::before {
+        display: block;
+        float: inline-start;
+        margin-inline-end: var(--space-4);
+      }
+    }
+  }
+}

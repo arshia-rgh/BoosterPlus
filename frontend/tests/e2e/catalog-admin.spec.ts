@@ -107,12 +107,22 @@ test("staff builds, previews, publishes and archives another game through the ge
   await page.getByLabel("Coupon currency", { exact: true }).selectOption("USD");
   await page.getByLabel("Eligible game slugs", { exact: true }).fill(slug);
   await page.getByRole("button", { name: "Save coupon", exact: true }).click();
-  await expect(page.getByText("Coupon saved.", { exact: true })).toBeVisible();
+  // Card #574: the visible note sits in the editor card; a hidden status
+  // line outside it repeats the text for screen readers.
+  await expect(
+    page
+      .getByRole("region", { name: "Coupon definition", exact: true })
+      .getByText("Coupon saved.", { exact: true }),
+  ).toBeVisible();
   await page.getByLabel("Discount value", { exact: true }).fill("50");
   await page.getByRole("button", { name: "Save coupon", exact: true }).click();
-  await expect(page.getByText("Coupon saved.", { exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Coupon definition", exact: true })
+      .getByText("Coupon saved.", { exact: true }),
+  ).toBeVisible();
   await page
-    .getByRole("button", { name: "Coupon revision history", exact: true })
+    .getByRole("button", { name: "Show revisions", exact: true })
     .click();
   await expect(page.getByText("Revision 1", { exact: true })).toBeVisible();
   await expect(page.getByText("Revision 2", { exact: true })).toBeVisible();
@@ -136,24 +146,22 @@ test("staff builds, previews, publishes and archives another game through the ge
     ["dota-2", "Dota 2", "dota-1536.jpg"],
     ["wild-rift", "Wild Rift", "wildrift-1536.jpg"],
   ] as const;
-  // ListFilters (§6.9): the state is a grouped filter, the name a search.
-  await page.getByRole("button", { name: /^Filters/ }).click();
-  const catalogFilters = page.getByRole("dialog", { name: "Filter catalogs" });
-  await catalogFilters
-    .getByLabel("Catalog state", { exact: true })
-    .selectOption("draft");
-  await catalogFilters
-    .getByRole("button", { name: "Apply filters", exact: true })
-    .click();
+  // AdmCatalog: the state is an inline select, the name a search that
+  // applies on Enter.
+  await page.getByLabel("Catalog state", { exact: true }).selectOption("draft");
   for (const [gameSlug, name, asset] of installationGames) {
     await page.getByLabel("Search catalog name or slug").fill(gameSlug);
-    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await page.getByLabel("Search catalog name or slug").press("Enter");
     // The catalog list is a table now (one row per game, its name the row
     // header's Edit button), not cards.
     const card = page
       .getByRole("table", { name: "Game catalogs" })
       .getByRole("row")
-      .filter({ has: page.getByRole("cell", { name: gameSlug, exact: true }) });
+      .filter({
+        // By the slug's own text: in the narrow card layout each cell's
+        // name also carries its visible column label ("Slug /…").
+        has: page.getByText(`/${gameSlug}`, { exact: true }),
+      });
     await card
       .getByRole("button", { name: `Edit ${name}`, exact: true })
       .click();
@@ -226,15 +234,20 @@ test("staff builds, previews, publishes and archives another game through the ge
       path: `.cache/installation-${gameSlug}-${info.project.name}.png`,
     });
     await page
-      .getByRole("button", { name: "← All catalog drafts", exact: true })
+      .getByRole("button", { name: "Close editor", exact: true })
       .click();
+    await expect(
+      page.getByRole("region", { name: /Catalog editor/ }),
+    ).toHaveCount(0);
   }
-  await page.getByRole("button", { name: "Clear all", exact: true }).click();
+  await page.getByLabel("Search catalog name or slug").fill("");
+  await page.getByLabel("Search catalog name or slug").press("Enter");
+  await page.getByLabel("Catalog state", { exact: true }).selectOption("");
   const starter = page
     .getByRole("table", { name: "Game catalogs" })
     .getByRole("row")
     .filter({
-      has: page.getByRole("cell", { name: "mobile-legends", exact: true }),
+      has: page.getByText("/mobile-legends", { exact: true }),
     });
   await expect(starter).toHaveCount(1);
   if (info.project.name === "desktop") {
@@ -254,18 +267,11 @@ test("staff builds, previews, publishes and archives another game through the ge
     if (viewport) await page.setViewportSize(viewport);
   }
   async function section(label: string) {
-    const selector = page.getByRole("combobox", {
-      name: "Catalog section",
-      exact: true,
-    });
-    const navigation = page.getByRole("navigation", {
-      name: "Catalog sections",
-    });
-    // Either control may show (both can at some widths); use whichever does.
-    await expect(selector.or(navigation).first()).toBeVisible();
-    if (await selector.isVisible()) await selector.selectOption({ label });
-    else
-      await navigation.getByRole("link", { name: label, exact: true }).click();
+    // AdmCatalog: one tab row at every editing width.
+    await page
+      .getByRole("navigation", { name: "Catalog sections" })
+      .getByRole("link", { name: label, exact: true })
+      .click();
   }
   async function disclosure(label: string) {
     const summary = page
@@ -305,14 +311,20 @@ test("staff builds, previews, publishes and archives another game through the ge
       includeHidden: true,
     }),
   ).toBeDisabled();
+  await page.getByRole("button", { name: "Close editor", exact: true }).click();
   await page
-    .getByRole("button", { name: "← All catalog drafts", exact: true })
+    .getByRole("button", { name: "Create a game draft", exact: true })
     .click();
-  await page
+  const createDialog = page.getByRole("dialog", {
+    name: "Create a game draft",
+  });
+  await createDialog
     .getByLabel("New game name", { exact: true })
     .fill("Synthetic UI game");
-  await page.getByLabel("New game slug", { exact: true }).fill(slug);
-  await page.getByRole("button", { name: "Create draft", exact: true }).click();
+  await createDialog.getByLabel("New game slug", { exact: true }).fill(slug);
+  await createDialog
+    .getByRole("button", { name: "Create draft", exact: true })
+    .click();
   await expect(page.getByLabel("Game name", { exact: true })).toHaveValue(
     "Synthetic UI game",
   );
@@ -588,9 +600,11 @@ test("staff builds, previews, publishes and archives another game through the ge
   await expect(
     page.getByRole("link", { name: /Field dependencies contain a cycle/ }),
   ).toBeVisible();
-  await expect(page.getByLabel("Catalog section", { exact: true })).toHaveValue(
-    "catalog-services",
-  );
+  await expect(
+    page
+      .getByRole("navigation", { name: "Catalog sections" })
+      .getByRole("link", { name: "Boosting forms", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
   await page.screenshot({
     path: info.outputPath("validation-catalog-nested-field.png"),
     fullPage: true,
@@ -1001,7 +1015,8 @@ test("staff builds, previews, publishes and archives another game through the ge
     ).toEqual(["1500", "1234"]);
     await customer.reload();
     await expect(customer.locator(".game-buy-price")).toHaveText("USD 15.00");
-    await disclosure("Maintenance");
+    // Maintenance is a card beside the game fields (AdmCatalog).
+    await section("Game & ranks");
     await page
       .getByRole("button", { name: "Pause ordering", exact: true })
       .click();

@@ -21,7 +21,6 @@
   },
   "inbox": {
     "filterConversations": "Filter conversations",
-    "yourConversations": "Your conversations",
     "newConversation": "New conversation",
     "cancel": "Cancel",
     "conversationResults": "Conversation results",
@@ -47,7 +46,22 @@
     "rowName": "conversation {{subject}}",
     "conversation": "conversation",
     "loadFailure": "We couldn't load your conversations.",
-    "conversationsTitle": "Conversations"
+    "conversationsTitle": "Conversations",
+    "searchPlaceholder": "Subject or reference",
+    "anyStatus": "Any status",
+    "kindOrders": "Orders",
+    "kindGeneral": "General",
+    "updatedAt": "Updated <time/>",
+    "close": "Close",
+    "lead": "Conversations with PLAYORA support.",
+    "staffLead": "Customer, seller and order conversations.",
+    "readAll": "All",
+    "anyone": "Anyone",
+    "showAllCustomers": "Show all customers",
+    "oneCustomer": "Showing one customer’s conversations.",
+    "nothingWaiting": "No conversation needs a staff reply.",
+    "staffEmptyHint": "Customer, seller and order conversations appear here.",
+    "customerEmptyHint": "Your conversations with PLAYORA appear here."
   },
   "notifications": {
     "manageEmailPreferences": "Manage email preferences",
@@ -55,11 +69,16 @@
     "nextNotices": "Next notices",
     "newestActivity": "Newest activity",
     "orderReference": " · Order {{id}}",
-    "emailOffNote": ". Updates still appear here when email is off.",
     "loadFailed": "We couldn’t load your activity.",
-    "unreadSuffix": ", unread",
     "markingAllRead": "Marking as read…",
-    "markAllRead": "Mark all read"
+    "markAllRead": "Mark all read",
+    "reviewReference": "Review {{id}}",
+    "orderLine": "Order {{id}}",
+    "submissionReference": "Submission {{id}}",
+    "emailOffLead": "Updates still appear here when email is off.",
+    "markFailed": "We couldn't mark your activity as read.",
+    "unread": "Unread",
+    "pages": "Activity pages"
   },
   "new": {
     "loading": "Loading…",
@@ -67,7 +86,14 @@
     "creationWasNotConfirmedKeepThisRequest": "We couldn’t confirm the conversation was created. Retry without changing anything to open the same one.",
     "accountRequestSubject": "Account request — {{game}}",
     "listingQuestion": "Question about account {{listing}}",
-    "orderSubject": "{{name}} order support"
+    "orderSubject": "{{name}} order support",
+    "subjectPlaceholder": "What do you need help with?",
+    "firstMessage": "First message",
+    "message": "Message",
+    "messagePlaceholder": "Tell us more",
+    "messageNotConfirmed": "Your conversation is open, but we couldn’t confirm your message was sent. Retry to check; it won’t be sent twice.",
+    "openWithoutMessage": "Open conversation",
+    "retrySend": "Retry sending"
   },
   "composer": {
     "messageAudience": "Message audience",
@@ -78,7 +104,8 @@
     "sendNotConfirmedYourMessageIsKept": "We couldn’t confirm your message was sent. It’s still here. Retry to check; it won’t be sent twice.",
     "to": "To: {{audience}}",
     "pressEnter": "Press Enter to send",
-    "noPasswords": "Never send passwords in messages."
+    "noPasswords": "Never send passwords in messages.",
+    "send": "Send"
   },
   "staffControls": {
     "manageConversation": "Manage conversation",
@@ -91,15 +118,16 @@
     "linkToCustomerOrderID": "Link to customer order ID",
     "theOrderMustBelongToThisConversationS": "The order must belong to this conversation’s customer. The original conversation is preserved.",
     "linkOrder": "Link order",
-    "changed": "Conversation changed while you were editing. Review fresh controls before saving."
+    "changed": "Conversation changed while you were editing. Review fresh controls before saving.",
+    "boosterSharing": "Booster sharing",
+    "boosterCanRead": "The assigned booster can read this chat.",
+    "sharingPaused": "Sharing with the booster is paused."
   },
   "thread": {
-    "conversationSwitcher": "Conversation switcher",
     "inbox": "Inbox",
     "allConversations": "All conversations",
     "loadingInbox": "Loading inbox…",
     "recentConversations": "Recent conversations",
-    "refreshRecentConversations": "Refresh recent conversations",
     "chat": "Chat",
     "status": "Status",
     "unread": "Unread",
@@ -121,7 +149,12 @@
     "added_one": "{{countLabel}} new message in this conversation.",
     "added_other": "{{countLabel}} new messages in this conversation.",
     "unreadCount": "{{countLabel}} unread",
-    "newMessagesCount": "New messages ({{countLabel}})"
+    "newMessagesCount": "New messages ({{countLabel}})",
+    "reconnect": "Reconnect",
+    "breadcrumb": "Breadcrumb",
+    "messages": "Messages",
+    "conversation": "Conversation",
+    "conversationStarted": "Conversation started · {{when}}"
   },
   "card": {
     "checkAccessAgain": "Check access again",
@@ -154,7 +187,7 @@
     "availableUntilTime": "Available until {{time}}."
   },
   "create": {
-    "sendAForm": "＋ Send a form",
+    "sendAForm": "Send a form",
     "sendAForm2": "Send a form",
     "steps": "Steps",
     "1Write": "1. Write",
@@ -183,7 +216,7 @@
     "choicesOnePerLine": "Choices (one per line)",
     "required": "required",
     "protectedSensitive": "Protected / sensitive",
-    "addField": "＋ Add field",
+    "addField": "Add field",
     "expiresAfterHours": "Expires after (hours)",
     "customerFallback": "customer",
     "sentTo": "Form sent to {{recipient}}",
@@ -228,7 +261,6 @@
     "orderSupport": "Order support",
     "preSalesSupport": "Pre-sales support",
     "waitingForYou": "Waiting for you",
-    "withSupport": "With support",
     "resolved": "Resolved",
     "needsStaffReply": "Needs staff reply",
     "waitingForCustomer": "Waiting for customer",
@@ -320,7 +352,6 @@
     "previouslySharedAccess": "Previously shared access",
     "chooseOneOfTheListedOptions": "Choose one of the listed options.",
     "completeThisFieldUsingAtMost2000Characters": "Complete this field using at most 2,000 characters.",
-    "closeNewConversation": "Close new conversation",
     "newConversation": "New conversation",
     "order": "Order",
     "submission": "Submission",
@@ -387,7 +418,6 @@
     "reply": "Reply",
     "separateDraftsAttachmentsResetWhenSwitchingAudience": "Separate drafts. Attachments reset when switching audience.",
     "internalProof": "Internal proof",
-    "proofImages": "Proof images",
     "retrySameForm": "Retry same form",
     "sendForm": "Send form",
     "shortText": "Short text",
@@ -502,5 +532,10 @@
     "label22": "Your pay was released",
     "label23": "Your play session was confirmed",
     "label24": "Your work was approved"
+  },
+  "status": {
+    "answered": "Answered",
+    "open": "Open",
+    "closed": "Closed"
   }
 }

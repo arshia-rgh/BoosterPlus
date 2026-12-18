@@ -3,11 +3,11 @@ import { createFormatters } from "../i18n/format";
 import type { Locale } from "../i18n/locale";
 import { percentLabel } from "../ui/price";
 import { useI18n } from "../i18n/provider";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { errorMessage } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { Button } from "../ui/primitives";
-import { Disclosure } from "../ui/primitives/disclosure";
+import { CardHead } from "../admin/staff-page";
 import {
   categoryLabel,
   dateTime,
@@ -67,7 +67,12 @@ export function changes(
         }),
       );
   };
-  add(t("activity.name", { defaultValue: "Name" }), before.name, after.name);
+  // Staff-typed names keep their own direction inside the sentence.
+  add(
+    t("activity.name", { defaultValue: "Name" }),
+    `\u2068${before.name}\u2069`,
+    `\u2068${after.name}\u2069`,
+  );
   add(
     t("activity.discount", { defaultValue: "Discount" }),
     percentLabel(before.percent, locale),
@@ -209,61 +214,106 @@ export function Activity({ rule }: { rule: Discount }) {
   }
   const revisions = [0, ...before].flatMap((key) => pages.get(key) ?? []);
   const oldest = revisions.at(-1);
+  // Judge "more" on the last page loaded, so the button stays (busy) while the
+  // next page loads and disappears only after a short last page.
+  const lastLoaded = [0, ...before].filter((key) => pages.has(key)).at(-1);
+  const more =
+    !!oldest &&
+    oldest.version > 1 &&
+    (pages.get(lastLoaded ?? 0)?.length ?? 0) >= 20;
+  // When the last page removes the pressed button, keep focus in the list.
+  const list = useRef<HTMLOListElement>(null);
+  const card = useRef<HTMLElement>(null);
+  const pressed = useRef(false);
+  // Try again lives in the alert, which unmounts on success: go to the list.
+  const retried = useRef(false);
+  const loaded = pages.has(page);
+  // Layout effect: focus moves in the commit that removes the button, so it
+  // never rests on the body in between.
+  useLayoutEffect(() => {
+    if (!pressed.current) return;
+    // A failed page leaves its alert and the button in place: wait for the retry.
+    if (resource.error || !loaded) return;
+    pressed.current = false;
+    // Only when focus went with the removed control (or stayed in this card):
+    // staff who moved on while the page loaded keep their place.
+    const focus = document.activeElement;
+    const lost =
+      !focus || focus === document.body || !!card.current?.contains(focus);
+    if (lost && (!more || retried.current)) list.current?.focus();
+    retried.current = false;
+  }, [loaded, more, resource.error]);
   return (
-    <Disclosure
-      className="discount-panel discount-disclosure discount-activity"
-      summary={t("activity.activity", { defaultValue: "Activity" })}
+    <section
+      ref={card}
+      className="ui-card discount-activity"
+      aria-labelledby="discount-activity"
     >
-      <div className="discount-disclosure-body discount-stack">
-        {resource.error ? (
-          <p role="alert" className="discount-inline-error">
-            {errorMessage(resource.error, t, locale)}{" "}
-            <Button variant="text" onClick={resource.reload}>
-              {t("activity.tryAgain", { defaultValue: "Try again" })}
-            </Button>
-          </p>
-        ) : null}
-        {resource.loading && !revisions.length && (
-          <p role="status" className="discount-hint">
-            {t("activity.loadingActivity", {
-              defaultValue: "Loading activity…",
-            })}
-          </p>
-        )}
-        {revisions.length > 0 && (
-          <ol className="discount-timeline">
-            {entries(rule, revisions, undefined, t, locale).map((entry) => (
-              <li key={entry.key}>
-                <p>
-                  <strong>{entry.label}</strong> · {entry.actor} ·{" "}
+      <CardHead
+        id="discount-activity"
+        title={t("activity.activity", { defaultValue: "Activity" })}
+      />
+      {resource.error ? (
+        <p role="alert" className="discount-inline-error">
+          {errorMessage(resource.error, t, locale)}{" "}
+          <Button
+            variant="text"
+            onClick={() => {
+              pressed.current = true;
+              retried.current = true;
+              resource.reload();
+            }}
+          >
+            {t("activity.tryAgain", { defaultValue: "Try again" })}
+          </Button>
+        </p>
+      ) : null}
+      {resource.loading && !revisions.length && (
+        <p role="status" className="staff-panel-line">
+          {t("activity.loadingActivity", {
+            defaultValue: "Loading activity…",
+          })}
+        </p>
+      )}
+      {revisions.length > 0 && (
+        <ol className="discount-timeline" ref={list} tabIndex={-1}>
+          {entries(rule, revisions, undefined, t, locale).map((entry) => (
+            <li key={entry.key}>
+              <p className="discount-timeline-head">
+                <span>{entry.label}</span>
+                <span className="staff-small staff-subtle">
+                  {entry.actor} ·{" "}
                   <time dateTime={entry.at}>{dateTime(entry.at, locale)}</time>
-                </p>
-                {entry.details.length > 0 && (
-                  <ul>
-                    {entry.details.map((detail) => (
-                      <li key={detail}>{detail}</li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            ))}
-          </ol>
-        )}
-        {oldest &&
-          oldest.version > 1 &&
-          (pages.get(page)?.length ?? 0) >= 20 && (
-            <Button
-              variant="secondary"
-              busy={resource.loading}
-              busyLabel={t("activity.loading", { defaultValue: "Loading…" })}
-              onClick={() => {
-                setBefore((old) => [...old, oldest.version]);
-              }}
-            >
-              {t("activity.olderActivity", { defaultValue: "Older activity" })}
-            </Button>
-          )}
-      </div>
-    </Disclosure>
+                </span>
+              </p>
+              {entry.details.length > 0 && (
+                <ul>
+                  {entry.details.map((detail) => (
+                    <li key={detail}>{detail}</li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+      {oldest && more && (
+        <Button
+          variant="secondary"
+          busy={resource.loading}
+          busyLabel={t("activity.loading", { defaultValue: "Loading…" })}
+          onClick={() => {
+            pressed.current = true;
+            // This press, not an earlier failed Try again, decides the focus.
+            retried.current = false;
+            // After a failed page the cursor is already there: fetch it again.
+            if (cursor === oldest.version) resource.reload();
+            else setBefore((old) => [...old, oldest.version]);
+          }}
+        >
+          {t("activity.olderActivity", { defaultValue: "Older activity" })}
+        </Button>
+      )}
+    </section>
   );
 }
