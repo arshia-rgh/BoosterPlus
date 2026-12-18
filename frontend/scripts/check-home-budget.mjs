@@ -37,7 +37,7 @@ console.log("MLBB depth map: not published");
 // ceiling): the 1536 JPEG is the catalog's default game image
 // (artwork/model.ts) and the 1536 AVIF the 3D moment scene's
 // (scenes/assets.ts); the 640 and WebP files have no page caller now. The
-// service-row pictures are the game hub's (catalog/service-rows.tsx).
+// service pictures are the game hub's (catalog/page-pictures.ts).
 for (const [name, limit] of [
   ["game-mlbb-1536.avif", 180000],
   ["game-mlbb-640.avif", 90000],

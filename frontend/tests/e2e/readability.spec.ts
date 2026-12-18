@@ -43,7 +43,7 @@ for (const width of [320, 768, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto(`${origin}/games/mobile-legends/packages/epic_to_legend`);
     const facts = page.getByRole("region", {
-      name: "Included in this package",
+      name: "What’s included",
     });
     await expect(facts).toContainText("Epic");
     await expect(facts.locator("dt")).not.toHaveCount(0);
@@ -54,6 +54,11 @@ for (const width of [320, 768, 1440]) {
           nodes.every((node) => getComputedStyle(node).marginLeft === "0px"),
         ),
     ).toBe(true);
+    // Card #560: the delivery details open in a dialog from "Continue".
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Your delivery details" }),
+    ).toBeVisible();
     // The delivery group asks "Where you play" (region and server in one
     // choice) beside "Your timezone".
     const region = page.getByLabel("Where you play (required)", {
@@ -75,28 +80,39 @@ for (const width of [320, 768, 1440]) {
     await page.getByRole("button", { name: "Review order" }).click();
     await expect(region).toBeFocused();
     await expect(region).toHaveAttribute("aria-invalid", "true");
-    const faq = page.locator(".game-faq .disclosure").first();
-    const summary = faq.locator(".disclosure-trigger");
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.screenshot({
+      path: info.outputPath("package-details.png"),
+      fullPage: true,
+    });
+    // Card #560: a package page has no FAQ (canvas Package); the game's FAQ
+    // is on the hub and the boosting list.
+    await expect(page.locator(".game-faq")).toHaveCount(0);
+    await page.goto(`${origin}/games/mobile-legends`);
+    const faq = page.locator(".game-faq-item").first();
+    const summary = faq.locator(".game-faq-trigger");
     await summary.focus();
     await page.keyboard.press("Enter");
-    await expect(faq).toHaveAttribute("data-open", "");
-    // FAQ items are frameless Disclosures in a divided list (DESIGN §6
-    // Disclosure): the answer starts on the question's text edge, never
-    // flush against a frame, and keeps space above the divider.
-    const bounds = await faq.boundingBox(),
-      question = await faq.locator(".disclosure-summary").boundingBox(),
-      answer = await faq.locator(".disclosure-panel p").boundingBox();
-    expect(bounds).not.toBeNull();
+    await expect(summary).toHaveAttribute("aria-expanded", "true");
+    // FAQ items are frameless in a divided list (DESIGN §6): the answer
+    // starts on the question's text edge, never flush against a frame, and
+    // keeps space above the next divider.
+    const question = await faq.locator(".game-faq-trigger bdi").boundingBox(),
+      answer = await faq.locator('[role="region"] p').boundingBox(),
+      divider = await page.locator(".game-faq-item").nth(1).boundingBox();
     expect(question).not.toBeNull();
     expect(answer).not.toBeNull();
+    expect(divider).not.toBeNull();
     expect(
       Math.abs((answer?.x ?? 0) - (question?.x ?? -99)),
     ).toBeLessThanOrEqual(1);
     expect(
-      (bounds?.y ?? 0) +
-        (bounds?.height ?? 0) -
-        (answer?.y ?? 0) -
-        (answer?.height ?? 0),
+      (divider?.y ?? 0) - (answer?.y ?? 0) - (answer?.height ?? 0),
     ).toBeGreaterThanOrEqual(16);
     expect(
       await page.evaluate(

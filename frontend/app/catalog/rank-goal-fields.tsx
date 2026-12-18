@@ -229,6 +229,8 @@ export function climbRecap(
             stars: starCount(stars, climb.unit, t),
           });
     return {
+      from: endText(from, climb.current.stars),
+      to: endText(to, climb.goal.stars),
       text: t("ui:format.rankRoute", {
         defaultValue: "{{from}} → {{to}}",
         from: endText(from, climb.current.stars),
@@ -524,6 +526,8 @@ function RankGoalPair({
     <RankLadder
       // OA-2 (H-BT10b-3): the endpoint coins, Full tier only.
       medallions
+      // The canvas Configurator's tiles at every width (§6.11).
+      tiles
       slug={slug}
       options={options}
       current={current}

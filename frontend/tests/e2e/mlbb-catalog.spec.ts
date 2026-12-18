@@ -161,32 +161,21 @@ for (const width of [320, 768, 1280]) {
       }),
     ).toEqual(["Japan", "East Asia"]);
     await expect(page.getByLabel(/^Region\b/)).toHaveCount(0);
-    // The Rank Ladder (P-1, R-041; DESIGN §6.11) is the picker: from 768 the
-    // Now / Goal switch and a station on the track, below 768 the From row
-    // and its rank sheet (D16). Mythical Glory has no divisions, so its
-    // station selects catalog key option_27 directly.
+    // The Rank Ladder (P-1, R-041; DESIGN §6.11) is the picker: the Now /
+    // Goal switch and a tile on the track, at every width since card #560
+    // (the tiles replaced the phone From row and its rank sheet). Mythical
+    // Glory has no divisions, so its tile selects catalog key option_27
+    // directly.
     const goal = page.getByRole("region", { name: "Your goal", exact: true });
     const ladder = goal.locator(".rank-ladder");
-    if (width >= 768) {
-      await ladder.getByRole("radio", { name: "Now" }).check();
-      await ladder
-        .getByRole("listbox", { name: "Current rank" })
-        .getByRole("option", { name: "Mythical Glory", exact: true })
-        .click();
-      await expect(
-        ladder.locator('.rank-ladder-stop[aria-label="Mythical Glory"]'),
-      ).toHaveAttribute("data-end", "current");
-    } else {
-      await ladder.getByRole("button", { name: /^From / }).click();
-      const sheet = page.getByRole("dialog", { name: "Your current rank" });
-      await sheet
-        .getByRole("radio", { name: "Mythical Glory", exact: true })
-        .check();
-      await expect(sheet).toBeHidden();
-      await expect(
-        ladder.getByRole("button", { name: /^From / }),
-      ).toContainText("Mythical Glory");
-    }
+    await ladder.getByRole("radio", { name: "Now" }).check();
+    await ladder
+      .getByRole("listbox", { name: "Current rank" })
+      .getByRole("option", { name: "Mythical Glory", exact: true })
+      .click();
+    await expect(
+      ladder.locator('.rank-ladder-stop[aria-label="Mythical Glory"]'),
+    ).toHaveAttribute("data-end", "current");
     await expect(
       ladder.getByRole("list", { name: "Your climb" }).getByRole("listitem"),
     ).toHaveText(["Current: Mythical Glory"]);
@@ -233,16 +222,20 @@ for (const width of [320, 768, 1280]) {
     await page
       .getByRole("link", { name: "Fixed packages", exact: true })
       .click();
-    // P-2 (one tile language): each package is a whole-card link whose
-    // plate shows its climb's two rank emblems, or the package name with a
-    // glyph when the climb is unknown (R-040, game-pages.tsx PackagePlate).
-    // All four fixture packages have a climb.
-    const cards = page.locator(".package-card.plate-card");
+    // P-2 / card #560: each package is a whole-card link whose decorative
+    // rank pair shows its climb's two emblems, or a glyph when the climb is
+    // unknown (game-pages.tsx BoostingPage); its name says the climb. All
+    // four fixture packages have a climb.
+    const cards = page.locator("a.game-box.game-package");
     await expect(cards).toHaveCount(4);
     for (const card of await cards.all()) {
       await expect(card).toHaveAttribute("href", /\/packages\//);
-      await expect(card.locator(".plate-ranks-label")).toContainText("→");
-      const emblems = card.locator(".plate-ranks img");
+      await expect(card.locator(".game-package-ranks")).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
+      await expect(card.locator(".game-package-name")).toHaveText(/\S/);
+      const emblems = card.locator(".game-package-ranks img[data-rank]");
       await expect(emblems).toHaveCount(2);
       for (const image of await emblems.all()) {
         await image.scrollIntoViewIfNeeded();

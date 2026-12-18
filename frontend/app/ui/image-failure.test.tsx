@@ -1,8 +1,7 @@
 import { render } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { GameThumbnail } from "../catalog/game-thumbnail";
-import { ServiceRows } from "../catalog/service-rows";
+import { BoardPicture } from "../catalog/game-band";
 import ShopArtwork from "../shop/artwork";
 
 // R-030 (impeccable round 6): a picture that failed before hydration (no
@@ -47,26 +46,19 @@ it("hides a game thumbnail that already failed: the name stands alone (asset 3)"
   expect(container).toBeEmptyDOMElement();
 });
 
-it("keeps the empty plate of a row picture that already failed (service pictures, §5.5)", () => {
+it("keeps the empty plate of a page picture that already failed (service pictures, §5.5)", () => {
   const { container } = render(
-    <MemoryRouter>
-      <ServiceRows
-        rows={[
-          {
-            service: "accounts",
-            label: "Accounts",
-            line: "Browse reviewed accounts.",
-            href: "/accounts",
-          },
-        ]}
+    <span className="game-service-art" aria-hidden="true">
+      <BoardPicture
+        sources={{ src: "/x.jpg", avif: "/x.avif", webp: "/x.webp" }}
+        sizes="96px"
+        width={480}
+        height={240}
       />
-    </MemoryRouter>,
+    </span>,
   );
-  expect(container.querySelector(".service-row-picture")).toHaveAttribute(
-    "data-failed",
-  );
-  expect(container.querySelector(".service-row img")).toBeNull();
-  expect(container.querySelector(".service-row")).toHaveTextContent("Accounts");
+  expect(container.querySelector(".game-service-art")).toBeEmptyDOMElement();
+  expect(container.querySelector("img")).toBeNull();
 });
 
 it("replaces an item picture that already failed with its typed tile (asset 2)", () => {

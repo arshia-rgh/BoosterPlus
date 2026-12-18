@@ -52,15 +52,15 @@ for (const mode of [
   }, info) => {
     const url = `${origin}/games/example/reviews?mode=${mode}#details`;
     await page.goto(url);
-    // 04 §4–§5: sub-pages keep the game context in the sticky game bar and
-    // name the section in their own h1 instead of repeating the game hero.
+    // 04 §4–§5 / card #560: sub-pages keep the game context in the band's
+    // section tabs and name the section in the band's h1.
     const identity = page.getByRole("heading", { level: 1 });
     await expect(identity).toHaveText("Example game reviews");
     const gameBar = page.getByRole("navigation", {
       name: "Example game sections",
     });
     await expect(
-      gameBar.getByRole("link", { name: "Example game", exact: true }),
+      gameBar.getByRole("link", { name: "Overview", exact: true }),
     ).toBeVisible();
     for (const context of [identity, gameBar])
       await context.evaluate((el) => {

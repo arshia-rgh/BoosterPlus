@@ -36,12 +36,12 @@ it("blocks paused service entry and preserves game identity after failed artwork
     { initialEntries: ["/games/game?path=packages"] },
   );
   render(<RouterProvider router={router} />);
-  expect(screen.getByText("Ordering is paused for this game.")).toBeVisible();
+  expect(screen.getByText(/Ordering is paused for this game\./)).toBeVisible();
   expect(
     screen.getByRole("heading", { name: "Boosting is currently unavailable" }),
   ).toBeVisible();
   expect(screen.queryByRole("link", { name: /Configure/ })).toBeNull();
-  // The game bar returns to the hub, where the game header is shown once.
+  // The band's first tab (Overview) returns to the hub.
   const bar = screen.getByRole("navigation", { name: /sections$/ });
   fireEvent.click(within(bar).getAllByRole("link")[0] as HTMLElement);
   expect(

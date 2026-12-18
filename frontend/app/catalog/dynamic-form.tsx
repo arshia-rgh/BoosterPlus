@@ -60,8 +60,10 @@ import {
   useState,
   useSyncExternalStore,
   type ComponentProps,
+  type ReactNode,
   type SubmitEvent,
 } from "react";
+import { Icon } from "../ui/icon";
 import {
   clearConfigurationDraft,
   draftSnapshot,
@@ -691,6 +693,7 @@ function ConfigurationForm({
   salePercent,
   pricingHref,
   reviewRoute,
+  heading,
 }: {
   config: Configuration;
   service: Service;
@@ -722,6 +725,8 @@ function ConfigurationForm({
   reviewRoute?:
     | { open: boolean; set: (open: boolean) => void; decline: () => void }
     | undefined;
+  /** The step's card heading, first in the fields' card (canvas Configurator). */
+  heading?: ReactNode;
 }) {
   const { t, locale, formatMoney, formatNumber } = useI18n("catalog");
   // Server-rendered controls must not accept input before React can retain it.
@@ -1410,6 +1415,7 @@ function ConfigurationForm({
                     service: service.name,
                   })}
             </legend>
+            {heading}
             {choiceNotice && (
               <p role="status">
                 {resolveLocalizedText(choiceNotice, t, locale)}
@@ -1851,7 +1857,24 @@ function ConfigurationForm({
                 fixed={!!variant}
                 editableFields={variant?.required_fields}
                 compact={liveSummary}
-                price={priceView}
+                price={
+                  // The climb leads the card (canvas Configurator); the
+                  // estimate's own live line already speaks it.
+                  liveSummary && recap ? (
+                    <>
+                      <p className="configuration-climb" aria-hidden="true">
+                        <span dir="auto">{recap.from}</span>
+                        <Icon name="arrow-right" size="sm" directional />
+                        <span dir="auto" data-goal>
+                          {recap.to}
+                        </span>
+                      </p>
+                      {priceView}
+                    </>
+                  ) : (
+                    priceView
+                  )
+                }
                 pricingHref={liveSummary ? pricingHref : undefined}
                 retry={liveSummary ? retryEstimate : undefined}
                 barAmount={

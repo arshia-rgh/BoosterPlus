@@ -131,44 +131,29 @@ async function open(page: Page, width = 1280) {
     page.getByRole("region", { name: "Your goal", exact: true }),
   ).toBeVisible();
 }
-const wide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 768;
 const ladder = (page: Page) => page.locator(".rank-ladder").first();
-/** The track's stations (≥ 768): one `option` per rank family. */
+/** The track's tiles (every width, card #560): one `option` per family. */
 const stop = (page: Page, family: string) =>
   ladder(page).locator(`.rank-ladder-stop[aria-label="${family}"]`);
-/** The From (current) or To (goal) row below 768. */
-const row = (page: Page, side: "current" | "goal") =>
-  ladder(page).locator(
-    `.rank-ladder-phone .rank-ladder-row[data-side="${side}"]`,
-  );
-const sheet = (page: Page) =>
-  page.getByRole("dialog", { name: /^Your (current|goal) rank$/ });
 /** The climb in words, as screen readers hear it (R-049). */
 const climb = (page: Page) =>
   ladder(page).getByRole("list", { name: "Your climb" }).getByRole("listitem");
 /**
- * Picks a family for one end the way a visitor does: from 768 the Now / Goal
- * switch and a station on the track; below 768 the From or To row and its
- * rank sheet, which closes on the choice.
+ * Picks a family for one end the way a visitor does: the Now / Goal switch
+ * and a tile on the track. Card #560 (canvas Configurator, DESIGN §6.11):
+ * the tiles are the picker at every width; the phone From / To rows and
+ * their rank sheet are gone.
  */
 async function pickRank(page: Page, side: "current" | "goal", family: string) {
-  if (wide(page)) {
-    await ladder(page)
-      .getByRole("radio", { name: side === "current" ? "Now" : "Goal" })
-      .check();
-    await ladder(page)
-      .getByRole("listbox", {
-        name: side === "current" ? "Current rank" : "Goal rank",
-      })
-      .getByRole("option", { name: family, exact: true })
-      .click();
-    return;
-  }
-  await row(page, side).click();
-  await expect(sheet(page)).toBeVisible();
-  // A click, not check(): choosing the family already chosen also closes.
-  await sheet(page).getByRole("radio", { name: family, exact: true }).click();
-  await expect(sheet(page)).toBeHidden();
+  await ladder(page)
+    .getByRole("radio", { name: side === "current" ? "Now" : "Goal" })
+    .check();
+  await ladder(page)
+    .getByRole("listbox", {
+      name: side === "current" ? "Current rank" : "Goal rank",
+    })
+    .getByRole("option", { name: family, exact: true })
+    .click();
 }
 const stars = (page: Page, name: RegExp) =>
   page.getByRole("spinbutton", { name });
@@ -303,13 +288,13 @@ for (const width of [760, 1051, 1440]) {
         path: path.join(folder, `staff-ranks-${String(width)}.png`),
       });
     }
-    // The picker (the track, or below 768 the From / To rows) and the
+    // The picker (the tiles' track at every width, card #560) and the
     // division and stars controls under it take the ladder's full width.
     const geometry = await ladder(page).evaluate((node) => {
       const full = node.getBoundingClientRect().width;
-      const shown = [
-        ...node.querySelectorAll(".rank-ladder-track, .rank-ladder-phone"),
-      ].find((part) => getComputedStyle(part).display !== "none");
+      const shown = [...node.querySelectorAll(".rank-ladder-track")].find(
+        (part) => getComputedStyle(part).display !== "none",
+      );
       const controls = node.querySelector(".rank-ladder-controls");
       return {
         full,
@@ -324,7 +309,7 @@ for (const width of [760, 1051, 1440]) {
   });
 }
 
-for (const width of [320, 390, 640, 760, 768, 1051, 1280, 1440]) {
+for (const width of [320, 360, 375, 390, 640, 760, 768, 1051, 1280, 1440]) {
   test(`rank ladder keeps exact selections and accessible layout at ${String(width)}`, async ({
     page,
   }) => {
@@ -336,130 +321,90 @@ for (const width of [320, 390, 640, 760, 768, 1051, 1280, 1440]) {
       "Current: Epic V, 0 stars",
       "Goal: Mythical Glory, 60 stars",
     ]);
-    if (width >= 768) {
-      // The track: one horizontal row of ten stations at every width,
-      // current and goal ringed, each station a 44 px target (§9).
-      const stations = ladder(page).locator(".rank-ladder-stop");
-      await expect(stations).toHaveCount(10);
-      const boxes = await stations.evaluateAll((nodes) =>
-        nodes.map((node) => {
-          const box = node.getBoundingClientRect();
-          return {
-            name: node.getAttribute("aria-label"),
-            top: Math.round(box.top),
-            left: box.left,
-            width: box.width,
-            height: box.height,
-          };
-        }),
-      );
-      expect(boxes.map((box) => box.name)).toEqual(families);
-      expect(new Set(boxes.map((box) => box.top)).size).toBe(1);
-      for (const [index, box] of boxes.entries()) {
-        expect(box.width).toBeGreaterThanOrEqual(44);
-        expect(box.height).toBeGreaterThanOrEqual(44);
-        if (index > 0)
-          expect(box.left).toBeGreaterThan(boxes[index - 1]?.left ?? 0);
+    // Card #560 (canvas Configurator, DESIGN §6.11): the track is ten tiles
+    // at every width, two columns below 768, five from 768 and one row from
+    // 1024, current and goal ringed, each tile a 44 px target (§9). They
+    // replace the phone From / To rows, their 12 px mini track and the rank
+    // sheet, whose column and name checks the tiles now carry.
+    const stations = ladder(page).locator(".rank-ladder-stop");
+    await expect(stations).toHaveCount(10);
+    // A hovered tile lifts (§6.11): measure with the pointer off the track.
+    await page.mouse.move(0, 0);
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector(".rank-ladder-track")
+          ?.getAnimations({ subtree: true }).length === 0,
+    );
+    const boxes = await stations.evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const box = node.getBoundingClientRect();
+        const name = node.querySelector(".rank-ladder-name");
+        // The words themselves, not the name's block box.
+        const range = document.createRange();
+        if (name) range.selectNodeContents(name);
+        const text = name ? range.getBoundingClientRect() : undefined;
+        return {
+          name: node.getAttribute("aria-label"),
+          top: Math.round(box.top),
+          left: box.left,
+          width: box.width,
+          height: box.height,
+          inStart: text ? text.left - box.left : -1,
+          inEnd: text ? box.right - text.right : -1,
+        };
+      }),
+    );
+    expect(boxes.map((box) => box.name)).toEqual(families);
+    const columns = width < 768 ? 2 : width < 1024 ? 5 : 10;
+    const tops = [...new Set(boxes.map((box) => box.top))];
+    expect(tops).toHaveLength(10 / columns);
+    for (const [index, box] of boxes.entries()) {
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.top).toBe(tops[Math.floor(index / columns)]);
+      if (index % columns > 0)
+        expect(box.left).toBeGreaterThan(boxes[index - 1]?.left ?? 0);
+      // Below 768, as the rank sheet's cells did: every name at least 4 px
+      // inside its own tile.
+      if (width < 768) {
+        expect(box.inStart).toBeGreaterThanOrEqual(4);
+        expect(box.inEnd).toBeGreaterThanOrEqual(4);
       }
-      await expect(stop(page, "Epic")).toHaveAttribute("data-end", "current");
-      await expect(stop(page, "Mythical Glory")).toHaveAttribute(
-        "data-end",
-        "goal",
-      );
-      for (const [family, ring] of [
-        ["Epic", "current"],
-        ["Mythical Glory", "goal"],
-      ] as const) {
-        await expect(
-          stop(page, family).locator(".rank-ladder-emblem"),
-        ).toHaveAttribute("data-ring", ring);
-        expectCell(
-          await emblemCell(stop(page, family).locator("img")),
-          families.indexOf(family),
-        );
-      }
-    } else {
-      // Below 768 (D16): From over To, each a 44 px target with its emblem,
-      // and the 12 px mini track.
-      await expect(row(page, "current")).toContainText("Epic V ★0");
-      await expect(row(page, "goal")).toContainText("Mythical Glory ★60");
-      const from = await row(page, "current").boundingBox(),
-        to = await row(page, "goal").boundingBox();
-      if (!from || !to) throw new Error("Missing rank rows");
-      expect(from.height).toBeGreaterThanOrEqual(44);
-      expect(to.height).toBeGreaterThanOrEqual(44);
-      expect(to.y).toBeGreaterThanOrEqual(from.y + from.height);
-      expectCell(await emblemCell(row(page, "current").locator("img")), 4);
-      expectCell(await emblemCell(row(page, "goal").locator("img")), 8);
+    }
+    // Below the narrowest board the name sits under the emblem, and the
+    // Now / Goal tag rides the tile's top edge clear of the emblem (round 7).
+    const tags = await stations.evaluateAll((nodes) =>
+      nodes.flatMap((node) => {
+        const tag = node.querySelector(".rank-ladder-tag");
+        const emblem = node.querySelector(".rank-ladder-emblem");
+        return tag && emblem
+          ? [
+              emblem.getBoundingClientRect().top -
+                tag.getBoundingClientRect().bottom,
+            ]
+          : [];
+      }),
+    );
+    expect(tags.length).toBeGreaterThan(0);
+    if (width < 390)
+      for (const clearance of tags) expect(clearance).toBeGreaterThanOrEqual(0);
+    await expect(stop(page, "Epic")).toHaveAttribute("data-end", "current");
+    await expect(stop(page, "Mythical Glory")).toHaveAttribute(
+      "data-end",
+      "goal",
+    );
+    for (const [family, ring] of [
+      ["Epic", "current"],
+      ["Mythical Glory", "goal"],
+    ] as const) {
       await expect(
-        ladder(page).locator(".rank-ladder-phone .rank-ladder-mini"),
-      ).toHaveCSS("height", "12px");
-      // The rank sheet: 44 px cells, the column count D16 sets for the
-      // sheet's width, and every name inside its own cell.
-      await row(page, "goal").click();
-      await expect(sheet(page)).toBeVisible();
-      const grid = await sheet(page)
-        .locator(".rank-sheet-grid")
-        .evaluate((node) => {
-          const sheetWidth =
-            node.closest("dialog")?.getBoundingClientRect().width ?? 0;
-          return {
-            sheetWidth,
-            cells: [...node.querySelectorAll(".rank-sheet-cell")].map(
-              (cell) => {
-                const box = cell.getBoundingClientRect();
-                const name = cell.querySelector(".rank-sheet-name");
-                // The words themselves, not the name's block box.
-                const range = document.createRange();
-                if (name) range.selectNodeContents(name);
-                const text = name ? range.getBoundingClientRect() : undefined;
-                return {
-                  name: name?.textContent ?? "",
-                  top: Math.round(box.top),
-                  width: box.width,
-                  height: box.height,
-                  left: text ? text.left - box.left : -1,
-                  right: text ? box.right - text.right : -1,
-                };
-              },
-            ),
-          };
-        });
-      expect(grid.cells.map((cell) => cell.name)).toEqual(families);
-      const perRow = grid.cells.filter(
-        (cell) => cell.top === grid.cells[0]?.top,
-      ).length;
-      // As measured on build 30 (§6.11): 3 across through ~411 px, 4 from
-      // ~412 px, 5 × 2 from ~520 px; the edges are left to the layout.
-      if (grid.sheetWidth <= 405) expect(perRow).toBe(3);
-      else if (grid.sheetWidth >= 418 && grid.sheetWidth <= 512)
-        expect(perRow).toBe(4);
-      else if (grid.sheetWidth >= 528) expect(perRow).toBe(5);
-      else expect([3, 4, 5]).toContain(perRow);
-      for (const cell of grid.cells) {
-        expect(cell.width).toBeGreaterThanOrEqual(44);
-        expect(cell.height).toBeGreaterThanOrEqual(44);
-        // "Mythical Glory" sits 0.5 px inside on a 522–575 px sheet
-        // (open, §15.8); every other name at least 4 px.
-        const inset =
-          cell.name === "Mythical Glory" &&
-          grid.sheetWidth >= 520 &&
-          grid.sheetWidth <= 577
-            ? 0
-            : 4;
-        expect(cell.left).toBeGreaterThanOrEqual(inset);
-        expect(cell.right).toBeGreaterThanOrEqual(inset);
-      }
-      await expect(
-        sheet(page).getByRole("radio", { name: "Mythical Glory", exact: true }),
-      ).toBeChecked();
-      expect(
-        (await new AxeBuilder({ page }).include(".rank-sheet").analyze())
-          .violations,
-      ).toEqual([]);
-      await page.keyboard.press("Escape");
-      await expect(sheet(page)).toBeHidden();
-      await expect(row(page, "goal")).toBeFocused();
+        stop(page, family).locator(".rank-ladder-emblem"),
+      ).toHaveAttribute("data-ring", ring);
+      expectCell(
+        await emblemCell(stop(page, family).locator("img")),
+        families.indexOf(family),
+      );
     }
     // The current side's division and stars come before the goal's.
     const sides = ladder(page).locator(".rank-ladder-side");
@@ -570,44 +515,29 @@ for (const width of [390, 1280]) {
       name: "Set goal to Mythical Honor",
     });
     await expect(fix).toBeVisible();
-    if (width >= 768) {
-      const goal = stop(page, "Legend");
-      await expect(goal).toHaveAttribute("data-end", "goal");
-      await expect(goal).not.toHaveAttribute("data-off", /.*/);
-      await expect(goal.locator(".rank-ladder-emblem")).toHaveAttribute(
-        "data-invalid",
-        "true",
-      );
-      // The amber 45° hatch over the stretch between goal and current.
-      const hatch = ladder(page).locator(
-        ".rank-ladder-track .rank-ladder-invalid",
-      );
-      await expect(hatch).toHaveCount(1);
-      expect(
-        await hatch.evaluate((node) => getComputedStyle(node).backgroundImage),
-      ).toContain("repeating-linear-gradient(45deg");
-      for (const family of families.slice(0, 6))
-        await expect(stop(page, family)).toHaveAttribute(
-          "aria-disabled",
-          "true",
-        );
-      await expect(stop(page, "Mythic")).not.toHaveAttribute(
-        "aria-disabled",
-        /.*/,
-      );
-    } else {
-      await expect(row(page, "goal")).toContainText("Legend V ★0");
-      await row(page, "goal").click();
-      for (const family of families.slice(0, 6))
-        await expect(
-          sheet(page).getByRole("radio", { name: family, exact: true }),
-        ).toBeDisabled();
-      await expect(
-        sheet(page).getByRole("radio", { name: "Mythic", exact: true }),
-      ).toBeEnabled();
-      await page.keyboard.press("Escape");
-      await expect(sheet(page)).toBeHidden();
-    }
+    // Card #560: the tiles at every width (the phone sheet's disabled
+    // families are the tiles' aria-disabled ones).
+    const goal = stop(page, "Legend");
+    await expect(goal).toHaveAttribute("data-end", "goal");
+    await expect(goal).not.toHaveAttribute("data-off", /.*/);
+    await expect(goal.locator(".rank-ladder-emblem")).toHaveAttribute(
+      "data-invalid",
+      "true",
+    );
+    // The amber 45° hatch over the stretch between goal and current.
+    const hatch = ladder(page).locator(
+      ".rank-ladder-track .rank-ladder-invalid",
+    );
+    await expect(hatch).toHaveCount(1);
+    expect(
+      await hatch.evaluate((node) => getComputedStyle(node).backgroundImage),
+    ).toContain("repeating-linear-gradient(45deg");
+    for (const family of families.slice(0, 6))
+      await expect(stop(page, family)).toHaveAttribute("aria-disabled", "true");
+    await expect(stop(page, "Mythic")).not.toHaveAttribute(
+      "aria-disabled",
+      /.*/,
+    );
     // Invalid values stay out of the summary and estimate.
     const summary = page.getByRole("complementary", {
       name: "Selection summary",
@@ -656,28 +586,24 @@ for (const width of [390, 1280]) {
       "Current: Epic V, 0 stars",
       "Goal: Epic II, 3 stars",
     ]);
-    if (width >= 768) {
-      await expect(ladder(page)).toHaveAttribute("data-same", "true");
-      await expect(stop(page, "Epic")).toHaveAttribute("data-end", "both");
-      await expect(
-        stop(page, "Epic").locator(".rank-ladder-emblem"),
-      ).toHaveAttribute("data-ring", "both");
-      const ends = ladder(page).locator(".rank-ladder-track .rank-ladder-end");
-      await expect(ends).toHaveCount(1);
-      await expect(ends).toHaveText("Epic V ★0 → Epic II ★3");
-      expect(
-        await stop(page, "Epic")
-          .locator(".rank-ladder-ticks i")
-          .evaluateAll((ticks) =>
-            ticks
-              .map((tick) => (tick.hasAttribute("data-on") ? 1 : 0))
-              .join(""),
-          ),
-      ).toBe("11110");
-    } else {
-      await expect(row(page, "current")).toContainText("Epic V ★0");
-      await expect(row(page, "goal")).toContainText("Epic II ★3");
-    }
+    // Card #560: the tiles at every width. The tile's tag reads "Now → Goal"
+    // (the ranks and stars are in the climb above; the old end label that
+    // repeated them went with the track).
+    await expect(ladder(page)).toHaveAttribute("data-same", "true");
+    await expect(stop(page, "Epic")).toHaveAttribute("data-end", "both");
+    await expect(
+      stop(page, "Epic").locator(".rank-ladder-emblem"),
+    ).toHaveAttribute("data-ring", "both");
+    const ends = ladder(page).locator(".rank-ladder-track .rank-ladder-tag");
+    await expect(ends).toHaveCount(1);
+    await expect(ends).toHaveText("Now → Goal");
+    expect(
+      await stop(page, "Epic")
+        .locator(".rank-ladder-ticks i")
+        .evaluateAll((ticks) =>
+          ticks.map((tick) => (tick.hasAttribute("data-on") ? 1 : 0)).join(""),
+        ),
+    ).toBe("11110");
     // D15: a stars-only Mythic climb is a small bar in proportion
     // (Mythic has 0 to 24 stars: 2 → 10 fills a third).
     await pickRank(page, "current", "Mythic");
@@ -690,22 +616,19 @@ for (const width of [390, 1280]) {
       "Goal: Mythic, 10 stars",
     ]);
     await expect(ladder(page)).toHaveAttribute("data-ladder-state", "valid");
-    if (width >= 768) {
-      await expect(
-        ladder(page).locator(".rank-ladder-track .rank-ladder-end"),
-      ).toHaveText("Mythic ★2 → Mythic ★10");
-      const bar = stop(page, "Mythic").locator(".rank-ladder-bar");
-      await expect(bar).toBeVisible();
-      expect(
-        Number(
-          await bar.evaluate((node) =>
-            node.style.getPropertyValue("--ladder-bar"),
-          ),
+    await expect(stop(page, "Mythic")).toHaveAttribute("data-end", "both");
+    await expect(
+      ladder(page).locator(".rank-ladder-track .rank-ladder-tag"),
+    ).toHaveText("Now → Goal");
+    const bar = stop(page, "Mythic").locator(".rank-ladder-bar");
+    await expect(bar).toBeVisible();
+    expect(
+      Number(
+        await bar.evaluate((node) =>
+          node.style.getPropertyValue("--ladder-bar"),
         ),
-      ).toBeCloseTo(8 / 24, 4);
-    } else {
-      await expect(row(page, "goal")).toContainText("Mythic ★10");
-    }
+      ),
+    ).toBeCloseTo(8 / 24, 4);
     // A goal at the current stars is invalid, with the stars in the message.
     await stars(page, /^Goal stars/).fill("2");
     await expect(ladder(page)).toHaveAttribute("data-ladder-state", "invalid");
@@ -743,39 +666,25 @@ for (const width of [320, 1440]) {
     await expect(climb(page).first()).toContainText("Current: Legend V");
     await pickRank(page, "current", "Epic");
     finishImage();
-    // The emblems a visitor sees: the track's ten stations from 768; below
-    // it the From / To rows and the sheet's ten cells.
-    if (width < 768) {
-      await row(page, "current").click();
-      await expect(sheet(page)).toBeVisible();
-    }
-    const images =
-      width >= 768
-        ? ladder(page).locator(".rank-ladder-track img")
-        : sheet(page).locator("img");
+    // The emblems a visitor sees: the track's ten tiles at every width
+    // (card #560; they replaced the phone rows and rank sheet).
+    const images = ladder(page).locator(".rank-ladder-track img");
     await expect(images).toHaveCount(10);
     for (const [index, image] of (await images.all()).entries())
       expectCell(await emblemCell(image), index);
     const originals = await images.elementHandles();
     expect(new Set(requests).size).toBe(1);
     const fetched = requests.length;
-    if (width < 768) {
-      await page.keyboard.press("Escape");
-      await expect(sheet(page)).toBeHidden();
-    }
     await page.context().setOffline(true);
     for (const [index, family] of families.entries()) {
       await pickRank(page, "current", family);
-      const shown =
-        width >= 768 ? images.nth(index) : row(page, "current").locator("img");
-      const state = await emblemCell(shown);
+      const state = await emblemCell(images.nth(index));
       expectCell(state, index);
-      if (width >= 768)
-        expect(
-          await images
-            .nth(index)
-            .evaluate((img, original) => img === original, originals[index]),
-        ).toBe(true);
+      expect(
+        await images
+          .nth(index)
+          .evaluate((img, original) => img === original, originals[index]),
+      ).toBe(true);
     }
     expect(requests).toHaveLength(fetched);
   });
@@ -871,32 +780,31 @@ for (const width of [390, 1440]) {
 }
 
 for (const width of [390, 1440]) {
-  test(`package page ladder keeps its emblem cells and proportions at ${String(width)}`, async ({
+  test(`package page climb keeps its emblem cells and proportions at ${String(width)}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await isolate(page);
     await page.goto(`${origin}/games/mobile-legends/packages/epic_to_legend`);
-    // The package page shows its published endpoints on a read-only ladder
-    // (§6.11): in its 747 px column, as From / To rows with the mini track.
-    const readOnly = page.locator(".rank-ladder[data-read-only]");
+    // Card #560 (canvas Package): the package page shows its published
+    // endpoints as a read-only climb, the current emblem (96 px) and the goal
+    // emblem (112 px) with their rank names.
+    const readOnly = page.locator(".game-package-climb");
     await expect(readOnly).toBeVisible();
     await expect(readOnly.getByRole("listbox")).toHaveCount(0);
     await expect(readOnly.getByRole("button")).toHaveCount(0);
-    const rows = readOnly.locator(".rank-ladder-phone .rank-ladder-row");
-    await expect(rows.locator(".rank-ladder-row-value")).toHaveText([
-      "Epic V ★0",
-      "Legend V ★0",
-    ]);
-    const column = await readOnly.evaluate(
-      (node) =>
-        node.closest(".package-ladder")?.getBoundingClientRect().width ?? 0,
-    );
-    for (const [index, image] of (await rows.locator("img").all()).entries()) {
+    const ends = readOnly.locator(".game-package-end");
+    await expect(ends.locator("strong")).toHaveText(["Epic V", "Legend V"]);
+    // Each endpoint's emblem sits in its 3D coin slot (.game-package-coin;
+    // the coin itself ships only from 1024 with motion allowed).
+    const coins = ends.locator(".game-package-coin");
+    await expect(coins).toHaveCount(2);
+    const emblems = coins.locator(".rank-goal-emblem img");
+    await expect(emblems).toHaveCount(2);
+    for (const [index, image] of (await emblems.all()).entries()) {
       const state = await emblemCell(image);
       expectCell(state, 4 + index);
-      // 56 px emblems in a column of 480 px and wider, 40 px below it.
-      expect(state.frameWidth).toBeCloseTo(column >= 480 ? 56 : 40, 1);
+      expect(state.frameWidth).toBeCloseTo(index === 0 ? 96 : 112, 1);
     }
     await noOverflow(page, width);
     const folder = process.env.RANK_SHOTS;
@@ -914,26 +822,29 @@ test("failed emblem leaves labels, star bounds and estimates usable", async ({
 }) => {
   await page.route("**/artwork/mlbb-ranks/**", (route) => route.abort());
   await open(page, 390);
-  // The rows keep their words and show the neutral fallback (R-030).
-  for (const side of ["current", "goal"] as const) {
+  // The endpoint tiles (card #560; they replaced the phone rows) keep their
+  // words and show the neutral fallback (R-030).
+  for (const family of ["Epic", "Legend"]) {
     await expect(
-      row(page, side).locator(".rank-goal-emblem svg"),
+      stop(page, family).locator(".rank-goal-emblem svg"),
     ).toBeVisible();
-    await expect(row(page, side).locator("img")).toHaveCount(0);
+    await expect(stop(page, family).locator("img")).toHaveCount(0);
   }
-  await expect(row(page, "current")).toContainText("Epic V ★0");
-  await expect(row(page, "goal")).toContainText("Legend V ★0");
+  await expect(climb(page)).toHaveText([
+    "Current: Epic V, 0 stars",
+    "Goal: Legend V, 0 stars",
+  ]);
   await expect(stars(page, /^Current stars \(0–5\)/)).toBeVisible();
   await expect(stars(page, /^Goal stars \(0–5\)/)).toBeVisible();
   await expect(
     page.getByRole("complementary", { name: "Selection summary" }),
   ).toContainText("USD 25.00");
-  // The sheet still names every rank and still chooses.
-  await row(page, "goal").click();
-  await expect(sheet(page).locator(".rank-sheet-name")).toHaveText(families);
-  await sheet(page).getByRole("radio", { name: "Mythic", exact: true }).check();
-  await expect(sheet(page)).toBeHidden();
-  await expect(row(page, "goal")).toContainText("Mythic ★0");
+  // The tiles (which replaced the rank sheet) still name every rank and
+  // still choose.
+  await expect(ladder(page).locator(".rank-ladder-name")).toHaveText(families);
+  await pickRank(page, "goal", "Mythic");
+  await expect(stop(page, "Mythic")).toHaveAttribute("data-end", "goal");
+  await expect(climb(page).nth(1)).toHaveText("Goal: Mythic, 0 stars");
   await capture(page, "failed-images");
 });
 
@@ -984,9 +895,7 @@ for (const width of [390, 1280]) {
     await page.getByRole("textbox", { name: "Coupon code" }).fill("MANUAL");
     await expect(price).toContainText("manual price review");
     await expect(climb(page)).toHaveText(chosen);
-    if (width >= 768)
-      await expect(stop(page, "Epic")).toHaveAttribute("data-end", "current");
-    else await expect(row(page, "current")).toContainText("Epic V ★0");
+    await expect(stop(page, "Epic")).toHaveAttribute("data-end", "current");
     await capture(page, `manual-${String(width)}`);
   });
 }
@@ -1011,7 +920,7 @@ test("review and edit keep the same chosen ranks without a second ladder", async
   await page.getByRole("button", { name: "Edit goal" }).click();
   await expect(page.locator(".rank-ladder")).toHaveCount(1);
   await expect(climb(page)).toHaveText(chosen);
-  await expect(row(page, "goal")).toContainText("Mythic ★0");
+  await expect(stop(page, "Mythic")).toHaveAttribute("data-end", "goal");
   // The step's own Edit choices returns to the same answers.
   await continueButton(page).click();
   await page.getByRole("button", { name: "Edit choices" }).click();
@@ -1036,38 +945,33 @@ for (const width of [390, 1280]) {
       "Goal: Legend V, 0 stars",
     ]);
     await expect(stars(page, /^Current stars/)).toBeDisabled();
-    if (width >= 768) {
-      for (const radio of await ladder(page).getByRole("radio").all())
-        await expect(radio).toBeDisabled();
-      expectCell(await emblemCell(stop(page, "Epic").locator("img")), 4);
-      // D10: a station of a paused service is disabled, out of the tab
-      // order, and neither a click nor Space / Enter changes the answers or
-      // asks for an estimate.
-      const stations = ladder(page).locator(".rank-ladder-stop");
-      await expect(stations).toHaveCount(10);
-      for (const station of await stations.all()) {
-        await expect(station).toHaveAttribute("aria-disabled", "true");
-        await expect(station).toHaveAttribute("tabindex", "-1");
-      }
-      await expect(ladder(page)).toHaveAttribute("data-disabled", "true");
-      await expect(stop(page, "Mythic")).toHaveCSS("opacity", "0.45");
-      let estimates = 0;
-      page.on("request", (request) => {
-        if (/\/(estimate|validate)$/.test(new URL(request.url()).pathname))
-          estimates += 1;
-      });
-      await stop(page, "Mythic").click({ force: true });
-      await stop(page, "Mythic").focus();
-      await page.keyboard.press("Space");
-      await page.keyboard.press("Enter");
-      await page.waitForTimeout(600);
-      await expect(climb(page)).toHaveText(before);
-      expect(estimates).toBe(0);
-    } else {
-      for (const side of ["current", "goal"] as const)
-        await expect(row(page, side)).toBeDisabled();
-      expectCell(await emblemCell(row(page, "current").locator("img")), 4);
+    // Card #560: the tiles at every width (they replaced the phone rows).
+    for (const radio of await ladder(page).getByRole("radio").all())
+      await expect(radio).toBeDisabled();
+    expectCell(await emblemCell(stop(page, "Epic").locator("img")), 4);
+    // D10: a station of a paused service is disabled, out of the tab
+    // order, and neither a click nor Space / Enter changes the answers or
+    // asks for an estimate.
+    const stations = ladder(page).locator(".rank-ladder-stop");
+    await expect(stations).toHaveCount(10);
+    for (const station of await stations.all()) {
+      await expect(station).toHaveAttribute("aria-disabled", "true");
+      await expect(station).toHaveAttribute("tabindex", "-1");
     }
+    await expect(ladder(page)).toHaveAttribute("data-disabled", "true");
+    await expect(stop(page, "Mythic")).toHaveCSS("opacity", "0.45");
+    let estimates = 0;
+    page.on("request", (request) => {
+      if (/\/(estimate|validate)$/.test(new URL(request.url()).pathname))
+        estimates += 1;
+    });
+    await stop(page, "Mythic").click({ force: true });
+    await stop(page, "Mythic").focus();
+    await page.keyboard.press("Space");
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(600);
+    await expect(climb(page)).toHaveText(before);
+    expect(estimates).toBe(0);
     await capture(page, `unavailable-${String(width)}`);
   });
 }
@@ -1077,11 +981,12 @@ test("enlarged keyboard focus keeps its field label visible without manual scrol
 }) => {
   await open(page, 390);
   await page.addStyleTag({ content: "html {font-size:200% !important;}" });
-  await row(page, "current").focus();
-  // Tab reaches the To row, then the goal stars, each in view with its
-  // words without manual scrolling.
+  // Card #560: from the Now / Goal switch, Tab reaches the tiles' one tab
+  // stop (they replaced the phone From / To rows), then the goal stars,
+  // each in view with its words without manual scrolling.
+  await ladder(page).getByRole("radio", { name: "Now" }).focus();
   const targets: [Locator, (node: Element) => Element | null][] = [
-    [row(page, "goal"), (node) => node],
+    [ladder(page).locator('.rank-ladder-stop[tabindex="0"]'), (node) => node],
     [
       stars(page, /^Goal stars/),
       (node) => document.querySelector(`label[for="${node.id}"]`),
@@ -1096,7 +1001,7 @@ test("enlarged keyboard focus keeps its field label visible without manual scrol
     await expect(control).toBeFocused();
     const geometry = await control.evaluate((node) => {
       const label =
-        node.tagName === "BUTTON"
+        node.tagName === "BUTTON" || node.getAttribute("role") === "option"
           ? node
           : (document.querySelector(`label[for="${node.id}"]`) ??
             node.closest("label"));

@@ -1,0 +1,1161 @@
+/* Game pages (card #560): the canvas boards Games, GameHub, GameBoosting,
+   Configurator and Package at 1440, 768 and 390 (DESIGN §7.3, §6.5, §6.7).
+   World register. Phone first; 768 and 1024 widen it. */
+@layer features {
+  /* Per-game colour (§3.5): the game's own marks and the glow behind its art. */
+  /* A game without approved art shows its own soft glow, never an empty
+     black box (§3.5 allows the glow behind a game's art). */
+  :where(.game-row-art, .game-tile) {
+    --game-art-plate:
+      radial-gradient(
+        circle at 50% 70%,
+        var(--game-glow, transparent),
+        transparent 70%
+      ),
+      var(--surface-sunken);
+  }
+  [data-game="mobile-legends"] {
+    --game-color: var(--game-mlbb);
+    --game-glow: var(--game-mlbb-glow);
+  }
+  [data-game="dota-2"] {
+    --game-color: var(--game-dota);
+    --game-glow: var(--game-dota-glow);
+  }
+  [data-game="league-of-legends"] {
+    --game-color: var(--game-lol);
+    --game-glow: var(--game-lol-glow);
+  }
+  [data-game="valorant"] {
+    --game-color: var(--game-valorant);
+    --game-glow: var(--game-valorant-glow);
+  }
+  [data-game="wild-rift"] {
+    --game-color: var(--game-wildrift);
+    --game-glow: var(--game-wildrift-glow);
+  }
+  [data-game="world-of-warcraft"] {
+    --game-color: var(--game-wow);
+    --game-glow: var(--game-wow-glow);
+  }
+
+  /* ---- Type and small parts shared by the game pages ---- */
+  .game-d1,
+  .game-h1,
+  .game-h2 {
+    margin: 0;
+    font-weight: 560;
+    overflow-wrap: break-word;
+  }
+  .game-d1 {
+    font-size: var(--fs-display);
+    font-stretch: 118%;
+    line-height: 1.02;
+    letter-spacing: -0.045em;
+  }
+  .game-h1 {
+    font-size: var(--fs-h1);
+    font-stretch: 112%;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+  }
+  .game-h2 {
+    font-size: var(--fs-h2);
+    font-stretch: 106%;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .game-h3 {
+    margin: 0;
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .game-lead {
+    max-inline-size: 62ch;
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-lead);
+    line-height: 1.55;
+  }
+  .game-muted {
+    color: var(--text-muted);
+  }
+  .game-subtle {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .game-money {
+    color: var(--money);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .game-money :is(strong, .package-tile-prices, .ui-price-range) {
+    color: inherit;
+    font-size: inherit;
+  }
+  /* A delivery estimate under a price is not money (§3.5). */
+  /* Not a price, so not champagne (§3.5). */
+  .game-money .game-buy-prompt {
+    color: var(--text-muted);
+    font-size: var(--fs-body);
+    font-weight: 400;
+  }
+  .game-money .immersive-meta {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    font-weight: 400;
+  }
+  /* In an offer card the estimate shares the price's row, at its end, so
+     every price in a row of offers sits on one line (impeccable P3-8). */
+  .game-offer-money > .game-money {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+  }
+  .game-offer-money .immersive-meta {
+    margin: 0;
+  }
+  .game-link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    color: var(--action);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .game-link:hover {
+    color: var(--action-hover);
+  }
+  .game-between {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+  .game-square {
+    flex: none;
+    inline-size: 12px;
+    block-size: 12px;
+    border-radius: var(--radius-xs);
+    background: var(--game-color, var(--text-subtle));
+  }
+  .game-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    block-size: 26px;
+    padding-inline: 10px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-3);
+    color: var(--text-muted);
+    font-size: var(--fs-micro);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .game-pill[data-tone="act"] {
+    background: var(--action-bg);
+    color: var(--action);
+  }
+  .game-pill[data-tone="paused"] {
+    background: rgb(242 185 90 / 0.14);
+    color: var(--warning);
+  }
+  .game-box {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    padding: var(--space-6);
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  /* A whole-card link lifts; a card that shows a price never moves (§10.2). */
+  .game-lift {
+    transition:
+      transform var(--dur-base) var(--ease-out),
+      box-shadow var(--dur-base) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .game-lift:hover {
+      transform: translateY(-4px);
+      box-shadow:
+        0 22px 44px -24px rgb(91 227 160 / 50%),
+        inset 0 0 0 1px var(--line-strong);
+    }
+  }
+  .game-art,
+  .game-art img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  /* ---- The band ---- */
+  /* English catalog text keeps its own order (dir="auto") but lines up
+     with the page, so Arabic pages stay right-aligned (impeccable P2-2).
+     Chromium lacks `match-parent`, so the page's direction picks the side.
+     No specificity: a features-layer rule that sets its own alignment wins,
+     but this still beats alignment from lower layers (legacy, primitives,
+     patterns); none in the game pages wraps block-level dir="auto" text. */
+  :where([dir="rtl"] .game-shell [dir="auto"]) {
+    text-align: right;
+  }
+  :where([dir="ltr"] .game-shell [dir="auto"]) {
+    text-align: left;
+  }
+  .game-band-hero {
+    position: relative;
+    overflow: hidden;
+    border-block-end: 1px solid var(--line);
+  }
+  .game-band-art {
+    position: absolute;
+    inset: 0;
+  }
+  .game-band-art img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  .game-band-shade-start,
+  .game-band-shade {
+    position: absolute;
+    inset: 0;
+  }
+  .game-band-shade-start {
+    background: linear-gradient(
+      var(--inline-start-fade),
+      rgb(6 17 13 / 0.96) 0%,
+      rgb(6 17 13 / 0.7) 40%,
+      rgb(6 17 13 / 0) 75%
+    );
+  }
+  /* Below 1024 the copy spans the band, so the veil reaches across it
+     (crumbs and the state pill keep their contrast over bright art). */
+  @media not (min-width: 1024px) {
+    .game-band-shade-start {
+      background: linear-gradient(
+        var(--inline-start-fade),
+        rgb(6 17 13 / 0.94) 0%,
+        rgb(6 17 13 / 0.8) 60%,
+        rgb(6 17 13 / 0.62) 100%
+      );
+    }
+  }
+  .game-band-shade {
+    background: linear-gradient(
+      180deg,
+      rgb(6 17 13 / 0) 35%,
+      rgb(6 17 13 / 0.92) 100%
+    );
+  }
+  .game-band-copy {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-block-start: var(--space-10);
+  }
+  .game-band-hero[data-hub] .game-band-copy {
+    padding-block-start: 72px;
+  }
+  .game-crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .game-crumbs a {
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+  .game-crumbs a:hover {
+    color: var(--action-hover);
+  }
+  .game-crumbs [aria-current="page"]:not(a) {
+    color: var(--text-subtle);
+  }
+  /* The quiet favourite lines up with the copy's edge (no inset). */
+  :is(.game-band-state, .configurator-crumbs) .list-text-button {
+    padding-inline: 0;
+    font-weight: 400;
+  }
+  /* Quiet beside the state pill and title; jade on hover and focus. */
+  :is(.game-band-state, .configurator-crumbs)
+    .list-text-button:not(:hover, :focus-visible) {
+    color: var(--text-muted);
+  }
+  .game-band-state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+  }
+  .game-band-name {
+    font-size: var(--fs-small);
+  }
+  .game-band-tabs {
+    flex-wrap: nowrap;
+    margin-block-start: var(--space-4);
+    border-block-end: 0;
+  }
+  .game-band-hero[data-hub] .game-band-tabs {
+    margin-block-start: var(--space-8);
+  }
+  /* The band's tabs are links: the current page wears the selected tab. */
+  .game-band-tabs .tab {
+    text-decoration: none;
+  }
+  .game-band-tabs .tab[aria-current="page"] {
+    box-shadow: inset 0 -2px 0 var(--action);
+    color: var(--text);
+    font-weight: 600;
+  }
+  .game-band-tabs:not([data-overflow]) {
+    padding-inline-end: 0;
+    mask-image: none;
+  }
+
+  /* ---- Page rhythm: sections under the band ---- */
+  .game-shell :is(h2, h3, p, ul, ol) {
+    margin: 0;
+  }
+  .game-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    padding-block-start: var(--space-12);
+  }
+  .game-section + .game-section[data-wide] {
+    padding-block-start: var(--space-16);
+  }
+
+  /* ---- Hub: Choose a service ---- */
+  .game-services {
+    display: grid;
+    gap: var(--space-4);
+    padding: 0;
+    list-style: none;
+  }
+  .game-service {
+    flex-direction: row;
+    gap: 0;
+    block-size: 100%;
+    min-block-size: 180px;
+    padding: 0;
+    overflow: hidden;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .game-service:hover {
+    color: var(--text);
+  }
+  .game-service-art {
+    position: relative;
+    flex: 0 0 42%;
+    background: var(--surface-sunken);
+  }
+  .game-service-art picture,
+  .game-service-art img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  .game-service[data-paused] :where(.game-service-art) img {
+    filter: saturate(0.25) brightness(0.6);
+  }
+  .game-service-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    min-inline-size: 0;
+    padding: var(--space-6);
+  }
+  .game-service-line {
+    font-size: var(--fs-control);
+  }
+  /* At tablet widths the two-up cards are narrow: a little less padding
+     keeps "Browse accounts →" on one line (P2-6). */
+  @media (min-width: 768px) and (not (min-width: 1024px)) {
+    .game-service-body {
+      padding: var(--space-5);
+    }
+  }
+  .game-service-count {
+    min-block-size: 1lh;
+  }
+  /* A block of text with the arrow on its last word: one line wherever it
+     fits ("Browse accounts →", P2-6), wrapping only where it does not, so
+     it never runs past the card (C1). */
+  .game-service-cta {
+    /* The CTAs of a row line up whatever lines sit above them. */
+    margin-block-start: auto;
+    color: var(--action);
+    font-weight: 500;
+  }
+  .game-service-cta .icon {
+    margin-inline-start: 6px;
+    vertical-align: -0.125em;
+  }
+  .game-nowrap {
+    white-space: nowrap;
+  }
+  @media (min-width: 768px) {
+    .game-services {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* ---- Hub: Featured offers (no lift: they show prices, §10.2) ---- */
+  .game-offers {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 0;
+    list-style: none;
+  }
+  .game-offer {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+    transition: box-shadow var(--dur-base) var(--ease-out);
+  }
+  /* A priced card: hover changes only its ring, no glow (§10.2). */
+  .game-offer:hover {
+    box-shadow: inset 0 0 0 1px var(--line-control);
+  }
+  .game-offer-media {
+    position: relative;
+    display: grid;
+    aspect-ratio: 1;
+    padding: var(--space-3);
+    background:
+      radial-gradient(
+        60% 60% at 50% 45%,
+        var(--game-glow, transparent),
+        transparent 70%
+      ),
+      var(--surface-sunken);
+  }
+  .game-offer-media > :first-child {
+    inline-size: 100%;
+    block-size: 100%;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  /* A plate of middle width (four across at 1024) gets 48 px emblems, a
+     tighter row and a body-size label that may wrap. The plate sizes its rank pair from its own width, so a long pair
+     ("Grandmaster V → Mythical Glory") fits the narrow cards too. */
+  .game-offer-media {
+    container-type: inline-size;
+  }
+  .game-offer-media .tile-plate-body {
+    max-inline-size: 100%;
+  }
+  .game-offer-media .plate-ranks {
+    gap: var(--space-1);
+  }
+  .game-offer-media .plate-ranks .rank-goal-emblem {
+    --emblem-size: clamp(32px, 26cqi, 64px);
+  }
+  .game-offer-media .plate-ranks-label {
+    font-size: var(--fs-small);
+    text-align: center;
+  }
+  .game-offer-media .plate-account {
+    gap: var(--space-2);
+  }
+  .game-offer-media .plate-account .rank-goal-emblem {
+    --emblem-size: 48px;
+  }
+  .game-offer-media :is(.tile-plate-numeral, .tile-plate-name) {
+    font-size: var(--fs-h3);
+  }
+  /* A wide plate (four across at 1440, two across at 768) gets the large
+     emblem and label, sized by the plate rather than the viewport. */
+  @container (min-width: 17rem) {
+    .game-offer-media .plate-ranks {
+      gap: var(--space-3);
+    }
+    .game-offer-media .plate-ranks-label {
+      font-size: var(--fs-h3);
+    }
+    .game-offer-media .plate-account {
+      gap: var(--space-4);
+    }
+    .game-offer-media .plate-account .rank-goal-emblem {
+      --emblem-size: 64px;
+    }
+    .game-offer-media :is(.tile-plate-numeral, .tile-plate-name) {
+      font-size: var(--fs-h2);
+    }
+  }
+  /* A small plate drops the rank pair's words (the card's title says
+     them) and stacks the account's count under its emblem. */
+  @container (max-width: 12.5rem) {
+    .game-offer-media .plate-ranks-label {
+      display: none;
+    }
+    .game-offer-media .plate-account {
+      flex-direction: column;
+    }
+  }
+  .game-offer-media .badge {
+    position: absolute;
+    inset-block-start: var(--space-3);
+    inset-inline-start: var(--space-3);
+  }
+  .game-offer-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    padding: var(--space-3);
+  }
+  .game-offer h3 {
+    font-size: var(--fs-body);
+    font-weight: 600;
+  }
+  .game-offer-link {
+    color: var(--text);
+    text-decoration: none;
+  }
+  /* The whole card is the link's target; the name stays the link text. */
+  .game-offer-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .game-offer-link:focus-visible {
+    outline: none;
+  }
+  .game-offer:has(.game-offer-link:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .game-offer-money {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    margin-block-start: auto;
+  }
+  @media (min-width: 768px) {
+    .game-offers {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-4);
+    }
+    .game-offer-body {
+      padding: var(--space-4);
+    }
+  }
+
+  /* ---- Boosting: the custom boost card on its picture ---- */
+  .game-portal {
+    position: relative;
+    display: flex;
+    min-block-size: 300px;
+    overflow: hidden;
+    /* DESIGN §5.5: the custom-boost banner is a --radius-xl portal; the
+       fine jade rim sits above real game art only. */
+    border-radius: var(--radius-xl);
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .game-portal:has(> .game-portal-art)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: var(--rim-aperture);
+    pointer-events: none;
+  }
+  .game-portal-art,
+  .game-portal-art img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  /* The wide card crops the 2:1 art top and bottom: keep her face in
+     frame (DESIGN §5.5, impeccable P2-4). */
+  .game-portal-art img {
+    object-position: 50% 8%;
+  }
+  .game-portal-copy {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+    max-inline-size: 560px;
+    padding: var(--space-10);
+  }
+  .game-portal-copy .game-pill {
+    align-self: flex-start;
+  }
+  @media not (min-width: 768px) {
+    .game-portal-copy {
+      padding: var(--space-6);
+    }
+  }
+  /* Below 1024 the card fits its copy, as the boards draw it (P2-5). */
+  @media not (min-width: 1024px) {
+    .game-portal {
+      min-block-size: 0;
+    }
+  }
+  .game-picker-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: 0;
+    list-style: none;
+  }
+  .game-picker-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 14px;
+    border-radius: var(--radius-md);
+    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--text);
+    text-decoration: none;
+    transition: background var(--dur-base) var(--ease-out);
+  }
+  .game-picker-item:hover {
+    background: var(--surface-1);
+    color: var(--text);
+  }
+  .game-picker-item > .icon {
+    color: var(--action);
+  }
+  .game-picker-item > span {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .game-picker-end {
+    display: flex;
+    justify-content: flex-end;
+    margin-block-start: var(--space-4);
+  }
+
+  /* ---- Boosting: packages ---- */
+  .game-packages-head {
+    margin-block-start: var(--space-6);
+  }
+  .game-packages {
+    display: grid;
+    gap: var(--space-4);
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 768px) {
+    .game-packages {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .game-package {
+    gap: 14px;
+    block-size: 100%;
+    color: var(--text);
+    text-decoration: none;
+  }
+  /* It shows a price, so hover changes only its ring (§10.2). */
+  .game-package:hover {
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--line-control);
+  }
+  /* The pair on its tiers' tints, from the start rank's to the target's. */
+  .game-package-ranks {
+    --from: var(--rank-tint-1);
+    --to: var(--rank-tint-1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    padding-block: var(--space-3);
+    border-radius: var(--radius-md);
+    background: linear-gradient(
+      var(--inline-start-fade),
+      var(--from),
+      var(--to)
+    );
+    color: var(--text-muted);
+  }
+  .game-package-ranks .rank-goal-emblem {
+    --emblem-size: 56px;
+    inline-size: 56px;
+    block-size: 56px;
+  }
+  .game-package-ranks[data-from="2"] {
+    --from: var(--rank-tint-2);
+  }
+  .game-package-ranks[data-from="3"] {
+    --from: var(--rank-tint-3);
+  }
+  .game-package-ranks[data-from="4"] {
+    --from: var(--rank-tint-4);
+  }
+  .game-package-ranks[data-from="5"] {
+    --from: var(--rank-tint-5);
+  }
+  .game-package-ranks[data-from="6"] {
+    --from: var(--rank-tint-6);
+  }
+  .game-package-ranks[data-to="2"] {
+    --to: var(--rank-tint-2);
+  }
+  .game-package-ranks[data-to="3"] {
+    --to: var(--rank-tint-3);
+  }
+  .game-package-ranks[data-to="4"] {
+    --to: var(--rank-tint-4);
+  }
+  .game-package-ranks[data-to="5"] {
+    --to: var(--rank-tint-5);
+  }
+  .game-package-ranks[data-to="6"] {
+    --to: var(--rank-tint-6);
+  }
+  .game-package-name {
+    font-weight: 600;
+  }
+
+  /* ---- Games: the band with the collage, then the rows ---- */
+  .game-directory-band {
+    border-block: 1px solid var(--line);
+    background: var(--surface-sunken);
+  }
+  .game-directory-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-8);
+    padding-block-start: var(--space-10);
+  }
+  .game-directory-copy {
+    display: flex;
+    flex: 1 1 480px;
+    flex-direction: column;
+    gap: 14px;
+    padding-block-end: var(--space-12);
+  }
+  .game-collage {
+    display: grid;
+    flex: 1 1 520px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: 1fr 1fr;
+    gap: 10px;
+    min-inline-size: 0;
+    block-size: 300px;
+  }
+  .game-tile {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--game-art-plate);
+  }
+  .game-tile img {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  .game-tile-label {
+    position: absolute;
+    inset-block-end: 10px;
+    inset-inline-start: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-block: 3px;
+    padding-inline: 8px 10px;
+    border-radius: var(--radius-pill);
+    background: rgb(3 10 7 / 0.78);
+    color: var(--text);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+  }
+  .game-tile-label .game-square {
+    inline-size: 8px;
+    block-size: 8px;
+    border-radius: var(--radius-xs);
+  }
+  .game-directory-list {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    padding-block: var(--space-10) var(--space-16);
+  }
+  .game-rows-group {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .game-rows {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: 0;
+    list-style: none;
+  }
+  .game-row {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: var(--space-4) var(--space-6);
+    padding: var(--space-4);
+  }
+  .game-row-art {
+    position: relative;
+    flex: none;
+    overflow: hidden;
+    inline-size: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius-md);
+    background: var(--game-art-plate);
+  }
+  .game-row-art img {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  /* Phones: a game without approved art has no picture to show, so its
+     row stays compact instead of opening with a large empty plate. */
+  @media not (min-width: 768px) {
+    .game-row-art:not(:has(img)) {
+      display: none;
+    }
+  }
+  /* Closed games stay grey (§5.5), the glow of an art-less plate too. */
+  .game-row[data-closed] .game-row-art {
+    filter: saturate(0.25) brightness(0.6);
+  }
+  @media (min-width: 768px) {
+    .game-row-art {
+      inline-size: 220px;
+    }
+  }
+  .game-row-text {
+    display: flex;
+    flex: 1 1 260px;
+    flex-direction: column;
+    gap: 10px;
+    min-inline-size: 0;
+  }
+  .game-row-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .game-row-name {
+    margin: 0;
+    font-size: var(--fs-title);
+    font-weight: 600;
+  }
+  .game-row-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .game-chip {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 40px;
+    padding-inline: 14px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    transition:
+      background var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+  .game-chip:not([data-off]):hover {
+    background: var(--surface-3);
+    color: var(--text);
+  }
+  .game-directory-list .cursor-pagination,
+  .game-directory-list nav:last-child {
+    align-self: flex-end;
+  }
+
+  /* ---- Detail pages: package and configurator ---- */
+  .game-detail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    padding-block: var(--space-8) var(--space-16);
+  }
+  .game-detail > .game-pill,
+  .game-detail-body > .game-pill {
+    align-self: flex-start;
+  }
+  /* The package body sits inside RequestJourney's own box, so it repeats
+     the detail page's column rhythm. */
+  .game-detail-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+  .game-small {
+    font-size: var(--fs-small);
+  }
+  .game-package-layout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-6);
+  }
+  .game-package-main {
+    display: flex;
+    flex: 3 1 680px;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-inline-size: 0;
+  }
+  .game-package-buy {
+    flex: 1 1 320px;
+    min-inline-size: 0;
+  }
+  .game-package-card {
+    gap: var(--space-5);
+  }
+  /* The included facts sit flat in the card (canvas Package). */
+  .game-package-card .package-contents {
+    display: flex;
+    margin: 0;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .game-package-card .package-scope-note a {
+    color: var(--action);
+  }
+  .game-package-climb {
+    gap: var(--space-5);
+    padding: 28px;
+    border-radius: var(--radius-lg);
+  }
+  .game-package-climb > .icon {
+    color: var(--action);
+  }
+  .game-package-end {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    color: var(--text);
+    text-align: center;
+  }
+  .game-package-coin {
+    display: grid;
+    border-radius: 50%;
+  }
+  .game-package-end .rank-goal-emblem {
+    --emblem-size: 96px;
+    inline-size: 96px;
+    block-size: 96px;
+  }
+  .game-package-end[data-end="goal"] .rank-goal-emblem {
+    --emblem-size: 112px;
+    inline-size: 112px;
+    block-size: 112px;
+  }
+  .game-buy {
+    gap: var(--space-4);
+    background: var(--surface-2);
+  }
+  .game-buy-price {
+    font-size: var(--fs-h2);
+  }
+  .game-buy .btn {
+    inline-size: 100%;
+  }
+  .game-buy .favorite-actions,
+  .game-buy .favorite-actions .button {
+    inline-size: 100%;
+  }
+  .game-steps-vert {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    list-style: none;
+  }
+  .game-steps-vert li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-block-size: 42px;
+    color: var(--text-muted);
+  }
+  .game-steps-vert li + li::before {
+    content: "";
+    position: absolute;
+    inset-block-start: -7px;
+    inset-inline-start: 13.5px;
+    inline-size: 1px;
+    block-size: 14px;
+    background: var(--line-strong);
+  }
+  .game-steps-vert li[aria-current] {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .game-step-dot {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 28px;
+    block-size: 28px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px var(--line-control);
+    font-size: var(--fs-micro);
+    font-variant-numeric: tabular-nums;
+  }
+  [aria-current] > .game-step-dot {
+    background: var(--action);
+    box-shadow: none;
+    color: var(--on-action);
+  }
+  @media (min-width: 1024px) {
+    .game-buy {
+      position: sticky;
+      inset-block-start: calc(var(--header-h, 72px) + var(--space-6));
+    }
+  }
+  @media not (min-width: 1024px) {
+    .game-package-buy {
+      order: -1;
+    }
+  }
+
+  /* The order form sits flat in the delivery dialog (canvas Package). */
+  .game-details-dialog .dynamic-form fieldset {
+    padding: 0;
+    border: 0;
+  }
+
+  /* ---- FAQ (canvas): title column beside the questions ---- */
+  .game-faq {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-12);
+    padding-block-start: 72px;
+  }
+  .game-faq-head {
+    display: flex;
+    flex: 1 1 320px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+  .game-faq-list {
+    flex: 2 1 560px;
+    min-inline-size: 0;
+  }
+  .game-faq-item {
+    border-block-start: 1px solid var(--line);
+  }
+  .game-faq-item h3 {
+    font: inherit;
+  }
+  .game-faq-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    inline-size: 100%;
+    min-block-size: 64px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-size: var(--fs-lead);
+    font-weight: 500;
+    text-align: start;
+  }
+  .game-faq-trigger bdi {
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .game-faq-trigger:hover bdi {
+    color: var(--action-hover);
+  }
+  .game-faq-mark {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: 32px;
+    block-size: 32px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    color: var(--action);
+  }
+  .game-faq [role="region"] p {
+    max-inline-size: 640px;
+    margin-block-end: var(--space-5);
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .game-lift {
+      transition: none;
+    }
+    .game-lift:hover {
+      transform: none;
+    }
+  }
+  :where(html[data-motion="reduce"]) .game-lift {
+    transition: none;
+  }
+  :where(html[data-motion="reduce"]) .game-lift:hover {
+    transform: none;
+  }
+}
+@media (forced-colors: active) {
+  .game-box {
+    border: 1px solid CanvasText;
+  }
+  .game-square {
+    background: CanvasText;
+  }
+}

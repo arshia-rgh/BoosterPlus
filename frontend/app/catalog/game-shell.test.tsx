@@ -4,18 +4,19 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { createMemoryRouter, Link, Outlet, RouterProvider } from "react-router";
 import { beforeAll, afterAll, expect, it, vi } from "vitest";
-import {
-  GameBar,
-  GameShell,
-  GameContentError,
-  GameUnavailable,
-} from "./game-shell";
+import { GameShell, GameContentError, GameUnavailable } from "./game-shell";
+import { GameBand } from "./game-band";
 import { RouteFocus } from "../ui/route-focus";
 import { emptyConfiguration, type Release } from "./model";
-vi.mock("../orders/favorites", () => ({ FavoriteButton: () => null }));
+vi.mock("../orders/favorites", () => ({
+  FavoriteButton: ({ kind, slug }: { kind: string; slug: string }) => (
+    <span data-testid="favorite">{`${kind}:${slug}`}</span>
+  ),
+}));
 const release: Release = {
   id: "r",
   game_id: "g",
@@ -64,7 +65,7 @@ it("opens a focused service page and restores the game introduction on return", 
     { initialEntries: ["/games/example?path=custom"] },
   );
   render(<RouterProvider router={router} />);
-  // ?path=custom is the boosting sub-page: game bar, no repeated hero.
+  // ?path=custom is the boosting sub-page: the band with its tabs.
   expect(
     screen.getByRole("navigation", { name: "Example game sections" }),
   ).toBeVisible();
@@ -78,7 +79,7 @@ it("opens a focused service page and restores the game introduction on return", 
   });
   expect(serviceTitle).toHaveFocus();
   expect(screen.queryByText("Your published game introduction.")).toBeNull();
-  expect(screen.getByText("Ordering is paused for this game.")).toBeVisible();
+  expect(screen.getByText(/Ordering is paused for this game\./)).toBeVisible();
   fireEvent.click(screen.getByRole("link", { name: "Back to custom" }));
   await screen.findByRole("link", { name: "Configure boost" });
   expect(
@@ -86,8 +87,9 @@ it("opens a focused service page and restores the game introduction on return", 
   ).toBeVisible();
 });
 // Release readiness R-11 (10-release-readiness.md): the detail branch used a
-// different root element, so opening an item rebuilt the game bar and <main>.
-it("keeps the game bar and main mounted when a detail page opens", async () => {
+// different root element, so opening an item rebuilt <main>. Card #560: a
+// detail page has no band (canvas Package/Configurator), but <main> stays.
+it("keeps main mounted when a detail page opens and drops the band there", async () => {
   const router = createMemoryRouter(
     [
       {
@@ -110,15 +112,17 @@ it("keeps the game bar and main mounted when a detail page opens", async () => {
   );
   const { container } = render(<RouterProvider router={router} />);
   const main = container.querySelector("main");
-  const bar = screen.getByRole("navigation", { name: "Example game sections" });
+  expect(
+    screen.getByRole("navigation", { name: "Example game sections" }),
+  ).toBeVisible();
   expect(main).not.toHaveClass("detail-shell");
   fireEvent.click(screen.getByRole("link", { name: "Configure boost" }));
   await screen.findByRole("heading", { level: 1, name: "Configure your goal" });
   expect(container.querySelector("main")).toBe(main);
   expect(main).toHaveClass("detail-shell");
   expect(
-    screen.getByRole("navigation", { name: "Example game sections" }),
-  ).toBe(bar);
+    screen.queryByRole("navigation", { name: "Example game sections" }),
+  ).toBeNull();
 });
 it.each([404, 503])(
   "retains game context when a child section fails (%s)",
@@ -241,6 +245,8 @@ it.each(["immediate", "delayed"])(
     const retry = await screen.findByRole("button", {
       name: "Retry this section",
     });
+    // The error keeps the page's gutter under the band (impeccable P1).
+    expect(retry.closest(".game-content-error")).toHaveClass("wrap");
     const identity = screen.getByRole("heading", { level: 1 });
     retry.focus();
     fireEvent.click(retry);
@@ -321,12 +327,14 @@ it("shows a not-open game's hub without its catalog description (card #370)", ()
       />,
     );
   const view = show(closed);
-  expect(view.container.querySelector(".game-hub-lead")).toBeNull();
+  expect(view.container.querySelector(".game-band-hero .game-lead")).toBeNull();
   expect(view.container).not.toHaveTextContent("not available");
   view.unmount();
   // Paused as a whole without ever opening: still no promise.
   const neverOpened = show({ ...closed, paused: true });
-  expect(neverOpened.container.querySelector(".game-hub-lead")).toBeNull();
+  expect(
+    neverOpened.container.querySelector(".game-band-hero .game-lead"),
+  ).toBeNull();
   neverOpened.unmount();
   // A paused game that had a service keeps its introduction.
   const paused = show({
@@ -346,12 +354,12 @@ it("shows a not-open game's hub without its catalog description (card #370)", ()
       },
     },
   });
-  expect(paused.container.querySelector(".game-hub-lead")).toHaveTextContent(
-    "Boosting is not available for Example game yet.",
-  );
+  expect(
+    paused.container.querySelector(".game-band-hero .game-lead"),
+  ).toHaveTextContent("Boosting is not available for Example game yet.");
 });
 
-it("centres the current bar item on its own scroller, never with scrollIntoView (round 7)", () => {
+it("centres the current tab on its own scroller, never with scrollIntoView (round 7)", () => {
   // scrollIntoView would move the sequential focus starting point, so the
   // first Tab would skip the skip link and the header.
   const intoView = vi.fn();
@@ -360,7 +368,8 @@ it("centres the current bar item on its own scroller, never with scrollIntoView 
     value: intoView,
     configurable: true,
   });
-  const list = HTMLUListElement.prototype;
+  // The tabs' <nav> is the scroller (card #560).
+  const list = HTMLElement.prototype;
   Object.defineProperty(list, "scrollWidth", {
     value: 800,
     configurable: true,
@@ -375,7 +384,14 @@ it("centres the current bar item on its own scroller, never with scrollIntoView 
   });
   try {
     const router = createMemoryRouter(
-      [{ path: "*", element: <GameBar release={release} /> }],
+      [
+        {
+          path: "*",
+          element: (
+            <GameBand release={release} section="reviews" title="Reviews" />
+          ),
+        },
+      ],
       { initialEntries: ["/games/example/reviews"] },
     );
     render(<RouterProvider router={router} />);
@@ -386,10 +402,10 @@ it("centres the current bar item on its own scroller, never with scrollIntoView 
       Reflect.deleteProperty(list, key);
   }
 });
-// Card #459 (owner O9): the bar lists only active services, like the header.
+// Card #459 (owner O9): the tabs list only active services, like the header.
 // Paused and off services are absent, with no staff reason, and a game with
-// nothing open keeps only its own link and Reviews.
-it("lists only a game's active services in the game bar", () => {
+// nothing open keeps only its Overview and Reviews.
+it("lists only a game's active services in the band's tabs", () => {
   const capabilities = (
     [
       ["boost", "active"],
@@ -412,29 +428,81 @@ it("lists only a game's active services in the game bar", () => {
     render(
       <RouterProvider
         router={createMemoryRouter(
-          [{ path: "*", element: <GameBar release={value} /> }],
+          [
+            {
+              path: "*",
+              element: (
+                <GameBand release={value} section="hub" title="Example game" />
+              ),
+            },
+          ],
           { initialEntries: ["/games/example"] },
         )}
       />,
     );
   const links = () =>
-    screen
+    within(screen.getByRole("navigation", { name: "Example game sections" }))
       .getAllByRole("link")
-      .map((link) => link.textContent)
-      .slice(1);
+      .map((link) => link.textContent);
   const first = bar(staff);
-  expect(links()).toEqual(["Boosting", "News", "Reviews"]);
+  expect(links()).toEqual(["Overview", "Boosting", "News", "Reviews"]);
   expect(screen.queryByText(/Restocking/)).toBeNull();
   expect(screen.queryByText(/paused/i)).toBeNull();
   expect(first.container.querySelector('[aria-disabled="true"]')).toBeNull();
   first.unmount();
-  bar({ ...staff, paused: true });
-  expect(links()).toEqual(["Reviews"]);
+  const paused = bar({ ...staff, paused: true });
+  expect(links()).toEqual(["Overview", "Reviews"]);
   expect(screen.queryByText(/temporarily unavailable/)).toBeNull();
+  paused.unmount();
+  // A paused section is not a tab (#459), but its crumb still names it.
+  render(
+    <RouterProvider
+      router={createMemoryRouter(
+        [
+          {
+            path: "*",
+            element: (
+              <GameBand release={staff} section="shop" title="Example shop" />
+            ),
+          },
+        ],
+        { initialEntries: ["/games/example/shop"] },
+      )}
+    />,
+  );
+  const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
+  expect(within(crumbs).getByText("Shop")).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 });
-// Card #459: the phone edge fade is only for a bar whose links scroll, so a
-// short bar (Reviews alone) is not faded.
-it("fades the game bar's edges only while its links overflow", () => {
+// Card #560: saving a game stays on its hub (the canvas draws no control).
+it("keeps the game favourite on the hub band only", () => {
+  const band = (section: "hub" | "boost") =>
+    render(
+      <RouterProvider
+        router={createMemoryRouter(
+          [
+            {
+              path: "*",
+              element: (
+                <GameBand release={release} section={section} title="Title" />
+              ),
+            },
+          ],
+          { initialEntries: ["/games/example"] },
+        )}
+      />,
+    );
+  const hub = band("hub");
+  expect(screen.getByTestId("favorite").textContent).toBe("game:example");
+  hub.unmount();
+  band("boost");
+  expect(screen.queryByTestId("favorite")).toBeNull();
+});
+// Card #459: the phone edge fade is only for tabs that scroll, so a short
+// row (Overview and Reviews) is not faded.
+it("fades the band's tabs only while they overflow", () => {
   const observe = vi.fn();
   vi.stubGlobal(
     "ResizeObserver",
@@ -443,7 +511,7 @@ it("fades the game bar's edges only while its links overflow", () => {
       disconnect = vi.fn();
     },
   );
-  const list = HTMLUListElement.prototype;
+  const list = HTMLElement.prototype;
   const show = (scrollWidth: number) => {
     Object.defineProperty(list, "scrollWidth", {
       value: scrollWidth,
@@ -453,27 +521,59 @@ it("fades the game bar's edges only while its links overflow", () => {
       value: 300,
       configurable: true,
     });
+    Object.defineProperty(list, "scrollTo", {
+      value: vi.fn(),
+      configurable: true,
+    });
     return render(
       <RouterProvider
         router={createMemoryRouter(
-          [{ path: "*", element: <GameBar release={release} /> }],
+          [
+            {
+              path: "*",
+              element: (
+                <GameBand release={release} section="hub" title="Example" />
+              ),
+            },
+          ],
           { initialEntries: ["/games/example"] },
         )}
       />,
     );
   };
+  const tabs = () =>
+    screen.getByRole("navigation", { name: "Example game sections" });
   try {
     const short = show(300);
-    expect(short.container.querySelector("ul")).not.toHaveAttribute(
-      "data-overflow",
-    );
+    expect(tabs()).not.toHaveAttribute("data-overflow");
     short.unmount();
-    const long = show(800);
-    expect(long.container.querySelector("ul")).toHaveAttribute("data-overflow");
+    show(800);
+    expect(tabs()).toHaveAttribute("data-overflow");
     expect(observe).toHaveBeenCalled();
   } finally {
     vi.unstubAllGlobals();
-    for (const key of ["scrollWidth", "clientWidth"])
+    for (const key of ["scrollWidth", "clientWidth", "scrollTo"])
       Reflect.deleteProperty(list, key);
   }
+});
+
+it("marks the staff's English description as English in the hub lead (B2)", () => {
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/games/:slug",
+        element: (
+          <GameShell release={{ ...release, paused: false }}>
+            <Outlet />
+          </GameShell>
+        ),
+        children: [{ index: true, element: null }],
+      },
+    ],
+    { initialEntries: ["/games/example"] },
+  );
+  render(<RouterProvider router={router} />);
+  const lead = screen.getByText("Your published game introduction.");
+  expect(lead).toHaveAttribute("lang", "en");
+  expect(lead.closest(".game-lead")).toHaveAttribute("dir", "auto");
 });

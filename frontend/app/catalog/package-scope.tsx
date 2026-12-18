@@ -30,28 +30,27 @@ export function PackageContents({
   config,
   variant,
   customHref,
+  title,
 }: {
   service: Service;
   config: Configuration;
   variant: Variant;
   customHref?: string | undefined;
+  /** The heading, when the page names the list differently. */
+  title?: string;
 }) {
   const { t, i18n, locale } = useI18n("catalog");
   const fields = service.fields.filter((field) =>
     Object.hasOwn(variant.preset_answers ?? {}, field.key),
   );
+  const heading =
+    title ??
+    t("packageScope.includedInThisPackage", {
+      defaultValue: "Included in this package",
+    });
   return (
-    <section
-      className="package-contents"
-      aria-label={t("packageScope.includedInThisPackage", {
-        defaultValue: "Included in this package",
-      })}
-    >
-      <h3>
-        {t("packageScope.includedInThisPackage", {
-          defaultValue: "Included in this package",
-        })}
-      </h3>
+    <section className="package-contents" aria-label={heading}>
+      <h2 className="game-h3">{heading}</h2>
       {fields.length > 0 && (
         <dl className="package-specifications">
           {fields.map((field) => (
@@ -95,8 +94,9 @@ export function PackageContents({
             i18n={i18n}
             t={t}
             i18nKey="packageScope.customBoostLink"
-            defaults="Need something different? <link>Choose a custom boost</link>"
-            components={{ link: <Link to={customHref} /> }}
+            defaults="Need something different? <custom>Choose a custom boost</custom>"
+            // Not <link>: a void HTML element, so its text would fall outside.
+            components={{ custom: <Link to={customHref} /> }}
           />
         ) : (
           t("packageScope.customBoost", {

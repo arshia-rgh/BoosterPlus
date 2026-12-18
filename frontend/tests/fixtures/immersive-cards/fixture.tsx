@@ -8,7 +8,7 @@ import "../../../app/ui/site-chrome.css";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Outlet, RouterProvider } from "react-router";
 import { GameShell } from "../../../app/catalog/game-shell";
-import { GamePage, Offerings } from "../../../app/catalog/public";
+import { BoostingPage, GamePage } from "../../../app/catalog/public";
 import { configurationSchema, type Release } from "../../../app/catalog/model";
 import { capabilitiesFor } from "../../../app/catalog/public-discovery";
 import { AccountCard } from "../../../app/resale/account-presentation";
@@ -296,11 +296,8 @@ const router = createBrowserRouter([
           {
             // D8: boosting lives at /games/:slug/boosting.
             path: "boosting",
-            element: (
-              <section>
-                <Offerings release={release} path="packages" />
-              </section>
-            ),
+            loader: () => release,
+            element: <BoostingPage />,
           },
           { path: "accounts", element: <Accounts /> },
           { path: "shop", loader: () => release, element: <GameShop /> },

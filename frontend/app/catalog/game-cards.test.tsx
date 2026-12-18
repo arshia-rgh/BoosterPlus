@@ -48,7 +48,7 @@ const figures = {
   support_24_7: true,
 };
 
-it("puts open games first as whole-row links, then paused rows, and lists not-open games in plain text (R-037, card #370)", () => {
+it("groups live, paused and not-open games, and links only live rows (R-037, card #370)", () => {
   const games = [
     {
       ...game("Placeholder"),
@@ -56,7 +56,7 @@ it("puts open games first as whole-row links, then paused rows, and lists not-op
     },
     { ...game("Paused", [activeBoost]), paused: true },
     game("NewsOnly", [activeNews]),
-    game("PausedService", [{ ...activeBoost, state: "paused" }]),
+    game("PausedService", [{ ...activeBoost, state: "paused" }, activeNews]),
     game("MobileLegends", [activeBoost, activeNews]),
   ];
   const original = [...games];
@@ -68,36 +68,49 @@ it("puts open games first as whole-row links, then paused rows, and lists not-op
   // Open, then paused, then not open; slug order inside each group.
   expect(
     screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
-  ).toEqual(["MobileLegends", "Paused", "PausedService", "Not open yet"]);
-  // Each open game is one link: Tab lands once per game, ending in "Open".
+  ).toEqual(["Live games", "Paused", "Not open yet"]);
+  expect(
+    screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+  ).toEqual([
+    "MobileLegends",
+    "Paused",
+    "PausedService",
+    "NewsOnly",
+    "Placeholder",
+  ]);
+  // Only the open game links: its services (news is not a chip) and Open.
   // News does not count, so a news-only game is not open (card #370).
-  const rows = screen.getAllByRole("link");
-  expect(rows.map((row) => row.getAttribute("href"))).toEqual([
+  expect(
+    screen.getAllByRole("link").map((row) => row.getAttribute("href")),
+  ).toEqual([
+    "/games/mobilelegends/boosting",
     "/games/mobilelegends?path=custom",
   ]);
-  expect(rows[0]).toHaveClass("game-row");
-  expect(rows[0]).toHaveTextContent(/^MobileLegendsBoostingNewsOpen$/);
-  // Paused games stay in the main list: rows that are not links, no "Open".
-  const paused = screen.getByRole("list", { name: "Paused" });
+  expect(
+    screen.getByRole("link", { name: "Open MobileLegends" }),
+  ).toHaveTextContent("Open");
+  // Paused games stay listed: rows that are not links, no "Open".
+  const paused = screen.getByRole("region", { name: "Paused" });
   expect(
     within(paused)
       .getAllByRole("listitem")
       .map((item) => item.textContent),
-  ).toEqual(["Paused" + "Paused", "PausedService" + "Boosting · paused"]);
-  expect(paused.querySelector(".game-row")).toHaveAttribute("data-paused");
+  ).toEqual([
+    "PausedPausedOrdering is paused for this game.",
+    "PausedServicePausedBoosting · paused",
+  ]);
   expect(within(paused).queryByRole("link")).toBeNull();
-  expect(within(paused).queryByText("Open")).toBeNull();
-  // Not-open games: names in a plain list, no cards, links or art.
+  // Not-open games: their names and state, no links or art.
   const later = screen.getByRole("region", { name: "Not open yet" });
   expect(
     within(later)
-      .getAllByRole("listitem")
+      .getAllByRole("heading", { level: 3 })
       .map((item) => item.textContent),
   ).toEqual(["NewsOnly", "Placeholder"]);
   expect(within(later).queryByRole("link")).toBeNull();
   expect(container.querySelector("img")).toBeNull();
   // No closed game's catalog description, no counts.
-  expect(container).not.toHaveTextContent(/not available|\d/);
+  expect(container).not.toHaveTextContent(/not available for|\d/);
   // No alerts exist yet, so there is no "Get notified" (R-037).
   expect(screen.queryByText(/notif/i)).toBeNull();
   expect(games).toEqual(original);
@@ -120,21 +133,21 @@ it("shows every offered service in the shared order, with a count only from ten 
       />
     </MemoryRouter>,
   );
-  const row = screen.getByRole("link");
+  const chips = () =>
+    [...document.querySelectorAll(".game-row-chips .game-chip")].map(
+      (chip) => chip.textContent,
+    );
   // The figure alone is mono (R-035), so the count spans two text nodes.
   await waitFor(() => {
-    expect(
-      [...row.querySelectorAll(".game-row-count")].map((count) =>
-        count.textContent.trim(),
-      ),
-    ).toContain("140+ items");
+    expect(chips()).toContain("Shop · 140+ items");
   });
   // Shared order, whatever order the catalog stores them in; Accounts (3)
-  // stays under ten, so it carries no count, and News never does.
-  expect(row.querySelector(".game-row-services")).toHaveTextContent(
-    "Boosting 12+ optionsShop 140+ itemsAccountsNews",
-  );
-  expect(row.querySelectorAll(".game-row-count")).toHaveLength(2);
+  // stays under ten, so it carries no count, and News is not a chip.
+  expect(chips()).toEqual([
+    "Boosting · 12+ options",
+    "Shop · 140+ items",
+    "Accounts",
+  ]);
 });
 
 it("keeps off services hidden and a game with only a paused service out of the live rows", () => {
@@ -150,7 +163,7 @@ it("keeps off services hidden and a game with only a paused service out of the l
       />
     </MemoryRouter>,
   );
-  expect(screen.queryByRole("list", { name: "Live games" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Live games" })).toBeNull();
   expect(screen.getByText("News paused")).toBeVisible();
   expect(screen.queryByText(/Boosting/)).not.toBeInTheDocument();
   expect(screen.queryByRole("link")).not.toBeInTheDocument();
@@ -165,9 +178,8 @@ it("treats a game with no capability list as not open (card #370) and reacts to 
       <GameCards games={[game("Off"), legacy, next]} />
     </MemoryRouter>,
   );
-  expect(
-    screen.getAllByRole("link").map((el) => el.getAttribute("href")),
-  ).toEqual(["/games/next"]);
+  const opens = () => screen.getAllByRole("link", { name: /^Open / });
+  expect(opens().map((el) => el.getAttribute("href"))).toEqual(["/games/next"]);
   expect(
     within(screen.getByRole("region", { name: "Not open yet" })).getByText(
       "Legacy",
@@ -178,11 +190,14 @@ it("treats a game with no capability list as not open (card #370) and reacts to 
       <GameCards games={[{ ...legacy, paused: true }, next]} />
     </MemoryRouter>,
   );
-  expect(screen.getAllByRole("link")).toHaveLength(1);
+  expect(opens()).toHaveLength(1);
   expect(
-    within(screen.getByRole("list", { name: "Paused" })).getByRole("heading", {
-      name: "Legacy",
-    }),
+    within(screen.getByRole("region", { name: "Paused" })).getByRole(
+      "heading",
+      {
+        name: "Legacy",
+      },
+    ),
   ).toBeVisible();
   expect(screen.queryByRole("region", { name: "Not open yet" })).toBeNull();
 });
@@ -217,10 +232,10 @@ it("shows a server-read count from the first render, with no request (round 7)",
       />
     </MemoryRouter>,
   );
-  // The count is there at once, so it never pushes the services line.
-  expect(
-    screen.getByRole("link").querySelector(".game-row-services"),
-  ).toHaveTextContent("Boosting 12+ optionsShop 140+ items");
+  // The count is there at once, so it never pushes the chips.
+  expect(document.querySelector(".game-row-chips")).toHaveTextContent(
+    "Boosting · 12+ optionsShop · 140+ items",
+  );
   expect(globalThis.fetch).not.toHaveBeenCalled();
 });
 
@@ -240,5 +255,5 @@ it("shows no count from stale figures (round 8, F7)", async () => {
   await waitFor(() => {
     expect(globalThis.fetch).toHaveBeenCalled();
   });
-  expect(screen.getByRole("link").querySelector(".game-row-count")).toBeNull();
+  expect(document.querySelector(".game-row-chips")).toHaveTextContent(/^Shop$/);
 });

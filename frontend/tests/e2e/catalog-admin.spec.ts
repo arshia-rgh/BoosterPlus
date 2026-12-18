@@ -746,23 +746,23 @@ test("staff builds, previews, publishes and archives another game through the ge
     await expect(
       customer.getByRole("heading", { name: "Synthetic UI game", exact: true }),
     ).toBeVisible();
-    // R-039 / P-5: the public hub shows art only as the 21:9 banner of a game
-    // with owner-approved art. This synthetic game has none, so its header is
-    // the h1 alone: no banner, no thumbnail, no empty box, and the catalog's
+    // Card #560: the public hub's game band shows art only for a game with
+    // owner-approved art. This synthetic game has none, so its band is the
+    // h1 alone: no picture, no thumbnail, no empty box, and the catalog's
     // desktop text placement and framing apply to the editor preview only.
-    const header = customer.locator(".game-hub-header");
+    const header = customer.locator(".game-band-hero");
     await expect(header).toBeVisible();
-    await expect(header).not.toHaveAttribute("data-banner");
-    await expect(customer.locator(".game-hub-banner")).toHaveCount(0);
+    await expect(header.locator("picture, img")).toHaveCount(0);
+    await expect(customer.locator(".game-band-art")).toHaveCount(0);
     await expect(customer.locator(".game-thumbnail")).toHaveCount(0);
     await expect(customer.locator(".game-stage")).toHaveCount(0);
     expect(
       (await new AxeBuilder({ page: customer }).analyze()).violations,
     ).toEqual([]);
-    // R-034: the hub's services are whole-row links; the boosting list leads
-    // with its custom boost band (04 §5.1), one service, one link.
+    // Card #560: the hub's services are whole-card links; the boosting list
+    // leads with its custom boost card (04 §5.1), one service, one link.
     await customer
-      .locator(".service-rows")
+      .locator(".game-services")
       .getByRole("link", { name: /^Boosting/ })
       .click();
     await expect(customer).toHaveURL(new RegExp(`/games/${slug}/boosting$`));
@@ -870,12 +870,18 @@ test("staff builds, previews, publishes and archives another game through the ge
     ).toEqual([]);
 
     await customer.goto(`http://127.0.0.1:4173/games/${slug}/packages/starter`);
-    await expect(customer.locator(".package-price")).toHaveText("USD 12.34");
+    await expect(customer.locator(".game-buy-price")).toHaveText("USD 12.34");
     await expect(customer.getByLabel("Play mode (required)")).toHaveCount(0);
     await expect(customer.getByLabel("Matches (required)")).toHaveCount(0);
     await expect(
-      customer.getByRole("region", { name: "Included in this package" }),
+      customer.getByRole("region", { name: "What’s included" }),
     ).toContainText("Solo");
+    // Card #560: the delivery details open in a dialog from the panel's
+    // "Continue" (by id: the phone bar repeats it).
+    await customer.locator("#package-buy-action").click();
+    await expect(
+      customer.getByRole("dialog", { name: "Your delivery details" }),
+    ).toBeVisible();
     await customer
       .getByLabel("Delivery server (required)")
       .selectOption("beta");
@@ -949,7 +955,7 @@ test("staff builds, previews, publishes and archives another game through the ge
       page.getByText("Changes saved.", { exact: true }),
     ).toBeVisible();
     await customer.reload();
-    await expect(customer.locator(".package-price")).toHaveText("USD 12.34");
+    await expect(customer.locator(".game-buy-price")).toHaveText("USD 12.34");
     await page
       .getByRole("button", { name: "Preview saved draft", exact: true })
       .click();
@@ -960,6 +966,7 @@ test("staff builds, previews, publishes and archives another game through the ge
       page.getByText("Catalog published.", { exact: true }),
     ).toBeVisible();
     // The already-open old configuration fails with a conflict instead of mixing prices.
+    await customer.locator("#package-buy-action").click();
     await customer
       .getByLabel("Delivery server (required)")
       .selectOption("alpha");
@@ -993,7 +1000,7 @@ test("staff builds, previews, publishes and archives another game through the ge
       ),
     ).toEqual(["1500", "1234"]);
     await customer.reload();
-    await expect(customer.locator(".package-price")).toHaveText("USD 15.00");
+    await expect(customer.locator(".game-buy-price")).toHaveText("USD 15.00");
     await disclosure("Maintenance");
     await page
       .getByRole("button", { name: "Pause ordering", exact: true })
@@ -1002,12 +1009,20 @@ test("staff builds, previews, publishes and archives another game through the ge
       page.getByRole("button", { name: "Resume ordering", exact: true }),
     ).toBeVisible();
     await customer.reload();
+    // Card #560: a paused package offers no "Continue" to its delivery
+    // details (so no order form) and says it is unavailable.
+    await expect(
+      customer.getByRole("button", { name: "Continue", exact: true }),
+    ).toHaveCount(0);
     await expect(
       customer.getByRole("button", {
         name: "Review order",
         exact: true,
       }),
-    ).toBeDisabled();
+    ).toHaveCount(0);
+    await expect(
+      customer.locator(".game-buy").getByText(/Currently unavailable\./),
+    ).toBeVisible();
     await page
       .getByRole("button", { name: "Archive game", exact: true })
       .click();

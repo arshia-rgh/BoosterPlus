@@ -54,7 +54,10 @@ async function expectCompleteCard(card: Locator) {
         issues.push(`${clamp.className}: shows ${String(lines)} lines`);
     }
     const cardBox = element.getBoundingClientRect();
-    const copy = element.querySelector(".immersive-copy");
+    // A package card (card #560) is its own copy box.
+    const copy =
+      element.querySelector(".immersive-copy") ??
+      (element.matches(".game-package") ? element : null);
     if (!copy) return ["Missing card copy"];
     const copyBox = copy.getBoundingClientRect();
     if (copyBox.top < cardBox.top - 1 || copyBox.bottom > cardBox.bottom + 1)
@@ -142,7 +145,9 @@ async function expectCompleteCard(card: Locator) {
 async function cardDimensions(cards: Locator) {
   return cards.evaluateAll((elements) =>
     elements.map((element) => {
-      const copy = element.querySelector(".immersive-copy");
+      const copy =
+        element.querySelector(".immersive-copy") ??
+        (element.matches(".game-package") ? element : null);
       if (!copy) throw new Error("Missing card copy");
       return {
         width: element.getBoundingClientRect().width,
@@ -171,7 +176,13 @@ for (const width of [320, 390, 820, 1440])
         await page.goto(
           `${origin}/games/mobile-legends/${section}?valid-artwork=1`,
         );
-        const cards = page.locator(".immersive-card");
+        // Card #560: a package card is a `.game-package` link whose rank
+        // pair (`.game-package-ranks`) is its plate.
+        const packages = section === "boosting";
+        const cards = page.locator(
+          packages ? ".game-package" : ".immersive-card",
+        );
+        const plate = packages ? ".game-package-ranks" : ".tile-plate";
         await expect(cards.first()).toBeVisible();
         // P-2: every tile is a plate, never a picture. Its only images are
         // the rank emblems of packages (two) and accounts (one) and the
@@ -183,6 +194,7 @@ for (const width of [320, 390, 820, 1440])
           // The staff "account card preview" shows the uploaded picture so
           // staff see the card; it keeps the original picture checks.
           if (
+            !packages &&
             !(await card.evaluate((node) =>
               node.classList.contains("plate-card"),
             ))
@@ -212,19 +224,19 @@ for (const width of [320, 390, 820, 1440])
                 .toBe(true);
             continue;
           }
-          await expect(card.locator(".tile-plate")).toHaveCount(1);
+          await expect(card.locator(plate)).toHaveCount(1);
           await expect(
             card.locator(
               "img:not(.rank-goal-emblem img, .shop-region-badge img)",
             ),
           ).toHaveCount(0);
           await expect(card.getByText("Artwork unavailable")).toHaveCount(0);
-          const emblem = card.locator(".tile-plate .rank-goal-emblem");
+          const emblem = card.locator(`${plate} .rank-goal-emblem`);
           await expect(emblem).toHaveCount(emblems ?? 0);
           if (failedImages)
             // A failed emblem keeps the neutral icon (RANK198).
             await expect(
-              card.locator(".tile-plate .rank-goal-emblem:not(:has(img))"),
+              card.locator(`${plate} .rank-goal-emblem:not(:has(img))`),
             ).toHaveCount(emblems ?? 0);
           await expect
             .poll(() =>
@@ -250,7 +262,7 @@ for (const width of [320, 390, 820, 1440])
               // Keep root rem, viewport, spacing and card widths unchanged: this is text-only zoom.
               const sizes = [
                 ...document.querySelectorAll<HTMLElement>(
-                  ".immersive-card, .immersive-card *",
+                  ".immersive-card, .immersive-card *, .game-package, .game-package *",
                 ),
               ].map((element) => {
                 const style = getComputedStyle(element);

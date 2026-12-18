@@ -56,25 +56,37 @@ function open(release: Release, response: () => Response) {
   const view = render(<RouterProvider router={router} />);
   return { read, loader, view };
 }
-// One whole-row link (or plain row while paused) per service (R-039).
+// One whole-card link (or plain card while paused) per service (R-039).
 function card(name: string) {
-  const title = screen.getByText(name, { selector: ".service-row-name" });
-  const element = title.closest(".service-row");
+  const title = screen.getByText(name, { selector: ".game-service .game-h3" });
+  const element = title.closest(".game-service");
   if (!(element instanceof HTMLElement)) throw new Error(`No ${name} row`);
   return within(element);
 }
 afterEach(() => vi.restoreAllMocks());
+// The figure alone is mono (R-035), so the line spans several text nodes.
+const line = (text: string) => (_: string, element: Element | null) =>
+  element?.classList.contains("game-subtle") === true &&
+  element.textContent === text;
 
 it("shows a count only on a service card whose shelf reaches ten, and support hours on the heading row", async () => {
   const { view } = open(game(), () => Response.json(figures));
-  expect(await screen.findByText("At least 100 items")).toBeInTheDocument();
+  // Before the figures arrive each counted card already holds its line, so
+  // nothing moves when they do (B8).
+  await screen.findByRole("heading", { name: "Choose a service" });
+  for (const name of ["Boosting", "Shop", "Accounts"])
+    expect(
+      screen
+        .getByText(name, { selector: ".game-service .game-h3" })
+        .closest(".game-service")
+        ?.querySelector(".game-service-count"),
+    ).not.toBeNull();
+  expect(card("News").queryByText(/At least/)).toBeNull();
   expect(
-    screen
-      .getByText("Shop", { selector: ".service-row-name" })
-      .closest(".service-row")
-      ?.querySelector(".service-row-figure [aria-hidden]"),
-  ).toHaveTextContent("100+ items");
-  // The whole row is the link: no separate "Explore" (R-039).
+    await screen.findByText(line("At least 100 items")),
+  ).toBeInTheDocument();
+  expect(card("Shop").getByText(line("At least 100 items"))).toBeVisible();
+  // The whole card is the link: no separate "Explore" (R-039).
   expect(screen.getByRole("link", { name: /^Shop/ })).toHaveAttribute(
     "href",
     "/games/example/shop",
@@ -82,14 +94,10 @@ it("shows a count only on a service card whose shelf reaches ten, and support ho
   expect(screen.queryByText(/Explore|Plan a climb/)).toBeNull();
   for (const name of ["Boosting", "Accounts", "News"])
     expect(card(name).queryByText(/At least/)).not.toBeInTheDocument();
-  // The accessible name is the visible label; the arrow is decorative.
+  // The accessible name is the visible label.
   const support = screen.getByRole("link", { name: "24/7 support" });
   expect(support).toHaveAttribute("href", "/support");
-  expect(support).toHaveTextContent("24/7 support");
-  expect(support.querySelector("svg[data-directional='true']")).toHaveAttribute(
-    "aria-hidden",
-    "true",
-  );
+  expect(support).toHaveTextContent(/^24\/7 support$/);
   expect(view.container.textContent).not.toMatch(
     /in one place|at a glance|offers to explore|region|snapshot/i,
   );
@@ -103,7 +111,9 @@ it("applies the same gate to every counted service and never counts news or a pa
       support_24_7: false,
     }),
   );
-  expect(await screen.findByText("At least 10 options")).toBeInTheDocument();
+  expect(
+    await screen.findByText(line("At least 10 options")),
+  ).toBeInTheDocument();
   expect(card("Shop").queryByText(/At least/)).not.toBeInTheDocument();
   expect(card("Accounts").queryByText(/At least/)).not.toBeInTheDocument();
   // A paused service is a plain row with its reason, never a link.
@@ -111,10 +121,10 @@ it("applies the same gate to every counted service and never counts news or a pa
   expect(screen.queryByRole("link", { name: /^Accounts/ })).toBeNull();
   expect(card("News").queryByText(/At least/)).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: /24\/7 support/ })).toBeNull();
-  // The line stays reserved so the cards do not move.
+  // The link shares the heading's row, so its absence moves no card.
   expect(
-    document.querySelector(".game-services-support"),
-  ).toBeEmptyDOMElement();
+    screen.getByRole("heading", { name: "Choose a service" }).parentElement,
+  ).toHaveClass("game-between");
 });
 
 it("shows no count, link or status message when the figures cannot be read", async () => {
@@ -154,4 +164,28 @@ it("never asks for figures when no service is active", async () => {
   ).toBeVisible();
   expect(read).not.toHaveBeenCalled();
   expect(screen.queryByText(/At least/)).not.toBeInTheDocument();
+});
+
+it("shows the staff's own service line and a game-neutral line otherwise (A3)", async () => {
+  const release = game();
+  const capabilities = release.configuration.discovery?.capabilities ?? [];
+  capabilities[0] = {
+    service: "boost",
+    state: "active",
+    reason: "",
+    description: "Fixed rank packages or a custom climb.",
+  };
+  open(release, () => Response.json(figures));
+  await screen.findByRole("heading", { name: "Choose a service" });
+  const staff = card("Boosting").getByText(
+    "Fixed rank packages or a custom climb.",
+  );
+  expect(staff).toHaveAttribute("lang", "en");
+  expect(staff).toHaveAttribute("dir", "auto");
+  expect(
+    card("Shop").getByText(
+      "Top-ups, passes and bundles for your game account.",
+    ),
+  ).not.toHaveAttribute("lang");
+  expect(screen.queryByText(/Diamonds|with you or for you/)).toBeNull();
 });

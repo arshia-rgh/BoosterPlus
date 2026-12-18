@@ -266,11 +266,14 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       path: `.cache/r03-estimator-${info.project.name}.png`,
       fullPage: true,
     });
-    await buyer
+    // Card #560: the configurator's favourite is a text button at the end of
+    // its crumbs row.
+    const crumbsRow = buyer.locator(".configurator-crumbs");
+    await crumbsRow
       .getByRole("button", { name: "Save to favorites", exact: true })
       .click();
     await expect(
-      buyer.getByRole("button", { name: "Saved to favorites" }),
+      crumbsRow.getByRole("button", { name: "Saved to favorites" }),
     ).toBeVisible();
     await buyer
       .getByRole("button", { name: "Review order", exact: true })
@@ -567,32 +570,57 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       await buyer.goto(`/games/${slug}/packages/starter`, {
         waitUntil: "commit",
       });
+      // Card #560: a package that needs delivery details shows "Continue"
+      // in its price panel. It is a plain type="button" outside any form,
+      // disabled until React loads, so it can submit nothing; the details
+      // form opens in a dialog after hydration, so no delivery field and no
+      // "Review order" is in the server-rendered page.
+      const proceed = buyer.locator("#package-buy-action");
+      await expect(proceed).toBeVisible();
+      await expect(proceed).toHaveRole("button");
+      await expect(proceed).toHaveText("Continue");
+      await expect(proceed).toHaveAttribute("type", "button");
+      await expect(proceed).toBeDisabled();
+      // The phone bar's Continue is a plain link to the panel until React
+      // loads, so it never looks ready while doing nothing (N4).
+      await expect(
+        buyer.locator(".package-action-bar a[href='#package-buy-action']"),
+      ).toHaveCount(1);
+      await expect(buyer.locator(".package-action-bar button")).toHaveCount(0);
+      expect(await proceed.evaluate((node) => node.closest("form"))).toBeNull();
+      await expect(buyer.locator(".dynamic-form")).toHaveCount(0);
       await expect(
         buyer.getByLabel("Ordinary instructions (required)"),
-      ).toBeDisabled();
+      ).toHaveCount(0);
       await expect(buyer.getByLabel("Play mode (required)")).toHaveCount(0);
       await expect(
         buyer.getByRole("button", {
           name: "Review order",
           exact: true,
         }),
-      ).toBeDisabled();
+      ).toHaveCount(0);
       await buyer
-        .locator(".dynamic-form")
+        .locator(".game-buy")
         .screenshot({ path: info.outputPath("package-preparing.png") });
     } finally {
       resumeScripts();
     }
+    await buyer.unroute("**/assets/*.js", holdScripts);
+    // The phone bar repeats "Continue" (A1), so the panel's is named by id.
+    await expect(buyer.locator("#package-buy-action")).toBeEnabled();
+    await buyer.locator("#package-buy-action").click();
+    await expect(
+      buyer.getByRole("dialog", { name: "Your delivery details" }),
+    ).toBeVisible();
     await expect(
       buyer.getByLabel("Ordinary instructions (required)"),
     ).toBeEnabled();
-    await buyer.unroute("**/assets/*.js", holdScripts);
     await buyer
       .getByLabel("Ordinary instructions (required)")
       .fill("Synthetic delivery instructions");
     await expect(buyer.getByLabel("Play mode (required)")).toHaveCount(0);
     await expect(
-      buyer.getByRole("region", { name: "Included in this package" }),
+      buyer.getByRole("region", { name: "What’s included" }),
     ).toContainText("Solo");
     // F-04 (art director, rounds 23 and 24): a package's price card carries
     // the price; the "Your package" summary appears only once a coupon has
@@ -600,7 +628,7 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     await expect(
       buyer.getByRole("complementary", { name: "Selection summary" }),
     ).toHaveCount(0);
-    await expect(buyer.locator(".package-buy .package-price")).toContainText(
+    await expect(buyer.locator(".game-buy .game-buy-price")).toContainText(
       "USD 12.34",
     );
     // The ordinary instructions stay in their field, never echoed as page text.

@@ -288,3 +288,28 @@ it("discloses retired fixed choices and removes only the selected obsolete value
     ).toHaveFocus();
   });
 });
+
+it("names the page's heading and puts the custom boost words inside the link", async () => {
+  const { createMemoryRouter, RouterProvider } = await import("react-router");
+  const router = createMemoryRouter([
+    {
+      path: "/",
+      element: (
+        <PackageContents
+          service={service}
+          config={config}
+          variant={variant}
+          title="What’s included"
+          customHref="/games/synthetic/boosting/custom"
+        />
+      ),
+    },
+  ]);
+  render(<RouterProvider router={router} />);
+  expect(
+    await screen.findByRole("region", { name: "What’s included" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("link", { name: "Choose a custom boost" }),
+  ).toHaveAttribute("href", "/games/synthetic/boosting/custom");
+});

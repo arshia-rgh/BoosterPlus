@@ -162,7 +162,8 @@ export function BoostRequestSteps({
       name={t("purchaseSteps.configureYourBoost", {
         defaultValue: "Configure your boost",
       })}
-      labels={["Goal", "Details", "Review"]}
+      // Pay follows the request (canvas Configurator, DESIGN §6.5).
+      labels={["Goal", "Details", "Review", "Pay"]}
       current={current}
       back={back}
     />
