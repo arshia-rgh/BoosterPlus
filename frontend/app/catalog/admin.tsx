@@ -22,7 +22,7 @@ import DiscoveryEditor from "./discovery-editor";
 import HeroLayoutEditor from "./hero-layout-editor";
 import { gameArtKit } from "./game-art";
 import ConfigurationImport from "./configuration-import";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { revealInRow } from "../ui/primitives/tabs";
 import {
   Link,
@@ -143,7 +143,7 @@ function Preview({ draft }: { draft: Draft }) {
     </section>
   );
 }
-function History({
+export function History({
   entries,
   more,
   busy,
@@ -159,7 +159,10 @@ function History({
   const list = useRef<HTMLUListElement>(null);
   const pressed = useRef(false);
   // Cleared once the request ends, so a failed one cannot move focus later.
-  useEffect(() => {
+  // A layout effect: a passive one could still be pending from the render
+  // that showed the button when it is pressed, then run with that render's
+  // `busy` (false) and clear the press before the request ends (#653).
+  useLayoutEffect(() => {
     if (busy || !pressed.current) return;
     pressed.current = false;
     if (!hasMore) list.current?.focus();
