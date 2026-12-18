@@ -333,7 +333,7 @@ test("admin manages wanted accounts by keyboard with announcements", async ({
   await expect(keep).toBeFocused();
   await expect(
     page.getByText(
-      "Delete “Epic account with 50 skins”? This can't be undone.",
+      "Delete “Epic account with 50 skins”? This can’t be undone.",
     ),
   ).toBeVisible();
   await keep.press("Enter");
