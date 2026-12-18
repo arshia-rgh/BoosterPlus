@@ -64,6 +64,8 @@ export const summarySchema = z.object({
   unread: z.boolean().optional(),
   /** Card #566: unread incoming messages across the order's threads. */
   unread_count: z.number().int().min(0).optional(),
+  /** Card #649: the part of unread_count in the shared chat (record only). */
+  unread_shared_count: z.number().int().min(0).optional(),
   id: z.string(),
   version: z.number().int(),
   kind: z.enum(["custom", "package", "account", "shop"]),

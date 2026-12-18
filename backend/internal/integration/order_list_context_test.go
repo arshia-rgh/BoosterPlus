@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/conversation"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/conversationmessage"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/conversationread"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/conversations"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
@@ -71,8 +72,32 @@ func TestOrderListAcceptedPriceAndPrivateUnread(t *testing.T) {
 	}
 	// The buyer's own message never counts; the staff reply does.
 	check(1)
-	if record, recordErr := f.store.Get(ctx, f.buyer, pack.Order.ID, false); recordErr != nil || record.Order.UnreadCount == nil || *record.Order.UnreadCount != 1 {
-		t.Fatal("the record must count the order thread's unread reply", recordErr)
+	if record, recordErr := f.store.Get(ctx, f.buyer, pack.Order.ID, false); recordErr != nil || record.Order.UnreadCount == nil || *record.Order.UnreadCount != 1 ||
+		record.Order.UnreadSharedCount == nil || *record.Order.UnreadSharedCount != 0 {
+		t.Fatal("the record must count the order thread's unread reply, none of it in the shared chat", recordErr)
+	}
+	// Card #649: a reply in the order's shared chat counts in the total and in
+	// the shared part, so Messages can lead the customer to that channel.
+	shared, err := f.auth.client.Conversation.Create().SetUserID(f.buyer.User.ID).SetKind(conversation.KindFulfillment).
+		SetFulfillmentOrderID(pack.Order.ID).SetBoosterShared(true).SetSubject("Synthetic coordination").SetCreatedBy(f.admin.User.ID).
+		SetRequestKey(uuid.NewString()).SetRequestHash("synthetic-shared-unread").SetSequence(2).SetPublicSequence(2).Save(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for sequence := 1; sequence <= 2; sequence++ {
+		if _, err = f.auth.client.ConversationMessage.Create().SetConversationID(shared.ID).SetSenderID(f.admin.User.ID).
+			SetSenderRole("administrator").SetSenderLabel("PLAYORA support").SetVisibility(conversationmessage.VisibilityPublic).
+			SetSequence(sequence).SetPublicSequence(sequence).SetBody("Synthetic shared reply").SetRequestKey(uuid.NewString()).SetRequestHash("synthetic-shared-message").Save(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if record, recordErr := f.store.Get(ctx, f.buyer, pack.Order.ID, false); recordErr != nil || record.Order.UnreadCount == nil || *record.Order.UnreadCount != 3 ||
+		record.Order.UnreadSharedCount == nil || *record.Order.UnreadSharedCount != 2 {
+		t.Fatal("the record must say how many unread replies are in the shared chat", recordErr)
+	}
+	check(3)
+	if _, err = f.auth.client.ConversationRead.Create().SetConversationID(shared.ID).SetUserID(f.buyer.User.ID).SetAudience(conversationread.AudiencePublic).SetSequence(2).Save(ctx); err != nil {
+		t.Fatal(err)
 	}
 	if _, err = f.auth.client.ConversationRead.Create().SetConversationID(thread.ID).SetUserID(f.buyer.User.ID).SetAudience(conversationread.AudiencePublic).SetSequence(2).Save(ctx); err != nil {
 		t.Fatal(err)
@@ -91,13 +116,20 @@ func TestOrderListAcceptedPriceAndPrivateUnread(t *testing.T) {
 	if _, err = chat.Send(ctx, f.admin, linked.ID, true, conversations.SendInput{RequestKey: uuid.NewString(), Body: "Synthetic incoming linked reply", Visibility: "public"}); err != nil {
 		t.Fatal(err)
 	}
+	// Card #649: the customer's row counts only threads the record's Messages
+	// tab opens, like the record, so a linked pre-sales thread (read in the
+	// Messages inbox) leaves both at zero; the staff row still counts it.
 	for _, row := range list().Orders {
-		if row.ID == custom.Order.ID && (row.Unread == nil || !*row.Unread || row.UnreadCount == nil || *row.UnreadCount != 1 || row.AcceptedPrice != nil) {
-			t.Fatal("linked pre-sales unread must not invent an accepted price")
+		if row.ID == custom.Order.ID && (row.Unread == nil || *row.Unread || row.UnreadCount == nil || *row.UnreadCount != 0 || row.AcceptedPrice != nil) {
+			t.Fatal("a linked pre-sales thread must not count on the customer's row or invent an accepted price")
 		}
 	}
-	// The record counts only threads its Messages tab opens, so a linked
-	// pre-sales thread (read in Support) leaves it at zero.
+	if _, err = chat.Send(ctx, f.buyer, linked.ID, false, conversations.SendInput{RequestKey: uuid.NewString(), Body: "Synthetic linked customer note", Visibility: "public"}); err != nil {
+		t.Fatal(err)
+	}
+	if staffLinked, staffErr := f.store.List(ctx, f.admin, true, "", "", custom.Order.ID); staffErr != nil || len(staffLinked.Orders) != 1 || staffLinked.Orders[0].UnreadCount == nil || *staffLinked.Orders[0].UnreadCount != 1 {
+		t.Fatal("the staff row must still count a linked thread's unread customer message", staffErr)
+	}
 	record, err := f.store.Get(ctx, f.buyer, custom.Order.ID, false)
 	if err != nil || record.Order.UnreadCount == nil || *record.Order.UnreadCount != 0 {
 		t.Fatal("record unread count missing or wrong", err)

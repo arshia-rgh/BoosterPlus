@@ -8421,6 +8421,8 @@ export interface components {
       unread?: boolean;
       /** @description Incoming messages the reader has not read across the order's threads (card #566). Present wherever unread is, and on the customer's own order record. */
       unread_count?: number;
+      /** @description The part of unread_count in the order's shared chat; the rest is in private support (card #649). Present only on the customer's own order record. */
+      unread_shared_count?: number;
       /** @description Internal references included only in authorized administrative lists. */
       staff?: {
         customer_id: string;
