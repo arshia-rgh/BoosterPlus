@@ -482,6 +482,7 @@
     "requestedClock": "Elapsed calendar hours after payment is verified and the required delivery information and access are ready. Requested only; not yet an agreement.",
     "sectionLabel": "Order workspace · {{section}}",
     "quoteRevision": "Current quote · revision {{revision}}",
+    "closedQuoteRevision": "Closed quote · revision {{revision}}",
     "originalEstimate": "Original estimate: {{price}}. ",
     "finalPriceReview": "Our team confirms the final price.",
     "lockedDiscount": "Your {{percent}} discount is kept on any quote we send by <time/>.",

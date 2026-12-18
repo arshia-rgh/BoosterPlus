@@ -280,6 +280,7 @@
     "requestedClock": "تُحسب المدة بالساعات المتصلة بعد التحقق من الدفع وتوفّر معلومات التسليم وإمكانية الوصول المطلوبة. هذه هي المدة المطلوبة، ولم يُتّفق عليها بعد.",
     "sectionLabel": "مساحة عمل الطلب · {{section}}",
     "quoteRevision": "عرض السعر الحالي · النسخة {{revision}}",
+    "closedQuoteRevision": "عرض سعر مغلق · النسخة {{revision}}",
     "originalEstimate": "التقدير الأصلي: {{price}}. ",
     "finalPriceReview": "يؤكد فريقنا السعر النهائي.",
     "lockedDiscount": "يُحفظ خصمك البالغ {{percent}} لأي عرض سعر نرسله قبل <time/>.",

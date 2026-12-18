@@ -280,6 +280,7 @@
     "requestedClock": "付款核实且交付所需信息和访问权限准备就绪后经过的自然小时数。目前仅为请求，尚未达成协议。",
     "sectionLabel": "订单工作区 · {{section}}",
     "quoteRevision": "当前报价 · 修订版{{revision}}",
+    "closedQuoteRevision": "已关闭的报价 · 修订版{{revision}}",
     "originalEstimate": "初始估价：{{price}}。",
     "finalPriceReview": "最终价格由我们的团队确认。",
     "lockedDiscount": "我们在<time/>之前发送的任何报价都会保留您的{{percent}}折扣。",

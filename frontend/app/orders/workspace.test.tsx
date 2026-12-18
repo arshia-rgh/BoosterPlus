@@ -257,9 +257,10 @@ it("shows completed account handoff and preserves account-purchase feedback", as
   );
   await recordReady();
   // Round 12 (L7): the accepted total is champagne (the .money value).
+  // Card #646: a paid order's price card is titled "Accepted price".
   expect(
     screen
-      .getByRole("region", { name: /^Current quote · revision/ })
+      .getByRole("region", { name: "Accepted price" })
       .querySelector("[data-money-slot]"),
   ).toHaveClass("money");
   fireEvent.click(screen.getByRole("link", { name: "Delivery" }));
@@ -596,6 +597,36 @@ it("distinguishes requested timing from the new agreed quote clock", async () =>
     within(comparison).getByText(/Requested only; not yet an agreement/),
   ).toBeVisible();
   expect(post).not.toHaveBeenCalled();
+});
+
+// Card #646: a paid price is no longer a quote; an open one still is, and a
+// closed unpaid one is a closed quote.
+it.each([
+  ["settled", "Accepted price"],
+  ["unissued", "Current quote · revision 2"],
+  ["retired", "Closed quote · revision 2"],
+] as const)("titles a %s contract's price card %s", async (state, title) => {
+  resources();
+  render(
+    <MemoryRouter initialEntries={["/orders/owned-order?section=overview"]}>
+      <CustomerWorkspace
+        detail={{
+          ...detail(
+            state === "settled" ? "in_progress" : "awaiting_payment",
+            "package",
+          ),
+          contract: { id: "c", payment_state: state, data: price },
+        }}
+        session={session}
+        refreshing={false}
+        reload={vi.fn()}
+      />
+    </MemoryRouter>,
+  );
+  await recordReady();
+  expect(
+    screen.getByRole("heading", { level: 2, name: title }),
+  ).toHaveAttribute("id", "order-contract-title");
 });
 
 it("keeps one pay action: the banner on Overview, the pay card on Payment", async () => {

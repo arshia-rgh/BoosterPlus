@@ -617,11 +617,26 @@ export default function CustomerWorkspace({
                         data-money-card
                       >
                         <h2 id="order-contract-title" className="op-card-title">
-                          {t("customerWorkspace.quoteRevision", {
-                            defaultValue:
-                              "Current quote · revision {{revision}}",
-                            revision: contract.data.revision,
-                          })}
+                          {/* Card #646: a paid price is no longer a quote. */}
+                          {paid
+                            ? t("customerWorkspace.acceptedPrice", {
+                                defaultValue: "Accepted price",
+                              })
+                            : contract.payment_state === "retired"
+                              ? t("customerWorkspace.closedQuoteRevision", {
+                                  defaultValue:
+                                    "Closed quote · revision {{revision}}",
+                                  revision: formatNumber(
+                                    contract.data.revision,
+                                  ),
+                                })
+                              : t("customerWorkspace.quoteRevision", {
+                                  defaultValue:
+                                    "Current quote · revision {{revision}}",
+                                  revision: formatNumber(
+                                    contract.data.revision,
+                                  ),
+                                })}
                         </h2>
                         <p className="op-between">
                           <span className="op-muted">
