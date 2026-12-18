@@ -355,9 +355,10 @@ it("reviews a package in layers with what happens next and returns to the form o
     /Pay from your PLAYORA wallet on the next screen/,
   );
   expect(next).toHaveTextContent(/We assign a booster/);
+  // Details twice: the wide back link and the phone's plain name (#660).
   expect(
     within(dialog).getByRole("list", { name: "Checkout steps" }),
-  ).toHaveTextContent("1 Choose2 Details3 Review4 Pay");
+  ).toHaveTextContent("1 Choose2 DetailsDetails3 Review4 Pay");
   expect(
     within(dialog)
       .getByRole("list", { name: "Checkout steps" })

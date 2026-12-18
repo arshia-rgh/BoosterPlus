@@ -133,7 +133,18 @@ export function StepList({
                 {formatNumber(i + 1)}
               </span>{" "}
               <span className="purchase-steps-label">
-                {target ? (
+                {target && i === index - 1 ? (
+                  // Phones show this step's back link above the list, so
+                  // here it is plain text there: one control per name.
+                  <>
+                    <span className="purchase-steps-wide">
+                      <BackToStep label={displayLabel(label)} back={target} />
+                    </span>
+                    <span className="purchase-steps-narrow">
+                      {displayLabel(label)}
+                    </span>
+                  </>
+                ) : target ? (
                   <BackToStep label={displayLabel(label)} back={target} />
                 ) : (
                   displayLabel(label)
