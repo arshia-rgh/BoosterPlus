@@ -906,12 +906,15 @@ function CustomerReceipt({
               <code dir="ltr" title={receipt.id}>
                 {receipt.id.slice(0, 8)}
               </code>{" "}
-              {/* A no-break space ties the dot to the date, so a wrap never
-                  leaves it at a line end. */}
-              {"·\u00a0"}
-              <time dateTime={receipt.created_at}>
-                {shortDateTime(receipt.created_at, locale)}
-              </time>
+              {/* A no-break space ties the dot to the date, and the span
+                  moves them together, so a wrap never leaves it at a line
+                  end. */}
+              <span className="op-receipt-when">
+                {"·\u00a0"}
+                <time dateTime={receipt.created_at}>
+                  {shortDateTime(receipt.created_at, locale)}
+                </time>
+              </span>
             </td>
           </tr>
           {funding && (
