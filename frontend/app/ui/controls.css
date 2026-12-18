@@ -193,12 +193,12 @@
     opacity: 1;
     translate: 0 0;
   }
+  /* Entry only (§6.4). No display/overlay hold on close: nothing animates
+     out, and a held frame showed callers' cleared content (card #698). */
   dialog:where(:not([data-money-dialog])) {
     transition:
       opacity var(--dur-value) var(--ease-out),
-      translate var(--dur-value) var(--ease-out),
-      display var(--dur-value) allow-discrete,
-      overlay var(--dur-value) allow-discrete;
+      translate var(--dur-value) var(--ease-out);
   }
   @starting-style {
     dialog[open]:where(:not([data-money-dialog])) {
