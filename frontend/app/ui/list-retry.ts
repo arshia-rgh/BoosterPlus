@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { focusValidationTarget } from "./form-validation";
 
 /** After an explicit retry, return focus to the first result or the empty state. */
@@ -9,7 +9,9 @@ export function useListRetry<T extends HTMLElement = HTMLElement>(
   const region = useRef<T>(null);
   const requested = useRef<string | null>(null);
   const { error, loading } = resource;
-  useEffect(() => {
+  // A layout effect: focus moves in the commit that shows the result, not
+  // after paint, so nothing (a test's wait included) sees it unfocused (#598).
+  useLayoutEffect(() => {
     if (requested.current === null) return;
     if (requested.current !== query) {
       requested.current = null;

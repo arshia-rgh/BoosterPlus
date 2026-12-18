@@ -171,13 +171,17 @@ function Editor({
     const section = target.closest<HTMLElement>("[data-editor-section]")
       ?.dataset.editorSection;
     if (section && params.get("section") !== section) {
-      const next = new URLSearchParams(params);
-      next.set("section", section);
-      setParams(next, {
-        replace: true,
-        preventScrollReset: true,
-        state: location.state,
-      });
+      setParams(
+        (next) => {
+          next.set("section", section);
+          return next;
+        },
+        {
+          replace: true,
+          preventScrollReset: true,
+          state: location.state,
+        },
+      );
     }
   });
   const lock = useRef(false);
@@ -1106,13 +1110,17 @@ export function AccountInventory() {
   useEffect(() => {
     // Unknown ownership values fall back to All without adding history.
     if (rawOwner && !owner) {
-      const next = new URLSearchParams(params);
-      next.delete("owner");
-      setParams(next, { replace: true });
+      setParams(
+        (next) => {
+          next.delete("owner");
+          return next;
+        },
+        { replace: true },
+      );
     }
   }, [rawOwner, owner, params, setParams]);
-  const query = (changes: Record<string, string>) => {
-    const next = new URLSearchParams(params);
+  const query = (changes: Record<string, string>, base = params) => {
+    const next = new URLSearchParams(base);
     for (const [key, value] of Object.entries({ ...changes })) {
       if (value) next.set(key, value);
       else next.delete(key);
@@ -1125,7 +1133,9 @@ export function AccountInventory() {
     return next;
   };
   const setState = (value: string) => {
-    setParams(query({ state: value, after: "" }), { preventScrollReset: true });
+    setParams((previous) => query({ state: value, after: "" }, previous), {
+      preventScrollReset: true,
+    });
   };
   const ownership =
     owner === "playora" ? "playora" : owner === "consignment" ? "seller" : "";
@@ -1294,7 +1304,9 @@ export function AccountInventory() {
           <CreatePlayoraListing
             search={returnSearch}
             close={() => {
-              setParams(query({ new: "" }), { preventScrollReset: true });
+              setParams((previous) => query({ new: "" }, previous), {
+                preventScrollReset: true,
+              });
               requestAnimationFrame(() =>
                 document.getElementById("account-inventory-add")?.focus(),
               );

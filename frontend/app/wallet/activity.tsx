@@ -313,10 +313,11 @@ export default function WalletActivity({
     };
   }, [reload]);
   function page(value: string) {
-    const next = new URLSearchParams(params);
-    if (value) next.set("activity_after", value);
-    else next.delete("activity_after");
-    setParams(next);
+    setParams((next) => {
+      if (value) next.set("activity_after", value);
+      else next.delete("activity_after");
+      return next;
+    });
   }
   return (
     <>
@@ -328,9 +329,10 @@ export default function WalletActivity({
             id={selected}
             fallbackFocus={summary}
             onClose={() => {
-              const next = new URLSearchParams(params);
-              next.delete("entry");
-              setParams(next);
+              setParams((next) => {
+                next.delete("entry");
+                return next;
+              });
             }}
           />
         )}

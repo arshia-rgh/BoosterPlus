@@ -168,10 +168,14 @@ export default function ShopQueue() {
           }}
           selects={[]}
           apply={(key, value) => {
-            const next = new URLSearchParams();
-            if (applied) next.set("queue", applied);
-            if (value) next.set(key, value);
-            setParams(next);
+            setParams((previous) => {
+              const queue = previous.get("queue") ?? "";
+              const next = new URLSearchParams();
+              if (queueTabs.some(([tab]) => tab === queue))
+                next.set("queue", queue);
+              if (value) next.set(key, value);
+              return next;
+            });
           }}
         />
         {resource.error ? (

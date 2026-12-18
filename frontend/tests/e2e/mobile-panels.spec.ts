@@ -74,7 +74,9 @@ for (const portal of ["customer", "booster", "admin"] as const) {
     if (portal === "customer") {
       // R-017: no search or filters before there is a record; they show
       // while a filter is applied so it can be cleared.
-      await expect(page.locator(".list-filter-bar")).toHaveCount(0);
+      await expect(
+        page.getByRole("search", { name: "Filter orders" }),
+      ).toHaveCount(0);
       await expect(page.getByText("No orders yet")).toBeVisible();
       await page.goto("/orders?search=mobile");
     }
@@ -82,10 +84,14 @@ for (const portal of ["customer", "booster", "admin"] as const) {
     // Filters modal and removable chips).
     // Card #567 (board ProOrders): the Pro queue's filters are one search
     // form with an applied-at-once status select.
+    // Card #566 (canvas Orders): the customer's filters are one search form
+    // on the page, like the Pro queue's.
     const filters =
-      portal === "booster"
-        ? page.getByRole("search", { name: "Filter assignments" })
-        : page.getByRole("region", { name: "Filter orders" });
+      portal === "admin"
+        ? page.getByRole("region", { name: "Filter orders" })
+        : page.getByRole("search", {
+            name: portal === "booster" ? "Filter assignments" : "Filter orders",
+          });
     await expect(filters).toBeVisible();
     expect((await filters.boundingBox())?.height).toBeLessThan(390);
     if (portal === "admin") {
@@ -171,7 +177,8 @@ for (const portal of ["customer", "booster", "admin"] as const) {
         nav.getByRole("link", { name: "Orders", exact: true }),
       ).toBeFocused();
       await page.keyboard.press("Escape");
-      await expect(nav).toBeHidden();
+      // The picker is the landmark and stays; its list closes (card #586).
+      await expect(nav.locator(".section-picker-list")).toBeHidden();
       await expect(picker).toBeFocused();
     } else {
       // Pro shell (DESIGN §7.1): no storefront header; the top bar holds

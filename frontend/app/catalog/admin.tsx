@@ -22,7 +22,7 @@ import DiscoveryEditor from "./discovery-editor";
 import HeroLayoutEditor from "./hero-layout-editor";
 import { gameArtKit } from "./game-art";
 import ConfigurationImport from "./configuration-import";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { revealInRow } from "../ui/primitives/tabs";
 import {
   Link,
@@ -143,7 +143,7 @@ function Preview({ draft }: { draft: Draft }) {
     </section>
   );
 }
-function History({
+export function History({
   entries,
   more,
   busy,
@@ -159,7 +159,10 @@ function History({
   const list = useRef<HTMLUListElement>(null);
   const pressed = useRef(false);
   // Cleared once the request ends, so a failed one cannot move focus later.
-  useEffect(() => {
+  // A layout effect: a passive one could still be pending from the render
+  // that showed the button when it is pressed, then run with that render's
+  // `busy` (false) and clear the press before the request ends (#653).
+  useLayoutEffect(() => {
     if (busy || !pressed.current) return;
     pressed.current = false;
     if (!hasMore) list.current?.focus();
@@ -310,9 +313,13 @@ function Editor({
     tabs.find(([key]) => key === params.get("section"))?.[0] ??
     "catalog-basics";
   const choose = (section: string) => {
-    const next = new URLSearchParams(params);
-    next.set("section", section);
-    setParams(next, { preventScrollReset: true, state: location.state });
+    setParams(
+      (next) => {
+        next.set("section", section);
+        return next;
+      },
+      { preventScrollReset: true, state: location.state },
+    );
   };
   const shownDraft = useRef("");
   // The row never wraps: bring the current section's tab into view (DESIGN
@@ -1567,13 +1574,17 @@ export default function CatalogAdmin() {
   const location: Location<unknown> = useLocation();
   const selected = params.get("game") ?? "";
   const setSelected = (game: string) => {
-    const next = new URLSearchParams(params);
-    if (game) next.set("game", game);
-    else next.delete("game");
-    next.delete("section");
     // The editor opens under the list: keep the scroll and let the editor
     // bring itself into view (Editor's first section focus).
-    setParams(next, { preventScrollReset: true, state: location.state });
+    setParams(
+      (next) => {
+        if (game) next.set("game", game);
+        else next.delete("game");
+        next.delete("section");
+        return next;
+      },
+      { preventScrollReset: true, state: location.state },
+    );
   };
   const [name, setName] = useState(""),
     [slug, setSlug] = useState(""),
@@ -1624,11 +1635,15 @@ export default function CatalogAdmin() {
     return { search: `?${next.toString()}` };
   };
   const filter = (key: string, value: string) => {
-    const next = new URLSearchParams(params);
-    if (value) next.set(key, value);
-    else next.delete(key);
-    next.delete("after");
-    setParams(next, { state: location.state });
+    setParams(
+      (next) => {
+        if (value) next.set(key, value);
+        else next.delete(key);
+        next.delete("after");
+        return next;
+      },
+      { state: location.state },
+    );
   };
   const stateLabel = (game: Listing["games"][number]) =>
     game.archived

@@ -26,12 +26,16 @@ it("is one labelled field naming the current section, over a popover of real lin
   expect(list).not.toBeNull();
   expect(field).toHaveAttribute("popovertarget", list?.id);
   expect(container.firstElementChild).toHaveClass("section-picker", "fin");
+  // The whole picker is one landmark, so its label and field are inside a
+  // landmark too (axe region, card #586).
+  const nav = screen.getByRole("navigation", { name: "Finance section" });
+  expect(nav).toBe(container.firstElementChild);
+  expect(nav).toContainElement(field);
+  expect(screen.getAllByRole("navigation", { hidden: true })).toHaveLength(1);
   // The list is a closed popover until the field opens it.
-  const nav = within(list as HTMLElement).getByRole("navigation", {
-    name: "Finance section",
+  const links = within(list as HTMLElement).getAllByRole("link", {
     hidden: true,
   });
-  const links = within(nav).getAllByRole("link", { hidden: true });
   expect(
     links.map((link) => [link.textContent, link.getAttribute("href")]),
   ).toEqual([

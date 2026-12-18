@@ -352,10 +352,14 @@ function Purchase({
   function step(value: string) {
     setConsentMissing(null);
     setAcceptedReview("");
-    const next = new URLSearchParams(params);
-    if (value) next.set("step", value);
-    else next.delete("step");
-    setParams(next, { state: location.state, preventScrollReset: true });
+    setParams(
+      (next) => {
+        if (value) next.set("step", value);
+        else next.delete("step");
+        return next;
+      },
+      { state: location.state, preventScrollReset: true },
+    );
   }
   const session = useResource("/auth/session", sessionSchema),
     [acceptedReview, setAcceptedReview] = useState(""),

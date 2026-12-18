@@ -33,12 +33,27 @@ export function useDirectoryFilters() {
     query,
     after: current.get("after") ?? "",
     setAfter: (v: string) => {
-      if (v) current.set("after", v);
-      else current.delete("after");
-      setParams(current);
+      setParams((previous) => {
+        const next = new URLSearchParams(directorySearch(previous.toString()));
+        if (v) next.set("after", v);
+        else next.delete("after");
+        return next;
+      });
     },
-    apply: (customer: string, state: string) => {
-      setParams(new URLSearchParams({ customer, state }));
+    /** Set one filter, on the latest URL: a pending search stays (#658). */
+    apply: (key: "customer" | "state", value: string) => {
+      setParams((previous) => {
+        const next = new URLSearchParams({
+          // Raw, as typed: an incomplete ID stays to be named as incomplete.
+          customer: previous.get("customer") ?? "",
+          state:
+            new URLSearchParams(directorySearch(previous.toString())).get(
+              "state",
+            ) ?? "",
+        });
+        next.set(key, value);
+        return next;
+      });
     },
   };
 }

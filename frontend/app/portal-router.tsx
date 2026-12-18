@@ -20,6 +20,8 @@ import {
   useHref,
   createSearchParams,
   useSearchParams as useRouterSearchParams,
+  UNSAFE_DataRouterContext,
+  UNSAFE_NavigationContext,
   useBlocker as useRouterBlocker,
   type SetURLSearchParams,
   type URLSearchParamsInit,
@@ -41,14 +43,37 @@ import { explicitLocale, localizeDestination, pathLocale } from "./i18n/locale";
 
 export * from "react-router";
 
-/** Replacing filters or a pagination cursor must preserve an explicit language. */
+/**
+ * Replacing filters or a pagination cursor must preserve an explicit language.
+ * An update builds on the router's latest params, not the last rendered ones:
+ * the router renders a navigation inside a transition (and after its loaders),
+ * so a second change made before the first has rendered would otherwise drop
+ * the first (#634, #666). `defaultInit` applies only to the rendered params;
+ * no caller passes one.
+ * shortcut: reads React Router internals (UNSAFE_ contexts, `router.state`,
+ * its stripBasename rule), checked against react-router 8.5.3; recheck with
+ * portal-router-search.test.tsx on every react-router upgrade.
+ */
 export function useSearchParams(
   defaultInit?: URLSearchParamsInit,
 ): ReturnType<typeof useRouterSearchParams> {
   const [params, setParams] = useRouterSearchParams(defaultInit);
+  const router = useContext(UNSAFE_DataRouterContext)?.router;
+  const { basename } = useContext(UNSAFE_NavigationContext);
+  const { pathname } = useRouterLocation();
   const update = useCallback<SetURLSearchParams>(
     (next, options) => {
-      setParams((previous) => {
+      setParams((rendered) => {
+        // A pending navigation first, then the committed one; only a
+        // location on this page counts.
+        const latest = [
+          router?.state.navigation.location,
+          router?.state.location,
+        ].find(
+          (location) =>
+            location && stripBasename(location.pathname, basename) === pathname,
+        );
+        const previous = latest ? new URLSearchParams(latest.search) : rendered;
         const language = previous.get("lang");
         const result = createSearchParams(
           typeof next === "function" ? next(previous) : next,
@@ -57,9 +82,19 @@ export function useSearchParams(
         return result;
       }, options);
     },
-    [setParams],
+    [setParams, router, basename, pathname],
   );
   return [params, update];
+}
+
+/** React Router's own rule for a location under the basename. */
+function stripBasename(path: string, basename: string) {
+  if (basename === "/") return path;
+  if (!path.toLowerCase().startsWith(basename.toLowerCase())) return null;
+  const start = basename.endsWith("/") ? basename.length - 1 : basename.length;
+  const next = path.charAt(start);
+  if (next && next !== "/") return null;
+  return path.slice(start) || "/";
 }
 
 /** A language change leaves the same record and its unsaved form mounted. */

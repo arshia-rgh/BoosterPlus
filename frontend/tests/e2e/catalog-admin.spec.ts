@@ -127,6 +127,19 @@ test("staff builds, previews, publishes and archives another game through the ge
   await expect(page.getByText("Revision 1", { exact: true })).toBeVisible();
   await expect(page.getByText("Revision 2", { exact: true })).toBeVisible();
   await secondaryCapture(page, "coupon-history", info.project.name);
+  // Card #685: on mobile, secondaryCapture's restore to 768 lifts the editor
+  // lock (matchMedia → `locked`) a render after CSS shows "New coupon", so
+  // it fades in from its disabled colours over --dur-fast (as can the end
+  // of "Show revisions" busy). axe must read settled colours (as #664).
+  await expect(
+    page.getByRole("button", { name: "New coupon", exact: true }),
+  ).toBeEnabled();
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => {
+      const end = Number(a.effect?.getComputedTiming().endTime ?? 0);
+      return a.playState !== "running" || !(end <= 1000);
+    }),
+  );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(
     await page.evaluate(

@@ -367,8 +367,8 @@ export function DiscountsList() {
                 label: t(`adminList.statuses.${key}`, { defaultValue: label }),
               }))}
               onChange={(next) => {
-                setParams(
-                  filterQuery(params, {
+                setParams((previous) =>
+                  filterQuery(previous, {
                     tab: next === "active" ? null : next,
                     after: null,
                   }),
@@ -399,8 +399,8 @@ export function DiscountsList() {
                   ],
                 ]}
                 change={(next) => {
-                  setParams(
-                    filterQuery(params, {
+                  setParams((previous) =>
+                    filterQuery(previous, {
                       category: next || null,
                       after: null,
                     }),

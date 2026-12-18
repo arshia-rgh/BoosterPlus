@@ -246,7 +246,10 @@ export default function SellerPayoutQueue() {
   const pending = Object.values(reviews).some((state) => state.busy);
   const after = params.get("payoutAfter") ?? "";
   const setAfter = (after: string) => {
-    setParams({ ...Object.fromEntries(params), payoutAfter: after });
+    setParams((previous) => ({
+      ...Object.fromEntries(previous),
+      payoutAfter: after,
+    }));
   };
   const resource = useResource(
       `/admin/finance/payouts?after=${encodeURIComponent(after)}`,

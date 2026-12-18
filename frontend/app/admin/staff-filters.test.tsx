@@ -5,12 +5,9 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import {
-  createMemoryRouter,
-  RouterProvider,
-  useSearchParams,
-} from "react-router";
+import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, it } from "vitest";
+import { useSearchParams } from "../portal-router";
 import { StaffFilters } from "./staff-page";
 
 function Page() {
@@ -29,13 +26,23 @@ function Page() {
             ["draft", "Draft"],
           ],
         },
+        {
+          key: "kind",
+          label: "Kind",
+          value: params.get("kind") ?? "",
+          options: [
+            ["", "Any"],
+            ["boost", "Boost"],
+          ],
+        },
       ]}
-      // Like every caller: the next URL is built from this render's params.
+      // Like every caller: the next URL is built on the latest one.
       apply={(key, value) => {
-        const next = new URLSearchParams(params);
-        if (value) next.set(key, value);
-        else next.delete(key);
-        setParams(next);
+        setParams((next) => {
+          if (value) next.set(key, value);
+          else next.delete(key);
+          return next;
+        });
       }}
     />
   );
@@ -67,7 +74,7 @@ it("keeps a search that is still loading when a select changes (#658)", async ()
   fireEvent.change(screen.getByLabelText("State"), {
     target: { value: "draft" },
   });
-  // The held choice still shows while the search loads.
+  // The choice shows while the search loads.
   expect(screen.getByLabelText("State")).toHaveValue("draft");
   await act(async () => {
     land();
@@ -82,7 +89,35 @@ it("keeps a search that is still loading when a select changes (#658)", async ()
   expect(screen.getByLabelText("Search")).toHaveValue("wild");
 });
 
-it("keeps a held empty choice (All) while the search loads (#658)", async () => {
+it("keeps every select changed while one search loads (#658)", async () => {
+  const { router, land } = pending(["/"]);
+  const search = await screen.findByLabelText("Search");
+  fireEvent.change(search, { target: { value: "wild" } });
+  fireEvent.submit(screen.getByRole("search", { name: "Filter rows" }));
+  fireEvent.change(screen.getByLabelText("State"), {
+    target: { value: "draft" },
+  });
+  fireEvent.change(screen.getByLabelText("Kind"), {
+    target: { value: "boost" },
+  });
+  // Both choices show while the search loads, and the URL already asks for all three.
+  expect(screen.getByLabelText("State")).toHaveValue("draft");
+  expect(screen.getByLabelText("Kind")).toHaveValue("boost");
+  expect(
+    new URLSearchParams(router.state.navigation.location?.search).toString(),
+  ).toBe("q=wild&state=draft&kind=boost");
+  await act(async () => {
+    land();
+    await Promise.resolve();
+  });
+  await waitFor(() => {
+    expect(router.state.location.search).toBe("?q=wild&state=draft&kind=boost");
+  });
+  expect(screen.getByLabelText("State")).toHaveValue("draft");
+  expect(screen.getByLabelText("Kind")).toHaveValue("boost");
+});
+
+it("keeps an empty choice (All) made while the search loads (#658)", async () => {
   let land = () => {};
   const gate = new Promise<null>((resolve) => {
     land = () => {
@@ -158,12 +193,15 @@ it("applies selects again once another link replaces a pending search (#658)", a
   expect(screen.getByLabelText("State")).toHaveValue("draft");
 });
 
-it("drops a held choice when Back replaces a pending search (#658)", async () => {
+it("drops a choice made while the search loads when Back replaces it (#658)", async () => {
   const { router } = pending(["/?state=draft", "/"]);
   const search = await screen.findByLabelText("Search");
   fireEvent.change(search, { target: { value: "wild" } });
   fireEvent.submit(screen.getByRole("search", { name: "Filter rows" }));
-  fireEvent.change(screen.getByLabelText("State"), { target: { value: "" } });
+  fireEvent.change(screen.getByLabelText("Kind"), {
+    target: { value: "boost" },
+  });
+  expect(screen.getByLabelText("Kind")).toHaveValue("boost");
   await act(() => router.navigate(-1));
   await waitFor(() => {
     expect(router.state.location.search).toBe("?state=draft");
@@ -175,9 +213,10 @@ it("drops a held choice when Back replaces a pending search (#658)", async () =>
   expect(router.state.historyAction).toBe("POP");
   expect(router.state.location.search).toBe("?state=draft");
   expect(screen.getByLabelText("State")).toHaveValue("draft");
+  expect(screen.getByLabelText("Kind")).toHaveValue("");
 });
 
-it("does not release a held choice when Back lands on the same search (#658)", async () => {
+it("follows the URL when Back lands on the same search (#658)", async () => {
   const { router, land } = pending(["/?q=wild", "/"]);
   const search = await screen.findByLabelText("Search");
   fireEvent.change(search, { target: { value: "wild" } });

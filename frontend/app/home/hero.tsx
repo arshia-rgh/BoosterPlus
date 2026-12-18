@@ -124,10 +124,13 @@ export function HomeHero({
             })}
         </p>
         <div className="home-rail">
-          <span className="home-subtle home-rail-label" id="home-rail-label">
+          <span className="home-subtle home-rail-label">
             {t("hero.games", { defaultValue: "Games" })}
           </span>
-          <nav aria-labelledby="home-rail-label">
+          {/* Its own name: the footer's "Games" column is a landmark too. */}
+          <nav
+            aria-label={t("hero.chooseGame", { defaultValue: "Choose a game" })}
+          >
             <ul ref={rail}>
               {games.map((item) => {
                 const thumb = gameThumbnail(item.slug, item.art_approved);
