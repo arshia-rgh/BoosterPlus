@@ -79,9 +79,8 @@ it.each(["customer", "admin", "booster"])(
           .getAllByRole("listitem")
           .map((item) => item.getAttribute("aria-current")),
       ).toEqual(["step", null, null]);
-      // The row scrolls on phones at enlarged text: it takes keyboard focus
-      // (axe scrollable-region-focusable, card #586).
-      expect(steps).toHaveAttribute("tabindex", "0");
+      // Not scrolling (no layout here), so it is not a tab stop (card #586).
+      expect(steps).not.toHaveAttribute("tabindex");
     }
     expect(screen.queryByText(/or use email/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/no password/i)).not.toBeInTheDocument();
