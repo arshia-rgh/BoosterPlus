@@ -1,0 +1,249 @@
+/* Customer Messages: the canvas board Messages (card #568). */
+@layer features {
+  .msgs-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-inline-size: 0;
+  }
+
+  /* Filter card (board `.card.tight`). */
+  .msgs-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-4);
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .msgs-filter-search {
+    flex: 2 1 260px;
+    min-inline-size: 0;
+  }
+  /* Sized by the chosen option, so a long label ("Private seller review",
+     longer languages) moves the field to its own line rather than cutting it. */
+  .msgs-filter-select {
+    flex: 1 1 auto;
+    min-inline-size: 160px;
+  }
+  .msgs-filter-check {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    min-block-size: var(--control-h-field);
+  }
+  .msgs-filters :is(.catalog-label, .catalog-check) {
+    margin: 0;
+  }
+
+  /* The list card: rows divided by a hairline, the first one included. */
+  .msgs-list {
+    margin: 0;
+    padding: var(--space-2) 20px;
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+    list-style: none;
+  }
+  /* Board Messages: below 480px the pills drop under the text, which keeps
+     the full width. */
+  .msgs-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    padding: 14px var(--space-1);
+    border-block-start: 1px solid var(--line);
+    color: var(--text);
+    text-decoration: none;
+  }
+  .msgs-row:focus-visible {
+    outline-offset: -2px;
+  }
+  .msgs-avatar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: 36px;
+    block-size: 36px;
+    border-radius: 50%;
+    background: var(--surface-3);
+    font-size: var(--fs-small);
+    font-weight: 600;
+  }
+  .msgs-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-inline-size: 0;
+  }
+  .msgs-subject {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .msgs-meta {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+    overflow-wrap: anywhere;
+  }
+  /* A date never breaks inside itself ("12 Dec," / "10:38"). */
+  .msgs-meta time {
+    white-space: nowrap;
+  }
+  .msgs-end {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-3);
+    inline-size: 100%;
+    padding-inline-start: calc(36px + var(--space-4));
+  }
+  @media (min-width: 480px) {
+    .msgs-row {
+      flex-wrap: nowrap;
+    }
+    .msgs-end {
+      inline-size: auto;
+      padding-inline-start: 0;
+    }
+  }
+  .msgs-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 20px;
+    block-size: 20px;
+    padding-inline: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--action);
+    color: var(--on-action);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .msgs-chevron {
+    margin-inline-start: auto;
+    color: var(--text-subtle);
+  }
+
+  /* "Start a conversation" dialog (board `.dlg`). */
+  .chat-start {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .chat-start fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+  }
+  .chat-start textarea {
+    min-block-size: 120px;
+  }
+  .chat-start-note {
+    margin: 0;
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .chat-start-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-3);
+  }
+}
+
+/* Staff Messages (board AdmMessages): search plus four selects on one
+   row (2fr + 4 × 1fr) once the page is wide enough. */
+@layer features {
+  @media (min-width: 1280px) {
+    .msgs-staff > .staff-filters {
+      flex-wrap: nowrap;
+    }
+    .msgs-staff .staff-filter-search {
+      flex: 2 1 0;
+    }
+    .msgs-staff .staff-filter-select {
+      flex: 1 1 0;
+    }
+  }
+
+  /* Staff saved views (board AdmMessages `.seg`), as the composer audience. */
+  .msgs-views {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    max-inline-size: 100%;
+    padding: var(--space-1);
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .msgs-views a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 38px;
+    padding: 6px var(--space-4);
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    font-size: var(--fs-control);
+    text-decoration: none;
+  }
+  .msgs-views a[aria-current="page"] {
+    background: var(--surface-3);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* Empty (DESIGN.md §6.6 .empty, newer than R-017): a card with a disc. */
+  .msgs-page .list-empty {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
+    max-inline-size: none;
+    margin: 0;
+    padding: var(--space-12) var(--space-6);
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    text-align: center;
+  }
+  .msgs-page .list-empty-icon {
+    box-sizing: border-box;
+    inline-size: 56px;
+    block-size: 56px;
+    padding: var(--space-4);
+    border-radius: 50%;
+    background: var(--surface-2);
+    color: var(--text-muted);
+  }
+  .msgs-staff .staff-empty .btn {
+    display: flex;
+    inline-size: fit-content;
+    margin: var(--space-3) auto 0;
+  }
+  /* AdmMessages: one-line reference under the subject (full id in title). */
+  .msgs-staff .msgs-ref {
+    display: block;
+    overflow: hidden;
+    direction: inherit;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  @media (hover: hover) {
+    .msgs-row:hover .msgs-subject {
+      color: var(--action-hover);
+    }
+    .msgs-row:hover .msgs-chevron {
+      color: var(--text);
+    }
+  }
+}

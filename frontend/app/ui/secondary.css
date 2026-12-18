@@ -16,7 +16,6 @@
     overflow-wrap: anywhere;
   }
   .favorite-list > li,
-  .activity-list > li,
   .review-list > li {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -26,20 +25,6 @@
   .secondary-list time {
     font-size: 0.8rem;
     color: var(--text-muted);
-  }
-  /* Unread rows read by tone and their unread label, not a jade side tab. */
-  .activity-list > li[data-unread="true"] {
-    background: var(--surface-3);
-  }
-  .activity-state {
-    font-size: 0.875rem;
-    color: var(--text-muted);
-  }
-  .activity-list > li[data-unread="false"] {
-    background: transparent;
-  }
-  .activity-list > li > button {
-    grid-column: 2;
   }
   .secondary-list .secondary-action,
   .favorite-actions .secondary-action {
@@ -123,13 +108,8 @@
   }
   @media (max-width: 600px) {
     .favorite-list > li,
-    .activity-list > li,
     .review-list > li {
       grid-template-columns: minmax(0, 1fr);
-    }
-    .activity-list > li > button {
-      grid-column: 1;
-      justify-self: start;
     }
     .favorite-list .secondary-action {
       justify-self: start;
@@ -188,62 +168,5 @@
      Reveal the tabs with their content once the review arrives. */
   [data-review-pending] .record-heading ~ * {
     display: none;
-  }
-  .activity-actions {
-    display: flex;
-    justify-content: flex-end;
-    margin-block: var(--space-4) var(--space-2);
-  }
-  .activity-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-card);
-    background: var(--surface-1);
-    overflow: clip;
-  }
-  .activity-list > li + li {
-    border-block-start: 1px solid var(--line);
-  }
-  .activity-row {
-    display: grid;
-    grid-template-columns: var(--status-dot) minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-3);
-    min-block-size: calc(var(--space-12) + var(--space-2));
-    padding: var(--space-3) var(--space-4);
-    color: var(--text);
-    text-decoration: none;
-    transition: background-color var(--dur-hover) var(--ease-out);
-  }
-  @media (hover: hover) {
-    .activity-row:hover {
-      background: var(--surface-2);
-    }
-  }
-  .activity-row:focus-visible {
-    outline-offset: -2px;
-  }
-  .activity-dot {
-    inline-size: var(--status-dot);
-    block-size: var(--status-dot);
-    border-radius: var(--radius-pill);
-  }
-  .activity-row[data-unread="true"] .activity-dot {
-    background: var(--text);
-  }
-  .activity-row[data-unread="false"] .activity-label {
-    color: var(--text-muted);
-  }
-  .activity-label {
-    min-inline-size: 0;
-    overflow-wrap: anywhere;
-  }
-  .activity-row time {
-    color: var(--text-subtle);
-    font-size: var(--fs-micro);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
   }
 }

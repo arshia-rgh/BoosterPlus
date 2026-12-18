@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { fixture } from "./identity-fixtures";
 import { integratedCapture } from "./integrated-capture";
 
-/** Refresh lives in Details now; the panel is closed again so it covers nothing. */
+/** Embedded chats keep Refresh in Details; the panel is closed again so it covers nothing. */
 export async function refreshConversation(page: Page) {
   const summary = page.locator(".chat-details > .disclosure-trigger");
   await summary.click();
@@ -11,6 +11,20 @@ export async function refreshConversation(page: Page) {
     .getByRole("button", { name: "Refresh conversation", exact: true })
     .click();
   await summary.click();
+}
+
+/**
+ * Card #568: standalone conversation pages have no manual refresh. The
+ * browser's `online` event forces the same refresh the page runs on recovery.
+ */
+export async function reconnectConversation(page: Page, id: string) {
+  const response = page.waitForResponse((item) =>
+    item.url().endsWith(`/conversations/${id}`),
+  );
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("online"));
+  });
+  await response;
 }
 
 export async function qualifyChat(buyer: Page, staff: Page, project: string) {
@@ -53,26 +67,31 @@ export async function qualifyChat(buyer: Page, staff: Page, project: string) {
       body: JSON.stringify({ code: "unavailable" }),
     }),
   );
-  await refreshConversation(buyer);
+  await reconnectConversation(buyer, id);
+  // Without a manual refresh the warning waits out the 8 s blip allowance.
   await expect(
     buyer.getByText("Connection lost. Your draft is safe."),
+  ).toBeVisible({ timeout: 15000 });
+  await expect(
+    buyer.getByRole("button", { name: "Reconnect", exact: true }),
   ).toBeVisible();
   await expect(rows).toHaveCount(100);
   await staff.goto("/admin/support/" + id);
   const draft = staff.getByLabel("Message", { exact: true });
   await draft.fill("Customer reply draft");
-  await staff.getByLabel("Message audience").selectOption("internal");
+  const audience = staff.getByRole("group", { name: "Message audience" });
+  await audience.getByRole("button", { name: "Internal note" }).click();
   await staff
     .getByLabel("Internal note", { exact: true })
     .fill("Separate staff-only draft");
-  await staff.getByLabel("Message audience").selectOption("public");
+  await audience.getByRole("button", { name: "Reply" }).click();
   await expect(draft).toHaveValue("Customer reply draft");
   await draft.fill("New arrival while you read older history");
   await staff
     .getByRole("button", { name: "Send message", exact: true })
     .click();
   await buyer.unroute(`**/api/v1/conversations/${id}`);
-  await refreshConversation(buyer);
+  await reconnectConversation(buyer, id);
   await expect(rows).toHaveCount(101);
   await expect
     .poll(async () =>
@@ -129,9 +148,7 @@ export async function qualifyChat(buyer: Page, staff: Page, project: string) {
     },
     { times: 1 },
   );
-  await buyer
-    .getByRole("button", { name: "Send message", exact: true })
-    .click();
+  await buyer.getByRole("button", { name: "Send", exact: true }).click();
   const retry = buyer.getByRole("button", {
     name: "Retry same message",
     exact: true,
@@ -151,7 +168,7 @@ export async function qualifyChat(buyer: Page, staff: Page, project: string) {
       hasText: "Retry this exact message after the response is lost",
     }),
   ).toHaveCount(1);
-  await refreshConversation(buyer);
+  await reconnectConversation(buyer, id);
   await expect(
     rows.filter({
       hasText: "Retry this exact message after the response is lost",
@@ -167,7 +184,10 @@ export async function qualifyChat(buyer: Page, staff: Page, project: string) {
     buyer.getByRole("button", { name: "Attach image", exact: true }),
   ).toBeFocused();
   await expect(buyer.getByLabel("Choose image")).toBeHidden();
-  const details = staff.getByRole("button", { name: "Details & actions" });
+  // Card #568: the staff controls are an always-visible landmark, not a disclosure.
+  const details = staff.getByRole("complementary", {
+    name: "Details & actions",
+  });
   const attach = staff.getByRole("button", {
     name: "Attach image",
     exact: true,
@@ -176,22 +196,16 @@ export async function qualifyChat(buyer: Page, staff: Page, project: string) {
     name: "Image limits",
     exact: true,
   });
-  for (const [first, second] of [
-    [details, attach],
-    [attach, details],
-  ] as const) {
-    await first.click();
-    await second.click();
-    await limits.click();
-    await expect(limits).toHaveAttribute("aria-expanded", "true");
-    await limits.click();
-    await expect(limits).toHaveAttribute("aria-expanded", "false");
-    await staff.getByRole("button", { name: "Close attachments" }).click();
-    await expect(attach).toBeFocused();
-    await details.press("Escape");
-    await expect(details).toBeFocused();
-  }
-  await staff.getByLabel("Message audience").selectOption("internal");
+  await attach.click();
+  await limits.click();
+  await expect(limits).toHaveAttribute("aria-expanded", "true");
+  await limits.click();
+  await expect(limits).toHaveAttribute("aria-expanded", "false");
+  await expect(details).toBeVisible();
+  await staff.getByRole("button", { name: "Close attachments" }).click();
+  await expect(attach).toBeFocused();
+  await expect(details).toBeVisible();
+  await audience.getByRole("button", { name: "Internal note" }).click();
   await expect(staff.getByLabel("Internal note", { exact: true })).toHaveValue(
     "Separate staff-only draft",
   );
@@ -223,30 +237,32 @@ export async function qualifyChat(buyer: Page, staff: Page, project: string) {
         (element.closest(".chat-history")?.getBoundingClientRect().top ?? 0),
     );
   const returnOffset = await readingOffset();
-  await buyer.getByRole("link", { name: "← Inbox", exact: true }).click();
-  await buyer.getByRole("button", { name: /^Filters/ }).click();
-  const inboxFilters = buyer.getByRole("dialog", {
+  await buyer
+    .getByRole("navigation", { name: "Breadcrumb" })
+    .getByRole("link", { name: "Messages", exact: true })
+    .click();
+  // Card #568: the inbox filters apply as each select changes.
+  const inboxFilters = buyer.getByRole("search", {
     name: "Filter conversations",
   });
   await inboxFilters.getByLabel("Status").selectOption("open");
-  await inboxFilters
-    .getByRole("button", { name: "Apply filters", exact: true })
-    .click();
   await expect(buyer).toHaveURL(/state=open/);
   await buyer
-    .locator(".chat-inbox-list")
+    .locator(".msgs-list")
     .getByRole("link", { name: /A longer conversation/ })
     .click();
   await expect(readingBubble).toHaveCount(1);
   await expect
     .poll(async () => Math.abs((await readingOffset()) - returnOffset))
     .toBeLessThan(4);
-  await buyer.getByRole("link", { name: "← Inbox", exact: true }).click();
-  await expect(
-    buyer.getByRole("button", { name: "Remove status filter: With support" }),
-  ).toBeVisible();
   await buyer
-    .locator(".chat-inbox-list")
+    .getByRole("navigation", { name: "Breadcrumb" })
+    .getByRole("link", { name: "Messages", exact: true })
+    .click();
+  await expect(buyer).toHaveURL(/state=open/);
+  await expect(inboxFilters.getByLabel("Status")).toHaveValue("open");
+  await buyer
+    .locator(".msgs-list")
     .getByRole("link", { name: /A longer conversation/ })
     .click();
   await expect(input).toBeEnabled();
@@ -267,7 +283,7 @@ export async function qualifyChat(buyer: Page, staff: Page, project: string) {
     path: `.cache/di15-chat-short-before-${project}.png`,
   });
   // Short screens use native page scrolling; keyboard focus must reach the full action.
-  const send = buyer.getByRole("button", { name: "Send message", exact: true });
+  const send = buyer.getByRole("button", { name: "Send", exact: true });
   await send.scrollIntoViewIfNeeded();
   await send.focus();
   await expect(send).toBeFocused();
@@ -317,9 +333,12 @@ export async function qualifyChat(buyer: Page, staff: Page, project: string) {
   });
   await integratedCapture(buyer, `support-send-${project}`, send);
   if (viewport) await buyer.setViewportSize(viewport);
-  await buyer.getByRole("link", { name: "← Inbox", exact: true }).click();
   await buyer
-    .locator(".chat-inbox-list")
+    .getByRole("navigation", { name: "Breadcrumb" })
+    .getByRole("link", { name: "Messages", exact: true })
+    .click();
+  await buyer
+    .locator(".msgs-list")
     .getByRole("link", { name: /A longer conversation/ })
     .click();
   await expect(input).toHaveValue("");

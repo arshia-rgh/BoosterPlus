@@ -5,6 +5,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import {
@@ -12,6 +13,7 @@ import {
   useUnreadActivity,
 } from "../account/activity-count";
 import { command, get } from "../identity/api";
+import { PageHeader, PageTitleProvider } from "../ui/page-header";
 import Notifications from "./notifications";
 
 vi.mock("../identity/api", async (original) => ({
@@ -31,6 +33,15 @@ const notice = {
   created_at: "2026-11-06T00:00:00Z",
   label: "Booster accepted the pay",
 };
+// The route's header reserves the slots the page portals its actions into.
+function Header({ children }: { children: ReactNode }) {
+  return (
+    <PageTitleProvider>
+      <PageHeader title="Activity" afterSlot />
+      {children}
+    </PageTitleProvider>
+  );
+}
 function Where() {
   return <output aria-label="route">{useLocation().pathname}</output>;
 }
@@ -39,7 +50,9 @@ function page(portal: string) {
   vi.mocked(get).mockResolvedValue({ notifications: [notice], next: "next" });
   render(
     <MemoryRouter>
-      <Notifications />
+      <Header>
+        <Notifications />
+      </Header>
       <Where />
     </MemoryRouter>,
   );
@@ -73,7 +86,7 @@ it.each([
   );
 });
 
-it("names the order, keeps its state outside the link and marks it read before opening", async () => {
+it("names the order and its unread state, and marks it read before opening", async () => {
   let finish = () => {};
   vi.mocked(command).mockReturnValue(
     new Promise<void>((resolve) => {
@@ -83,7 +96,7 @@ it("names the order, keeps its state outside the link and marks it read before o
   page("booster");
   // R-016: the whole row is the link; unread is a dot, named for readers.
   const link = await screen.findByRole("link", {
-    name: /^Booster accepted the pay\u00a0· Order order, unread/,
+    name: /^Booster accepted the pay.*Order order · .*Unread$/,
   });
   expect(link.querySelector(".activity-dot")).not.toBeNull();
   const route = screen.getByRole("status", { name: "route" });
@@ -157,10 +170,40 @@ it("opens once, and leaves someone who went elsewhere where they are", async () 
 it("leaves customer notices as they were", async () => {
   page("customer");
   const link = await screen.findByRole("link", {
-    name: /^Booster accepted the pay, unread/,
+    name: /^Booster accepted the pay.*Order order · .*Unread$/,
   });
   fireEvent.click(link);
   expect(command).not.toHaveBeenCalled();
+});
+
+it("shows a conversation's subject in place of the order reference", async () => {
+  document.body.dataset.portal = "customer";
+  vi.mocked(get).mockResolvedValue({
+    notifications: [
+      {
+        ...notice,
+        id: "chat",
+        kind: "conversation_customer",
+        href: "/support/thread",
+        label: "New support reply",
+        subject: "Refund question שלום",
+      },
+    ],
+    next: "",
+  });
+  render(
+    <MemoryRouter>
+      <Header>
+        <Notifications />
+      </Header>
+    </MemoryRouter>,
+  );
+  const link = await screen.findByRole("link", {
+    name: /^New support reply.*Refund question שלום · /,
+  });
+  expect(link).toHaveAttribute("href", "/support/thread");
+  expect(screen.getByText("Refund question שלום").tagName).toBe("BDI");
+  expect(link).not.toHaveTextContent(/Order /);
 });
 
 function Pill({ viewer = "first" }: { viewer?: string | false }) {
@@ -181,7 +224,9 @@ it("counts unread notices and drops one when it's marked read", async () => {
   render(
     <MemoryRouter>
       <Pill />
-      <Notifications />
+      <Header>
+        <Notifications />
+      </Header>
     </MemoryRouter>,
   );
   expect(await screen.findByText("2")).toBeVisible();
@@ -192,14 +237,15 @@ it("counts unread notices and drops one when it's marked read", async () => {
     ],
     next: "",
   });
-  // R-016: one "Mark all read" marks every unread notice on the page.
+  // Card #557: one call marks everything up to the newest listed notice.
   const mark = await screen.findByRole("button", { name: "Mark all read" });
   await act(async () => {
     fireEvent.click(mark);
     await Promise.resolve();
   });
-  expect(command).toHaveBeenCalledWith("/me/notifications/one/read");
-  expect(command).toHaveBeenCalledWith("/me/notifications/two/read");
+  expect(command).toHaveBeenCalledExactlyOnceWith(
+    "/me/notifications/read-all?up_to=one",
+  );
   expect(await screen.findByText("none")).toBeVisible();
 });
 
@@ -227,4 +273,106 @@ it("ignores an older poll after a read and hides counts when the viewer changes"
   vi.mocked(get).mockReturnValue(new Promise(() => {}));
   view.rerender(<Pill viewer="second" />);
   expect(screen.getByRole("status")).toHaveTextContent("none");
+});
+
+// Engineer review r2 (card #568): "Mark all read" marks up to the newest
+// notice listed, so it only appears on the newest page.
+it("offers Mark all read on the first page only", async () => {
+  document.body.dataset.portal = "admin";
+  vi.mocked(get).mockResolvedValue({ notifications: [notice], next: "" });
+  render(
+    <MemoryRouter initialEntries={["/admin/notifications?after=cursor"]}>
+      <Header>
+        <Notifications />
+      </Header>
+    </MemoryRouter>,
+  );
+  await screen.findByText(/Booster accepted the pay/);
+  expect(screen.queryByRole("button", { name: /Mark all read/ })).toBeNull();
+});
+
+// useResource drops cached data on a failed read (no stale private data), so
+// a failed reload shows the load error in place of the old list.
+it("shows the load error when a reload fails", async () => {
+  page("admin");
+  await screen.findByText(/Booster accepted the pay/);
+  // Marking all read reloads the list; that reload fails.
+  vi.mocked(command).mockResolvedValue();
+  vi.mocked(get).mockRejectedValue(new Error("offline"));
+  fireEvent.click(screen.getByRole("button", { name: /Mark all read/ }));
+  await screen.findByText("We couldn’t load your activity.");
+  expect(screen.queryByText(/Booster accepted the pay/)).toBeNull();
+});
+
+// Engineer review r9 (card #568): a failed Mark all read belongs to the newest
+// page; its error and Retry never follow the reader to older notices.
+it("drops a failed Mark all read error on older pages", async () => {
+  page("admin");
+  await screen.findByText(/Booster accepted the pay/);
+  vi.mocked(command).mockRejectedValue(new Error("offline"));
+  fireEvent.click(screen.getByRole("button", { name: /Mark all read/ }));
+  expect(
+    await screen.findByText("We couldn't mark your activity as read."),
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole("link", { name: "Next notices" }));
+  await waitFor(() => {
+    expect(
+      screen.queryByText("We couldn't mark your activity as read."),
+    ).toBeNull();
+  });
+  expect(await screen.findByText(/Booster accepted the pay/)).toBeVisible();
+});
+
+// Designer review r11 (card #568): with nothing unread in sight, the button
+// would contradict the empty bell and come back after every use. Unread notices
+// only on older pages wait for an unread total from the API (card #659).
+it.each([
+  ["more pages follow", "next"],
+  ["this is the only page", ""],
+] as const)(
+  "offers no Mark all read on a read newest page when %s",
+  async (_, next) => {
+    document.body.dataset.portal = "admin";
+    vi.mocked(get).mockResolvedValue({
+      notifications: [{ ...notice, read: true }],
+      next,
+    });
+    render(
+      <MemoryRouter>
+        <Header>
+          <Notifications />
+        </Header>
+      </MemoryRouter>,
+    );
+    await screen.findByText(/Booster accepted the pay/);
+    expect(screen.queryByRole("button", { name: /Mark all read/ })).toBeNull();
+  },
+);
+
+// Speed check (card #568): staff headers wrap differently per language and
+// width, so Mark all read arrives with the list instead of pushing it down.
+it("puts staff Mark all read with the list, not in the header", async () => {
+  document.body.dataset.portal = "admin";
+  let land: (value: unknown) => void = () => {};
+  vi.mocked(get).mockReturnValue(
+    new Promise((resolve) => {
+      land = resolve;
+    }),
+  );
+  render(
+    <MemoryRouter>
+      <Header>
+        <Notifications />
+      </Header>
+    </MemoryRouter>,
+  );
+  await screen.findByText("Loading activity…");
+  expect(screen.queryByRole("button", { name: /Mark all read/ })).toBeNull();
+  await act(async () => {
+    land({ notifications: [notice], next: "" });
+    await Promise.resolve();
+  });
+  const mark = await screen.findByRole("button", { name: /Mark all read/ });
+  expect(mark.closest(".activity-toolbar")).not.toBeNull();
+  expect(mark.closest(".page-heading-actions")).toBeNull();
 });

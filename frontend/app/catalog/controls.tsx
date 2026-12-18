@@ -34,6 +34,7 @@ export function Text({
   maxLength,
   autoComplete,
   dir,
+  placeholder,
 }: {
   name?: string | undefined;
   label: string;
@@ -48,6 +49,7 @@ export function Text({
   maxLength?: number;
   autoComplete?: string;
   dir?: "ltr" | "rtl" | "auto";
+  placeholder?: string;
 }) {
   const { t, locale } = useI18n("ui");
   const id = useId();
@@ -77,6 +79,7 @@ export function Text({
           name={name}
           maxLength={maxLength}
           autoComplete={autoComplete}
+          placeholder={placeholder}
           id={id}
           value={value}
           onChange={(event) => {
@@ -93,6 +96,7 @@ export function Text({
           name={name}
           maxLength={maxLength}
           autoComplete={autoComplete}
+          placeholder={placeholder}
           id={id}
           type={type}
           inputMode={inputMode}
