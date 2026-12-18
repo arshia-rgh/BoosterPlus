@@ -52,9 +52,10 @@ function Page() {
 
 it("keeps a press made before the history's effects ran (#653)", () => {
   render(<Page />);
-  expect(
-    screen.getByRole("button", { name: "Earlier releases" }),
-  ).toBeDisabled();
+  // Busy keeps the button focusable and refuses presses (#637).
+  const earlier = screen.getByRole("button", { name: "Earlier releases" });
+  expect(earlier).toHaveAttribute("aria-busy", "true");
+  expect(earlier).toHaveAttribute("aria-disabled", "true");
   act(() => {
     // A programmatic click keeps focus where it is.
     screen.getByRole("button", { name: "Last page arrives" }).click();

@@ -1313,8 +1313,12 @@ export default function Coupons() {
                         className="btn"
                         data-variant="secondary"
                         data-size="sm"
-                        disabled={dirty || busy}
+                        disabled={dirty}
+                        // Busy stays focusable (#637); the click is ignored.
+                        aria-disabled={busy || undefined}
+                        aria-busy={busy || undefined}
                         onClick={() => {
+                          if (busy) return;
                           olderPressed.current = true;
                           void loadHistory(history.at(-1)?.version);
                         }}

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import type { SyntheticEvent } from "react";
 import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
 import { PanelState } from "./feedback";
@@ -108,24 +109,64 @@ it("shows the split-portal loader with a hidden status", () => {
   expect(loader?.querySelectorAll("path")).toHaveLength(2);
 });
 
-it("gives a busy Button the portal ring in its visible label only", () => {
+it("shows the ring with visible busy words in the label's cell (#637)", () => {
   const { rerender, container } = render(
     <Button busy={false} busyLabel="Recording your payment…">
       Pay
     </Button>,
   );
-  const busyLabel = () =>
-    container.querySelectorAll(".ui-button-label")[1] as HTMLElement;
-  // Hidden while idle; loading.css keeps its ring still until it shows.
-  expect(busyLabel()).toHaveAttribute("data-visible", "false");
-  expect(busyLabel().querySelector(".portal-loader")).not.toBeNull();
+  // The busy row is laid out (hidden) while idle, so the width never jumps.
+  const [idle, waiting] = container.querySelectorAll(".ui-button-label");
+  expect(idle).toHaveAttribute("data-visible", "true");
+  expect(waiting).toHaveAttribute("data-visible", "false");
+  expect(waiting).toHaveTextContent("Recording your payment…");
   rerender(
     <Button busy busyLabel="Recording your payment…">
       Pay
     </Button>,
   );
-  expect(busyLabel()).toHaveAttribute("data-visible", "true");
-  expect(screen.getByRole("button")).toHaveAttribute("aria-busy", "true");
+  expect(
+    screen.getByRole("button", { name: "Recording your payment…" }),
+  ).toHaveAttribute("aria-busy", "true");
+  expect(idle).toHaveAttribute("data-visible", "false");
+  expect(waiting).toHaveAttribute("data-visible", "true");
+  expect(waiting?.querySelector(".portal-loader")).not.toBeNull();
+});
+
+it("keeps its own label beside the ring when no busy words are given (#637)", () => {
+  render(<Button busy>Pause</Button>);
+  const button = screen.getByRole("button", { name: "Pause" });
+  expect(button).toHaveAttribute("aria-busy", "true");
+  expect(button).not.toHaveTextContent("Please wait");
+});
+
+it("keeps focus on a busy Button and ignores its clicks", () => {
+  const press = vi.fn();
+  const submit = vi.fn((event: SyntheticEvent) => {
+    event.preventDefault();
+  });
+  const view = (busy: boolean) => (
+    <form onSubmit={submit}>
+      <Button type="submit" busy={busy} onClick={press}>
+        Save
+      </Button>
+    </form>
+  );
+  const { rerender } = render(view(false));
+  const button = screen.getByRole("button");
+  button.focus();
+  rerender(view(true));
+  expect(button).not.toBeDisabled();
+  expect(button).toHaveAttribute("aria-disabled", "true");
+  expect(button).toHaveFocus();
+  // Enter, Space and a form's implicit submission all arrive as a click.
+  fireEvent.click(button);
+  expect(press).not.toHaveBeenCalled();
+  expect(submit).not.toHaveBeenCalled();
+  rerender(view(false));
+  fireEvent.click(button);
+  expect(press).toHaveBeenCalledTimes(1);
+  expect(submit).toHaveBeenCalledTimes(1);
 });
 
 it("scrolls the current tab into view in a record without a sticky status", () => {

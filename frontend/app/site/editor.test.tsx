@@ -1,10 +1,12 @@
 import {
+  act,
   within,
   fireEvent,
   render,
   screen,
   waitFor,
 } from "@testing-library/react";
+import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, expect, it, vi } from "vitest";
 import { useResource } from "../orders/resource";
@@ -419,4 +421,61 @@ it("reveals a closed service disclosure and hidden homepage section for validati
   expect(open(row)).toBe(true);
   expect(description).toHaveValue("Retained reviewed shop description.");
   expect(post).not.toHaveBeenCalled();
+});
+
+it("keeps focus on Save private draft through its save and the reload after it (#637)", async () => {
+  let settle: () => void = () => undefined;
+  vi.mocked(useResource).mockImplementation((path) => {
+    const [loading, setLoading] = useState(false);
+    if (!path.includes("history"))
+      settle = () => {
+        setLoading(false);
+      };
+    return {
+      data: path.includes("history") ? { releases: [], next: "" } : current,
+      error: null,
+      loading,
+      reload: () => {
+        setLoading(true);
+      },
+    };
+  });
+  setup();
+  let finish: (value: unknown) => void = () => undefined;
+  vi.mocked(post).mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const save = screen.getByRole("button", { name: "Save private draft" });
+  save.focus();
+  fireEvent.click(save);
+  await waitFor(() => {
+    expect(save).toHaveAttribute("aria-busy", "true");
+  });
+  expect(save).not.toBeDisabled();
+  expect(save).toHaveFocus();
+  // The save returns and starts a reload: the Form stays usable and focused.
+  await act(async () => {
+    current = { ...current, version: 2 };
+    finish(current);
+    await Promise.resolve();
+  });
+  await waitFor(() => {
+    expect(save).not.toHaveAttribute("aria-busy");
+  });
+  expect(save).not.toBeDisabled();
+  expect(save).toHaveFocus();
+  // A second press during that reload posts nothing and shows no error.
+  fireEvent.click(save);
+  await waitFor(() => {
+    expect(save).not.toHaveAttribute("aria-busy");
+  });
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole("alert")).toBeNull();
+  act(() => {
+    settle();
+  });
+  expect(save).toHaveFocus();
 });

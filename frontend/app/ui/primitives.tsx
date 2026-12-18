@@ -9,24 +9,31 @@ export function Button({
   type = "button",
   disabled,
   busy,
-  busyLabel: suppliedBusyLabel,
+  busyLabel,
   children,
+  onClick,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "secondary" | "text" | "destructive";
   busy?: boolean;
   busyLabel?: string;
 }) {
-  const { t } = useI18n("ui");
-  const busyLabel =
-    suppliedBusyLabel ??
-    t("ui:primitives.pleaseWait", { defaultValue: "Please wait…" });
+  // Busy stays focusable (aria-disabled, not disabled) and ignores clicks,
+  // including a form's implicit submission (DESIGN §6.1).
   return (
     <button
       {...props}
       type={type}
-      disabled={disabled || busy}
+      disabled={disabled}
+      aria-disabled={busy ? true : props["aria-disabled"]}
       aria-busy={busy || undefined}
+      onClick={(event) => {
+        if (busy) {
+          // A disabled button sent no click to its parents either.
+          event.preventDefault();
+          event.stopPropagation();
+        } else onClick?.(event);
+      }}
       className={`ui-button ${className}`}
       data-variant={variant}
     >
@@ -38,13 +45,17 @@ export function Button({
         {children}
       </span>
       {busy !== undefined && (
+        // The ring and its words share the label's grid cell, so the width
+        // stays; with no busy words the button keeps its own label (#637).
+        // That second copy of children is aria-hidden while idle; children
+        // must stay free of ids and effects.
         <span
-          className="ui-button-label"
+          className="ui-button-label ui-button-busy"
           data-visible={busy}
           aria-hidden={!busy}
         >
           <PortalLoader className="ui-button-loader" />
-          {busyLabel}
+          <span className="ui-button-busy-text">{busyLabel ?? children}</span>
         </span>
       )}
     </button>

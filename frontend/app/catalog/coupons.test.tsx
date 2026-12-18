@@ -474,6 +474,10 @@ it("leaves focus on Older coupon revisions when that page fails", async () => {
   });
   older.focus();
   fireEvent.click(older);
+  // Busy keeps focus on the button (#637).
+  expect(older).toHaveAttribute("aria-disabled", "true");
+  expect(older).toHaveAttribute("aria-busy", "true");
+  expect(older).toHaveFocus();
   expect(await screen.findByText("Temporarily unavailable")).toBeVisible();
   // Still there for a retry, and focus did not jump into the list.
   await waitFor(() => {
