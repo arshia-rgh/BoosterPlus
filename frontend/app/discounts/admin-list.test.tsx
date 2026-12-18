@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -6,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { APIError, get } from "../identity/api";
 import { DiscountsList } from "./admin-list";
 import { invalidateRequestCount } from "./request-count";
@@ -21,40 +22,6 @@ afterEach(() => {
   vi.clearAllMocks();
   vi.restoreAllMocks();
   invalidateRequestCount();
-});
-// jsdom has no modal dialog; ListFilters opens its Filters dialog with it.
-const originalShow = Object.getOwnPropertyDescriptor(
-  HTMLDialogElement.prototype,
-  "showModal",
-);
-const originalClose = Object.getOwnPropertyDescriptor(
-  HTMLDialogElement.prototype,
-  "close",
-);
-beforeEach(() => {
-  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-    configurable: true,
-    value(this: HTMLDialogElement) {
-      this.setAttribute("open", "");
-    },
-  });
-  Object.defineProperty(HTMLDialogElement.prototype, "close", {
-    configurable: true,
-    value(this: HTMLDialogElement) {
-      this.removeAttribute("open");
-      this.dispatchEvent(new Event("close"));
-    },
-  });
-});
-afterEach(() => {
-  for (const [name, descriptor] of [
-    ["showModal", originalShow],
-    ["close", originalClose],
-  ] as const) {
-    if (descriptor)
-      Object.defineProperty(HTMLDialogElement.prototype, name, descriptor);
-    else Reflect.deleteProperty(HTMLDialogElement.prototype, name);
-  }
 });
 function open(path = "/admin/discounts") {
   const router = createMemoryRouter(
@@ -97,13 +64,10 @@ it("lists active rules with scope, percent, schedule and a named open link", asy
   expect(
     within(row).getByRole("link", { name: "Autumn boost sale" }),
   ).toHaveAttribute("href", `/admin/discounts/${rule().id}`);
-  fireEvent.click(
-    within(row).getByRole("button", { name: "Actions for Autumn boost sale" }),
-  );
-  expect(within(row).getByRole("link", { name: "Duplicate" })).toHaveAttribute(
-    "href",
-    `/admin/discounts/new?duplicate=${rule().id}`,
-  );
+  // AdmDiscounts board: Duplicate is a small secondary button in the row.
+  expect(
+    within(row).getByRole("link", { name: "Duplicate Autumn boost sale" }),
+  ).toHaveAttribute("href", `/admin/discounts/new?duplicate=${rule().id}`);
   expect(get).toHaveBeenCalledWith(
     "/admin/discounts?tab=active",
     expect.anything(),
@@ -127,36 +91,61 @@ it("keeps filters in the URL and shows per-tab empty and error states", async ()
     return { items: [], next: "", seller_requests: 0 };
   });
   const router = open("/admin/discounts?tab=paused&category=shop");
-  expect(
-    await screen.findByRole("heading", {
-      name: "Discount rules could not be loaded",
-    }),
-  ).toBeVisible();
-  expect(screen.getByText(/Your filters are kept/)).toBeVisible();
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    /Your filters are kept/,
+  );
   fail = false;
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByText("No paused discounts")).toBeVisible();
+  // The page header holds the primary New discount; the empty state's is secondary.
+  expect(screen.getByRole("link", { name: "New discount" })).toHaveAttribute(
+    "data-variant",
+    "secondary",
+  );
   expect(get).toHaveBeenCalledWith(
     "/admin/discounts?tab=paused&category=shop",
     expect.anything(),
     expect.anything(),
   );
-  // ListFilters (§6.9): status and category in the Filters dialog.
-  const choose = (label: string, value: string) => {
-    fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
-    const filters = screen.getByRole("dialog", { name: "Filter discounts" });
-    fireEvent.change(within(filters).getByLabelText(label), {
-      target: { value },
-    });
-    fireEvent.click(
-      within(filters).getByRole("button", { name: "Apply filters" }),
-    );
-  };
-  choose("Category", "accounts");
+  // AdmDiscounts board: status segments and a Category select, applied at once.
+  expect(screen.getByRole("button", { name: "Paused" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  fireEvent.change(screen.getByLabelText("Category"), {
+    target: { value: "accounts" },
+  });
   expect(router.state.location.search).toBe("?tab=paused&category=accounts");
-  choose("Status", "archived");
+  fireEvent.click(screen.getByRole("button", { name: "Archived" }));
   expect(await screen.findByText("No archived discounts")).toBeVisible();
   expect(router.state.location.search).toContain("tab=archived");
+});
+
+it("keeps Previous on a later discount page that came back empty", async () => {
+  serve((path) =>
+    path.startsWith("/admin/seller-discounts")
+      ? { items: [], pending_count: 0, next: "" }
+      : path.includes("after=")
+        ? { items: [], next: "", seller_requests: 0 }
+        : { items: [rule()], next: "page-2", seller_requests: 0 },
+  );
+  open();
+  fireEvent.click(await screen.findByRole("link", { name: "Next" }));
+  expect(await screen.findByRole("link", { name: "Previous" })).toBeVisible();
+});
+
+it("draws no empty expiry pill for a request without an expiry", async () => {
+  const noExpiry = { ...sellerRequest(), expires_at: undefined };
+  serve((path) =>
+    path.startsWith("/admin/seller-discounts")
+      ? { items: [noExpiry], pending_count: 1, next: "" }
+      : { items: [], next: "", seller_requests: 1 },
+  );
+  open("/admin/discounts?tab=requests");
+  const table = await screen.findByRole("table");
+  expect(table).toHaveTextContent("Mythical Glory");
+  for (const pill of table.querySelectorAll(".list-pill"))
+    expect(pill.textContent.trim()).not.toBe("");
 });
 
 it("shows seller requests with now → new figures and a named Review link", async () => {
@@ -198,13 +187,62 @@ it("keeps the selected status and category when switching manager views", async 
       : { items: [], next: "", seller_requests: 0 },
   );
   const router = open("/admin/discounts?tab=paused&category=shop");
-  await screen.findByText("No paused discounts");
+  // Each empty state heads the page's content, straight under its h1.
+  await screen.findByRole("heading", { level: 2, name: "No paused discounts" });
   fireEvent.click(screen.getByRole("link", { name: "Seller requests" }));
-  await screen.findByText("No seller requests waiting");
+  await screen.findByRole("heading", {
+    level: 2,
+    name: "No seller requests waiting",
+  });
   fireEvent.click(screen.getByRole("link", { name: "Discounts" }));
   expect(await screen.findByText("No paused discounts")).toBeVisible();
-  expect(
-    screen.getByRole("button", { name: "Remove category filter: Shop" }),
-  ).toBeInTheDocument();
+  expect(screen.getByLabelText("Category")).toHaveValue("shop");
   expect(router.state.location.search).toContain("tab=paused");
+});
+
+it("draws the no-stacking note under the list only once the list has loaded (no layout shift)", async () => {
+  let answer: (value: unknown) => void = () => undefined;
+  vi.mocked(get).mockImplementation((path: string) =>
+    path.startsWith("/admin/seller-discounts")
+      ? Promise.resolve({ items: [], pending_count: 0, next: "" })
+      : new Promise((resolve) => {
+          answer = resolve;
+        }),
+  );
+  open();
+  expect(await screen.findByText("Loading discounts…")).toBeVisible();
+  expect(
+    screen.queryByText(/Discounts do not combine/),
+  ).not.toBeInTheDocument();
+  await act(async () => {
+    answer({ items: [rule()], next: "", seller_requests: 0 });
+    await Promise.resolve();
+  });
+  expect(await screen.findByText(/Discounts do not combine/)).toBeVisible();
+});
+it("isolates the editor's name in the Edited cell and names a missing one", async () => {
+  serve((path) =>
+    path.startsWith("/admin/seller-discounts")
+      ? { items: [], pending_count: 0, next: "" }
+      : {
+          items: [
+            rule(),
+            {
+              ...rule(),
+              id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+              name: "Unnamed editor sale",
+              updated_by_name: "",
+            },
+          ],
+          next: "",
+          seller_requests: 0,
+        },
+  );
+  open();
+  const table = await screen.findByRole("table");
+  const [, named, unnamed] = within(table).getAllByRole("row");
+  if (!named || !unnamed) throw new Error("Missing rows");
+  const edited = (row: HTMLElement) => row.querySelector("time")?.parentElement;
+  expect(edited(named)).toHaveTextContent(/ · \u2068Sara\u2069$/);
+  expect(edited(unnamed)).toHaveTextContent(/ · a staff member$/);
 });

@@ -19,6 +19,7 @@ export default function Page() {
       title={t("shopAdmin.shopProducts", { defaultValue: "Shop products" })}
       capability="admin"
       action={<NewProductLink />}
+      afterSlot
     >
       <ShopProducts />
     </Identity>

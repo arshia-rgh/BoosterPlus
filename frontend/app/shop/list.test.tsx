@@ -1,3 +1,4 @@
+import { PageHeader, PageTitleProvider } from "../ui/page-header";
 import {
   act,
   fireEvent,
@@ -8,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import "../../tests/dialog";
 import { NewProductLink, ShopProducts } from "./list";
 import { useResource } from "../orders/resource";
 import { post } from "../identity/api";
@@ -48,6 +50,7 @@ beforeEach(() => {
                   game: "Game A",
                   state: "draft",
                   version: 1,
+                  updated_at: "2026-10-20T10:00:00Z",
                 },
               ],
               next: "",
@@ -58,50 +61,15 @@ beforeEach(() => {
   }));
 });
 afterEach(() => vi.clearAllMocks());
-// jsdom has no modal dialog; ListFilters opens its Filters dialog with it.
-const originalShow = Object.getOwnPropertyDescriptor(
-  HTMLDialogElement.prototype,
-  "showModal",
-);
-const originalClose = Object.getOwnPropertyDescriptor(
-  HTMLDialogElement.prototype,
-  "close",
-);
-beforeEach(() => {
-  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-    configurable: true,
-    value(this: HTMLDialogElement) {
-      this.setAttribute("open", "");
-    },
-  });
-  Object.defineProperty(HTMLDialogElement.prototype, "close", {
-    configurable: true,
-    value(this: HTMLDialogElement) {
-      this.removeAttribute("open");
-      this.dispatchEvent(new Event("close"));
-    },
-  });
-});
-afterEach(() => {
-  for (const [name, descriptor] of [
-    ["showModal", originalShow],
-    ["close", originalClose],
-  ] as const) {
-    if (descriptor)
-      Object.defineProperty(HTMLDialogElement.prototype, name, descriptor);
-    else Reflect.deleteProperty(HTMLDialogElement.prototype, name);
-  }
-});
-/** Chooses a game in the Filters dialog (§6.9 ListFilters) and applies. */
+/** Chooses a game in the filter card; a select applies as it changes. */
 function applyGame(value: string) {
-  fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
-  const filters = screen.getByRole("dialog", { name: "Filter products" });
-  fireEvent.change(within(filters).getByLabelText("Game filter"), {
+  fireEvent.change(screen.getByLabelText("Filter by game"), {
     target: { value },
   });
-  fireEvent.click(
-    within(filters).getByRole("button", { name: "Apply filters" }),
-  );
+}
+/** Applies the typed search (Enter in the search field). */
+function search() {
+  fireEvent.submit(screen.getByRole("search", { name: "Filter products" }));
 }
 function mount() {
   const router = createMemoryRouter(
@@ -131,7 +99,7 @@ it("applies game and search filters before pagination and retains named return c
     screen.getByLabelText("Search products by title or reference"),
     { target: { value: "Named" } },
   );
-  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  search();
   fireEvent.click(screen.getByRole("link", { name: "Named item" }));
   await screen.findByText("Product editor destination");
   expect(router.state.location.state).toEqual({
@@ -148,9 +116,7 @@ it("guards cancellation and route departure while creating a new product", async
   expect(await screen.findByRole("alert")).toHaveFocus();
   fireEvent.click(screen.getByRole("button", { name: "Keep new product" }));
   fireEvent.click(screen.getByRole("link", { name: "Named item" }));
-  expect(
-    await screen.findByRole("heading", { name: "Discard this new product?" }),
-  ).toBeVisible();
+  expect(await screen.findByText("Discard this new product?")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Discard new product" }));
   await screen.findByText("Product editor destination");
   expect(post).not.toHaveBeenCalled();
@@ -185,12 +151,12 @@ it("restores committed search through browser history without wiping drafts on u
   const { router } = mount();
   const input = screen.getByLabelText("Search products by title or reference");
   fireEvent.change(input, { target: { value: "First item" } });
-  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  search();
   await waitFor(() => {
     expect(router.state.location.search).toContain("q=First+item");
   });
   fireEvent.change(input, { target: { value: "Second item" } });
-  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  search();
   await waitFor(() => {
     expect(router.state.location.search).toContain("q=Second+item");
   });
@@ -219,11 +185,221 @@ it("lists products as table rows, one link per row, with state and delivery", ()
   expect(row).toHaveTextContent("Game A");
   expect(row).toHaveTextContent("Manual delivery");
   expect(row).toHaveTextContent("Draft");
+  // One page: no Previous/Next pager (StaffPager).
   expect(
-    screen.getByRole("navigation", { name: "Product pages" }),
-  ).toBeInTheDocument();
+    screen.queryByRole("navigation", { name: "Product pages" }),
+  ).toBeNull();
 });
 
+it("marks a live row's Add a discount link as an edit entry (R-088)", () => {
+  const base = vi.mocked(useResource).getMockImplementation();
+  if (!base) throw new Error("useResource mock missing");
+  vi.mocked(useResource).mockImplementation((path, schema) => {
+    const result = base(path, schema);
+    return path.startsWith("/admin/shop/products")
+      ? {
+          ...result,
+          data: {
+            items: [
+              {
+                id: "item-a",
+                title: "Named item",
+                game: "Game A",
+                state: "published",
+                version: 1,
+                updated_at: "2026-10-20T10:00:00Z",
+              },
+            ],
+            next: "",
+          },
+        }
+      : result;
+  });
+  try {
+    mount();
+    const link = screen.getByRole("link", { name: "Add a discount" });
+    expect(link).toHaveAttribute("data-edit-entry");
+    expect(link).toHaveAttribute(
+      "href",
+      "/admin/discounts/new?kind=shop_product&ref=item-a",
+    );
+  } finally {
+    vi.mocked(useResource).mockImplementation(base);
+  }
+});
+it("keeps Previous and Refresh on an empty later page", async () => {
+  const reload = vi.fn();
+  const base = vi.mocked(useResource).getMockImplementation();
+  vi.mocked(useResource).mockImplementation((path, ...rest) =>
+    path.startsWith("/admin/shop/products?after=")
+      ? { data: { items: [], next: "" }, error: null, loading: false, reload }
+      : path.startsWith("/admin/shop/products")
+        ? {
+            data: {
+              items: [
+                {
+                  id: "item-a",
+                  title: "Named item",
+                  game: "Game A",
+                  state: "draft",
+                  version: 1,
+                  updated_at: "2026-10-20T10:00:00Z",
+                },
+              ],
+              next: "page-2",
+            },
+            error: null,
+            loading: false,
+            reload,
+          }
+        : // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+          base!(path, ...rest),
+  );
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/admin/shop",
+        element: (
+          <PageTitleProvider>
+            <PageHeader title="Shop products" afterSlot />
+            <ShopProducts />
+          </PageTitleProvider>
+        ),
+      },
+    ],
+    { initialEntries: ["/admin/shop"] },
+  );
+  render(<RouterProvider router={router} />);
+  fireEvent.click(screen.getByRole("link", { name: "Next" }));
+  expect(await screen.findByText("No more products")).toBeVisible();
+  // No card heading sits above the list, so its empty states follow the h1.
+  expect(
+    screen.getByRole("heading", { name: "No more products", level: 2 }),
+  ).toBeVisible();
+  expect(screen.getByRole("link", { name: "Previous" })).toBeVisible();
+  // Staff refresh sits in the page header (DESIGN §8.5).
+  const refresh = screen.getByRole("button", { name: "Refresh products" });
+  expect(refresh.closest(".page-heading-actions")).not.toBeNull();
+  fireEvent.click(refresh);
+  expect(reload).toHaveBeenCalled();
+});
+it("offers New product draft inside the empty block when there are no products", () => {
+  const base = vi.mocked(useResource).getMockImplementation();
+  vi.mocked(useResource).mockImplementation((path, ...rest) =>
+    path.startsWith("/admin/shop/products")
+      ? {
+          data: { items: [], next: "" },
+          error: null,
+          loading: false,
+          reload: vi.fn(),
+        }
+      : // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        base!(path, ...rest),
+  );
+  const router = createMemoryRouter(
+    [{ path: "/admin/shop", element: <ShopProducts /> }],
+    { initialEntries: ["/admin/shop"] },
+  );
+  render(<RouterProvider router={router} />);
+  const empty = screen
+    .getByRole("heading", { name: "No products yet", level: 2 })
+    .closest(".staff-empty");
+  expect(empty).not.toBeNull();
+  expect(
+    within(empty as HTMLElement).getByRole("link", {
+      name: "New product draft",
+    }),
+  ).toHaveAttribute("data-variant", "secondary");
+});
+it("draws the filtered empty state as a level-2 heading under the page title", () => {
+  const base = vi.mocked(useResource).getMockImplementation();
+  vi.mocked(useResource).mockImplementation((path, ...rest) =>
+    path.startsWith("/admin/shop/products")
+      ? {
+          data: { items: [], next: "" },
+          error: null,
+          loading: false,
+          reload: vi.fn(),
+        }
+      : // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        base!(path, ...rest),
+  );
+  const router = createMemoryRouter(
+    [{ path: "/admin/shop", element: <ShopProducts /> }],
+    { initialEntries: ["/admin/shop?q=nothing"] },
+  );
+  render(<RouterProvider router={router} />);
+  expect(
+    screen.getByRole("heading", {
+      name: "No products match these filters",
+      level: 2,
+    }),
+  ).toBeVisible();
+});
+it("releases a held leave when the create dialog is suspended below 768", async () => {
+  let wide = true;
+  const listeners = new Set<() => void>();
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    get matches() {
+      return wide;
+    },
+    media: query,
+    addEventListener: (_: string, listener: () => void) => {
+      listeners.add(listener);
+    },
+    removeEventListener: (_: string, listener: () => void) => {
+      listeners.delete(listener);
+    },
+  }));
+  try {
+    const { router } = mount();
+    fireEvent.click(screen.getByRole("link", { name: "New product draft" }));
+    fireEvent.change(screen.getByLabelText("New product title"), {
+      target: { value: "Unsaved new item" },
+    });
+    fireEvent.click(screen.getByRole("link", { name: "Named item" }));
+    expect(await screen.findByText("Discard this new product?")).toBeVisible();
+    act(() => {
+      wide = false;
+      listeners.forEach((listener) => {
+        listener();
+      });
+    });
+    await waitFor(() => {
+      expect(screen.queryByText("Discard this new product?")).toBeNull();
+    });
+    expect(router.state.location.pathname).toBe("/admin/shop");
+    // Not stuck: the next navigation goes through.
+    fireEvent.click(screen.getByRole("link", { name: "Named item" }));
+    await screen.findByText("Product editor destination");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+it("never opens the create dialog below 768, even from ?new=1 (R-088)", () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+  try {
+    const router = createMemoryRouter(
+      [{ path: "/admin/shop", element: <ShopProducts /> }],
+      { initialEntries: ["/admin/shop?new=1"] },
+    );
+    render(<RouterProvider router={router} />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(
+      document.querySelector<HTMLDialogElement>("dialog.shop-create")?.open,
+    ).toBe(false);
+    expect(
+      screen.getByRole("search", { name: "Filter products" }),
+    ).toBeInTheDocument();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 it("opens the create panel from the page action's URL and keeps it across filters", async () => {
   const { router } = mount();
   const action = screen.getByRole("link", { name: "New product draft" });
@@ -233,7 +409,7 @@ it("opens the create panel from the page action's URL and keeps it across filter
     expect(router.state.location.search).toContain("new=1");
   });
   expect(
-    await screen.findByRole("heading", { name: "New product draft" }),
+    await screen.findByRole("heading", { name: "New private draft" }),
   ).toHaveFocus();
   expect(
     screen.getByRole("link", { name: "New product draft" }),
@@ -248,4 +424,20 @@ it("opens the create panel from the page action's URL and keeps it across filter
     expect(router.state.location.search).not.toContain("new=");
   });
   expect(screen.queryByLabelText("New product title")).toBeNull();
+});
+
+it("keeps the game filter unavailable while games load or fail, as on main", () => {
+  const base = vi.mocked(useResource).getMockImplementation();
+  if (!base) throw new Error("useResource mock missing");
+  vi.mocked(useResource).mockImplementation((path, ...rest) =>
+    path.startsWith("/admin/catalog")
+      ? { data: null, error: null, loading: true, reload: vi.fn() }
+      : base(path, ...rest),
+  );
+  try {
+    mount();
+    expect(screen.getByLabelText("Filter by game")).toBeDisabled();
+  } finally {
+    vi.mocked(useResource).mockImplementation(base);
+  }
 });

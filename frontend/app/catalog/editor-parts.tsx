@@ -68,77 +68,82 @@ export function ReferencesEditor({
         <Disclosure
           data-catalog-reference={i}
           key={i}
-          className="catalog-section"
+          className="catalog-disclosure"
           summary={
             <>
               {reference.label} · {reference.key}
             </>
           }
         >
-          <div className="catalog-grid">
-            <Text
-              name={`references.${String(i)}.key`}
-              label={t("editorParts.catalogKey", {
-                defaultValue: "Catalog key",
-              })}
-              value={reference.key}
-              change={(key) => {
-                update(i, { key });
+          <div className="catalog-disclosure-body">
+            <div className="catalog-grid">
+              <Text
+                name={`references.${String(i)}.key`}
+                label={t("editorParts.catalogKey", {
+                  defaultValue: "Catalog key",
+                })}
+                value={reference.key}
+                change={(key) => {
+                  update(i, { key });
+                }}
+              />
+              <Text
+                name={`references.${String(i)}.label`}
+                label={t("editorParts.catalogLabel", {
+                  defaultValue: "Catalog label",
+                })}
+                value={reference.label}
+                change={(label) => {
+                  update(i, { label });
+                }}
+              />
+              <Select
+                name={`references.${String(i)}.kind`}
+                label={t("editorParts.catalogKind", {
+                  defaultValue: "Catalog kind",
+                })}
+                value={reference.kind}
+                change={(kind) => {
+                  update(i, { kind });
+                }}
+                options={[
+                  "rank",
+                  "hero",
+                  "role",
+                  "region",
+                  "server",
+                  "choice",
+                ].map((kind) => [
+                  kind,
+                  t(`editorParts.referenceKind.${kind}`, {
+                    defaultValue: kind,
+                  }),
+                ])}
+              />
+            </div>
+            <OptionsEditor
+              ranks={reference.kind === "rank"}
+              path={`references.${String(i)}.options`}
+              options={reference.options}
+              change={(options) => {
+                update(i, { options });
               }}
             />
-            <Text
-              name={`references.${String(i)}.label`}
-              label={t("editorParts.catalogLabel", {
-                defaultValue: "Catalog label",
-              })}
-              value={reference.label}
-              change={(label) => {
-                update(i, { label });
+            <Ordering
+              index={i}
+              count={value.length}
+              change={(direction) => {
+                change(move(value, i, direction));
               }}
-            />
-            <Select
-              name={`references.${String(i)}.kind`}
-              label={t("editorParts.catalogKind", {
-                defaultValue: "Catalog kind",
-              })}
-              value={reference.kind}
-              change={(kind) => {
-                update(i, { kind });
+              remove={() => {
+                change(value.filter((_, index) => index !== i));
               }}
-              options={[
-                "rank",
-                "hero",
-                "role",
-                "region",
-                "server",
-                "choice",
-              ].map((kind) => [
-                kind,
-                t(`editorParts.referenceKind.${kind}`, { defaultValue: kind }),
-              ])}
             />
           </div>
-          <OptionsEditor
-            ranks={reference.kind === "rank"}
-            path={`references.${String(i)}.options`}
-            options={reference.options}
-            change={(options) => {
-              update(i, { options });
-            }}
-          />
-          <Ordering
-            index={i}
-            count={value.length}
-            change={(direction) => {
-              change(move(value, i, direction));
-            }}
-            remove={() => {
-              change(value.filter((_, index) => index !== i));
-            }}
-          />
         </Disclosure>
       ))}
       <Action
+        variant="secondary"
         disabled={value.length >= 20}
         onClick={() => {
           change([
@@ -862,216 +867,228 @@ export function ServicesEditor({
         <Disclosure
           data-catalog-service={i}
           key={i}
-          className="catalog-section"
+          className="catalog-disclosure"
           summary={
             <>
               {service.name} · {service.key}
             </>
           }
         >
-          <div className="catalog-grid">
+          <div className="catalog-disclosure-body">
+            <div className="catalog-grid">
+              <Text
+                name={`services.${String(i)}.key`}
+                label={t("editorParts.serviceKey", {
+                  defaultValue: "Service key",
+                })}
+                value={service.key}
+                change={(key) => {
+                  update(i, { key });
+                }}
+              />
+              <Text
+                name={`services.${String(i)}.name`}
+                label={t("editorParts.serviceName", {
+                  defaultValue: "Service name",
+                })}
+                value={service.name}
+                change={(name) => {
+                  update(i, { name });
+                }}
+              />
+            </div>
             <Text
-              name={`services.${String(i)}.key`}
-              label={t("editorParts.serviceKey", {
-                defaultValue: "Service key",
+              name={`services.${String(i)}.description`}
+              label={t("editorParts.serviceDescription", {
+                defaultValue: "Service description",
               })}
-              value={service.key}
-              change={(key) => {
-                update(i, { key });
+              multiline
+              value={service.description}
+              change={(description) => {
+                update(i, { description });
               }}
             />
-            <Text
-              name={`services.${String(i)}.name`}
-              label={t("editorParts.serviceName", {
-                defaultValue: "Service name",
-              })}
-              value={service.name}
-              change={(name) => {
-                update(i, { name });
-              }}
-            />
-          </div>
-          <Text
-            name={`services.${String(i)}.description`}
-            label={t("editorParts.serviceDescription", {
-              defaultValue: "Service description",
-            })}
-            multiline
-            value={service.description}
-            change={(description) => {
-              update(i, { description });
-            }}
-          />
-          {showPricing && (
-            <PricingEditor
-              path={`services.${String(i)}`}
+            {showPricing && (
+              <PricingEditor
+                path={`services.${String(i)}`}
+                service={service}
+                config={config}
+                change={(patch) => {
+                  update(i, patch);
+                }}
+              />
+            )}
+            <FulfillmentEditor
+              path={`services.${String(i)}.fulfillment`}
               service={service}
-              config={config}
               change={(patch) => {
                 update(i, patch);
               }}
             />
-          )}
-          <FulfillmentEditor
-            path={`services.${String(i)}.fulfillment`}
-            service={service}
-            change={(patch) => {
-              update(i, patch);
-            }}
-          />
-          <h3>
-            {t("editorParts.formFields", { defaultValue: "Form fields" })}
-          </h3>
-          <DeliveryEditor
-            path={`services.${String(i)}.delivery`}
-            service={service}
-            change={(patch) => {
-              update(i, patch);
-            }}
-          />
-          {service.fields.map((field, j) => (
-            <Disclosure
-              data-catalog-field={j}
-              key={j}
-              className="catalog-section"
-              summary={
-                <>
-                  {field.label} · {field.key}
-                </>
-              }
+            <h3>
+              {t("editorParts.formFields", { defaultValue: "Form fields" })}
+            </h3>
+            <DeliveryEditor
+              path={`services.${String(i)}.delivery`}
+              service={service}
+              change={(patch) => {
+                update(i, patch);
+              }}
+            />
+            {service.fields.map((field, j) => (
+              <Disclosure
+                data-catalog-field={j}
+                key={j}
+                className="catalog-disclosure"
+                summary={
+                  <>
+                    {field.label} · {field.key}
+                  </>
+                }
+              >
+                <div className="catalog-disclosure-body">
+                  <FieldEditor
+                    path={`services.${String(i)}.fields.${String(j)}`}
+                    field={field}
+                    service={service}
+                    config={config}
+                    change={(patch) => {
+                      update(i, {
+                        fields: service.fields.map((f, index) =>
+                          index === j ? { ...f, ...patch } : f,
+                        ),
+                      });
+                    }}
+                  />
+                  <Ordering
+                    index={j}
+                    count={service.fields.length}
+                    change={(direction) => {
+                      update(i, { fields: move(service.fields, j, direction) });
+                    }}
+                    remove={() => {
+                      update(i, {
+                        fields: service.fields.filter(
+                          (_, index) => index !== j,
+                        ),
+                      });
+                    }}
+                  />
+                </div>
+              </Disclosure>
+            ))}
+            <Action
+              disabled={service.fields.length >= 40}
+              onClick={() => {
+                update(i, {
+                  fields: [
+                    ...service.fields,
+                    emptyField(nextKey("field", service.fields), t),
+                  ],
+                });
+              }}
             >
-              <FieldEditor
-                path={`services.${String(i)}.fields.${String(j)}`}
-                field={field}
-                service={service}
-                config={config}
-                change={(patch) => {
-                  update(i, {
-                    fields: service.fields.map((f, index) =>
-                      index === j ? { ...f, ...patch } : f,
-                    ),
-                  });
-                }}
-              />
-              <Ordering
-                index={j}
-                count={service.fields.length}
-                change={(direction) => {
-                  update(i, { fields: move(service.fields, j, direction) });
-                }}
-                remove={() => {
-                  update(i, {
-                    fields: service.fields.filter((_, index) => index !== j),
-                  });
-                }}
-              />
-            </Disclosure>
-          ))}
-          <Action
-            disabled={service.fields.length >= 40}
-            onClick={() => {
-              update(i, {
-                fields: [
-                  ...service.fields,
-                  emptyField(nextKey("field", service.fields), t),
-                ],
-              });
-            }}
-          >
-            {t("editorParts.addField", { defaultValue: "Add field" })}
-          </Action>
-          <Action
-            disabled={!withDeliveryHours(service, t).fields}
-            onClick={() => {
-              update(i, withDeliveryHours(service));
-            }}
-          >
-            {t("editorParts.addRequestedDeliveryHoursRange", {
-              defaultValue: "Add requested delivery-hours range",
-            })}
-          </Action>
-          <p className="quiet">
-            {t("editorParts.addsAnEditable1720HourRequestRange", {
-              defaultValue:
-                "Adds an editable 1–720 hour request range and validation rule to this draft. Review the bounds and remove any old priority selector yourself before publishing.",
-            })}
-          </p>
-          <h3>
-            {t("editorParts.combinationRules", {
-              defaultValue: "Combination rules",
-            })}
-          </h3>
-          <DeliveryRequestEditor
-            service={service}
-            path={`services.${String(i)}.delivery_request`}
-            change={(patch) => {
-              update(i, patch);
-            }}
-          />
-          {service.rules.map((rule, j) => (
-            <Disclosure key={j} className="catalog-section" summary={rule.key}>
-              <RuleEditor
-                path={`services.${String(i)}.rules.${String(j)}`}
-                rule={rule}
-                fields={service.fields}
-                config={config}
-                change={(patch) => {
-                  update(i, {
-                    rules: service.rules.map((r, index) =>
-                      index === j ? { ...r, ...patch } : r,
-                    ),
-                  });
-                }}
-              />
-              <Ordering
-                index={j}
-                count={service.rules.length}
-                change={(direction) => {
-                  update(i, { rules: move(service.rules, j, direction) });
-                }}
-                remove={() => {
-                  update(i, {
-                    rules: service.rules.filter((_, index) => index !== j),
-                  });
-                }}
-              />
-            </Disclosure>
-          ))}
-          <Action
-            disabled={service.rules.length >= 40}
-            onClick={() => {
-              update(i, {
-                rules: [
-                  ...service.rules,
-                  {
-                    key: nextKey("rule", service.rules),
-                    kind: "reject",
-                    message: t("editorParts.theseSelectionsAreIncompatible", {
-                      defaultValue: "These selections are incompatible.",
-                    }),
-                    from: "",
-                    to: "",
-                    from_units: "",
-                    to_units: "",
-                  },
-                ],
-              });
-            }}
-          >
-            {t("editorParts.addCombinationRule", {
-              defaultValue: "Add combination rule",
-            })}
-          </Action>
-          <Ordering
-            index={i}
-            count={config.services.length}
-            change={(direction) => {
-              change(move(config.services, i, direction));
-            }}
-            remove={() => {
-              change(config.services.filter((_, index) => index !== i));
-            }}
-          />
+              {t("editorParts.addField", { defaultValue: "Add field" })}
+            </Action>
+            <Action
+              disabled={!withDeliveryHours(service, t).fields}
+              onClick={() => {
+                update(i, withDeliveryHours(service));
+              }}
+            >
+              {t("editorParts.addRequestedDeliveryHoursRange", {
+                defaultValue: "Add requested delivery-hours range",
+              })}
+            </Action>
+            <p className="quiet">
+              {t("editorParts.addsAnEditable1720HourRequestRange", {
+                defaultValue:
+                  "Adds an editable 1–720 hour request range and validation rule to this draft. Review the bounds and remove any old priority selector yourself before publishing.",
+              })}
+            </p>
+            <h3>
+              {t("editorParts.combinationRules", {
+                defaultValue: "Combination rules",
+              })}
+            </h3>
+            <DeliveryRequestEditor
+              service={service}
+              path={`services.${String(i)}.delivery_request`}
+              change={(patch) => {
+                update(i, patch);
+              }}
+            />
+            {service.rules.map((rule, j) => (
+              <Disclosure
+                key={j}
+                className="catalog-disclosure"
+                summary={rule.key}
+              >
+                <div className="catalog-disclosure-body">
+                  <RuleEditor
+                    path={`services.${String(i)}.rules.${String(j)}`}
+                    rule={rule}
+                    fields={service.fields}
+                    config={config}
+                    change={(patch) => {
+                      update(i, {
+                        rules: service.rules.map((r, index) =>
+                          index === j ? { ...r, ...patch } : r,
+                        ),
+                      });
+                    }}
+                  />
+                  <Ordering
+                    index={j}
+                    count={service.rules.length}
+                    change={(direction) => {
+                      update(i, { rules: move(service.rules, j, direction) });
+                    }}
+                    remove={() => {
+                      update(i, {
+                        rules: service.rules.filter((_, index) => index !== j),
+                      });
+                    }}
+                  />
+                </div>
+              </Disclosure>
+            ))}
+            <Action
+              disabled={service.rules.length >= 40}
+              onClick={() => {
+                update(i, {
+                  rules: [
+                    ...service.rules,
+                    {
+                      key: nextKey("rule", service.rules),
+                      kind: "reject",
+                      message: t("editorParts.theseSelectionsAreIncompatible", {
+                        defaultValue: "These selections are incompatible.",
+                      }),
+                      from: "",
+                      to: "",
+                      from_units: "",
+                      to_units: "",
+                    },
+                  ],
+                });
+              }}
+            >
+              {t("editorParts.addCombinationRule", {
+                defaultValue: "Add combination rule",
+              })}
+            </Action>
+            <Ordering
+              index={i}
+              count={config.services.length}
+              change={(direction) => {
+                change(move(config.services, i, direction));
+              }}
+              remove={() => {
+                change(config.services.filter((_, index) => index !== i));
+              }}
+            />
+          </div>
         </Disclosure>
       ))}
       <Action
@@ -1130,276 +1147,285 @@ export function PackagesEditor({
         <Disclosure
           data-catalog-package={i}
           key={i}
-          className="catalog-section"
+          className="catalog-disclosure"
           summary={
             <>
               {pack.name} · {pack.key}
             </>
           }
         >
-          <div className="catalog-grid">
+          <div className="catalog-disclosure-body">
+            <div className="catalog-grid">
+              <Text
+                name={`packages.${String(i)}.key`}
+                label={t("editorParts.packageKey", {
+                  defaultValue: "Package key",
+                })}
+                value={pack.key}
+                change={(key) => {
+                  update(i, { key });
+                }}
+              />
+              <Text
+                name={`packages.${String(i)}.name`}
+                label={t("editorParts.packageName", {
+                  defaultValue: "Package name",
+                })}
+                value={pack.name}
+                change={(name) => {
+                  update(i, { name });
+                }}
+              />
+              <Select
+                name={`packages.${String(i)}.service`}
+                label={t("editorParts.packageService", {
+                  defaultValue: "Package service",
+                })}
+                value={pack.service}
+                change={(service) => {
+                  update(i, { service });
+                }}
+                options={[
+                  [
+                    "",
+                    t("editorParts.chooseService", {
+                      defaultValue: "Choose service",
+                    }),
+                  ],
+                  ...config.services.map((s) => [s.key, s.name] as const),
+                ]}
+              />
+            </div>
             <Text
-              name={`packages.${String(i)}.key`}
-              label={t("editorParts.packageKey", {
-                defaultValue: "Package key",
+              name={`packages.${String(i)}.description`}
+              label={t("editorParts.packageDescription", {
+                defaultValue: "Package description",
               })}
-              value={pack.key}
-              change={(key) => {
-                update(i, { key });
+              multiline
+              value={pack.description}
+              change={(description) => {
+                update(i, { description });
+              }}
+            />
+            <ArtworkUpload
+              name={`packages.${String(i)}.asset`}
+              label={t("editorParts.packageCover", {
+                defaultValue: "Package cover",
+              })}
+              purpose="product"
+              pathLabel={t("editorParts.approvedPackageArtworkPath", {
+                defaultValue: "Approved package artwork path",
+              })}
+              value={pack.asset ?? ""}
+              change={(asset) => {
+                update(i, { asset });
               }}
             />
             <Text
-              name={`packages.${String(i)}.name`}
-              label={t("editorParts.packageName", {
-                defaultValue: "Package name",
+              name={`packages.${String(i)}.asset_alt`}
+              label={t("editorParts.packageCoverAlternativeText", {
+                defaultValue: "Package cover alternative text",
               })}
-              value={pack.name}
-              change={(name) => {
-                update(i, { name });
+              value={pack.asset_alt ?? ""}
+              change={(asset_alt) => {
+                update(i, { asset_alt });
               }}
             />
-            <Select
-              name={`packages.${String(i)}.service`}
-              label={t("editorParts.packageService", {
-                defaultValue: "Package service",
+            <Text
+              name={`packages.${String(i)}.asset_source`}
+              label={t("editorParts.packageArtworkSourceAndPermission", {
+                defaultValue: "Package artwork source and permission",
               })}
-              value={pack.service}
-              change={(service) => {
-                update(i, { service });
+              value={pack.asset_source ?? ""}
+              change={(asset_source) => {
+                update(i, { asset_source });
               }}
-              options={[
-                [
-                  "",
-                  t("editorParts.chooseService", {
-                    defaultValue: "Choose service",
-                  }),
-                ],
-                ...config.services.map((s) => [s.key, s.name] as const),
-              ]}
+            />
+            <DiscountRow
+              kind="package"
+              itemRef={gameID && pack.key ? `${gameID}/${pack.key}` : ""}
+              label={t("editorParts.theCatalogEditor", {
+                defaultValue: "the catalog editor",
+              })}
+            />
+            {pack.variants.map((variant, j) => {
+              const fields =
+                config.services.find((s) => s.key === pack.service)?.fields ??
+                [];
+              const patch = (value: Partial<typeof variant>) => {
+                update(i, {
+                  variants: pack.variants.map((v, index) =>
+                    index === j ? { ...v, ...value } : v,
+                  ),
+                });
+              };
+              return (
+                <fieldset key={j} className="catalog-item">
+                  <legend>
+                    {t("editorParts.variantNumber", {
+                      defaultValue: "Variant {{number}}",
+                      number: j + 1,
+                    })}
+                  </legend>
+                  <div className="catalog-grid">
+                    <Text
+                      name={`packages.${String(i)}.variants.${String(j)}.key`}
+                      label={t("editorParts.variantKey", {
+                        defaultValue: "Variant key",
+                      })}
+                      value={variant.key}
+                      change={(key) => {
+                        patch({ key });
+                      }}
+                    />
+                    <Text
+                      name={`packages.${String(i)}.variants.${String(j)}.name`}
+                      label={t("editorParts.variantName", {
+                        defaultValue: "Variant name",
+                      })}
+                      value={variant.name}
+                      change={(name) => {
+                        patch({ name });
+                      }}
+                    />
+                    <Select
+                      name={`packages.${String(i)}.variants.${String(j)}.currency`}
+                      label={t("editorParts.pricingCurrency", {
+                        defaultValue: "Pricing currency",
+                      })}
+                      value={variant.currency}
+                      change={(currency) => {
+                        patch({ currency });
+                      }}
+                      options={[
+                        [
+                          "",
+                          t("editorParts.selectCurrency", {
+                            defaultValue: "Select currency",
+                          }),
+                        ],
+                        ["USD", "USD"],
+                        ["EUR", "EUR"],
+                        ["GBP", "GBP"],
+                      ]}
+                    />
+                    <MoneyInput
+                      name={`packages.${String(i)}.variants.${String(j)}.amount_minor`}
+                      label={t("editorParts.packagePrice", {
+                        defaultValue: "Package price",
+                      })}
+                      currency={variant.currency}
+                      precision={2}
+                      value={variant.amount_minor}
+                      change={(amount_minor) => {
+                        patch({ amount_minor });
+                      }}
+                    />
+                    <NumberInput
+                      name={`packages.${String(i)}.variants.${String(j)}.delivery_min_hours`}
+                      label={t("editorParts.minimumDeliveryHours", {
+                        defaultValue: "Minimum delivery hours",
+                      })}
+                      value={variant.delivery_min_hours}
+                      change={(delivery_min_hours) => {
+                        patch({ delivery_min_hours });
+                      }}
+                    />
+                    <NumberInput
+                      name={`packages.${String(i)}.variants.${String(j)}.delivery_max_hours`}
+                      label={t("editorParts.maximumDeliveryHours", {
+                        defaultValue: "Maximum delivery hours",
+                      })}
+                      value={variant.delivery_max_hours}
+                      change={(delivery_max_hours) => {
+                        patch({ delivery_max_hours });
+                      }}
+                    />
+                  </div>
+                  <Check
+                    label={t("editorParts.limitCapacity", {
+                      defaultValue: "Limit capacity",
+                    })}
+                    value={variant.capacity !== undefined}
+                    change={(limit) => {
+                      patch({ capacity: limit ? 0 : undefined });
+                    }}
+                  />
+                  {variant.capacity !== undefined && (
+                    <NumberInput
+                      name={`packages.${String(i)}.variants.${String(j)}.capacity`}
+                      label={t("editorParts.availableCapacity", {
+                        defaultValue: "Available capacity",
+                      })}
+                      value={variant.capacity}
+                      change={(capacity) => {
+                        patch({ capacity });
+                      }}
+                    />
+                  )}
+                  <PackageScopeEditor
+                    service={config.services.find(
+                      (s) => s.key === pack.service,
+                    )}
+                    config={config}
+                    variant={variant}
+                    path={`packages.${String(i)}.variants.${String(j)}`}
+                    change={patch}
+                  />
+                  <ConditionEditor
+                    path={`packages.${String(i)}.variants.${String(j)}.eligibility`}
+                    label={t("editorParts.variantEligibility", {
+                      defaultValue: "Variant eligibility",
+                    })}
+                    fields={fields}
+                    value={variant.eligibility}
+                    change={(eligibility) => {
+                      patch({ eligibility });
+                    }}
+                  />
+                  <Ordering
+                    index={j}
+                    count={pack.variants.length}
+                    change={(direction) => {
+                      update(i, {
+                        variants: move(pack.variants, j, direction),
+                      });
+                    }}
+                    remove={() => {
+                      update(i, {
+                        variants: pack.variants.filter(
+                          (_, index) => index !== j,
+                        ),
+                      });
+                    }}
+                  />
+                </fieldset>
+              );
+            })}
+            <Action
+              disabled={pack.variants.length >= 20}
+              onClick={() => {
+                update(i, {
+                  variants: [
+                    ...pack.variants,
+                    emptyVariant(nextKey("variant", pack.variants), t),
+                  ],
+                });
+              }}
+            >
+              {t("editorParts.addVariant", { defaultValue: "Add variant" })}
+            </Action>
+            <Ordering
+              index={i}
+              count={config.packages.length}
+              change={(direction) => {
+                change(move(config.packages, i, direction));
+              }}
+              remove={() => {
+                change(config.packages.filter((_, index) => index !== i));
+              }}
             />
           </div>
-          <Text
-            name={`packages.${String(i)}.description`}
-            label={t("editorParts.packageDescription", {
-              defaultValue: "Package description",
-            })}
-            multiline
-            value={pack.description}
-            change={(description) => {
-              update(i, { description });
-            }}
-          />
-          <ArtworkUpload
-            name={`packages.${String(i)}.asset`}
-            label={t("editorParts.packageCover", {
-              defaultValue: "Package cover",
-            })}
-            purpose="product"
-            pathLabel={t("editorParts.approvedPackageArtworkPath", {
-              defaultValue: "Approved package artwork path",
-            })}
-            value={pack.asset ?? ""}
-            change={(asset) => {
-              update(i, { asset });
-            }}
-          />
-          <Text
-            name={`packages.${String(i)}.asset_alt`}
-            label={t("editorParts.packageCoverAlternativeText", {
-              defaultValue: "Package cover alternative text",
-            })}
-            value={pack.asset_alt ?? ""}
-            change={(asset_alt) => {
-              update(i, { asset_alt });
-            }}
-          />
-          <Text
-            name={`packages.${String(i)}.asset_source`}
-            label={t("editorParts.packageArtworkSourceAndPermission", {
-              defaultValue: "Package artwork source and permission",
-            })}
-            value={pack.asset_source ?? ""}
-            change={(asset_source) => {
-              update(i, { asset_source });
-            }}
-          />
-          <DiscountRow
-            kind="package"
-            itemRef={gameID && pack.key ? `${gameID}/${pack.key}` : ""}
-            label={t("editorParts.theCatalogEditor", {
-              defaultValue: "the catalog editor",
-            })}
-          />
-          {pack.variants.map((variant, j) => {
-            const fields =
-              config.services.find((s) => s.key === pack.service)?.fields ?? [];
-            const patch = (value: Partial<typeof variant>) => {
-              update(i, {
-                variants: pack.variants.map((v, index) =>
-                  index === j ? { ...v, ...value } : v,
-                ),
-              });
-            };
-            return (
-              <fieldset key={j} className="catalog-item">
-                <legend>
-                  {t("editorParts.variantNumber", {
-                    defaultValue: "Variant {{number}}",
-                    number: j + 1,
-                  })}
-                </legend>
-                <div className="catalog-grid">
-                  <Text
-                    name={`packages.${String(i)}.variants.${String(j)}.key`}
-                    label={t("editorParts.variantKey", {
-                      defaultValue: "Variant key",
-                    })}
-                    value={variant.key}
-                    change={(key) => {
-                      patch({ key });
-                    }}
-                  />
-                  <Text
-                    name={`packages.${String(i)}.variants.${String(j)}.name`}
-                    label={t("editorParts.variantName", {
-                      defaultValue: "Variant name",
-                    })}
-                    value={variant.name}
-                    change={(name) => {
-                      patch({ name });
-                    }}
-                  />
-                  <Select
-                    name={`packages.${String(i)}.variants.${String(j)}.currency`}
-                    label={t("editorParts.pricingCurrency", {
-                      defaultValue: "Pricing currency",
-                    })}
-                    value={variant.currency}
-                    change={(currency) => {
-                      patch({ currency });
-                    }}
-                    options={[
-                      [
-                        "",
-                        t("editorParts.selectCurrency", {
-                          defaultValue: "Select currency",
-                        }),
-                      ],
-                      ["USD", "USD"],
-                      ["EUR", "EUR"],
-                      ["GBP", "GBP"],
-                    ]}
-                  />
-                  <MoneyInput
-                    name={`packages.${String(i)}.variants.${String(j)}.amount_minor`}
-                    label={t("editorParts.packagePrice", {
-                      defaultValue: "Package price",
-                    })}
-                    currency={variant.currency}
-                    precision={2}
-                    value={variant.amount_minor}
-                    change={(amount_minor) => {
-                      patch({ amount_minor });
-                    }}
-                  />
-                  <NumberInput
-                    name={`packages.${String(i)}.variants.${String(j)}.delivery_min_hours`}
-                    label={t("editorParts.minimumDeliveryHours", {
-                      defaultValue: "Minimum delivery hours",
-                    })}
-                    value={variant.delivery_min_hours}
-                    change={(delivery_min_hours) => {
-                      patch({ delivery_min_hours });
-                    }}
-                  />
-                  <NumberInput
-                    name={`packages.${String(i)}.variants.${String(j)}.delivery_max_hours`}
-                    label={t("editorParts.maximumDeliveryHours", {
-                      defaultValue: "Maximum delivery hours",
-                    })}
-                    value={variant.delivery_max_hours}
-                    change={(delivery_max_hours) => {
-                      patch({ delivery_max_hours });
-                    }}
-                  />
-                </div>
-                <Check
-                  label={t("editorParts.limitCapacity", {
-                    defaultValue: "Limit capacity",
-                  })}
-                  value={variant.capacity !== undefined}
-                  change={(limit) => {
-                    patch({ capacity: limit ? 0 : undefined });
-                  }}
-                />
-                {variant.capacity !== undefined && (
-                  <NumberInput
-                    name={`packages.${String(i)}.variants.${String(j)}.capacity`}
-                    label={t("editorParts.availableCapacity", {
-                      defaultValue: "Available capacity",
-                    })}
-                    value={variant.capacity}
-                    change={(capacity) => {
-                      patch({ capacity });
-                    }}
-                  />
-                )}
-                <PackageScopeEditor
-                  service={config.services.find((s) => s.key === pack.service)}
-                  config={config}
-                  variant={variant}
-                  path={`packages.${String(i)}.variants.${String(j)}`}
-                  change={patch}
-                />
-                <ConditionEditor
-                  path={`packages.${String(i)}.variants.${String(j)}.eligibility`}
-                  label={t("editorParts.variantEligibility", {
-                    defaultValue: "Variant eligibility",
-                  })}
-                  fields={fields}
-                  value={variant.eligibility}
-                  change={(eligibility) => {
-                    patch({ eligibility });
-                  }}
-                />
-                <Ordering
-                  index={j}
-                  count={pack.variants.length}
-                  change={(direction) => {
-                    update(i, { variants: move(pack.variants, j, direction) });
-                  }}
-                  remove={() => {
-                    update(i, {
-                      variants: pack.variants.filter((_, index) => index !== j),
-                    });
-                  }}
-                />
-              </fieldset>
-            );
-          })}
-          <Action
-            disabled={pack.variants.length >= 20}
-            onClick={() => {
-              update(i, {
-                variants: [
-                  ...pack.variants,
-                  emptyVariant(nextKey("variant", pack.variants), t),
-                ],
-              });
-            }}
-          >
-            {t("editorParts.addVariant", { defaultValue: "Add variant" })}
-          </Action>
-          <Ordering
-            index={i}
-            count={config.packages.length}
-            change={(direction) => {
-              change(move(config.packages, i, direction));
-            }}
-            remove={() => {
-              change(config.packages.filter((_, index) => index !== i));
-            }}
-          />
         </Disclosure>
       ))}
       <Action

@@ -341,9 +341,10 @@ it("keeps price risk visible above products and reviews an exact alert in a dial
   fireEvent.click(screen.getByRole("button", { name: "Review 2 issues" }));
   screen.getByRole("button", { name: "Review Cheap pass" }).focus();
   fireEvent.click(screen.getByRole("button", { name: "Review Cheap pass" }));
-  expect(
-    await screen.findByRole("dialog", { name: "Cheap pass" }),
-  ).toBeVisible();
+  const dialog = await screen.findByRole("dialog", { name: "Cheap pass" });
+  expect(dialog).toBeVisible();
+  // The hidden "to" between two amounts keeps a space on both sides.
+  expect(dialog.querySelector("dd")?.textContent).toMatch(/ to USD /);
   expect(
     screen.getByText("Your price is below the new supplier cost."),
   ).toBeVisible();

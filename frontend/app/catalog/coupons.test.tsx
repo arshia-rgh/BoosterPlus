@@ -100,7 +100,7 @@ it("distinguishes load failure from empty and resets visible scope only on expli
   fireEvent.click(
     screen.getByRole("button", { name: "Check current coupon revision" }),
   );
-  await screen.findByRole("region", { name: "Newer coupon revision" });
+  expect(await screen.findByText("Newer coupon revision")).toBeVisible();
   expect(screen.getByLabelText("Eligible game slugs")).toHaveValue(
     "unsaved-game",
   );
@@ -116,6 +116,52 @@ it("distinguishes load failure from empty and resets visible scope only on expli
   expect(screen.getByLabelText("Eligible service keys")).toHaveValue(
     "current-service",
   );
+});
+it("announces an up-to-date revision check in a live region mounted beforehand", async () => {
+  const old = {
+    id: "coupon",
+    version: 1,
+    definition: {
+      code: "FIXTURE",
+      name: "Fixture coupon",
+      enabled: false,
+      kind: "percentage",
+      value: "5",
+      currency: "USD",
+      starts_at: "2026-09-28T00:00:00Z",
+      ends_at: "2026-10-28T00:00:00Z",
+      minimum_subtotal: "0",
+      maximum_discount: "",
+      global_limit: 0,
+      customer_limit: 1,
+      games: [],
+      services: [],
+      packages: [],
+      categories: ["boosting"],
+    },
+  };
+  vi.mocked(get)
+    .mockResolvedValueOnce({ coupons: [old], next: "" })
+    .mockResolvedValueOnce({ coupons: [old] });
+  const router = createMemoryRouter(
+    [{ path: "/admin/coupons", element: <Coupons /> }],
+    { initialEntries: ["/admin/coupons"] },
+  );
+  render(<RouterProvider router={router} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit FIXTURE" }));
+  const live = screen
+    .getAllByRole("status")
+    .find((region) => region.classList.contains("visually-hidden"));
+  expect(live).toBeDefined();
+  expect(live).toBeEmptyDOMElement();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Check current coupon revision" }),
+  );
+  await waitFor(() => {
+    expect(live).toHaveTextContent(
+      "Your draft is based on the latest saved revision.",
+    );
+  });
 });
 it("names invalid coupon fields and preserves raw numbers without sending a stale valid limit", async () => {
   vi.mocked(get).mockResolvedValue({ coupons: [], next: "" });
@@ -157,7 +203,8 @@ it("marks New coupon and Edit as phone-hidden entries and offers a read-only Vie
           ends_at: "2099-02-01T00:00:00Z",
           minimum_subtotal: "1000",
           maximum_discount: "",
-          global_limit: 50,
+          // 0 means unlimited.
+          global_limit: 0,
           customer_limit: 1,
           games: ["mobile-legends"],
           services: [],
@@ -182,7 +229,11 @@ it("marks New coupon and Edit as phone-hidden entries and offers a read-only Vie
       .getByRole("button", { name: "New coupon" })
       .closest("[data-edit-entry]"),
   ).not.toBeNull();
-  const view = screen.getByRole("button", { name: "View SEASON38" });
+  // The phone row reads like the desktop one: code, name, status.
+  const view = screen.getByRole("button", {
+    // The name is bidi-isolated; a no-break space keeps "revision" with its number.
+    name: "SEASON38 \u2068Season coupon\u2069 · revision\u00a03 Enabled",
+  });
   expect(view.closest("[data-phone-only]")).not.toBeNull();
   fireEvent.click(view);
   const facts = document.querySelector(".coupon-facts");
@@ -191,6 +242,307 @@ it("marks New coupon and Edit as phone-hidden entries and offers a read-only Vie
   expect(facts).toHaveTextContent("Discount10%");
   expect(facts).toHaveTextContent("Gamesmobile-legends");
   expect(facts).toHaveTextContent("ServicesAll");
+  expect(facts).toHaveTextContent("Global usage limitUnlimited");
+  expect(facts).toHaveTextContent("Per-customer usage limit1");
   // Read-only: nothing to type in or save.
   expect(facts?.querySelector("input, button, select, textarea")).toBeNull();
+});
+
+it("toggles both categories, switches the coupon on and lists saved revisions", async () => {
+  const definition = {
+    code: "FIXTURE",
+    name: "Fixture coupon",
+    enabled: false,
+    kind: "percentage",
+    value: "5",
+    currency: "USD",
+    starts_at: "2026-09-28T00:00:00Z",
+    ends_at: "2026-10-28T00:00:00Z",
+    minimum_subtotal: "0",
+    maximum_discount: "",
+    global_limit: 0,
+    customer_limit: 1,
+    games: [],
+    services: [],
+    packages: [],
+    categories: ["boosting"],
+  };
+  const item = { id: "coupon", version: 2, definition };
+  vi.mocked(get)
+    .mockResolvedValueOnce({ coupons: [item], next: "" })
+    .mockResolvedValueOnce({
+      coupons: [
+        item,
+        { ...item, version: 1, definition: { ...definition, enabled: true } },
+      ],
+    });
+  const router = createMemoryRouter(
+    [{ path: "/admin/coupons", element: <Coupons /> }],
+    { initialEntries: ["/admin/coupons"] },
+  );
+  render(<RouterProvider router={router} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit FIXTURE" }));
+  const boosting = screen.getByRole("button", { name: "Boosting category" });
+  const resale = screen.getByRole("button", {
+    name: "Account resale category (platform funded)",
+  });
+  expect(boosting).toHaveAttribute("aria-pressed", "true");
+  expect(resale).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(resale);
+  expect(resale).toHaveAttribute("aria-pressed", "true");
+  expect(boosting).toHaveAttribute("aria-pressed", "true");
+  const enabled = screen.getByRole("switch", { name: "Enable coupon" });
+  expect(enabled).toHaveAttribute("aria-checked", "false");
+  fireEvent.click(enabled);
+  expect(enabled).toHaveAttribute("aria-checked", "true");
+  fireEvent.click(
+    screen.getByRole("button", { name: "Discard changes / close" }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Edit FIXTURE" }));
+  fireEvent.click(screen.getByRole("button", { name: "Show revisions" }));
+  expect(await screen.findByText("Revision 1")).toBeVisible();
+  expect(screen.getByText("Revision 2")).toBeVisible();
+  expect(get).toHaveBeenLastCalledWith(
+    "/admin/catalog/coupons/coupon/history",
+    expect.anything(),
+  );
+});
+it("links a server issue on the discount kind to the kind buttons", async () => {
+  const coupon = {
+    id: "coupon",
+    version: 1,
+    definition: {
+      code: "FIXTURE",
+      name: "Fixture coupon",
+      enabled: false,
+      kind: "percentage",
+      value: "5",
+      currency: "USD",
+      starts_at: "2026-09-28T00:00:00Z",
+      ends_at: "2026-10-28T00:00:00Z",
+      minimum_subtotal: "0",
+      maximum_discount: "",
+      global_limit: 0,
+      customer_limit: 1,
+      games: ["old-game"],
+      services: [],
+      packages: [],
+      categories: ["boosting"],
+    },
+  };
+  vi.mocked(get).mockResolvedValue({ coupons: [coupon], next: "" });
+  vi.mocked(post).mockRejectedValueOnce(
+    Object.assign(new APIError("Check the highlighted coupon fields."), {
+      code: "validation_failed",
+      issues: [{ path: "kind", message: "Choose a supported kind." }],
+    }),
+  );
+  const router = createMemoryRouter(
+    [{ path: "/admin/coupons", element: <Coupons /> }],
+    { initialEntries: ["/admin/coupons"] },
+  );
+  render(<RouterProvider router={router} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit FIXTURE" }));
+  fireEvent.change(screen.getByLabelText("Coupon name"), {
+    target: { value: "Renamed coupon" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save coupon" }));
+  const link = await screen.findByRole("link", {
+    name: /Discount kind: Choose a supported kind/,
+  });
+  fireEvent.click(link);
+  await waitFor(() => {
+    expect(screen.getByRole("button", { name: "Percentage" })).toHaveFocus();
+  });
+});
+
+const historyDefinition = {
+  code: "FIXTURE",
+  name: "Fixture coupon",
+  enabled: false,
+  kind: "percentage",
+  value: "5",
+  currency: "USD",
+  starts_at: "2026-09-28T00:00:00Z",
+  ends_at: "2026-10-28T00:00:00Z",
+  minimum_subtotal: "0",
+  maximum_discount: "",
+  global_limit: 0,
+  customer_limit: 1,
+  games: [],
+  services: [],
+  packages: [],
+  categories: ["boosting"],
+};
+const revision = (version: number) => ({
+  id: "coupon",
+  version,
+  definition: historyDefinition,
+});
+it("adds older coupon revisions under the newer ones and stops at the end", async () => {
+  vi.mocked(get)
+    .mockResolvedValueOnce({ coupons: [revision(25)], next: "" })
+    .mockResolvedValueOnce({
+      coupons: Array.from({ length: 20 }, (_, i) => revision(25 - i)),
+    })
+    .mockResolvedValueOnce({
+      coupons: Array.from({ length: 5 }, (_, i) => revision(5 - i)),
+    });
+  const router = createMemoryRouter(
+    [{ path: "/admin/coupons", element: <Coupons /> }],
+    { initialEntries: ["/admin/coupons"] },
+  );
+  render(<RouterProvider router={router} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit FIXTURE" }));
+  fireEvent.click(screen.getByRole("button", { name: "Show revisions" }));
+  // Up to 25 revision rows render here; under a loaded full run jsdom can
+  // take longer than findBy's default 1 s (one 1195 ms failure seen).
+  const slow = { timeout: 3000 };
+  expect(await screen.findByText("Revision 25", {}, slow)).toBeVisible();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Older coupon revisions" }),
+  );
+  expect(await screen.findByText("Revision 1", {}, slow)).toBeVisible();
+  expect(get).toHaveBeenLastCalledWith(
+    "/admin/catalog/coupons/coupon/history?before=6",
+    expect.anything(),
+  );
+  expect(screen.getByText("Revision 25")).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Older coupon revisions" }),
+  ).not.toBeInTheDocument();
+  // The pressed button is gone: focus stays in the list, not on <body>.
+  await waitFor(() => {
+    expect(document.querySelector(".coupon-history-list")).toHaveFocus();
+  });
+});
+it("shows a saved coupon's code as a read-only field", async () => {
+  vi.mocked(get).mockResolvedValueOnce({ coupons: [revision(2)], next: "" });
+  const router = createMemoryRouter(
+    [{ path: "/admin/coupons", element: <Coupons /> }],
+    { initialEntries: ["/admin/coupons"] },
+  );
+  render(<RouterProvider router={router} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit FIXTURE" }));
+  const code = screen.getByRole("textbox", { name: "Coupon code" });
+  expect(code).toHaveValue("FIXTURE");
+  expect(code).toHaveAttribute("readonly");
+  expect(code).toHaveAccessibleDescription(
+    "Codes cannot be renamed or reused.",
+  );
+});
+it("keeps focus in a first revision list shorter than a page", async () => {
+  vi.mocked(get)
+    .mockResolvedValueOnce({ coupons: [revision(3)], next: "" })
+    .mockResolvedValueOnce({
+      coupons: [revision(3), revision(2), revision(1)],
+    });
+  const router = createMemoryRouter(
+    [{ path: "/admin/coupons", element: <Coupons /> }],
+    { initialEntries: ["/admin/coupons"] },
+  );
+  render(<RouterProvider router={router} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit FIXTURE" }));
+  const show = screen.getByRole("button", { name: "Show revisions" });
+  show.focus();
+  fireEvent.click(show);
+  expect(await screen.findByText("Revision 1")).toBeVisible();
+  // The only page: the button goes, so focus moves into the list.
+  expect(
+    screen.queryByRole("button", { name: "Older coupon revisions" }),
+  ).not.toBeInTheDocument();
+  await waitFor(() => {
+    expect(document.querySelector(".coupon-history-list")).toHaveFocus();
+  });
+});
+it("leaves focus on Older coupon revisions when that page fails", async () => {
+  vi.mocked(get)
+    .mockResolvedValueOnce({ coupons: [revision(30)], next: "" })
+    .mockResolvedValueOnce({
+      coupons: Array.from({ length: 20 }, (_, i) => revision(30 - i)),
+    })
+    .mockRejectedValueOnce(new APIError("Temporarily unavailable"));
+  const router = createMemoryRouter(
+    [{ path: "/admin/coupons", element: <Coupons /> }],
+    { initialEntries: ["/admin/coupons"] },
+  );
+  render(<RouterProvider router={router} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit FIXTURE" }));
+  fireEvent.click(screen.getByRole("button", { name: "Show revisions" }));
+  const older = await screen.findByRole("button", {
+    name: "Older coupon revisions",
+  });
+  older.focus();
+  fireEvent.click(older);
+  expect(await screen.findByText("Temporarily unavailable")).toBeVisible();
+  // Still there for a retry, and focus did not jump into the list.
+  await waitFor(() => {
+    expect(older).toBeEnabled();
+  });
+  expect(older).toBeInTheDocument();
+  expect(document.querySelector(".coupon-history-list")).not.toHaveFocus();
+});
+it("says Saving only while a save runs, not during other coupon actions", async () => {
+  vi.mocked(get)
+    .mockResolvedValueOnce({ coupons: [revision(2)], next: "" })
+    .mockReturnValueOnce(new Promise(() => {}));
+  const router = createMemoryRouter(
+    [{ path: "/admin/coupons", element: <Coupons /> }],
+    { initialEntries: ["/admin/coupons"] },
+  );
+  render(<RouterProvider router={router} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit FIXTURE" }));
+  fireEvent.click(screen.getByRole("button", { name: "Show revisions" }));
+  const save = screen.getByRole("button", { name: "Save coupon" });
+  expect(save).not.toHaveAttribute("aria-busy");
+  expect(screen.queryByText("Saving…")).toBeNull();
+});
+it("announces a list refresh without painting it, so the list does not move", async () => {
+  vi.mocked(get)
+    .mockResolvedValueOnce({ coupons: [revision(2)], next: "" })
+    .mockReturnValueOnce(new Promise(() => {}));
+  const router = createMemoryRouter(
+    [{ path: "/admin/coupons", element: <Coupons /> }],
+    { initialEntries: ["/admin/coupons"] },
+  );
+  render(<RouterProvider router={router} />);
+  await screen.findByRole("button", { name: "Edit FIXTURE" });
+  fireEvent.click(screen.getByRole("button", { name: "Refresh coupon list" }));
+  expect(await screen.findByText("Loading coupons…")).toHaveClass(
+    "ui-visually-hidden",
+  );
+});
+it("fills the empty editor column with a choose-a-coupon note until one is opened", async () => {
+  vi.mocked(get).mockResolvedValueOnce({ coupons: [revision(2)], next: "" });
+  const router = createMemoryRouter(
+    [{ path: "/admin/coupons", element: <Coupons /> }],
+    { initialEntries: ["/admin/coupons"] },
+  );
+  render(<RouterProvider router={router} />);
+  const edit = await screen.findByRole("button", { name: "Edit FIXTURE" });
+  // It stands in for the editor card, whose head is an h2.
+  expect(
+    screen.getByRole("heading", {
+      level: 2,
+      name: "Choose a coupon to view or edit it.",
+    }),
+  ).toBeInTheDocument();
+  fireEvent.click(edit);
+  expect(
+    screen.queryByText("Choose a coupon to view or edit it."),
+  ).not.toBeInTheDocument();
+});
+it("leaves the editor column blank when no coupon exists yet", async () => {
+  vi.mocked(get).mockResolvedValueOnce({ coupons: [], next: "" });
+  const router = createMemoryRouter(
+    [{ path: "/admin/coupons", element: <Coupons /> }],
+    { initialEntries: ["/admin/coupons"] },
+  );
+  render(<RouterProvider router={router} />);
+  expect(
+    await screen.findByText("No coupons have been configured."),
+  ).toBeVisible();
+  expect(
+    screen.queryByText("Choose a coupon to view or edit it."),
+  ).not.toBeInTheDocument();
 });

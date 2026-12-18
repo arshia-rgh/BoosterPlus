@@ -9,7 +9,7 @@ import "../../../app/ui/site-chrome.css";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import AdminShell from "../../../app/admin/shell";
-import { PageHeader } from "../../../app/ui/page-header";
+import { PageHeader, PageTitleProvider } from "../../../app/ui/page-header";
 import { AuthorizedIdentity } from "../../../app/identity/frame";
 import type { Session } from "../../../app/identity/api";
 import { ShopProducts } from "../../../app/shop/list";
@@ -504,14 +504,18 @@ function Page({ view }: { view: "products" | "editor" | "library" }) {
     <AuthorizedIdentity value={{ session, refresh: async () => {} }}>
       <AdminShell session={session} title={title}>
         <main id="main" className="page identity-page" data-portal="admin">
-          <PageHeader title={title} eyebrow="Admin workspace" />
-          {view === "editor" ? (
-            <ShopProductEditor />
-          ) : view === "library" ? (
-            <SupplierLibrary />
-          ) : (
-            <ShopProducts />
-          )}
+          {/* As in the app: the Identity frame's PageTitleProvider and the
+              routes' afterSlot (header lead and actions). */}
+          <PageTitleProvider>
+            <PageHeader title={title} eyebrow="Admin workspace" afterSlot />
+            {view === "editor" ? (
+              <ShopProductEditor />
+            ) : view === "library" ? (
+              <SupplierLibrary />
+            ) : (
+              <ShopProducts />
+            )}
+          </PageTitleProvider>
         </main>
       </AdminShell>
     </AuthorizedIdentity>

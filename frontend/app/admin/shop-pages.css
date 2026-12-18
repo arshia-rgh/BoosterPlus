@@ -1,0 +1,291 @@
+/* Staff shop and suppliers (card #574): the AdmShop, AdmShopProduct,
+   AdmShopOrders and AdmSuppliers board pieces that staff-page.css does not
+   draw. */
+@layer features {
+  /* AdmShop: the filter card is one grid row (2 : 1 : 1 : 1) from 1024. */
+  .shop-filter-card .staff-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: end;
+  }
+  @media (min-width: 768px) {
+    .shop-filter-card .staff-filters {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1024px) {
+    .shop-filter-card .staff-filters {
+      grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+    }
+  }
+  .shop-filter-card :is(.staff-filter-search, .staff-filter-select) {
+    min-inline-size: 0;
+  }
+  .shop-filter-card p {
+    margin: 0;
+  }
+  .shop-list-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  /* The products panel under the price-check tabs: filters, table and
+     foot keep the page's block gap. */
+  .price-checks-products:not([hidden]) {
+    display: grid;
+    gap: var(--space-6);
+  }
+  .shop-discard-actions {
+    margin-block-start: var(--space-2);
+  }
+  .staff-t .price-badges {
+    margin: 0;
+  }
+  /* AdmShopOrders: the board's tight tabs fit all ten views at 1440. They
+     wrap rather than scroll there, so a longer language never hides a tab
+     behind a row that no longer fades. */
+  @media (min-width: 1440px) {
+    .shop-queue-card .staff-tabs {
+      flex-wrap: wrap;
+      padding-inline-end: 0;
+      mask-image: none;
+    }
+    .shop-queue-card .staff-tab {
+      padding-inline: var(--space-2);
+    }
+  }
+  @media (min-width: 1280px) {
+    .staff-t th[data-w="7"] {
+      inline-size: 7%;
+    }
+    /* D7 (#558): the table fits from 1280, so its head sticks to the
+       window instead of a scroll region. */
+    .shop-admin-list .staff-table-wrap {
+      overflow: visible;
+    }
+    .shop-admin-list .staff-t th {
+      position: sticky;
+      inset-block-start: var(--sticky-top);
+      z-index: var(--z-raised);
+    }
+  }
+
+  /* AdmShopProduct: the page title and revision line with the save actions
+     at the end; the product head, section tabs and section in one card. */
+  .shop-product-editor {
+    max-inline-size: none;
+  }
+  /* The card: its head, the tabs row and the section share one face. */
+  .shop-editor-card-head,
+  .shop-editor-card-head + div,
+  .shop-product-editor .record-content {
+    background: var(--surface-1);
+    border: 1px solid var(--line);
+  }
+  .shop-editor-card-head {
+    border-block-end: 0;
+    border-start-start-radius: var(--radius-lg);
+    border-start-end-radius: var(--radius-lg);
+  }
+  .shop-editor-card-head + div {
+    display: flow-root;
+    border-block: 0;
+  }
+  /* R-088: below 768 only the card head shows, so it closes the card. */
+  .admin-body[data-editor-locked] .shop-editor-card-head {
+    padding-block-end: var(--space-4);
+    border-block-end: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+  }
+  /* staff-page zeroes label margins (its grids own the gap); this section
+     is a plain block, so whatever follows a field keeps the board's 16 px
+     (block margins collapse, so this never doubles an existing margin). */
+  .shop-product-editor
+    .admin-record-content
+    > :is(.catalog-label, .catalog-grid, :has(> .catalog-check))
+    + * {
+    margin-block-start: var(--space-4);
+  }
+  /* The next section's heading after a section's fields (Publication);
+     beats the zero margin of `.shop-product-editor .section-heading`. */
+  .shop-product-editor .admin-record-content + .section-heading {
+    margin-block-start: var(--space-6);
+  }
+  .shop-product-editor .record-content {
+    border-block-start: 0;
+    border-end-start-radius: var(--radius-lg);
+    border-end-end-radius: var(--radius-lg);
+  }
+  .shop-product-editor .record-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-4);
+    margin-block-end: var(--space-6);
+    padding: 0;
+    border: 0;
+  }
+  .shop-product-editor .record-heading .record-title {
+    flex: 1 1 100%;
+    margin: 0;
+    font-size: var(--fs-h2);
+    font-weight: 560;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+  }
+  .shop-product-editor .record-heading .record-status {
+    display: contents;
+  }
+  .shop-product-editor .record-status > p {
+    flex: 1 1 auto;
+    margin: 0;
+  }
+  .shop-editor-card-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-4) var(--space-3);
+  }
+  .shop-product-editor .record-sections {
+    margin: 0 var(--space-4) var(--space-6);
+  }
+  .shop-product-editor .record-content {
+    padding: 0 var(--space-4) var(--space-4);
+  }
+  .shop-product-editor .section-heading {
+    margin: 0 0 var(--space-2);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--text-subtle);
+  }
+  .shop-editor-actions > span {
+    display: inline-flex;
+  }
+  .shop-note-actions {
+    margin-block-start: var(--space-2);
+  }
+  @media (min-width: 768px) {
+    .shop-editor-card-head {
+      padding: var(--space-6) var(--space-6) var(--space-4);
+    }
+    .shop-product-editor .record-sections {
+      margin-inline: var(--space-6);
+    }
+    .shop-product-editor .record-content {
+      padding: 0 var(--space-6) var(--space-6);
+    }
+  }
+
+  /* AdmSuppliers: the status facts in three columns, the settings and
+     import cards side by side from 1024. */
+  .supplier-library .supplier-source {
+    max-inline-size: 20rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .supplier-status-grid {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0 0 var(--space-3);
+  }
+  .supplier-status-grid dt {
+    font-size: var(--fs-small);
+    color: var(--text-subtle);
+  }
+  .supplier-status-grid dd {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+    margin: var(--space-1) 0 0;
+  }
+  .supplier-management {
+    display: grid;
+    gap: var(--space-4);
+  }
+  /* The card's gap spaces the row; no margin on top of it. */
+  .supplier-card-actions {
+    justify-content: flex-start;
+  }
+  .supplier-library .supplier-filter-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    min-inline-size: 0;
+    /* The card's 16 px gap is the only space under the filters. */
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .supplier-library .staff-filters {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .supplier-filter-fields .segmented-control {
+    justify-self: start;
+    margin-block-end: 0;
+  }
+  .supplier-place {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+  }
+  .supplier-library .staff-t .btn {
+    white-space: nowrap;
+  }
+  .supplier-library .supplier-price-rule {
+    margin: 0;
+  }
+  .supplier-pills {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+  .supplier-library td > .staff-small {
+    display: block;
+  }
+  @media (min-width: 768px) {
+    .supplier-status-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .supplier-library .staff-filters {
+      grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1024px) {
+    .supplier-management {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+    }
+  }
+  /* The card's gap spaces the purchasing notes; their margins stay inside. */
+  .supplier-purchasing > :first-child {
+    margin-block-start: 0;
+  }
+  .supplier-purchasing > :last-child {
+    margin-block-end: 0;
+  }
+  /* A game name stays on one line in the product and delivery tables. */
+  :is(.shop-admin-list, .shop-queue-card) .ui-game-tag {
+    white-space: nowrap;
+  }
+  /* A date and its time stay on one line ("20 Oct, 13:30"). */
+  .shop-updated {
+    white-space: nowrap;
+  }
+  /* The board's field grids: 16 px between columns, as between rows. */
+  .shop-product-editor .catalog-grid {
+    column-gap: var(--space-4);
+  }
+  /* Empty until there is a note, a run or an error: no flex gap for nothing. */
+  .supplier-import-messages:empty {
+    display: none;
+  }
+}

@@ -46,7 +46,8 @@ it.each([
     path: "/admin/shop",
     View: ShopProducts,
     label: "Search products by title or reference",
-    submit: "Search",
+    // StaffFilters has no Search button: Enter submits its form.
+    submit: "",
     author: false,
   },
   {
@@ -91,13 +92,20 @@ it.each([
           target: { value },
         });
     };
+    const send = () => {
+      if (submit)
+        fireEvent.click(
+          within(quickSearch).getByRole("button", { name: submit }),
+        );
+      else fireEvent.submit(quickSearch);
+    };
     change("First");
-    fireEvent.click(within(quickSearch).getByRole("button", { name: submit }));
+    send();
     await waitFor(() => {
       expect(router.state.navigation.location?.search).toContain("q=First");
     });
     change("Second");
-    fireEvent.click(within(quickSearch).getByRole("button", { name: submit }));
+    send();
     await waitFor(() => {
       expect(router.state.navigation.location?.search).toContain("q=Second");
     });
