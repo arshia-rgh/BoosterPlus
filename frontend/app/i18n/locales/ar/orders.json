@@ -286,7 +286,20 @@
     "progressAfterPayment": "يتاح التقدم والجدولة بعد التحقق من دفعتك.",
     "agreedClock": "تُحسب المدة بالساعات المتصلة بعد التحقق من الدفع وتوفّر معلومات التسليم وإمكانية الوصول المطلوبة.",
     "copyFailedFullReference": "تعذّر النسخ. المرجع الكامل هو {{id}}.",
-    "copy": "نسخ"
+    "copy": "نسخ",
+    "backToOrders": "الطلبات",
+    "acceptedKeepsItsTerms": "يحتفظ الاتفاق المقبول بشروطه الخاصة.",
+    "acceptedOn": "تم القبول في <time/>.",
+    "percentReported": "تم الإبلاغ عن {{percent}}",
+    "progress": "التقدم",
+    "reportedProgress": "التقدم المبلّغ عنه",
+    "total": "الإجمالي",
+    "unreadMessages_zero": "{{countLabel}} رسالة غير مقروءة",
+    "unreadMessages_one": "{{countLabel}} رسالة غير مقروءة",
+    "unreadMessages_two": "{{countLabel}} رسالتان غير مقروءتين",
+    "unreadMessages_few": "{{countLabel}} رسائل غير مقروءة",
+    "unreadMessages_many": "{{countLabel}} رسالة غير مقروءة",
+    "unreadMessages_other": "{{countLabel}} رسالة غير مقروءة"
   },
   "orderStatusBanner": {
     "inProgress": "قيد التنفيذ",
@@ -362,7 +375,9 @@
     "latestExplanation": "أحدث توضيح: {{reason}}",
     "rejectThisRequest": "هل تريد رفض هذا الطلب؟",
     "theCustomerSeesYourExplanation": "سيرى العميل توضيحك.",
-    "keepReviewing": "متابعة المراجعة"
+    "keepReviewing": "متابعة المراجعة",
+    "noPaymentVerifiedSeePaymentTab": "لم يتم التحقق من أي دفع لهذا الطلب. راجع تبويب الدفع.",
+    "selectionLabel": "<label>{{label}}</label>:"
   },
   "quoteEditor": {
     "preparing": "جارٍ التحضير…",
@@ -431,7 +446,14 @@
     "viewOrder": "عرض الطلب {{id}} · {{product}} · {{game}} · {{status}}",
     "reference": "المرجع <id>{{id}}</id>",
     "newestOrders": "أحدث الطلبات",
-    "nextOrders": "الطلبات التالية"
+    "nextOrders": "الطلبات التالية",
+    "order": "الطلب",
+    "orders": "الطلبات",
+    "searchPlaceholder": "اللعبة أو معرّف الطلب الكامل",
+    "tryAnotherStatusOrSearch": "جرّب حالة أخرى أو بحثًا آخر.",
+    "yourBoostsPurchasesAndAccounts": "عمليات التعزيز والمشتريات والحسابات الخاصة بك.",
+    "viewOrderUnreadCount": "عرض الطلب {{id}} · {{product}} · {{game}} · {{status}} · {{unread}}",
+    "orderReference": "الطلب <id>{{id}}</id>"
   },
   "shopOutcome": {
     "deliveryFailed": "تعذر التسليم",

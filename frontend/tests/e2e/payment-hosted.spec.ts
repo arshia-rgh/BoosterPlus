@@ -197,7 +197,14 @@ for (const width of [390, 1440]) {
       else
         await expect(
           page.getByRole("heading", {
-            name: "Payment",
+            // Card #566: the pay card is "Price details", a receipt is
+            // "Payment recorded"; anything else keeps "Payment".
+            name:
+              mode === "ready" || mode === "paused"
+                ? "Price details"
+                : mode === "paid"
+                  ? "Payment recorded"
+                  : "Payment",
             exact: true,
           }),
         ).toBeVisible();
@@ -205,15 +212,14 @@ for (const width of [390, 1440]) {
         // 04 §9.2: Amount due, then Wallet and After payment rows in the
         // "Pay from your wallet" group (no separate heading).
         await expect(
-          page.getByRole("group", { name: "Pay from your wallet" }),
+          page.getByRole("region", { name: "Pay from your wallet" }),
         ).toBeVisible();
         await expect(
-          page.getByRole("region", { name: "Payment", exact: true }),
+          page.getByRole("region", { name: "Price details", exact: true }),
         ).toContainText("Amount dueUSD 50.00");
         const split = page.locator(".order-pay-split");
-        await expect(split).toContainText(
-          "WalletUSD 120.00 cash · USD 0.00 credit",
-        );
+        await expect(split).toContainText("Available cashUSD 120.00");
+        await expect(split).toContainText("Spending creditUSD 0.00");
         await expect(split).toContainText("After paymentUSD 70.00 cash");
         // Pay stays pressable; without the tick it names the box and sends nothing.
         await page
@@ -243,9 +249,11 @@ for (const width of [390, 1440]) {
         ).toBeVisible();
         await expect(page.locator('a[href*="nowpayments.io"]')).toHaveCount(0);
         if (mode === "paid")
-          await expect(page.locator(".order-paid-line strong")).toHaveText(
-            "Paid USD 50.00",
-          );
+          await expect(
+            page
+              .getByRole("article", { name: "Payment recorded" })
+              .locator("td .money"),
+          ).toHaveText("USD 50.00");
       }
       await expect(
         page.getByText("Payment asset", { exact: true }),

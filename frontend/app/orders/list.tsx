@@ -1,18 +1,18 @@
 import { useI18n } from "../i18n/provider";
+import { Trans } from "react-i18next";
 import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { offLabel } from "../ui/price";
-import { Trans } from "react-i18next";
 import { Icon } from "../ui/icon";
-import { orderDestination } from "./presentation";
+import { LocalTime } from "../ui/local-time";
 import { activePortal, sessionEventMatches } from "../identity/portal";
-import { useContext, useEffect, useRef } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import {
   Link,
   UNSAFE_DataRouterDataContext,
   useSearchParams,
 } from "../portal-router";
 import type { NavGame } from "../experience/navigation";
-import { RegionError } from "../ui/feedback";
+import { PanelState, RegionError } from "../ui/feedback";
 import { useListRetry } from "../ui/list-retry";
 import {
   listingSchema,
@@ -21,35 +21,42 @@ import {
   orderStatus,
   orderStatusName,
 } from "./model";
-import { nextAction, orderKind, orderTone } from "./presentation";
+import { orderDestination, orderTone } from "./presentation";
 import { useProductNames } from "./product-names";
 import "./order-workspace.css";
+import "./order-page.css";
 import { AuthorizedIdentity } from "../identity/frame";
 import { useResource } from "./resource";
 import { shopRefundText } from "./shop-outcome";
-import { ListFilters } from "../ui/list-filters";
+import { ListPager, ListPill, ListSkeleton, ResultsBar } from "../ui/list-rows";
+import { OrdersHead } from "./orders-head";
 import {
-  Chevron,
-  EmptyPanel,
-  ListPager,
-  ListPill,
-  ListSkeleton,
-  ListTime,
-  ResultsBar,
-  Segments,
-  UnreadBadge,
-} from "../ui/list-rows";
+  OfferArt,
+  packageRanks,
+  useNavGames,
+  useReleases,
+} from "../account/offer-art";
 // Only order IDs and filters, never form bodies. Clear at every identity boundary.
 const listAnchors = new Map<string, string>();
 let listEpoch = 0;
+// A filter change from a later page resets the page view; focus goes back to
+// the control that made it (engineer round 10).
+let refocus = "";
 if (typeof window !== "undefined")
   window.addEventListener("boosterplus:session-changed", (event) => {
     if (!sessionEventMatches(event, activePortal())) return;
     listEpoch++;
     listAnchors.clear();
   });
+
+/**
+ * The customer's orders (canvas board Orders, card #566): the filter card,
+ * one card of order rows, and the pager. Each row shows the product's
+ * picture, its name, reference, game and date, the unread count, the
+ * status and the accepted total.
+ */
 function OrderListView() {
-  const { t, i18n, formatMoney, locale } = useI18n("orders");
+  const { t, i18n, formatMoney, formatNumber, locale } = useI18n("orders");
   const [params, setParams] = useSearchParams();
   const base = "/orders",
     query = new URLSearchParams({
@@ -58,12 +65,30 @@ function OrderListView() {
       search: params.get("search") ?? "",
     });
   const resource = useResource(base + "?" + query.toString(), listingSchema);
-  const productOf = useProductNames(resource.data?.orders, t);
+  const orders = resource.data?.orders;
+  const productOf = useProductNames(orders, t);
+  const games = useNavGames();
+  const releases = useReleases(
+    (orders ?? [])
+      .filter((order) => order.kind === "package")
+      .map((order) => order.slug),
+  );
   const filtered = !!(query.get("search") || query.get("state"));
+  const urlSearch = params.get("search") ?? "";
+  const [draft, setDraft] = useState(urlSearch);
+  // Back and forward bring the field the search they show.
+  const [draftFor, setDraftFor] = useState(urlSearch);
+  if (draftFor !== urlSearch) {
+    setDraftFor(urlSearch);
+    setDraft(urlSearch);
+  }
   // R-013: no Refresh control; the list re-reads when the visitor returns.
   useRefreshOnReturn(resource.reload);
   // Y4: after a keyboard retry, focus the first restored order or the empty state.
-  const { region, retry } = useListRetry(query.toString(), resource);
+  const { region, retry } = useListRetry<HTMLDivElement>(
+    query.toString(),
+    resource,
+  );
   const identity = useContext(AuthorizedIdentity);
   // 04 §12.2 empty state: "Browse <game>" while one game is live.
   const root = useContext(UNSAFE_DataRouterDataContext)?.loaderData.root as
@@ -100,108 +125,205 @@ function OrderListView() {
           if (oldest) listAnchors.delete(oldest);
         }
       }
+      // The anchor belongs to the list it was set on.
+      reference.current = "";
     };
   }, [cacheKey]);
+  // The URL changes before this view re-renders; until it does, a second
+  // change builds on what the first one set, not on this render's params.
+  const applied = useRef<{ from: string; to: URLSearchParams } | null>(null);
+  // Once the view has caught up the guard is spent, so a cleared or
+  // backed-out search can never come back (engineer round 8).
+  useEffect(() => {
+    applied.current = null;
+  }, [params]);
+  const apply = (values: { search?: string; state?: string }) => {
+    const current =
+      applied.current?.from === params.toString() ? applied.current.to : params;
+    const next = new URLSearchParams();
+    const search = values.search ?? current.get("search") ?? "";
+    const state = values.state ?? current.get("state") ?? "";
+    if (search) next.set("search", search);
+    if (state) next.set("state", state);
+    applied.current = { from: params.toString(), to: next };
+    // Only a real page cursor changes the view key and remounts it.
+    refocus = params.get("after")
+      ? document.activeElement?.id || "order-search"
+      : "";
+    setParams(next);
+  };
+  useEffect(() => {
+    if (refocus) document.getElementById(refocus)?.focus();
+    refocus = "";
+  }, []);
+  // Y4: a retry lands on the empty state's heading.
+  const markResult = (heading: HTMLHeadingElement | null) => {
+    heading?.setAttribute("data-list-result", "");
+  };
+  const pageLink = (after: string) =>
+    `${base}?${new URLSearchParams({ ...Object.fromEntries(query), after }).toString()}`;
   return (
-    <section className="orders-workspace-list" ref={region}>
-      {/* R-017: no search or filters before there is a record; they stay
-          while filters are applied so they can be cleared. */}
-      {(filtered || !!resource.data?.orders.length) && (
-        <ListFilters
-          title={t("list.filterOrders", { defaultValue: "Filter orders" })}
-          values={{
-            search: params.get("search") ?? "",
-            state: params.get("state") ?? "",
+    <div className="op-page" ref={region}>
+      <OrdersHead
+        title={t("list.orders", { defaultValue: "Orders" })}
+        lead={t("list.yourBoostsPurchasesAndAccounts", {
+          defaultValue: "Your boosts, purchases and accounts.",
+        })}
+      />
+      {/* R-017: no search or filters once the list is known to be empty;
+          they stay while filters are applied so they can be cleared, and
+          while loading so they never push the list down. */}
+      {(filtered ||
+        (resource.loading && !resource.data) ||
+        !!resource.data?.orders.length) && (
+        <form
+          className="ui-card op-filters"
+          data-tight
+          role="search"
+          aria-label={t("list.filterOrders", { defaultValue: "Filter orders" })}
+          onSubmit={(event) => {
+            event.preventDefault();
+            apply({ search: draft.trim() });
           }}
-          search={{
-            key: "search",
-            label: t("list.searchGameOrFullOrderID", {
-              defaultValue: "Search game or full order ID",
-            }),
-            submit: t("list.search", { defaultValue: "Search" }),
-          }}
-          fields={[
-            {
-              key: "state",
-              label: t("list.orderStatus", { defaultValue: "Order status" }),
-              options: [
-                ["", t("list.allStatuses", { defaultValue: "All statuses" })],
-                ...states.map((v) => [v, stateOption(v, t)] as const),
-              ],
-            },
-          ]}
-          apply={(values) => {
-            setParams(values);
-          }}
+        >
+          <div className="ui-field op-filter-search">
+            <label htmlFor="order-search">
+              {t("list.searchGameOrFullOrderID", {
+                defaultValue: "Search game or full order ID",
+              })}
+            </label>
+            <input
+              id="order-search"
+              type="search"
+              value={draft}
+              placeholder={t("list.searchPlaceholder", {
+                defaultValue: "Game or full order ID",
+              })}
+              onChange={(event) => {
+                setDraft(event.target.value);
+              }}
+            />
+            {/* For voice control and keyboards without Go: hidden until it
+                takes keyboard focus (the canvas draws none). */}
+            <button
+              type="submit"
+              className="btn op-filter-submit"
+              data-variant="secondary"
+            >
+              {t("list.search", { defaultValue: "Search" })}
+            </button>
+          </div>
+          <div className="ui-field op-filter-state">
+            <label htmlFor="order-state">
+              {t("list.orderStatus", { defaultValue: "Order status" })}
+            </label>
+            <select
+              id="order-state"
+              value={params.get("state") ?? ""}
+              onChange={(event) => {
+                // The search applies only on Enter; an unsent draft stays a draft.
+                apply({ state: event.target.value });
+              }}
+            >
+              <option value="">
+                {t("list.allStatuses", { defaultValue: "All statuses" })}
+              </option>
+              {states.map((value) => (
+                <option key={value} value={value}>
+                  {stateOption(value, t)}
+                </option>
+              ))}
+            </select>
+          </div>
+        </form>
+      )}
+      {/* The filters apply in place, so the count is announced (WCAG 4.1.3).
+          Both regions stay mounted through loading and only their text
+          changes, so screen readers announce each new result. */}
+      <div className="ui-visually-hidden">
+        <ResultsBar
+          count={resource.data ? resource.data.orders.length : null}
+          singular="order"
+          plural="orders"
+          more={!!resource.data?.next}
+        />
+        <p role="status">
+          {filtered && resource.data && !resource.data.orders.length
+            ? t("list.noOrdersMatchTheseFilters", {
+                defaultValue: "No orders match these filters",
+              })
+            : ""}
+        </p>
+      </div>
+      {!!resource.error && !!resource.data && (
+        <RegionError
+          error={resource.error}
+          message={t("list.weCouldnTRefreshYourOrders", {
+            defaultValue: "We couldn’t refresh your orders.",
+          })}
         />
       )}
-      <>
-        {/* A failed first load is one PanelState with "Try again" (§6.6);
-            the results bar and its Refresh wait for a list. */}
-        {resource.data && (
-          <ResultsBar
-            count={resource.data.orders.length}
-            singular="order"
-            plural="orders"
-            more={!!resource.data.next}
+      {!resource.data ? (
+        resource.loading ? (
+          <ListSkeleton
+            label={t("list.loadingOrders", {
+              defaultValue: "Loading orders…",
+            })}
+            variant="rows"
           />
-        )}
-        {!!resource.error && !!resource.data && (
+        ) : (
           <RegionError
             error={resource.error}
-            message={t("list.weCouldnTRefreshYourOrders", {
-              defaultValue: "We couldn’t refresh your orders.",
+            message={t("list.weCouldnTLoadYourOrders", {
+              defaultValue: "We couldn’t load your orders.",
             })}
+            retry={retry}
           />
-        )}
-        {!resource.data ? (
-          resource.loading ? (
-            <ListSkeleton
-              label={t("list.loadingOrders", {
-                defaultValue: "Loading orders…",
-              })}
-              variant="cards"
-            />
-          ) : (
-            <RegionError
-              error={resource.error}
-              message={t("list.weCouldnTLoadYourOrders", {
-                defaultValue: "We couldn’t load your orders.",
-              })}
-              retry={retry}
-            />
-          )
-        ) : resource.data.orders.length === 0 ? (
-          filtered ? (
-            <EmptyPanel
+        )
+      ) : !resource.data.orders.length ? (
+        <div className="op-empty">
+          {filtered ? (
+            <PanelState
+              kind="empty"
+              icon="magnifying-glass"
+              headingRef={markResult}
               title={t("list.noOrdersMatchTheseFilters", {
                 defaultValue: "No orders match these filters",
+              })}
+              description={t("list.tryAnotherStatusOrSearch", {
+                defaultValue: "Try another status or search.",
               })}
             >
               <button
                 type="button"
-                className="list-text-button"
+                className="btn"
+                data-variant="secondary"
                 onClick={() => {
-                  setParams({});
+                  setDraft("");
+                  apply({ search: "", state: "" });
                 }}
               >
                 {t("list.clearFilters", { defaultValue: "Clear filters" })}
               </button>
-            </EmptyPanel>
+            </PanelState>
           ) : (
-            <EmptyPanel
+            <PanelState
+              kind="empty"
+              icon="package"
+              headingRef={markResult}
               title={t("list.noOrdersYet", { defaultValue: "No orders yet" })}
-              icon="receipt"
+              description={t("list.yourBoostsPurchasesAndAccountsWillAppear", {
+                defaultValue:
+                  "Your boosts, purchases and accounts will appear here.",
+              })}
             >
-              <p>
-                {t("list.yourBoostsPurchasesAndAccountsWillAppear", {
-                  defaultValue:
-                    "Your boosts, purchases and accounts will appear here.",
-                })}
-              </p>
-              {onlyGame ? (
+              <Link className="btn" data-variant="primary" to="/games">
+                {t("list.exploreGames", { defaultValue: "Explore games" })}
+              </Link>
+              {onlyGame && (
                 <Link
-                  className="button secondary compact"
+                  className="btn"
+                  data-variant="secondary"
                   to={`/games/${onlyGame.slug}`}
                 >
                   {t("list.browseGame", {
@@ -209,183 +331,188 @@ function OrderListView() {
                     game: onlyGame.name,
                   })}
                 </Link>
-              ) : (
-                <Link className="button secondary compact" to="/games">
-                  {t("list.exploreGames", { defaultValue: "Explore games" })}
-                </Link>
               )}
-            </EmptyPanel>
-          )
-        ) : (
-          <ul className="order-list customer-order-list">
-            {resource.data.orders.map((order) => (
+            </PanelState>
+          )}
+        </div>
+      ) : (
+        <ul className="ui-card op-rows">
+          {resource.data.orders.map((order) => {
+            const product = productOf(order);
+            // shortcut: rank emblems come from the live catalog release, not
+            // the order snapshot; read the snapshot if an old package changes.
+            const ranks =
+              order.kind === "package"
+                ? packageRanks(
+                    releases?.get(order.slug),
+                    order.package,
+                    order.variant,
+                  )
+                : undefined;
+            const price = order.accepted_price;
+            const reduced =
+              !!price?.original_minor &&
+              BigInt(price.original_minor) > BigInt(price.amount_minor);
+            const refund = shopRefundText(order, t, locale);
+            // An older read has only the flag: a dot, never an invented count.
+            const unread = order.unread_count ?? 0;
+            return (
               <li key={order.id} data-order-id={order.id}>
                 <Link
                   data-list-result
-                  className="order-card"
+                  className="op-row"
                   to={orderDestination(order)}
                   aria-label={
-                    order.unread
-                      ? t("list.viewUnreadOrder", {
+                    unread > 0
+                      ? t("list.viewOrderUnreadCount", {
                           defaultValue:
-                            "View order {{id}} · {{product}} · {{game}} · {{status}} · unread messages",
+                            "View order {{id}} · {{product}} · {{game}} · {{status}} · {{unread}}",
                           id: order.id,
-                          product: productOf(order),
+                          product,
                           game: order.game_name,
                           status: orderStatus(order, t),
+                          unread: t("customerWorkspace.unreadMessages", {
+                            count: unread,
+                            countLabel: formatNumber(unread),
+                            defaultValue_one: "{{countLabel}} unread message",
+                            defaultValue_other:
+                              "{{countLabel}} unread messages",
+                          }),
                         })
-                      : t("list.viewOrder", {
-                          defaultValue:
-                            "View order {{id}} · {{product}} · {{game}} · {{status}}",
-                          id: order.id,
-                          product: productOf(order),
-                          game: order.game_name,
-                          status: orderStatus(order, t),
-                        })
+                      : order.unread
+                        ? t("list.viewUnreadOrder", {
+                            defaultValue:
+                              "View order {{id}} · {{product}} · {{game}} · {{status}} · unread messages",
+                            id: order.id,
+                            product,
+                            game: order.game_name,
+                            status: orderStatus(order, t),
+                          })
+                        : t("list.viewOrder", {
+                            defaultValue:
+                              "View order {{id}} · {{product}} · {{game}} · {{status}}",
+                            id: order.id,
+                            product,
+                            game: order.game_name,
+                            status: orderStatus(order, t),
+                          })
                   }
                   state={{ orderListSearch: params.toString() }}
                   onClick={() => {
                     anchor.current = order.id;
                   }}
                 >
-                  <span className="order-card-main">
-                    <span className="order-card-title">
-                      {/* R-076: the product leads; the game moves to the
-                          meta line. */}
-                      <strong className="order-card-game" dir="auto">
-                        {productOf(order)}
+                  <span className="op-row-start">
+                    <OfferArt
+                      slug={order.slug}
+                      approved={games.get(order.slug)?.art}
+                      rank={ranks?.[1]}
+                      size="row"
+                    />
+                    <span className="op-row-text">
+                      <strong>
+                        <bdi>{product}</bdi>
                       </strong>
-                      <span className="order-card-badges">
-                        <ListPill tone={orderTone(order)}>
-                          {orderStatusName(order, t)}
-                        </ListPill>
-                        {order.unread && (
-                          <UnreadBadge>
-                            {t("list.unreadMessages", {
-                              defaultValue: "Unread messages",
-                            })}
-                          </UnreadBadge>
-                        )}
-                      </span>
-                    </span>
-                    <span className="order-card-meta">
-                      <Segments>
-                        {/* Round 8 note: a title that is already the kind
-                            (shop and account orders) doesn't repeat it. */}
-                        {productOf(order) !== orderKind(order.kind, t) && (
-                          <span>{orderKind(order.kind, t)}</span>
-                        )}
-                        <span>{order.game_name}</span>
-                        {/* The order ID in mono (04 §12.2). */}
+                      {/* Each part keeps to one line; the line breaks between. */}
+                      <small className="op-row-meta">
                         <span>
                           <Trans
                             i18n={i18n}
                             t={t}
-                            i18nKey="list.reference"
-                            defaults="Ref <id>{{id}}</id>"
+                            i18nKey="list.orderReference"
+                            defaults="Order <id>{{id}}</id>"
                             values={{ id: order.id.slice(0, 8) }}
-                            components={{
-                              id: <bdi className="order-card-id" />,
-                            }}
+                            components={{ id: <bdi className="mono" /> }}
                           />
-                        </span>
-                      </Segments>
-                    </span>
-                    <span className="order-card-next order-next-label">
-                      {nextAction(order, t)}
-                    </span>
-                    {shopRefundText(order, t, locale) && (
-                      <span className="order-card-note">
-                        {shopRefundText(order, t, locale)}
-                      </span>
-                    )}
-                  </span>
-                  <span className="order-card-aside">
-                    {order.accepted_price && (
-                      <span className="order-list-price order-card-price">
-                        <span className="order-card-price-label">
-                          {t("list.acceptedTotal", {
-                            defaultValue: "Accepted total",
-                          })}
                         </span>{" "}
-                        {/* Round 12 (L7): champagne, as on the admin lists
-                            and the record's amount due. */}
+                        {/* Each dot travels with the item after it, so a
+                            wrap never leaves one at a line end. */}
+                        <span>
+                          · <bdi>{order.game_name}</bdi>
+                        </span>{" "}
+                        <span>
+                          ·{" "}
+                          <bdi>
+                            <LocalTime value={order.created_at} style="date" />
+                          </bdi>
+                        </span>
+                      </small>
+                      {refund && <small>{refund}</small>}
+                    </span>
+                  </span>
+                  <span className="op-row-end">
+                    {unread > 0 ? (
+                      <span className="ui-count-badge" aria-hidden="true">
+                        {formatNumber(unread)}
+                      </span>
+                    ) : (
+                      order.unread && (
                         <span
-                          className="ui-price"
-                          data-size="inline"
-                          data-tone="champagne"
-                        >
-                          <strong className="ui-price-now">
-                            {formatMoney(
-                              order.accepted_price.amount_minor,
-                              order.accepted_price.currency,
-                            )}
-                          </strong>
-                          {order.accepted_price.original_minor &&
-                            BigInt(order.accepted_price.original_minor) >
-                              BigInt(order.accepted_price.amount_minor) && (
-                              <s className="ui-price-was">
-                                <span className="ui-visually-hidden">
-                                  {t("list.originalPrice", {
-                                    defaultValue: "Original price",
-                                  })}{" "}
-                                </span>
-                                {formatMoney(
-                                  order.accepted_price.original_minor,
-                                  order.accepted_price.currency,
-                                )}
-                              </s>
-                            )}
-                          {order.accepted_price.discount_percent_off !==
-                            undefined && (
+                          className="ui-dot"
+                          data-tone="ok"
+                          aria-hidden="true"
+                        />
+                      )
+                    )}
+                    <ListPill tone={orderTone(order)}>
+                      {orderStatusName(order, t)}
+                    </ListPill>
+                    <span className="op-row-price">
+                      {price ? (
+                        <>
+                          {reduced && price.original_minor && (
+                            <s className="op-row-was">
+                              <span className="ui-visually-hidden">
+                                {t("list.originalPrice", {
+                                  defaultValue: "Original price",
+                                })}{" "}
+                              </span>
+                              {formatMoney(
+                                price.original_minor,
+                                price.currency,
+                              )}
+                            </s>
+                          )}
+                          <span className="money">
+                            {formatMoney(price.amount_minor, price.currency)}
+                          </span>
+                          {price.discount_percent_off !== undefined && (
                             <span
                               className="ui-price-off badge"
                               data-kind="discount"
                             >
-                              {offLabel(
-                                order.accepted_price.discount_percent_off,
-                                t,
-                                locale,
-                              )}
+                              {offLabel(price.discount_percent_off, t, locale)}
                             </span>
                           )}
+                        </>
+                      ) : (
+                        <span className="op-subtle" aria-hidden="true">
+                          —
                         </span>
-                      </span>
-                    )}
-                    <span className="order-card-date">
-                      <Trans
-                        i18n={i18n}
-                        t={t}
-                        i18nKey="list.updated"
-                        defaults="Updated <time/>"
-                        components={{
-                          time: <ListTime iso={order.updated_at} />,
-                        }}
-                      />
+                      )}
                     </span>
                   </span>
-                  <Chevron />
                 </Link>
               </li>
-            ))}
-          </ul>
-        )}
-      </>
+            );
+          })}
+        </ul>
+      )}
       {resource.data && (params.get("after") || resource.data.next) && (
         <ListPager>
-          {params.get("after") && (
-            <Link
-              className="button secondary compact"
-              to={`${base}?${new URLSearchParams({ ...Object.fromEntries(query), after: "" }).toString()}`}
-            >
+          {params.get("after") ? (
+            <Link className="btn" data-variant="quiet" to={pageLink("")}>
               <Icon name="arrow-left" size="sm" directional />
               {t("list.newestOrders", { defaultValue: "Newest orders" })}
             </Link>
+          ) : (
+            <span />
           )}
           {resource.data.next && (
             <Link
-              className="button secondary compact"
-              to={`${base}?${new URLSearchParams({ ...Object.fromEntries(query), after: resource.data.next }).toString()}`}
+              className="btn"
+              data-variant="secondary"
+              to={pageLink(resource.data.next)}
             >
               {t("list.nextOrders", { defaultValue: "Next orders" })}
               <Icon name="arrow-right" size="sm" directional />
@@ -393,11 +520,13 @@ function OrderListView() {
           )}
         </ListPager>
       )}
-    </section>
+    </div>
   );
 }
 
 export default function OrderList() {
   const [params] = useSearchParams();
-  return <OrderListView key={"customer:" + params.toString()} />;
+  // A new page starts fresh; a filter change keeps the view, so focus stays
+  // on the control and an unsent search draft stays (engineer round 6).
+  return <OrderListView key={"customer:" + (params.get("after") ?? "")} />;
 }

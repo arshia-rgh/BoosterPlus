@@ -286,7 +286,18 @@
     "progressAfterPayment": "Прогресс и расписание станут доступны после подтверждения оплаты.",
     "agreedClock": "Срок отсчитывается в календарных часах с момента, когда оплата подтверждена и предоставлены необходимые для выполнения заказа сведения и доступ.",
     "copyFailedFullReference": "Не удалось скопировать. Полный номер: {{id}}.",
-    "copy": "Копировать"
+    "copy": "Копировать",
+    "backToOrders": "Заказы",
+    "acceptedKeepsItsTerms": "Принятое соглашение сохраняет свои условия.",
+    "acceptedOn": "Принято <time/>.",
+    "percentReported": "Заявлено {{percent}}",
+    "progress": "Прогресс",
+    "reportedProgress": "Заявленный прогресс",
+    "total": "Итого",
+    "unreadMessages_one": "{{countLabel}} непрочитанное сообщение",
+    "unreadMessages_few": "{{countLabel}} непрочитанных сообщения",
+    "unreadMessages_many": "{{countLabel}} непрочитанных сообщений",
+    "unreadMessages_other": "{{countLabel}} непрочитанного сообщения"
   },
   "orderStatusBanner": {
     "inProgress": "В работе",
@@ -362,7 +373,9 @@
     "latestExplanation": "Последнее пояснение: {{reason}}",
     "rejectThisRequest": "Отклонить этот запрос?",
     "theCustomerSeesYourExplanation": "Клиент увидит ваше пояснение.",
-    "keepReviewing": "Продолжить проверку"
+    "keepReviewing": "Продолжить проверку",
+    "noPaymentVerifiedSeePaymentTab": "По этому заказу ещё нет подтверждённой оплаты. Откройте вкладку «Оплата».",
+    "selectionLabel": "<label>{{label}}</label>:"
   },
   "quoteEditor": {
     "preparing": "Подготавливаем…",
@@ -431,7 +444,14 @@
     "viewOrder": "Открыть заказ {{id}} · {{product}} · {{game}} · {{status}}",
     "reference": "Номер <id>{{id}}</id>",
     "newestOrders": "Новые заказы",
-    "nextOrders": "Следующие заказы"
+    "nextOrders": "Следующие заказы",
+    "order": "Заказ",
+    "orders": "Заказы",
+    "searchPlaceholder": "Игра или полный ID заказа",
+    "tryAnotherStatusOrSearch": "Попробуйте другой статус или запрос.",
+    "yourBoostsPurchasesAndAccounts": "Ваши бусты, покупки и аккаунты.",
+    "viewOrderUnreadCount": "Открыть заказ {{id}} · {{product}} · {{game}} · {{status}} · {{unread}}",
+    "orderReference": "Заказ <id>{{id}}</id>"
   },
   "shopOutcome": {
     "deliveryFailed": "Выдача не удалась",

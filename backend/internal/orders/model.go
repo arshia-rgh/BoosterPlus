@@ -125,17 +125,21 @@ type Summary struct {
 	Staff             *StaffSummary         `json:"staff,omitempty"`
 	AcceptedPrice     *ListPrice            `json:"accepted_price,omitempty"`
 	Unread            *bool                 `json:"unread,omitempty"`
-	ID                string                `json:"id"`
-	Version           int                   `json:"version"`
-	Kind              string                `json:"kind"`
-	State             string                `json:"state"`
-	Slug              string                `json:"slug"`
-	Service           string                `json:"service"`
-	Package           string                `json:"package"`
-	Variant           string                `json:"variant"`
-	GameName          string                `json:"game_name"`
-	CreatedAt         time.Time             `json:"created_at"`
-	UpdatedAt         time.Time             `json:"updated_at"`
+	// UnreadCount is how many incoming messages the reader has not read across
+	// the order's threads (card #566). The customer and staff lists and the
+	// customer record set it; it is absent when the count could not be read.
+	UnreadCount *int      `json:"unread_count,omitempty"`
+	ID          string    `json:"id"`
+	Version     int       `json:"version"`
+	Kind        string    `json:"kind"`
+	State       string    `json:"state"`
+	Slug        string    `json:"slug"`
+	Service     string    `json:"service"`
+	Package     string    `json:"package"`
+	Variant     string    `json:"variant"`
+	GameName    string    `json:"game_name"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
 
 	// Title is the product name from the order's immutable snapshots (see
 	// orderTitle); it is omitted when those snapshots carry no usable name.

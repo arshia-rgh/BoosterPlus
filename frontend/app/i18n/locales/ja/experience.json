@@ -50,6 +50,8 @@
     "yourBoost": "ブースティング"
   },
   "orderProgress": {
-    "orderSteps": "注文の手順"
+    "orderSteps": "注文の手順",
+    "stepCompleted": "完了",
+    "stepNotStarted": "未開始"
   }
 }

@@ -85,7 +85,21 @@
     "paidFromYourWalletRich": "<amount/> payés depuis votre portefeuille",
     "paidFromTheirWalletRich": "<amount/> payés depuis son portefeuille",
     "cashOnlyRich": "<detail/> en fonds",
-    "walletCheckExpired": "Cette vérification du portefeuille a expiré."
+    "walletCheckExpired": "Cette vérification du portefeuille a expiré.",
+    "availableCash": "Fonds disponibles",
+    "spendingCredit": "Crédit d’achat",
+    "creditFirstWalletOnly": "Le crédit est utilisé en premier, puis les fonds. Ni carte ni crypto à cette étape.",
+    "openMessages": "Ouvrir les messages",
+    "paidFromCash": "Payé avec les fonds",
+    "paidFromCredit": "Payé avec le crédit",
+    "receipt": "Reçu",
+    "recordingYourPayment": "Enregistrement de votre paiement… Gardez cette page ouverte.",
+    "total": "Total",
+    "walletActivity": "Activité du portefeuille",
+    "receiptDetail": "Détail du reçu",
+    "value": "Valeur",
+    "fromCash": "Avec les fonds",
+    "fromCredit": "Avec le crédit"
   },
   "refundRows": {
     "refunds": "Remboursements",

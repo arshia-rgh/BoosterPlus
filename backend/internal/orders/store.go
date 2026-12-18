@@ -125,6 +125,15 @@ func (s *Store) Get(ctx context.Context, p *identity.Principal, id string, admin
 	}
 	result, err := view(ctx, s.client, row)
 	if !admin {
+		if err == nil {
+			// The record's Messages tab shows the customer's unread count (card
+			// #566), from the threads that tab opens. The count is optional: a
+			// failed read leaves it out rather than failing the order.
+			if counts, countErr := s.unreadCounts(ctx, p.User.ID, false, false, []*ent.Order{row}); countErr == nil {
+				count := counts[row.ID]
+				result.Order.UnreadCount = &count
+			}
+		}
 		return result.Customer(), err
 	}
 	if err == nil {

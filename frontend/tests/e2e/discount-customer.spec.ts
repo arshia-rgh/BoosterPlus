@@ -983,7 +983,7 @@ test("accepted order list shows the saved original and accepted price", async ({
 }) => {
   const unexpected = await isolate(page);
   await page.goto(origin + "/?view=orders");
-  const price = page.locator(".order-list-price");
+  const price = page.locator(".op-row-price");
   await expect(price).toContainText("USD 63.75");
   await expect(price.locator("s")).toHaveText("Original price USD 75.00");
   await expect(price.getByText("−15%", { exact: true })).toHaveCount(1);

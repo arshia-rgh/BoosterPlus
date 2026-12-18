@@ -4,8 +4,14 @@ import { Icon } from "../ui/icon";
 
 // A fixed package (and a shop or account purchase) is bought at a known price,
 // so it has no agreement step. A custom request is priced by PLAYORA first.
-const packageSteps = ["ordered", "paid", "in-progress", "done"] as const;
-const customSteps = ["requested", "price-accepted", "paid", "done"] as const;
+// orderStep indexes these; the customer order head (card #566) draws them.
+export const packageSteps = ["ordered", "paid", "in-progress", "done"] as const;
+export const customSteps = [
+  "requested",
+  "price-accepted",
+  "paid",
+  "done",
+] as const;
 
 /** Where an order sits in its four steps. Null once it has ended early. */
 export function orderStep(detail: Detail): number | null {

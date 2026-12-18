@@ -21,6 +21,7 @@ import { DiscountedPrice, type PriceView } from "../ui/price";
 import { priceLineLabels } from "../ui/price-line-label";
 import { PriceLineText } from "../ui/price-line-text";
 import { Skeleton } from "../ui/primitives";
+import { Note } from "../ui/note";
 import {
   balanceSchema,
   refreshWallet,
@@ -214,26 +215,18 @@ function PayTotal({ detail }: { detail: Detail }) {
         }
       : {}),
   };
-  // One amount only; its parts show when there is more than the amount to say.
-  // They are part of what is paid for, so they stay visible (§6.9).
+  // The price parts always show: they are part of what is paid for (§6.9).
   const lines = data.lines;
   const lineLabel = priceLineLabels(data, t, locale, {
     fixedShop:
       detail.order.kind === "shop" &&
       detail.estimate.evaluator === "fixed_shop_price",
   });
-  const details =
-    lines.length > 1 ||
-    (lines.length === 1 && lines[0]?.amount_minor !== data.amount_minor);
+  // Card #566: the lines always show under the card's "Price details".
   return (
     <>
-      {details && (
-        <dl
-          className="order-pay-lines order-pay-prices"
-          aria-label={t("checkout.priceDetails", {
-            defaultValue: "Price details",
-          })}
-        >
+      {lines.length > 0 && (
+        <dl className="order-pay-lines order-pay-prices">
           {lines.map((line) => (
             <div key={line.key}>
               <dt>
@@ -255,7 +248,12 @@ function PayTotal({ detail }: { detail: Detail }) {
   );
 }
 
-/** The card a customer pays from: steps, heading, total, then the one state. */
+/**
+ * What a customer pays (canvas OrderDetail, Payment): "Price details" with
+ * the lines and the amount due, then the raised "Pay from your wallet" card
+ * with the one state. The terms sit in its consent box, never in a
+ * disclosure (§6.9).
+ */
 function PayCard({
   detail,
   children,
@@ -265,6 +263,7 @@ function PayCard({
 }) {
   const { t } = useI18n("payments");
   const id = useId();
+  const walletID = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const state: unknown = useLocation().state;
   const focus =
@@ -277,19 +276,26 @@ function PayCard({
     if (focus) heading.current?.focus();
   }, [focus]);
   return (
-    <section
-      className="catalog-section order-pay"
-      aria-labelledby={id}
-      data-money-card
-    >
-      {/* F-03: the order record keeps only its order tracker; the purchase
-          stepper belongs to the purchase flow, which is over by now. */}
-      <h2 id={id} ref={heading} tabIndex={-1}>
-        {t("checkout.payment", { defaultValue: "Payment" })}
-      </h2>
-      <PayTotal detail={detail} />
-      {children}
-    </section>
+    <div className="order-pay op-pay" data-money-card>
+      <section className="ui-card op-pay-price" aria-labelledby={id}>
+        <h2 id={id} ref={heading} tabIndex={-1} className="op-card-title">
+          {t("checkout.priceDetails", { defaultValue: "Price details" })}
+        </h2>
+        <PayTotal detail={detail} />
+      </section>
+      <section
+        className="ui-card op-pay-wallet"
+        data-raised
+        aria-labelledby={walletID}
+      >
+        <h2 id={walletID} className="op-card-title">
+          {t("checkout.payFromYourWallet", {
+            defaultValue: "Pay from your wallet",
+          })}
+        </h2>
+        {children}
+      </section>
+    </div>
   );
 }
 
@@ -419,15 +425,6 @@ function PayFromWallet({
       setBusy(false);
     }
   };
-  const terms = (
-    <PaymentTerms
-      policy={policy.data}
-      lead={t("checkout.creditFirst", {
-        defaultValue:
-          "Credit is used first. A refund goes back to the same cash and credit.",
-      })}
-    />
-  );
   if (wallet.error || funding.error)
     return (
       <div className="order-pay-state">
@@ -475,16 +472,134 @@ function PayFromWallet({
         </p>
         <Skeleton label="" lines={2} />
         <PayBar amount={total}>
-          <Action disabled onClick={() => undefined}>
-            {"Pay " + total}
+          <Action size="lg" disabled onClick={() => undefined}>
+            {t("checkout.payAmount", {
+              defaultValue: "Pay {{amount}}",
+              amount: total,
+            })}
           </Action>
         </PayBar>
       </div>
     );
-  if (!quote.sufficient)
-    return (
-      <div className="order-pay-state">
-        <p>
+  const cash = wallet.data.available_minor;
+  const credit = quote.eligible_promo_minor;
+  // What the wallet keeps once this payment's server-quoted split is taken.
+  const cashAfter = BigInt(cash) - BigInt(quote.cash_minor);
+  const creditAfter = BigInt(credit) - BigInt(quote.promo_minor);
+  const promo = BigInt(quote.promo_minor) > 0n;
+  // Short: Pay stays in place but off, and the note says why (card #566).
+  const short = !quote.sufficient;
+  return (
+    // The card's "Pay from your wallet" region names this; no second legend.
+    <fieldset className="order-pay-form op-pay-form" disabled={busy}>
+      <dl className="order-pay-split op-pay-rows">
+        <div>
+          <dt>
+            {t("checkout.availableCash", { defaultValue: "Available cash" })}
+          </dt>
+          <dd className="money" data-money-slot>
+            {usd(cash, locale)}
+          </dd>
+        </div>
+        <div>
+          <dt>
+            {t("checkout.spendingCredit", { defaultValue: "Spending credit" })}
+          </dt>
+          <dd className="money" data-money-slot>
+            {usd(credit, locale)}
+          </dd>
+        </div>
+        {!short && promo && (
+          <div>
+            <dt>
+              {t("checkout.creditUsedFirst", {
+                defaultValue: "Credit used first",
+              })}
+            </dt>
+            <dd>
+              <span className="order-pay-amount" data-money-slot>
+                {usd(quote.promo_minor, locale)}
+              </span>
+            </dd>
+          </div>
+        )}
+        {!short && (
+          <div>
+            <dt>
+              {t("checkout.afterPayment", { defaultValue: "After payment" })}
+            </dt>
+            <dd>
+              {promo ? (
+                <Trans
+                  i18n={i18n}
+                  t={t}
+                  i18nKey="checkout.cashCredit"
+                  defaults="<detail/> cash · <detail1/> credit"
+                  values={{}}
+                  components={{
+                    detail: (
+                      <span className="order-pay-amount" data-money-slot>
+                        {usd(
+                          (cashAfter >= 0n ? cashAfter : 0n).toString(),
+                          locale,
+                        )}
+                      </span>
+                    ),
+                    detail1: (
+                      <span className="order-pay-amount" data-money-slot>
+                        {usd(
+                          (creditAfter >= 0n ? creditAfter : 0n).toString(),
+                          locale,
+                        )}
+                      </span>
+                    ),
+                  }}
+                />
+              ) : (
+                <Trans
+                  i18n={i18n}
+                  t={t}
+                  i18nKey="checkout.cashOnlyRich"
+                  defaults="<detail/> cash"
+                  values={{}}
+                  components={{
+                    detail: (
+                      <span className="order-pay-amount" data-money-slot>
+                        {usd(
+                          (cashAfter >= 0n ? cashAfter : 0n).toString(),
+                          locale,
+                        )}
+                      </span>
+                    ),
+                  }}
+                />
+              )}
+            </dd>
+          </div>
+        )}
+      </dl>
+      {short && (
+        <Note
+          tone="warning"
+          action={
+            // Opens the top-up dialog prefilled with the shortfall (04 §9.2).
+            <Anchor
+              className="button secondary"
+              data-size="sm"
+              href={
+                "/account/wallet?" +
+                new URLSearchParams({
+                  action: "topup",
+                  order: detail.order.id,
+                  amount: quote.shortfall_minor,
+                }).toString()
+              }
+            >
+              {t("checkout.topUp", { defaultValue: "Top up " }) +
+                usd(quote.shortfall_minor, locale)}
+            </Anchor>
+          }
+        >
           <Trans
             i18n={i18n}
             t={t}
@@ -502,132 +617,8 @@ function PayFromWallet({
               ),
             }}
           />
-        </p>
-        <PayBar amount={total}>
-          {/* Opens the top-up dialog prefilled with the shortfall (04 §9.2). */}
-          <Anchor
-            className="button"
-            href={
-              "/account/wallet?" +
-              new URLSearchParams({
-                action: "topup",
-                order: detail.order.id,
-                amount: quote.shortfall_minor,
-              }).toString()
-            }
-          >
-            {t("checkout.topUp", { defaultValue: "Top up " }) +
-              usd(quote.shortfall_minor, locale)}
-          </Anchor>
-        </PayBar>
-        {terms}
-      </div>
-    );
-  const cash = wallet.data.available_minor;
-  const credit = quote.eligible_promo_minor;
-  // What the wallet keeps once this payment's server-quoted split is taken.
-  const cashAfter = BigInt(cash) - BigInt(quote.cash_minor);
-  const creditAfter = BigInt(credit) - BigInt(quote.promo_minor);
-  const promo = BigInt(quote.promo_minor) > 0n;
-  return (
-    <fieldset className="order-pay-form" disabled={busy}>
-      <legend className="ui-visually-hidden">
-        {t("checkout.payFromYourWallet", {
-          defaultValue: "Pay from your wallet",
-        })}
-      </legend>
-      <dl className="order-pay-split">
-        <div>
-          <dt>{t("checkout.wallet", { defaultValue: "Wallet" })}</dt>
-          <dd>
-            <Trans
-              i18n={i18n}
-              t={t}
-              i18nKey="checkout.cashCredit"
-              defaults="<detail/> cash · <detail1/> credit"
-              values={{}}
-              components={{
-                detail: (
-                  <span className="order-pay-amount" data-money-slot>
-                    {usd(cash, locale)}
-                  </span>
-                ),
-                detail1: (
-                  <span className="order-pay-amount" data-money-slot>
-                    {usd(credit, locale)}
-                  </span>
-                ),
-              }}
-            />
-          </dd>
-        </div>
-        {promo && (
-          <div>
-            <dt>
-              {t("checkout.creditUsedFirst", {
-                defaultValue: "Credit used first",
-              })}
-            </dt>
-            <dd>
-              <span className="order-pay-amount" data-money-slot>
-                {usd(quote.promo_minor, locale)}
-              </span>
-            </dd>
-          </div>
-        )}
-        <div>
-          <dt>
-            {t("checkout.afterPayment", { defaultValue: "After payment" })}
-          </dt>
-          <dd>
-            {promo ? (
-              <Trans
-                i18n={i18n}
-                t={t}
-                i18nKey="checkout.cashCredit"
-                defaults="<detail/> cash · <detail1/> credit"
-                values={{}}
-                components={{
-                  detail: (
-                    <span className="order-pay-amount" data-money-slot>
-                      {usd(
-                        (cashAfter >= 0n ? cashAfter : 0n).toString(),
-                        locale,
-                      )}
-                    </span>
-                  ),
-                  detail1: (
-                    <span className="order-pay-amount" data-money-slot>
-                      {usd(
-                        (creditAfter >= 0n ? creditAfter : 0n).toString(),
-                        locale,
-                      )}
-                    </span>
-                  ),
-                }}
-              />
-            ) : (
-              <Trans
-                i18n={i18n}
-                t={t}
-                i18nKey="checkout.cashOnlyRich"
-                defaults="<detail/> cash"
-                values={{}}
-                components={{
-                  detail: (
-                    <span className="order-pay-amount" data-money-slot>
-                      {usd(
-                        (cashAfter >= 0n ? cashAfter : 0n).toString(),
-                        locale,
-                      )}
-                    </span>
-                  ),
-                }}
-              />
-            )}
-          </dd>
-        </div>
-      </dl>
+        </Note>
+      )}
       {expired && (
         <div className="order-pay-expired">
           <p role="status">
@@ -671,12 +662,19 @@ function PayFromWallet({
             policy.id,
             quote.funding_token,
           ])}
-          disabled={busy || submitted || expired || funding.loading}
+          disabled={busy || submitted || expired || funding.loading || short}
         />
       </ActionFields>
       <ErrorNotice error={error} message={refusalMessage(error, t)} />
+      {busy && (
+        <p role="status" className="op-small">
+          {t("checkout.recordingYourPayment", {
+            defaultValue: "Recording your payment… Keep this page open.",
+          })}
+        </p>
+      )}
       <PayBar amount={total}>
-        <Action disabled={blocked} onClick={() => void pay()}>
+        <Action size="lg" disabled={blocked} onClick={() => void pay()}>
           {submitted
             ? t("checkout.paymentRecorded", {
                 defaultValue: "Payment recorded",
@@ -689,6 +687,12 @@ function PayFromWallet({
                 })}
         </Action>
       </PayBar>
+      <p className="op-small op-subtle">
+        {t("checkout.creditFirstWalletOnly", {
+          defaultValue:
+            "Credit is used first, then cash. No card or crypto at this step.",
+        })}
+      </p>
     </fieldset>
   );
 }
@@ -705,17 +709,27 @@ const attemptState = (t: Translator) =>
     ["expired", t("checkout.expiredState", { defaultValue: "Expired" })],
   ]);
 
-/** The next step after payment, by what was bought (04 §9.2). */
+/** The next step after payment, by what was bought (04 §9.2); gone once
+ * the order has moved past it. */
 function nextStep(detail: Detail, t: Translator) {
   switch (detail.order.kind) {
     case "package":
     case "custom":
+      if (detail.order.state !== "queued") return "";
       return t("checkout.nextBoost", {
         defaultValue:
           "Next: PLAYORA assigns a booster. Follow it on your order.",
       });
     case "shop":
     case "account":
+      // Only while delivery is still ahead.
+      if (
+        ["completed", "cancelled", "rejected", "expired"].includes(
+          detail.order.state,
+        ) ||
+        detail.order.shop_resolution === "failed"
+      )
+        return "";
       return t("checkout.nextDelivery", {
         defaultValue: "Next: delivery starts. Follow it on your order.",
       });
@@ -821,6 +835,158 @@ function PaidCard({
   );
 }
 
+/**
+ * A customer's receipt (canvas OrderDetail, payment done): what happens
+ * next, the receipt with its cash and credit parts, and the ways on.
+ */
+function CustomerReceipt({
+  receipt,
+  detail,
+}: {
+  receipt: Receipt;
+  detail: Detail;
+}) {
+  const { t, locale, formatMoney } = useI18n("payments");
+  const id = useId();
+  const funding = receipt.wallet_funding;
+  const paid = receiptPaid(receipt);
+  const total = funding
+    ? usd(
+        (BigInt(funding.cash_minor) + BigInt(funding.promo_minor)).toString(),
+        locale,
+      )
+    : formatMoney(
+        receipt.allocated_minor,
+        receipt.allocated_currency || receipt.currency,
+      );
+  return (
+    // An article, so two receipts are never two landmarks with one name.
+    <article
+      className="ui-card op-receipt"
+      aria-labelledby={id}
+      data-money-card
+    >
+      <div className="op-receipt-head">
+        {paid && (
+          <Icon name="check-circle" className="op-receipt-check" size="lg" />
+        )}
+        <div>
+          <h2 id={id} className="op-card-title">
+            {paid
+              ? t("checkout.paymentRecorded", {
+                  defaultValue: "Payment recorded",
+                })
+              : t("checkout.beingChecked", { defaultValue: "Being checked" })}
+          </h2>
+          {paid && nextStep(detail, t) && (
+            <p className="order-paid-next op-small op-muted">
+              {nextStep(detail, t)}
+            </p>
+          )}
+        </div>
+      </div>
+      {/* Canvas OrderDetail (payment done): one row per receipt fact. */}
+      <table className="op-table op-receipt-table">
+        <thead>
+          <tr>
+            <th scope="col">
+              {t("checkout.receiptDetail", { defaultValue: "Receipt detail" })}
+            </th>
+            <th scope="col">
+              {t("checkout.value", { defaultValue: "Value" })}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">
+              {t("checkout.receipt", { defaultValue: "Receipt" })}
+            </th>
+            <td>
+              <code dir="ltr" title={receipt.id}>
+                {receipt.id.slice(0, 8)}
+              </code>{" "}
+              {/* A no-break space ties the dot to the date, so a wrap never
+                  leaves it at a line end. */}
+              {"·\u00a0"}
+              <time dateTime={receipt.created_at}>
+                {shortDateTime(receipt.created_at, locale)}
+              </time>
+            </td>
+          </tr>
+          {funding && (
+            <>
+              <tr>
+                <th scope="row">
+                  {/* "Paid" only once the payment is recorded. */}
+                  {paid
+                    ? t("checkout.paidFromCash", {
+                        defaultValue: "Paid from cash",
+                      })
+                    : t("checkout.fromCash", { defaultValue: "From cash" })}
+                </th>
+                <td>
+                  <bdi className="money" data-money-slot>
+                    {usd(funding.cash_minor, locale)}
+                  </bdi>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  {paid
+                    ? t("checkout.paidFromCredit", {
+                        defaultValue: "Paid from credit",
+                      })
+                    : t("checkout.fromCredit", { defaultValue: "From credit" })}
+                </th>
+                <td>
+                  <bdi className="money" data-money-slot>
+                    {usd(funding.promo_minor, locale)}
+                  </bdi>
+                </td>
+              </tr>
+            </>
+          )}
+          <tr>
+            <th scope="row">
+              {t("checkout.total", { defaultValue: "Total" })}
+            </th>
+            <td>
+              <bdi className="money" data-money-slot>
+                {total}
+              </bdi>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p className="op-actions">
+        <ClarityLink
+          className="btn"
+          data-variant="secondary"
+          icon="chats-circle"
+          action={{
+            label: t("checkout.openMessages", {
+              defaultValue: "Open messages",
+            }),
+            section: "messages",
+          }}
+        />
+        {funding && (
+          <Anchor
+            className="btn"
+            data-variant="quiet"
+            href={
+              "/account/wallet?entry=" + encodeURIComponent(funding.entry_id)
+            }
+          >
+            {t("checkout.walletActivity", { defaultValue: "Wallet activity" })}
+          </Anchor>
+        )}
+      </p>
+    </article>
+  );
+}
+
 /** Earlier crypto checkouts keep their own card, in plain state words. */
 function LegacyAttempt({ attempt }: { attempt: Attempt }) {
   const { t, locale, formatMoney } = useI18n("payments");
@@ -871,15 +1037,22 @@ function PaymentSummary({
   const unreceipted = wallet.length > 0 && data.receipts.length === 0;
   return (
     <>
-      <Heading>{t("checkout.payment", { defaultValue: "Payment" })}</Heading>
-      {data.receipts.map((receipt) => (
-        <PaidCard
-          key={receipt.id}
-          receipt={receipt}
-          detail={detail}
-          admin={admin}
-        />
-      ))}
+      {/* A customer's receipt card is titled; staff keep the section heading. */}
+      {(admin || !data.receipts.length) && (
+        <Heading>{t("checkout.payment", { defaultValue: "Payment" })}</Heading>
+      )}
+      {data.receipts.map((receipt) =>
+        admin ? (
+          <PaidCard
+            key={receipt.id}
+            receipt={receipt}
+            detail={detail}
+            admin={admin}
+          />
+        ) : (
+          <CustomerReceipt key={receipt.id} receipt={receipt} detail={detail} />
+        ),
+      )}
       {unreceipted && (
         <p role="status">
           {t("checkout.weReCheckingYourPaymentThisTakesA", {
@@ -974,7 +1147,7 @@ export default function Checkout({
   /** Customer confirmation moments read the receipts shown here (§10.1). */
   onHistory?: ((state: PaymentHistoryState | null) => void) | undefined;
 }) {
-  const { t } = useI18n("payments");
+  const { t, formatMoney } = useI18n("payments");
   const base = (admin ? "/admin/orders/" : "/orders/") + detail.order.id;
   const resource = useResource(base + "/payments", historySchema);
   const data = resource.data;
@@ -1017,19 +1190,37 @@ export default function Checkout({
             }}
           />
         ) : (
-          <p role="status">
-            {t("checkout.paymentsArePausedRightNowYourOrder", {
-              defaultValue:
-                "Payments are paused. Your order is saved, so you can pay when they resume.",
-            })}
-          </p>
+          <>
+            <Note tone="info">
+              {t("checkout.paymentsArePausedRightNowYourOrder", {
+                defaultValue:
+                  "Payments are paused. Your order is saved, so you can pay when they resume.",
+              })}
+            </Note>
+            <PayBar
+              amount={formatMoney(
+                detail.contract.data.amount_minor,
+                detail.contract.data.currency,
+              )}
+            >
+              <Action size="lg" disabled onClick={() => undefined}>
+                {t("checkout.payAmount", {
+                  defaultValue: "Pay {{amount}}",
+                  amount: formatMoney(
+                    detail.contract.data.amount_minor,
+                    detail.contract.data.currency,
+                  ),
+                })}
+              </Action>
+            </PayBar>
+          </>
         )}
       </PayCard>
     );
   }
   return (
     <section
-      className="catalog-section payment-panel"
+      className={admin ? "catalog-section payment-panel" : "op-pay-history"}
       aria-label={t("checkout.payment", { defaultValue: "Payment" })}
     >
       {!data && !resource.error && (

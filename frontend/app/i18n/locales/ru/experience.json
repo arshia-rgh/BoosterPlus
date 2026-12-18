@@ -50,6 +50,8 @@
     "yourBoost": "Ваш бустинг"
   },
   "orderProgress": {
-    "orderSteps": "Этапы заказа"
+    "orderSteps": "Этапы заказа",
+    "stepCompleted": "Завершён",
+    "stepNotStarted": "Не начат"
   }
 }

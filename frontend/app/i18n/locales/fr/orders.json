@@ -286,7 +286,17 @@
     "progressAfterPayment": "La progression et la planification seront disponibles après vérification de votre paiement.",
     "agreedClock": "Le délai se compte en heures calendaires à partir du moment où le paiement est vérifié et où les informations de livraison et les accès nécessaires sont disponibles.",
     "copyFailedFullReference": "Copie impossible. La référence complète est {{id}}.",
-    "copy": "Copier"
+    "copy": "Copier",
+    "backToOrders": "Commandes",
+    "acceptedKeepsItsTerms": "L’accord accepté conserve ses propres conditions.",
+    "acceptedOn": "Accepté le <time/>.",
+    "percentReported": "{{percent}} signalé",
+    "progress": "Progression",
+    "reportedProgress": "Progression signalée",
+    "total": "Total",
+    "unreadMessages_one": "{{countLabel}} message non lu",
+    "unreadMessages_many": "{{countLabel}} de messages non lus",
+    "unreadMessages_other": "{{countLabel}} messages non lus"
   },
   "orderStatusBanner": {
     "inProgress": "En cours",
@@ -362,7 +372,9 @@
     "latestExplanation": "Dernière explication : {{reason}}",
     "rejectThisRequest": "Refuser cette demande ?",
     "theCustomerSeesYourExplanation": "Le client voit votre explication.",
-    "keepReviewing": "Continuer l’examen"
+    "keepReviewing": "Continuer l’examen",
+    "noPaymentVerifiedSeePaymentTab": "Aucun paiement n’a été vérifié pour cette commande. Consultez l’onglet Paiement.",
+    "selectionLabel": "<label>{{label}}</label> :"
   },
   "quoteEditor": {
     "preparing": "Préparation…",
@@ -431,7 +443,14 @@
     "viewOrder": "Voir la commande {{id}} · {{product}} · {{game}} · {{status}}",
     "reference": "Réf. <id>{{id}}</id>",
     "newestOrders": "Commandes récentes",
-    "nextOrders": "Commandes suivantes"
+    "nextOrders": "Commandes suivantes",
+    "order": "Commande",
+    "orders": "Commandes",
+    "searchPlaceholder": "Jeu ou identifiant complet de la commande",
+    "tryAnotherStatusOrSearch": "Essayez un autre statut ou une autre recherche.",
+    "yourBoostsPurchasesAndAccounts": "Vos boosts, achats et comptes.",
+    "viewOrderUnreadCount": "Voir la commande {{id}} · {{product}} · {{game}} · {{status}} · {{unread}}",
+    "orderReference": "Commande <id>{{id}}</id>"
   },
   "shopOutcome": {
     "deliveryFailed": "Échec de la livraison",

@@ -121,7 +121,21 @@
     "paidFromYourWalletRich": "Paid <amount/> from your wallet",
     "paidFromTheirWalletRich": "Paid <amount/> from their wallet",
     "cashOnlyRich": "<detail/> cash",
-    "walletCheckExpired": "This wallet check expired."
+    "walletCheckExpired": "This wallet check expired.",
+    "availableCash": "Available cash",
+    "spendingCredit": "Spending credit",
+    "creditFirstWalletOnly": "Credit is used first, then cash. No card or crypto at this step.",
+    "openMessages": "Open messages",
+    "paidFromCash": "Paid from cash",
+    "paidFromCredit": "Paid from credit",
+    "receipt": "Receipt",
+    "recordingYourPayment": "Recording your payment… Keep this page open.",
+    "total": "Total",
+    "walletActivity": "Wallet activity",
+    "receiptDetail": "Receipt detail",
+    "value": "Value",
+    "fromCash": "From cash",
+    "fromCredit": "From credit"
   },
   "caseQueue": {
     "openServiceCases": "Open service cases",

@@ -313,7 +313,9 @@
     "latestExplanation": "Latest explanation: {{reason}}",
     "rejectThisRequest": "Reject this request?",
     "theCustomerSeesYourExplanation": "The customer sees your explanation.",
-    "keepReviewing": "Keep reviewing"
+    "keepReviewing": "Keep reviewing",
+    "noPaymentVerifiedSeePaymentTab": "No payment has been verified for this order. See the Payment tab.",
+    "selectionLabel": "<label>{{label}}</label>:"
   },
   "quoteEditor": {
     "theCustomerMustAcceptThisQuoteAll": "The customer must accept this quote. All scope, reasons, and line items below are visible to them. Issuing a replacement supersedes the previous quote.",
@@ -382,7 +384,14 @@
     "reference": "Ref <id>{{id}}</id>",
     "originalPrice": "Original price",
     "newestOrders": "Newest orders",
-    "nextOrders": "Next orders"
+    "nextOrders": "Next orders",
+    "order": "Order",
+    "orders": "Orders",
+    "searchPlaceholder": "Game or full order ID",
+    "tryAnotherStatusOrSearch": "Try another status or search.",
+    "yourBoostsPurchasesAndAccounts": "Your boosts, purchases and accounts.",
+    "viewOrderUnreadCount": "View order {{id}} · {{product}} · {{game}} · {{status}} · {{unread}}",
+    "orderReference": "Order <id>{{id}}</id>"
   },
   "orderTimeline": {
     "orderTimeline": "Order timeline",
@@ -479,7 +488,16 @@
     "progressAfterPayment": "Progress and scheduling become available after your payment is verified.",
     "agreedClock": "Elapsed calendar hours after payment is verified and the required delivery information and access are ready.",
     "copyFailedFullReference": "Couldn’t copy. The full reference is {{id}}.",
-    "copy": "Copy"
+    "copy": "Copy",
+    "backToOrders": "Orders",
+    "acceptedKeepsItsTerms": "Accepted agreement keeps its own terms.",
+    "acceptedOn": "Accepted <time/>.",
+    "percentReported": "{{percent}} reported",
+    "progress": "Progress",
+    "reportedProgress": "Reported progress",
+    "total": "Total",
+    "unreadMessages_one": "{{countLabel}} unread message",
+    "unreadMessages_other": "{{countLabel}} unread messages"
   },
   "clarity": {
     "openMessages": "Open messages",

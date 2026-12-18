@@ -50,6 +50,8 @@
     "yourBoost": "Votre boosting"
   },
   "orderProgress": {
-    "orderSteps": "Étapes de la commande"
+    "orderSteps": "Étapes de la commande",
+    "stepCompleted": "Terminée",
+    "stepNotStarted": "Pas commencée"
   }
 }

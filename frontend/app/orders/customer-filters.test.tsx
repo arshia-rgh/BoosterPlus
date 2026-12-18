@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import {
   createMemoryRouter,
   MemoryRouter,
@@ -77,7 +77,160 @@ function mock(orders: unknown[], next = "") {
     reload: vi.fn(),
   });
 }
-it("keeps filter drafts in the dialog until Apply, then applies them and restores a prior URL", () => {
+// Engineer round 10: the count is announced, and a filter change from a
+// later page keeps focus on the control even though the page view resets.
+it("announces the result count and keeps focus when filtering from a later page", () => {
+  mock([order, { ...order, id: "64b5829c-0000-4000-8000-000000000002" }]);
+  render(
+    <MemoryRouter initialEntries={["/orders?after=cursor"]}>
+      <OrderList />
+      <Location />
+    </MemoryRouter>,
+  );
+  expect(screen.getByText("2 orders")).toHaveAttribute("role", "status");
+  const status = screen.getByLabelText("Order status");
+  status.focus();
+  fireEvent.change(status, { target: { value: "completed" } });
+  expect(screen.getByLabelText("Current query")).toHaveTextContent(
+    /^\?state=completed$/,
+  );
+  expect(screen.getByLabelText("Order status")).toHaveFocus();
+});
+// Engineer round 11: an empty "after" keeps the view, so no focus target
+// is left behind for a later visit to the list.
+it("leaves no focus target behind when filtering from an empty page cursor", () => {
+  mock([order]);
+  const first = render(
+    <MemoryRouter initialEntries={["/orders?after="]}>
+      <OrderList />
+    </MemoryRouter>,
+  );
+  const status = screen.getByLabelText("Order status");
+  status.focus();
+  fireEvent.change(status, { target: { value: "completed" } });
+  first.unmount();
+  document.body.focus();
+  render(
+    <MemoryRouter initialEntries={["/orders"]}>
+      <OrderList />
+    </MemoryRouter>,
+  );
+  expect(screen.getByLabelText("Order status")).not.toHaveFocus();
+});
+// ui-ux-pro-max round 5: the live regions stay mounted through loading and
+// only their text changes, so each new count or "no match" is announced.
+it("keeps the count status mounted while loading and announces no match", () => {
+  vi.mocked(useResource).mockReturnValue({
+    data: null,
+    error: null,
+    loading: true,
+    reload: vi.fn(),
+  });
+  const view = render(
+    <MemoryRouter initialEntries={["/orders?state=completed"]}>
+      <OrderList />
+    </MemoryRouter>,
+  );
+  const live = view.container.querySelectorAll(
+    ".ui-visually-hidden [role=status]",
+  );
+  expect(live).toHaveLength(2);
+  live.forEach((region) => expect(region).toBeEmptyDOMElement());
+  mock([]);
+  view.rerender(
+    <MemoryRouter initialEntries={["/orders?state=completed"]}>
+      <OrderList />
+    </MemoryRouter>,
+  );
+  const after = view.container.querySelectorAll(
+    ".ui-visually-hidden [role=status]",
+  );
+  expect(after[0]).toBe(live[0]);
+  expect(after[1]).toBe(live[1]);
+  expect(after[1]).toHaveTextContent("No orders match these filters");
+});
+it("keeps an unsent search draft out of a status change", () => {
+  mock([order]);
+  render(
+    <MemoryRouter initialEntries={["/orders?search=Old"]}>
+      <OrderList />
+      <Location />
+    </MemoryRouter>,
+  );
+  fireEvent.change(screen.getByLabelText("Search game or full order ID"), {
+    target: { value: "Unsent" },
+  });
+  const status = screen.getByLabelText("Order status");
+  status.focus();
+  fireEvent.change(status, { target: { value: "completed" } });
+  expect(screen.getByLabelText("Current query")).toHaveTextContent(
+    "search=Old&state=completed",
+  );
+  // Engineer round 6: the status change keeps the view, so focus stays on
+  // the select and the unsent draft stays in the field.
+  expect(screen.getByLabelText("Order status")).toHaveFocus();
+  expect(screen.getByLabelText("Search game or full order ID")).toHaveValue(
+    "Unsent",
+  );
+});
+// Real-API e2e (card #566): the URL changes before the list re-renders, so
+// a status chosen in that gap must still keep the search just applied.
+it("keeps a just-applied search when the status changes before the re-render", () => {
+  mock([order]);
+  render(
+    <MemoryRouter initialEntries={["/orders"]}>
+      <OrderList />
+      <Location />
+    </MemoryRouter>,
+  );
+  fireEvent.change(screen.getByLabelText("Search game or full order ID"), {
+    target: { value: "Journey" },
+  });
+  const form = screen.getByRole("search", { name: "Filter orders" });
+  const status = screen.getByLabelText("Order status");
+  act(() => {
+    fireEvent.submit(form);
+    fireEvent.change(status, { target: { value: "completed" } });
+  });
+  expect(screen.getByLabelText("Current query")).toHaveTextContent(
+    "search=Journey&state=completed",
+  );
+});
+// Engineer round 8: once the view has caught up, a cleared or backed-out
+// search never comes back with the next status change.
+it.each(["Clear filters", "Back"])(
+  "never restores a search left by %s",
+  (leave) => {
+    vi.mocked(useResource).mockImplementation((path: string) => ({
+      data: { orders: path.includes("search=mlbb") ? [] : [order], next: "" },
+      error: null,
+      loading: false,
+      reload: vi.fn(),
+    }));
+    render(
+      <MemoryRouter initialEntries={["/orders"]}>
+        <OrderList />
+        <Location />
+      </MemoryRouter>,
+    );
+    fireEvent.change(screen.getByLabelText("Search game or full order ID"), {
+      target: { value: "mlbb" },
+    });
+    fireEvent.submit(screen.getByRole("search", { name: "Filter orders" }));
+    expect(screen.getByLabelText("Current query")).toHaveTextContent(
+      "?search=mlbb",
+    );
+    fireEvent.click(screen.getByRole("button", { name: leave }));
+    expect(screen.getByLabelText("Current query")).toBeEmptyDOMElement();
+    fireEvent.change(screen.getByLabelText("Order status"), {
+      target: { value: "completed" },
+    });
+    expect(screen.getByLabelText("Current query")).toHaveTextContent(
+      /^\?state=completed$/,
+    );
+  },
+);
+it("applies the status at once and the search on Enter, keeping the URL history (card #566)", () => {
   mock([]);
   render(
     <MemoryRouter initialEntries={["/orders?state=completed&after=older"]}>
@@ -85,38 +238,24 @@ it("keeps filter drafts in the dialog until Apply, then applies them and restore
       <Location />
     </MemoryRouter>,
   );
-  expect(document.querySelector("details")).toBeNull();
-  expect(
-    screen.getByRole("button", {
-      name: "Remove order status filter: Completed",
-    }),
-  ).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+  // Canvas Orders: the filters stay on the page, no dialog.
   const status = screen.getByLabelText("Order status");
   expect(status).toHaveValue("completed");
   fireEvent.change(status, { target: { value: "in_progress" } });
-  expect(screen.getByLabelText("Current query")).toHaveTextContent(
-    "state=completed&after=older",
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-  expect(screen.getByLabelText("Current query")).toHaveTextContent(
-    "state=completed&after=older",
-  );
-  fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
-  fireEvent.change(screen.getByLabelText("Order status"), {
-    target: { value: "in_progress" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
   expect(screen.getByLabelText("Current query")).toHaveTextContent(
     "state=in_progress",
   );
   expect(screen.getByLabelText("Current query")).not.toHaveTextContent(
     "after=",
   );
-  fireEvent.change(screen.getByLabelText("Search game or full order ID"), {
-    target: { value: "New game" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  const search = screen.getByLabelText("Search game or full order ID");
+  expect(search).toHaveAttribute("placeholder", "Game or full order ID");
+  fireEvent.change(search, { target: { value: "New game" } });
+  // A draft waits for Enter.
+  expect(screen.getByLabelText("Current query")).not.toHaveTextContent(
+    "search=",
+  );
+  fireEvent.submit(screen.getByRole("search", { name: "Filter orders" }));
   expect(screen.getByLabelText("Current query")).toHaveTextContent(
     "search=New+game&state=in_progress",
   );
@@ -126,52 +265,74 @@ it("keeps filter drafts in the dialog until Apply, then applies them and restore
     "state=completed",
   );
   expect(screen.getByLabelText("Search game or full order ID")).toHaveValue("");
-  expect(screen.getByText("No orders match these filters")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
+  expect(
+    screen.getByRole("heading", { name: "No orders match these filters" }),
+  ).toBeVisible();
+  expect(screen.getByText("Try another status or search.")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
   expect(
     within(screen.getByLabelText("Current query")).queryByText(/state=/),
   ).toBeNull();
 });
 
-it("makes the whole order card one link with a status pill, unread badge, price, date and count", () => {
-  mock([order], "page-two");
-  render(
+it("makes the whole order row one link with its art, reference, game, date, unread count, status and price", () => {
+  mock([{ ...order, unread_count: 3 }], "page-two");
+  const { container } = render(
     <MemoryRouter initialEntries={["/orders"]}>
       <OrderList />
     </MemoryRouter>,
   );
-  const item = screen.getByText("Mobile Legends").closest("li") as HTMLElement;
+  const item = container.querySelector("li[data-order-id]") as HTMLElement;
   const links = within(item).getAllByRole("link");
   expect(links).toHaveLength(1);
   const card = links[0] as HTMLElement;
   // R-076: the product leads the name (the kind until the catalog answers).
   expect(card).toHaveAccessibleName(
-    `View order ${order.id} · Fixed package · Mobile Legends · awaiting payment · unread messages`,
+    `View order ${order.id} · Fixed package · Mobile Legends · awaiting payment · 3 unread messages`,
   );
-  expect(card.querySelector(".order-card-game")).toHaveTextContent(
-    "Fixed package",
+  expect(within(card).getByText("Fixed package")).toBeInTheDocument();
+  expect(card.querySelector(".op-row-text small")).toHaveTextContent(
+    "Order 64b5829c · Mobile Legends ·",
   );
+  expect(card.querySelector(".offer-art")).toHaveAttribute("data-size", "row");
   expect(card).toHaveAttribute("href", `/orders/${order.id}/payment`);
   expect(within(card).getByText("Awaiting payment")).toHaveAttribute(
     "data-tone",
     "action",
   );
-  expect(within(card).getByText("Unread messages")).toBeInTheDocument();
-  expect(within(card).getByText("USD 24.00")).toBeInTheDocument();
+  // Card #566: the number of unread messages, from unread_count.
+  expect(card.querySelector(".ui-count-badge")).toHaveTextContent("3");
   // Round 12 (L7): the accepted total is a money value, so champagne.
-  expect(
-    within(card).getByText("USD 24.00").closest(".ui-price"),
-  ).toHaveAttribute("data-tone", "champagne");
+  expect(within(card).getByText("USD 24.00")).toHaveClass("money");
   const time = card.querySelector("time");
-  expect(time).toHaveAttribute("datetime", order.updated_at);
-  expect(time?.textContent).not.toMatch(/:\d\d:\d\d/);
-  expect(
-    screen.getByText("1 order · more on the next page"),
-  ).toBeInTheDocument();
+  expect(time).toHaveAttribute("datetime", order.created_at);
+  expect(time?.textContent).not.toMatch(/:\d\d/);
   expect(screen.getByRole("link", { name: /Next orders/ })).toHaveAttribute(
     "href",
     "/orders?after=page-two&state=&search=",
   );
+});
+
+it("marks an older read's unread flag with a dot, never an invented count", () => {
+  mock([order]);
+  const { container } = render(
+    <MemoryRouter initialEntries={["/orders"]}>
+      <OrderList />
+    </MemoryRouter>,
+  );
+  expect(container.querySelector(".ui-count-badge")).toBeNull();
+  expect(container.querySelector(".op-row .ui-dot")).not.toBeNull();
+  expect(screen.getByRole("link", { name: /unread messages$/ })).toBeVisible();
+});
+
+it("leaves search and filters out until there is an order (R-017)", () => {
+  mock([]);
+  render(
+    <MemoryRouter initialEntries={["/orders"]}>
+      <OrderList />
+    </MemoryRouter>,
+  );
+  expect(screen.queryByRole("search", { name: "Filter orders" })).toBeNull();
 });
 
 it("shows the empty, loading and failure states with their actions", () => {
@@ -265,9 +426,7 @@ it("names the one live game in the empty state and shows the order ID in mono (0
       <OrderList />
     </MemoryRouter>,
   );
-  expect(container.querySelector(".order-card-id")).toHaveTextContent(
-    "64b5829c",
-  );
+  expect(container.querySelector("bdi.mono")).toHaveTextContent("64b5829c");
 });
 it.each([
   ["the first restored order", [order]],

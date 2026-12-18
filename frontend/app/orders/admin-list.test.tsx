@@ -366,9 +366,10 @@ it.each([
       </MemoryRouter>,
     );
     expect(await screen.findByText(badge)).toBeVisible();
-    const price = container.querySelector(".order-list-price");
+    // Card #566: the row's price column (canvas Orders).
+    const price = container.querySelector(".op-row-price");
     expect(price?.querySelector("s")).toHaveTextContent("Original price USD");
-    expect(price?.querySelector("strong")).toHaveTextContent(
+    expect(price?.querySelector(".money")).toHaveTextContent(
       amount === "100" ? "USD 1.00" : "USD 63.75",
     );
     expect(price?.querySelectorAll(".ui-price-off")).toHaveLength(1);

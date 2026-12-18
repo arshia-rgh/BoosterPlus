@@ -2,41 +2,25 @@ import { expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 export async function qualifyOrderWorkspace(page: Page, project: string) {
-  // The list remounts for each new URL, so wait for the new list's chip after
-  // each step: text typed before the remount would be lost. Search first; Apply
-  // keeps the search that is already in the URL.
+  // Card #566 (canvas Orders): the filters sit on the page. The search
+  // applies on Enter and the status on change; each keeps the other.
+  const search = page.getByLabel("Search game or full order ID");
+  await search.fill("Order journey game");
+  await search.press("Enter");
+  await expect(page).toHaveURL(/[?&]search=Order\+journey\+game(&|$)/);
   await page
-    .getByLabel("Search game or full order ID")
-    .fill("Order journey game");
-  await page.getByRole("button", { name: "Search", exact: true }).click();
-  await expect(
-    page.getByRole("button", {
-      name: "Remove search filter: Order journey game",
-    }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: /^Filters/ }).click();
-  const dialog = page.getByRole("dialog", { name: "Filter orders" });
-  await dialog.getByLabel("Order status").selectOption("awaiting_payment");
-  await dialog
-    .getByRole("button", { name: "Apply filters", exact: true })
-    .click();
-  await expect(
-    page.getByRole("button", {
-      name: "Remove order status filter: Awaiting payment",
-    }),
-  ).toBeVisible();
+    .getByRole("search", { name: "Filter orders" })
+    .getByLabel("Order status", { exact: true })
+    .selectOption("awaiting_payment");
   await expect(page).toHaveURL(/[?&]state=awaiting_payment(&|$)/);
   await expect(page).toHaveURL(/[?&]search=Order\+journey\+game(&|$)/);
-  const filteredOrder = page.locator(".order-list li");
+  const filteredOrder = page.locator(".op-rows li");
   await expect(filteredOrder).toHaveCount(1);
-  await expect(filteredOrder.locator(".order-list-price")).toContainText(
-    "Accepted total",
+  await expect(filteredOrder.locator(".op-row-price .money")).toHaveText(
+    "USD 12.34",
   );
-  await expect(
-    filteredOrder.locator(".order-list-price .ui-price-now"),
-  ).toHaveText("USD 12.34");
   await expect(filteredOrder.getByRole("link")).toHaveCount(1);
-  await filteredOrder.locator(".order-card-date").click();
+  await filteredOrder.getByRole("link").click();
   await expect(page).toHaveURL(/\/orders\/[a-f0-9-]+\/payment$/);
   // The address is /orders/{id}/payment (03 §3.1).
   const id = new URL(page.url()).pathname.split("/")[2];
@@ -57,15 +41,16 @@ export async function qualifyOrderWorkspace(page: Page, project: string) {
     page.getByRole("region", { name: "Accepted agreement", exact: true }),
   ).toContainText("USD 12.34");
   await agreement.click();
-  // Activity is open by default; it's what people most often come here for.
+  // Card #566: activity and selections are open cards on Overview.
   await expect(
-    page.getByRole("heading", { name: "Order timeline", exact: true }),
+    page.getByRole("heading", { name: "Order activity", exact: true }),
   ).toBeVisible();
-  await page.getByText("Selections & reorder", { exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Requested selections", exact: true }),
-  ).toBeVisible();
-  await expect(page.getByText("Solo", { exact: true })).toBeVisible();
+  const selections = page.getByRole("region", {
+    name: "Selections & reorder",
+    exact: true,
+  });
+  await expect(selections).toBeVisible();
+  await expect(selections.getByText("Solo", { exact: true })).toBeVisible();
   const identity = page.locator(".record-heading");
   await identity.evaluate((element) => {
     element.setAttribute("data-retained", "original");
@@ -88,7 +73,7 @@ export async function qualifyOrderWorkspace(page: Page, project: string) {
   await expect(identity).toHaveAttribute("data-retained", "original");
   await tabs.getByRole("link", { name: "Payment", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Payment", exact: true }),
+    page.getByRole("heading", { name: "Price details", exact: true }),
   ).toBeVisible();
   await page.goBack();
   await expect(page.getByLabel("Message", { exact: true })).toHaveValue(
@@ -124,21 +109,25 @@ export async function qualifyOrderWorkspace(page: Page, project: string) {
     path: `.cache/ux04-order-${project}.png`,
     fullPage: true,
   });
-  await page.getByRole("link", { name: "← Order list", exact: true }).click();
+  // The back link above the h1 (the site menu has its own "Orders").
+  await page
+    .locator(".page-heading-before")
+    .getByRole("link", { name: "Orders", exact: true })
+    .click();
   await expect(
-    page.getByRole("button", {
-      name: "Remove order status filter: Awaiting payment",
-    }),
-  ).toBeVisible();
+    page
+      .getByRole("search", { name: "Filter orders" })
+      .getByLabel("Order status", { exact: true }),
+  ).toHaveValue("awaiting_payment");
   await expect(page.getByLabel("Search game or full order ID")).toHaveValue(
     "Order journey game",
   );
-  await expect(page.locator(".order-list li")).toHaveCount(1);
+  await expect(page.locator(".op-rows li")).toHaveCount(1);
   await page.screenshot({
     path: `.cache/ux04-list-${project}.png`,
     fullPage: true,
   });
-  await page.locator(".order-list").getByRole("link").click();
+  await page.locator(".op-rows").getByRole("link").click();
   await tabs.getByRole("link", { name: "Overview", exact: true }).click();
   await expect(
     page.locator(
