@@ -154,7 +154,9 @@
   .home-hero-wrap {
     display: flex;
     flex-wrap: wrap;
-    align-items: stretch;
+    /* A rail longer than the portal must not stretch it: the actions sit at
+       the portal's foot and stay on the first screen (DESIGN §1.3). */
+    align-items: flex-start;
     gap: 28px;
     padding-block: 28px 40px;
   }

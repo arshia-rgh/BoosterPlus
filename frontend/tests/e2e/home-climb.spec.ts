@@ -278,7 +278,10 @@ test("the rail switches to a game that is not open yet, and the hero and ranks s
   await isolate(page);
   await page.goto(`${origin}/`);
   const hero = page.locator("section.home-hero");
-  const rail = hero.getByRole("navigation", { name: "Games", exact: true });
+  const rail = hero.getByRole("navigation", {
+    name: "Choose a game",
+    exact: true,
+  });
   const dota = rail.getByRole("link", { name: /Dota 2/ });
   await expect(dota).toContainText("Not open yet");
   await dota.click();
@@ -377,3 +380,50 @@ for (const lang of ["en", "ar"] as const)
       expect(await top()).toBe(before);
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     });
+
+// The footer horizon picture went with the redesign (R21 footer). What it
+// guarded stays: with every picture failing, the footer's links work by
+// keyboard. Card #558: the four columns are always open, each a navigation
+// named by its heading, with Help in the same place on every page (DESIGN
+// §7.3, WCAG 3.2.6); the phone disclosures are gone. Card #639: here, not in
+// home.spec.ts, because only this fixture's games have approved art, so only
+// here does the homepage ask for pictures that can fail.
+test("homepage footer navigation stays usable when pictures fail", async ({
+  page,
+}) => {
+  await isolate(page);
+  await page.setViewportSize({ width: 320, height: 720 });
+  let failed = false;
+  await page.route(/\.(avif|webp|jpe?g|png)(\?.*)?$/, async (route) => {
+    if (route.request().resourceType() === "image") {
+      failed = true;
+      await route.abort();
+    } else {
+      await route.fallback();
+    }
+  });
+  await page.goto(`${origin}/?footer`);
+  const footer = page.getByRole("contentinfo");
+  await footer.scrollIntoViewIfNeeded();
+  await expect.poll(() => failed).toBe(true);
+  for (const name of ["Games", "Buy and sell", "Help", "Policies"]) {
+    const column = footer.getByRole("navigation", { name, exact: true });
+    await expect(column).toBeVisible();
+    await expect(column.getByRole("heading", { level: 2 })).toHaveText(name);
+  }
+  await expect(
+    footer.getByRole("button", { name: "Help", exact: true }),
+  ).toHaveCount(0);
+  const help = footer.getByRole("navigation", { name: "Help", exact: true });
+  await expect(
+    help.getByRole("link", { name: "Contact", exact: true }),
+  ).toHaveAttribute("href", "/contact");
+  await expect(
+    help.getByRole("link", { name: "Messages", exact: true }),
+  ).toHaveAttribute("href", "/support");
+  const link = help.getByRole("link", { name: "How PLAYORA works" });
+  await expect(link).toBeVisible();
+  await link.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/how-it-works$/);
+});

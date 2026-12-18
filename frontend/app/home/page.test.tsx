@@ -134,7 +134,7 @@ it("leads with the game rail and the selected game's portal, its state and two a
   expect(title).toHaveTextContent(
     "Boosts, in\u2011game items and accounts for MLBB.",
   );
-  const rail = screen.getByRole("navigation", { name: "Games" });
+  const rail = screen.getByRole("navigation", { name: "Choose a game" });
   const items = within(rail).getAllByRole("link");
   expect(items.map((item) => item.textContent)).toEqual([
     "Mobile LegendsOpen now",
