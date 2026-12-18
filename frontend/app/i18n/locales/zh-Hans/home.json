@@ -45,6 +45,7 @@
     "openNow": "已开放",
     "buildClimb": "规划上分路线",
     "games": "游戏",
+    "chooseGame": "选择游戏",
     "lead": "选择段位、礼包或现成账号。使用PLAYORA钱包付款，并在订单聊天中跟进每一步。",
     "paused": "{{game}} 目前已暂停。",
     "notOpen": "{{game}} 尚未开放。",
