@@ -8,6 +8,14 @@ import AxeBuilder from "@axe-core/playwright";
 import { everySectionAxe } from "./section-axe";
 import { signIn, enroll, fixture } from "./identity-fixtures";
 async function accessible(page: Page) {
+  // Card #686: dialogs fade in (DESIGN §10); axe must read settled colours,
+  // not a half-faded frame (as #664). Only short running entry motions.
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => {
+      const end = Number(a.effect?.getComputedTiming().endTime ?? 0);
+      return a.playState !== "running" || !(end <= 1000);
+    }),
+  );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(
     await page.evaluate(
@@ -15,6 +23,10 @@ async function accessible(page: Page) {
     ),
   ).toBe(true);
 }
+// Card #686: without an action deadline a stale locator waited out the whole
+// test budget. As in shop-purchase, actions, response waits and screenshots
+// get 15 s each (every page and context); navigations stay uncapped.
+test.use({ actionTimeout: 15000 });
 test("paid work supports both modes, narrow booster access and reviewed completion", async ({
   page,
   browser,
@@ -440,11 +452,12 @@ test("paid work supports both modes, narrow booster access and reviewed completi
     await expect(
       buyer.getByText("80% reported", { exact: true }),
     ).toBeVisible();
+    // Card #686: since the account home rebuild (#565) the In progress row
+    // is named by its text: product, "80% reported", then the 8-character
+    // order reference and the next step.
     await buyer
       .getByRole("link", {
-        name: new RegExp(
-          `^View order ${accountID} · Fulfillment journey game .* 80% reported$`,
-        ),
+        name: new RegExp(`80% reported\\s*Order ${accountID.slice(0, 8)}\\s*·`),
       })
       .click();
     await expect(buyer).toHaveURL(new RegExp(`/orders/${accountID}`));
@@ -476,9 +489,13 @@ test("paid work supports both modes, narrow booster access and reviewed completi
     await staff
       .getByRole("button", { name: "Submit completion", exact: true })
       .click();
+    // Card #686: since the booster work rebuild (#567) the outcome is the
+    // record's status note under its bold state, not a heading (as #566).
     await expect(
-      staff.getByRole("heading", { name: "Sent for approval.", exact: true }),
-    ).toBeVisible();
+      staff
+        .getByRole("status")
+        .filter({ hasText: "Awaiting completion review" }),
+    ).toContainText("Sent for approval.");
     await expect(
       staff.getByRole("button", { name: "Confirm approval", exact: true }),
     ).toHaveCount(0);
