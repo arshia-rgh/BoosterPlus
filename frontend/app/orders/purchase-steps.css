@@ -82,19 +82,22 @@
   }
   .purchase-steps-compact-back {
     display: flex;
-    align-items: center;
-    gap: var(--space-1);
     margin: 0;
     font-size: var(--fs-small);
   }
-  .purchase-steps-compact-back > .icon {
-    color: var(--action);
-  }
   /* Phones: the back link is the only control on its line; give it a full
-     touch target (§4.5). */
+     touch target (§4.5). The arrow sits inside it and the ring is drawn
+     just inside its edge, so the ring takes in the arrow and stays clear of
+     the line above and the step nodes below (#676). The inline padding is
+     given back as margin: at rest nothing moves. */
   .purchase-steps-compact-back .purchase-steps-back {
+    display: inline-flex;
+    gap: var(--space-1);
+    align-items: center;
     min-block-size: 44px;
     min-inline-size: 44px;
+    margin-inline: calc(-1 * var(--space-1));
+    padding-inline: var(--space-1);
     text-align: start;
   }
   @media not (min-width: 768px) {
@@ -123,6 +126,16 @@
       clip-path: inset(50%);
       white-space: nowrap;
     }
+    /* The DESIGN §6 ring, also in the review dialog, whose own ring (3 px
+       at a 3 px offset) the row has no room for. The compact link's ring
+       sits just inside its edge, clear of its neighbours (#676). */
+    .purchase-stepper .purchase-steps-back:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+    .purchase-steps-compact-back .purchase-steps-back:focus-visible {
+      outline-offset: -2px;
+    }
     /* The previous step's back link is the compact one above the list. */
     .purchase-steps-wide {
       display: none;
@@ -132,6 +145,18 @@
     .purchase-steps-compact-back,
     .purchase-steps-narrow {
       display: none;
+    }
+  }
+}
+/* Phones: room inside the scroll box for a focused link's ring, which it
+   would otherwise clip, given back as margin so at rest nothing moves
+   (#676). Kept together here: page rhythm rules in later layers
+   (.game-shell ol { margin: 0 }) would otherwise drop one of the pair. */
+@layer overrides {
+  @media not (min-width: 768px) {
+    .purchase-steps {
+      margin-block: calc(-1 * var(--space-1));
+      padding-block: var(--space-1);
     }
   }
 }
