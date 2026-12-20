@@ -55,19 +55,13 @@ function useWide() {
   return useSyncExternalStore(subscribeWide, wideNow, () => false);
 }
 
-export function Medallion({
-  family,
-  box,
-  endpoint,
-  turnFrom,
-}: MedallionSlotProps) {
+export function Medallion({ family, box, endpoint }: MedallionSlotProps) {
   const wide = useWide();
   // Whether the endpoint box is displayed: null until measured.
   const [displayed, setDisplayed] = useState<boolean | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const handle = useRef<MedallionHandle | null>(null);
   const familyNow = useRef(family);
-  const turnFromNow = useRef(turnFrom);
   // The canvas renders until the box is known to be hidden: its DOM parent
   // is the box. On a stop change the new box's ref (`box`) is attached
   // only after this component's layout effects run, so the box is found
@@ -96,32 +90,14 @@ export function Medallion({
     const target = canvas.current;
     const element = target?.parentElement;
     if (!shown || !target || !element) return;
-    // P-3, the rank-up moment: the coin rests on the starting rank and turns
-    // once to the goal when the status card is first seen (the hook sets
-    // data-moment-seen, the same t = 0 as the ladder fill). If the card loses
-    // that mark before the flag is written, the fill replays, so the coin
-    // rests on the start again. A card already seen shows the goal, still.
-    const from = turnFromNow.current;
-    const card = from ? element.closest("[data-moment]") : null;
-    const seen = () => !!card?.hasAttribute("data-moment-seen");
     const attached = attachMedallion(
       element,
       target,
       familyNow.current,
       endpoint,
-      from && !seen() ? from : undefined,
     );
     handle.current = attached;
-    let watch: MutationObserver | null = null;
-    if (from && card && !seen()) {
-      watch = new MutationObserver(() => {
-        if (seen()) attached.turn();
-        else attached.rest(from);
-      });
-      watch.observe(card, { attributeFilter: ["data-moment-seen"] });
-    }
     return () => {
-      watch?.disconnect();
       attached.detach();
       handle.current = null;
     };

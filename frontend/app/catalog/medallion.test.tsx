@@ -17,8 +17,6 @@ const scene = vi.hoisted(() => ({
   endpoints: [] as (string | undefined)[],
   boxes: [] as HTMLElement[],
   families: [] as string[],
-  initials: [] as (string | undefined)[],
-  moments: [] as string[],
   detached: 0,
 }));
 vi.mock("./medallion-scene", () => ({
@@ -27,16 +25,12 @@ vi.mock("./medallion-scene", () => ({
     _canvas: HTMLCanvasElement,
     family: string,
     endpoint?: string,
-    initial?: string,
   ) => {
     scene.attached.push(family);
     scene.endpoints.push(endpoint);
     scene.boxes.push(box);
-    scene.initials.push(initial);
     return {
       setFamily: (next: string) => scene.families.push(next),
-      rest: (face: string) => scene.moments.push(`rest ${face}`),
-      turn: () => scene.moments.push("turn"),
       detach: () => {
         scene.detached += 1;
       },
@@ -82,8 +76,6 @@ beforeEach(() => {
   scene.endpoints.length = 0;
   scene.boxes.length = 0;
   scene.families.length = 0;
-  scene.initials.length = 0;
-  scene.moments.length = 0;
   scene.detached = 0;
   window.localStorage.clear();
   vi.stubGlobal("matchMedia", (query: string) => {
@@ -130,100 +122,6 @@ function Endpoint({
   );
 }
 const loader = () => import("./medallion");
-
-/** P-3: the rank-up coin in a status card (the moment's region). */
-function RankUp({
-  load,
-  seen = false,
-}: {
-  load: (() => Promise<MedallionModule>) | null;
-  seen?: boolean;
-}) {
-  const box = useRef<HTMLSpanElement>(null);
-  return (
-    <MedallionContext.Provider value={load}>
-      <section
-        data-testid="card"
-        data-moment="completed"
-        data-moment-seen={seen ? "" : undefined}
-      >
-        <span ref={box} data-testid="box">
-          <MedallionSlot
-            endpoint="goal"
-            family="mythic"
-            box={box}
-            turnFrom="epic"
-          />
-        </span>
-      </section>
-    </MedallionContext.Provider>
-  );
-}
-
-describe("rank-up coin (P-3, build 27)", () => {
-  it("rests on the starting rank, turns when the card is seen, rests again if it is unseen", async () => {
-    const view = render(<RankUp load={loader} />);
-    await waitFor(() => {
-      expect(scene.attached).toEqual(["mythic"]);
-    });
-    expect(scene.initials).toEqual(["epic"]);
-    const card = view.getByTestId("card");
-    await act(async () => {
-      card.setAttribute("data-moment-seen", "");
-      await Promise.resolve();
-    });
-    expect(scene.moments).toEqual(["turn"]);
-    await act(async () => {
-      card.removeAttribute("data-moment-seen");
-      await Promise.resolve();
-    });
-    expect(scene.moments).toEqual(["turn", "rest epic"]);
-  });
-
-  it("a card already seen shows the goal still", async () => {
-    render(<RankUp load={loader} seen />);
-    await waitFor(() => {
-      expect(scene.attached).toEqual(["mythic"]);
-    });
-    expect(scene.initials).toEqual([undefined]);
-  });
-
-  it("marks its box loading until the coin draws, and clears it when refused", async () => {
-    let refuse = () => {};
-    const refused = () =>
-      new Promise<MedallionModule>((_resolve, reject) => {
-        refuse = () => {
-          reject(new NotFullTier());
-        };
-      });
-    const view = render(<RankUp load={refused} />);
-    const box = view.getByTestId("box");
-    await waitFor(() => {
-      expect(box.dataset.medallion).toBe("loading");
-    });
-    await act(async () => {
-      refuse();
-      await Promise.resolve();
-    });
-    expect(box.dataset.medallion).toBeUndefined();
-  });
-
-  it("marks nothing below 1024 or for a plain endpoint", async () => {
-    wide = false;
-    const narrow = render(<RankUp load={() => new Promise(() => {})} />);
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(narrow.getByTestId("box").dataset.medallion).toBeUndefined();
-    narrow.unmount();
-    wide = true;
-    const plain = render(<Endpoint load={() => new Promise(() => {})} />);
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(plain.getByTestId("box").dataset.medallion).toBeUndefined();
-  });
-});
 
 describe("MedallionSlot (I-1, BT-10b)", () => {
   it("renders nothing without a loader (the admin and booster builds)", () => {

@@ -37,12 +37,6 @@ export type MedallionSlotProps = {
   family: string;
   /** The endpoint box the medallion draws into and marks ready. */
   box: RefObject<HTMLElement | null>;
-  /**
-   * P-3, the rank-up moment: the starting rank's family. The coin rests on
-   * it and turns once to `family` when its status card is first seen. Render
-   * the slot only when the moment will play, so Three.js loads only then.
-   */
-  turnFrom?: string | undefined;
 };
 
 export type MedallionModule = {
@@ -66,25 +60,8 @@ function LoadedMedallion({
   const [loaded, setLoaded] = useState<MedallionModule | null>(
     () => resolved.get(load) ?? null,
   );
-  const moment = !!props.turnFrom;
-  const { box } = props;
   useEffect(() => {
     let active = true;
-    // A moment coin that may draw (≥ 1024 px) marks its box "loading", so
-    // the moment's hook (orders/moment-slot.tsx) holds the fill until the
-    // coin's first frame ("ready") or until this marker goes.
-    const element = box.current;
-    const marked =
-      moment &&
-      !resolved.has(load) &&
-      !!element &&
-      !element.hasAttribute("data-medallion") &&
-      window.matchMedia("(min-width: 1024px)").matches;
-    if (marked) element.setAttribute("data-medallion", "loading");
-    const unmark = () => {
-      if (marked && element.getAttribute("data-medallion") === "loading")
-        element.removeAttribute("data-medallion");
-    };
     load()
       .then((module) => {
         resolved.set(load, module);
@@ -92,13 +69,11 @@ function LoadedMedallion({
       })
       .catch(() => {
         /* The 2D emblem is the complete endpoint. */
-        unmark();
       });
     return () => {
       active = false;
-      unmark();
     };
-  }, [load, moment, box]);
+  }, [load]);
   return loaded ? <loaded.Medallion {...props} /> : null;
 }
 

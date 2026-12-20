@@ -55,9 +55,8 @@ export function OrderSteps({
     ],
   ]);
   // Interface I-5: each step names itself (data-step) and its state, and
-  // holds its jade segment and its check mark as their own elements, so the
-  // order moment (A, order-moment.motion.css) can fill the one segment and
-  // reveal its check. Here both are static. Every step before the current
+  // holds its jade segment and its check mark as their own elements. Both
+  // are static. Every step before the current
   // one is finished and carries the check. The current step carries it too
   // when it names something finished (Ordered, Paid, Price accepted, Done);
   // a current "In progress" doesn't, since the work isn't finished

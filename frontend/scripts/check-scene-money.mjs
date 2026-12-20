@@ -452,13 +452,9 @@ for (const [width, height] of [
 }
 
 // 4. Order amounts (BT-08) at the same viewports: a paid boost's Payment
-// section, where the status card's "Paid" step fills, and a completed
-// boost's Progress section, where its ladder fills. Signed in as the
-// fixture's rich customer in a fresh context, so the played flag is unset.
-// Every amount there is a money slot and stays still through the fill. The
-// moments qualify only on the moments fixture (backend action names,
-// MOCK_MOMENTS=1); elsewhere the amounts are still checked, and the log
-// says the fill did not run.
+// section and a completed boost's Progress section, where its ladder fills.
+// Signed in as the fixture's rich customer in a fresh context. Every amount
+// there is a money slot and stays still.
 for (const [width, height] of [
   [1024, 900],
   [1440, 900],
@@ -472,33 +468,15 @@ for (const [width, height] of [
   await tab.goto(`${origin}/api/v1/__review/signin?as=maya`, {
     waitUntil: "load",
   });
-  for (const [path, moment] of [
-    ["/orders/a211eed5-0de7-4000-8000-000000000005/payment", "payment"],
-    ["/orders/f188c5f3-0de7-4000-8000-000000000007/progress", "completed"],
+  for (const path of [
+    "/orders/a211eed5-0de7-4000-8000-000000000005/payment",
+    "/orders/f188c5f3-0de7-4000-8000-000000000007/progress",
   ]) {
     const label = `${width} × ${height} ${path}`;
     await tab.goto(`${origin}${path}`, { waitUntil: "load" });
-    const card = tab.locator(`[data-moment="${moment}"][data-moment-play]`);
-    const playing = await card
-      .first()
-      .waitFor({ timeout: 10_000 })
-      .then(
-        () => true,
-        () => false,
-      );
-    // Scrolls use reveal(), never scrollIntoViewIfNeeded (see reveal).
-    if (playing) {
-      await reveal(card.first());
-      await tab
-        .locator("[data-moment-seen]")
-        .first()
-        .waitFor({ timeout: 10_000 })
-        .catch(() => undefined);
-      console.log(`${label}: ${moment} moment playing`);
-    } else console.log(`${label}: no ${moment} moment on this fixture`);
-    // The fill runs on its own once seen, so the amount is brought into view
-    // while it plays (in a short viewport it sits below the status card). A
-    // section without amounts (Progress) has nothing to follow.
+    // The amount is brought into view (in a short viewport it sits below
+    // the status card); scrolls use reveal(), never scrollIntoViewIfNeeded.
+    // A section without amounts (Progress) has nothing to follow.
     const amounts = tab.locator("[data-money-slot]");
     if (!(await amounts.count())) {
       console.log(`${label}: no amounts in this section`);

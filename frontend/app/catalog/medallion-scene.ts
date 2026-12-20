@@ -53,7 +53,7 @@ export function faceCell(family: string) {
 
 /**
  * A box drawn at more device pixels than the 2D sheet's cell (the 160 px
- * home pair and rank-up coins, D10, build 27) takes this family's own
+ * home pair coins, D10, build 27) takes this family's own
  * 320 px face file instead of the sheet cell: 13–22 KB each, loaded first
  * for the faces on screen (D10: two shown first, ≤ 130 KB); the home pair
  * then warms the rest at idle (warmFaces).
@@ -494,26 +494,15 @@ export function arrivalFrom(scope: Element, endpoint: string, family: string) {
 
 export type MedallionHandle = {
   setFamily: (family: string) => void;
-  /**
-   * The rank-up moment (P-3): `rest` shows a face still, `turn` turns once
-   * from the face shown to the endpoint's family.
-   */
-  rest: (face: string) => void;
-  turn: () => void;
   detach: () => void;
 };
 
-/**
- * Attaches an endpoint: its box and its own 2D canvas. `initial` is the face
- * shown at rest until `turn` (the rank-up moment's starting rank); with it,
- * no arrival turn plays.
- */
+/** Attaches an endpoint: its box and its own 2D canvas. */
 export function attachMedallion(
   box: HTMLElement,
   canvas: HTMLCanvasElement,
   family: string,
   endpoint = "goal",
-  initial?: string,
 ): MedallionHandle {
   shared ??= build();
   const state = shared;
@@ -522,13 +511,13 @@ export function attachMedallion(
   window.clearTimeout(state.releaseTimer);
   state.releaseTimer = 0;
   const scope = endpointScope(box);
-  const from = initial ? null : arrivalFrom(scope, endpoint, family);
+  const from = arrivalFrom(scope, endpoint, family);
   const view: View = {
     box,
     canvas,
     family,
     endpoint,
-    shown: initial ?? from ?? family,
+    shown: from ?? family,
     turnFrom: from ? performance.now() : null,
     turnLast: null,
     turnFrames: 0,
@@ -557,22 +546,6 @@ export function attachMedallion(
         view.turnLast = null;
         view.turnFrames = 0;
       }
-      view.dirty = true;
-      schedule();
-    },
-    rest(next) {
-      view.shown = next;
-      view.turnFrom = null;
-      view.turnLast = null;
-      view.turnFrames = 0;
-      view.dirty = true;
-      schedule();
-    },
-    turn() {
-      if (view.shown === view.family) return;
-      view.turnFrom = performance.now();
-      view.turnLast = null;
-      view.turnFrames = 0;
       view.dirty = true;
       schedule();
     },
