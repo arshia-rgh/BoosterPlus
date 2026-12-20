@@ -2,8 +2,8 @@
   "boostPreferences": {
     "howToCountStars": "Как считать звёзды",
     "laneHeroes": "Линия и герои",
-    "needsAttention": "Требует внимания ·",
-    "noPreference": "Без предпочтений"
+    "noPreference": "Без предпочтений",
+    "needsAttentionSummary": "Требует внимания · {{summary}}"
   },
   "catalogSnapshot": {
     "24HoursADaySevenDaysA": "Круглосуточно, семь дней в неделю",

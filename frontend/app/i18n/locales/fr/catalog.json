@@ -2,8 +2,8 @@
   "boostPreferences": {
     "howToCountStars": "Comment compter les étoiles",
     "laneHeroes": "Voie et héros",
-    "needsAttention": "À vérifier ·",
-    "noPreference": "Aucune préférence"
+    "noPreference": "Aucune préférence",
+    "needsAttentionSummary": "À vérifier · {{summary}}"
   },
   "catalogSnapshot": {
     "24HoursADaySevenDaysA": "24 heures sur 24, 7 jours sur 7",

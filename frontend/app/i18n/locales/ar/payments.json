@@ -597,7 +597,8 @@
     "paused": "متوقف مؤقتًا",
     "statusUnavailable": "الحالة غير متاحة",
     "orderReference": "الطلب {{id}}",
-    "loadingServiceCases": "جارٍ تحميل حالات الخدمة…"
+    "loadingServiceCases": "جارٍ تحميل حالات الخدمة…",
+    "issueAndState": "{{issue}} · {{state}}"
   },
   "manualPayout": {
     "payoutCompletionRecordedByStaff": "سجّل الموظفون اكتمال الدفعة",

@@ -276,6 +276,10 @@ it("shows customer wording, tone, unread badge and one link per row", async () =
   );
   // Engineer review r5: a bare game slug ("Account mlbb") is no reference.
   expect(done.querySelector(".msgs-meta")).toHaveTextContent(/^Updated /);
+  // Card #638: each row's name is one message, per optional-part variant.
+  expect(within(done).getByRole("link")).toHaveAccessibleName(
+    expect.stringMatching(/^Done thread · Closed · [^·]+$/),
+  );
   expect(done).not.toHaveTextContent("mlbb");
   const open = screen.getByText("Open thread").closest("li") as HTMLElement;
   expect(within(open).getByText("Open")).toHaveAttribute(
@@ -283,6 +287,9 @@ it("shows customer wording, tone, unread badge and one link per row", async () =
     "working",
   );
   expect(within(open).getByText("Submission submissi")).toBeInTheDocument();
+  expect(within(open).getByRole("link")).toHaveAccessibleName(
+    expect.stringMatching(/^Open thread · Open · Submission submissi · [^·]+$/),
+  );
   expect(
     screen.queryByText(/Needs staff reply|Waiting for customer/),
   ).toBeNull();

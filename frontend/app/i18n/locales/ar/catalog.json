@@ -2,8 +2,8 @@
   "boostPreferences": {
     "howToCountStars": "كيفية عدّ النجوم",
     "laneHeroes": "المسار والأبطال",
-    "needsAttention": "يتطلب الانتباه ·",
-    "noPreference": "لا تفضيل"
+    "noPreference": "لا تفضيل",
+    "needsAttentionSummary": "يتطلب الانتباه · {{summary}}"
   },
   "catalogSnapshot": {
     "24HoursADaySevenDaysA": "٢٤ ساعة يوميًا، طوال الأسبوع",

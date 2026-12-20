@@ -591,7 +591,8 @@
     "paused": "приостановлены",
     "statusUnavailable": "статус недоступен",
     "orderReference": "Заказ {{id}}",
-    "loadingServiceCases": "Загрузка обращений по услугам…"
+    "loadingServiceCases": "Загрузка обращений по услугам…",
+    "issueAndState": "{{issue}} · {{state}}"
   },
   "manualPayout": {
     "payoutCompletionRecordedByStaff": "Завершение выплаты записано сотрудником",

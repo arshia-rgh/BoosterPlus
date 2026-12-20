@@ -584,7 +584,8 @@
     "paused": "一時停止",
     "statusUnavailable": "状態不明",
     "orderReference": "注文{{id}}",
-    "loadingServiceCases": "サービスケースを読み込んでいます…"
+    "loadingServiceCases": "サービスケースを読み込んでいます…",
+    "issueAndState": "{{issue}} · {{state}}"
   },
   "manualPayout": {
     "payoutCompletionRecordedByStaff": "スタッフが送金完了を記録",

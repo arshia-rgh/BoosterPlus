@@ -2,8 +2,8 @@
   "boostPreferences": {
     "howToCountStars": "スターの数え方",
     "laneHeroes": "レーンとヒーロー",
-    "needsAttention": "確認が必要 ·",
-    "noPreference": "希望なし"
+    "noPreference": "希望なし",
+    "needsAttentionSummary": "確認が必要 · {{summary}}"
   },
   "catalogSnapshot": {
     "24HoursADaySevenDaysA": "24時間・年中無休",

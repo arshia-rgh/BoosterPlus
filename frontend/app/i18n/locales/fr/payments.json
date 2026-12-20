@@ -588,7 +588,8 @@
     "paused": "suspendus",
     "statusUnavailable": "état indisponible",
     "orderReference": "Commande {{id}}",
-    "loadingServiceCases": "Chargement des dossiers de service…"
+    "loadingServiceCases": "Chargement des dossiers de service…",
+    "issueAndState": "{{issue}} · {{state}}"
   },
   "manualPayout": {
     "payoutCompletionRecordedByStaff": "Paiement terminé enregistré par le personnel",

@@ -61,7 +61,11 @@
     "oneCustomer": "Menampilkan percakapan satu pelanggan.",
     "nothingWaiting": "Tidak ada percakapan yang perlu dibalas staf.",
     "staffEmptyHint": "Percakapan pelanggan, penjual, dan pesanan muncul di sini.",
-    "customerEmptyHint": "Percakapan Anda dengan PLAYORA muncul di sini."
+    "customerEmptyHint": "Percakapan Anda dengan PLAYORA muncul di sini.",
+    "rowLabel": "{{subject}} · {{status}} · {{date}}",
+    "rowLabelReference": "{{subject}} · {{status}} · {{reference}} · {{date}}",
+    "rowLabelUnread": "{{subject}} · {{status}} · {{date}} · {{unread}}",
+    "rowLabelReferenceUnread": "{{subject}} · {{status}} · {{reference}} · {{date}} · {{unread}}"
   },
   "notifications": {
     "manageEmailPreferences": "Kelola preferensi email",

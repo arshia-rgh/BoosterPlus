@@ -366,8 +366,6 @@
     "backToSellerRequests": "Retour aux demandes des vendeurs",
     "loadingSellerRequest": "Chargement de la demande du vendeur…",
     "namedRequest": "Demande de réduction vendeur {{title}}",
-    "sentAt": "Envoyé le {{date}}",
-    "expiresAt": "Expire le {{date}}",
     "openListing": "Ouvrir l’annonce",
     "priceChange": "Changement de prix",
     "proposalUntil": "Le vendeur a demandé <offer>{{percent}} de réduction</offer> sur son prix initial, jusqu’au {{date}}.",
@@ -409,7 +407,12 @@
     "expiresHours_other": "Expire dans {{countLabel}} h",
     "sellerRequestsDidnTLoadError": "Les demandes des vendeurs n’ont pas été chargées. {{error}}",
     "percentOff": "{{percent}} de remise",
-    "payoutValue": "{{amount}} {{asset}}"
+    "payoutValue": "{{amount}} {{asset}}",
+    "gameSellerConsignment": "{{game}} · Dépôt-vente vendeur",
+    "requestSummary": "{{title}} · {{game}} · Envoyé le {{sent}}",
+    "requestSummaryExpires": "{{title}} · {{game}} · Envoyé le {{sent}} · Expire le {{expires}}",
+    "requestSummaryNoGame": "{{title}} · Envoyé le {{sent}}",
+    "requestSummaryNoGameExpires": "{{title}} · Envoyé le {{sent}} · Expire le {{expires}}"
   },
   "targetPicker": {
     "tryAgain": "Réessayer",
@@ -423,6 +426,7 @@
     "fullCount": "{{chosen}} sur {{max}} sélectionnés. Retirez-en un pour en choisir un autre.",
     "chosenCount": "{{chosen}} sur {{max}} sélectionnés.",
     "chosenLegend": "Sélection : {{legend}}",
-    "remove": "Retirer {{title}}"
+    "remove": "Retirer {{title}}",
+    "gameDetail": "{{game}} · {{detail}}"
   }
 }

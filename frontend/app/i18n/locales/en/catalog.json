@@ -2,8 +2,8 @@
   "boostPreferences": {
     "howToCountStars": "How to count stars",
     "laneHeroes": "Lane & heroes",
-    "needsAttention": "Needs attention · ",
-    "noPreference": "No preference"
+    "noPreference": "No preference",
+    "needsAttentionSummary": "Needs attention · {{summary}}"
   },
   "catalogSnapshot": {
     "24HoursADaySevenDaysA": "24 hours a day, seven days a week",

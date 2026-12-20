@@ -1,5 +1,6 @@
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
+import type { Translator } from "../i18n/runtime";
 import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { RegionError } from "../ui/feedback";
 import { useListRetry } from "../ui/list-retry";
@@ -131,6 +132,39 @@ function rowTone(state: string): ListTone {
   return state === "waiting" ? "done" : "working";
 }
 
+/** A thread row's accessible name as one message; reference and unread are optional. */
+function rowLabel(
+  t: Translator,
+  values: {
+    subject: string;
+    status: string;
+    reference: string;
+    date: string;
+    unread: string;
+  },
+) {
+  if (values.reference && values.unread)
+    return t("support:inbox.rowLabelReferenceUnread", {
+      defaultValue:
+        "{{subject}} · {{status}} · {{reference}} · {{date}} · {{unread}}",
+      ...values,
+    });
+  if (values.reference)
+    return t("support:inbox.rowLabelReference", {
+      defaultValue: "{{subject}} · {{status}} · {{reference}} · {{date}}",
+      ...values,
+    });
+  if (values.unread)
+    return t("support:inbox.rowLabelUnread", {
+      defaultValue: "{{subject}} · {{status}} · {{date}} · {{unread}}",
+      ...values,
+    });
+  return t("support:inbox.rowLabel", {
+    defaultValue: "{{subject}} · {{status}} · {{date}}",
+    ...values,
+  });
+}
+
 function InboxRow({
   thread,
   to,
@@ -168,15 +202,13 @@ function InboxRow({
         className="msgs-row"
         to={to}
         state={state}
-        aria-label={[
-          thread.subject,
+        aria-label={rowLabel(t, {
+          subject: thread.subject,
           status,
           reference,
-          listDate(thread.updated_at, new Date(), timeZone, locale),
+          date: listDate(thread.updated_at, new Date(), timeZone, locale),
           unread,
-        ]
-          .filter(Boolean)
-          .join(" · ")}
+        })}
       >
         <span className="msgs-avatar" aria-hidden="true">
           {"PLAYORA".slice(0, 1)}

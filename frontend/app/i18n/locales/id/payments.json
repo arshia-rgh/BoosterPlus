@@ -584,7 +584,8 @@
     "paused": "dijeda",
     "statusUnavailable": "status tidak tersedia",
     "orderReference": "Pesanan {{id}}",
-    "loadingServiceCases": "Memuat kasus layanan…"
+    "loadingServiceCases": "Memuat kasus layanan…",
+    "issueAndState": "{{issue}} · {{state}}"
   },
   "manualPayout": {
     "payoutCompletionRecordedByStaff": "Penyelesaian pembayaran dicatat staf",
