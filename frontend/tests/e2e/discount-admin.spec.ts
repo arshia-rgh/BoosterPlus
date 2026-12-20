@@ -88,6 +88,29 @@ async function targets(page: Page) {
   expect(small).toEqual([]);
 }
 
+/** #683: every item picker (segmented control, search, chips) wraps inside
+ * the Applies to card instead of running past its edge. */
+async function pickerInside(page: Page) {
+  expect(
+    await page
+      .locator('fieldset[aria-labelledby="discount-applies-title"]')
+      .evaluate((card) => {
+        const box = card.getBoundingClientRect();
+        return [
+          ...card.querySelectorAll(".discount-picker, .discount-picker *"),
+        ]
+          .filter((node) => {
+            const rect = node.getBoundingClientRect();
+            return (
+              rect.width > 0 &&
+              (rect.left < box.left - 1 || rect.right > box.right + 1)
+            );
+          })
+          .map((node) => node.className || node.tagName);
+      }),
+  ).toEqual([]);
+}
+
 /**
  * Admin editors are read-only below 768 (DESIGN §7.4, 04 §14.1 C). R-088 and
  * Round 10 (H1): the page says so in a note card, and the editor's form
@@ -459,6 +482,8 @@ for (const width of [1440, 820, 390, 320]) {
     }
     await page.getByLabel("Name").fill("Everything week");
     await page.getByLabel("Discount", { exact: true }).fill("15");
+    await page.getByRole("radio", { name: "Specific items" }).check();
+    await pickerInside(page);
     await page.getByRole("radio", { name: "Everything" }).check();
     const preview = page.getByRole("region", { name: "Price preview" });
     await expect(
@@ -482,6 +507,7 @@ for (const width of [1440, 820, 390, 320]) {
     ).toBeVisible();
     await accessible(page);
     expect(await noOverflow(page)).toBe(true);
+    await pickerInside(page);
     await shot(page, "everything", width);
     await noEffect(page, width);
   });
