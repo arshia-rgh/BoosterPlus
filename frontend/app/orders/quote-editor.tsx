@@ -431,7 +431,8 @@ export default function QuoteEditor({
                 }}
               />
               <Action
-                variant="destructive"
+                // A row removal is a quiet secondary (#695).
+                variant="secondary"
                 onClick={() => {
                   setReview(null);
                   setApproved(false);
