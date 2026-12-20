@@ -432,6 +432,7 @@ The canvas's layout breakpoints are **768, 1024 and 1280 px** (the responsive ru
 
 - The `.wrap` box is at most **1312 px** wide (`box-sizing: border-box`), so content is at most 1248 px between the 32 px gutters; centred, with equal edges.
 - Below 768, every multi-column grid collapses to one column unless it is a two-up grid (`g2m`) or a rank group.
+- The boosting page's package grid (`.game-packages`) has a **16 px** gap at every width, as the GameBoosting board draws it (`.grid{gap:16px}`, built in card #560). It replaces version 2's gaps there (12, 16, 20 and 24 px by range); card grids on pages not yet rebuilt keep those gaps.
 - Components may also adapt with container queries; a card's layout never depends on the viewport alone.
 - Viewport heights use `svh`/`dvh`, never `100vh`.
 
