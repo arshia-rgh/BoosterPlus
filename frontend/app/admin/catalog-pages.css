@@ -62,6 +62,12 @@
     flex-direction: column;
     gap: var(--space-2);
   }
+  /* One column no wider than the card: the segmented control below is
+     max-content, so an auto column would grow to its one-line width instead
+     of letting it wrap (#683). */
+  .discount-editor .discount-picker {
+    grid-template-columns: minmax(0, 1fr);
+  }
   /* Radio segments drawn as the canvas `.seg` (the inputs stay for forms). */
   .discount-editor .discount-segmented {
     display: inline-flex;
