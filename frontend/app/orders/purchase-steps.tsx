@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "../i18n/provider";
 import { Link } from "../portal-router";
 import { Icon } from "../ui/icon";
@@ -19,7 +19,16 @@ export function paymentPage(id: string) {
 export type StepBack =
   { to: string; onClick?: never } | { onClick: () => void; to?: never };
 
-function BackToStep({ label, back }: { label: string; back: StepBack }) {
+function BackToStep({
+  label,
+  back,
+  lead,
+}: {
+  label: string;
+  back: StepBack;
+  /** Drawn inside the control, so its focus ring takes it in (#676). */
+  lead?: ReactNode;
+}) {
   const { t } = useI18n("orders");
   // The visible step name starts the accessible name (WCAG 2.5.3).
   const name = t("purchaseSteps.goBack", {
@@ -33,6 +42,7 @@ function BackToStep({ label, back }: { label: string; back: StepBack }) {
       preventScrollReset
       aria-label={name}
     >
+      {lead}
       {label}
     </Link>
   ) : (
@@ -42,6 +52,7 @@ function BackToStep({ label, back }: { label: string; back: StepBack }) {
       onClick={back.onClick}
       aria-label={name}
     >
+      {lead}
       {label}
     </button>
   );
@@ -123,8 +134,11 @@ export function StepList({
     <div className="purchase-stepper" data-step-track>
       {previous !== undefined && previousBack && (
         <p className="purchase-steps-compact-back">
-          <Icon name="arrow-left" size="sm" directional />{" "}
-          <BackToStep label={displayLabel(previous)} back={previousBack} />
+          <BackToStep
+            label={displayLabel(previous)}
+            back={previousBack}
+            lead={<Icon name="arrow-left" size="sm" directional />}
+          />
         </p>
       )}
       <ol
