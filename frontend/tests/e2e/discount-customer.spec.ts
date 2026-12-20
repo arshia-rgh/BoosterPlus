@@ -429,15 +429,14 @@ async function review(page: Page, name: string) {
     ).toBe(true);
     expect(
       await page.locator(tiles).evaluateAll((cards) => {
-        // Grid gutters per breakpoint (DESIGN §4.3): 12 at xs and 16 at sm;
-        // from md (20, 24 from lg) keep the earlier 19 px floor.
+        // Grid gaps per breakpoint (version 2 DESIGN.md §4.3, ab38fc79): 12
+        // at xs and 16 at sm; from md (20, 24 from lg) keep a 19 px floor.
         const floor = innerWidth < 480 ? 12 : innerWidth < 768 ? 16 : 19;
         return cards.flatMap((card, index) => {
-          // Matched to the canvas, not relaxed: board GameBoosting.dc.html
-          // lays the package cards in `.grid` with `.grid{gap:16px}` at every
-          // width, and the canvas wins over §4.3 (CLAUDE.md §2.4, card #560;
-          // DESIGN.md is corrected in card #635).
-          // Every other card keeps the 19 px floor.
+          // The package grid is drawn at 16 px at every width (DESIGN.md
+          // §4.3, card #635; board GameBoosting.dc.html `.grid{gap:16px}`,
+          // card #560), so its check keeps the per-breakpoint floor capped
+          // at 16. Every other card keeps the version 2 floor.
           const gutter = card.matches(".game-packages > li")
             ? Math.min(floor, 16)
             : floor;
