@@ -302,6 +302,7 @@ export function Action({
   children,
   onClick,
   disabled = false,
+  busy,
   variant,
   size,
   describedBy,
@@ -312,6 +313,8 @@ export function Action({
   children: ReactNode;
   onClick: () => void;
   disabled?: boolean;
+  /** Working: stays focusable (aria-disabled) and ignores presses (#681). */
+  busy?: boolean;
   /** Secondary unless set: mark only the view's one main action "primary" (DESIGN §6.1). */
   variant?: "primary" | "secondary" | "destructive";
   /** "lg" (52 px) for purchase-step primaries (DESIGN §6.1). */
@@ -341,8 +344,10 @@ export function Action({
         className={`button compact${variant === "primary" || variant === "destructive" ? "" : " secondary"}`}
         data-variant={variant === "destructive" ? "destructive" : undefined}
         data-size={size}
-        onClick={onClick}
+        onClick={busy ? undefined : onClick}
         disabled={disabled}
+        aria-disabled={busy || undefined}
+        aria-busy={busy || undefined}
         aria-describedby={
           [describedBy, error && id + "-error"].filter(Boolean).join(" ") ||
           undefined

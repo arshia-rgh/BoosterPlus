@@ -24,7 +24,7 @@
     text-underline-offset: 0.2em;
     cursor: pointer;
   }
-  .media-download-button:disabled {
+  .media-download-button:is(:disabled, [aria-disabled="true"]) {
     color: var(--muted, var(--text-muted));
     text-decoration: none;
     cursor: progress;

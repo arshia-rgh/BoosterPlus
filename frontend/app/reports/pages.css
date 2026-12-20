@@ -16,6 +16,10 @@
     margin: 0;
   }
   .report-grid {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
@@ -39,9 +43,14 @@
     align-items: flex-end;
     gap: var(--space-3);
   }
-  .report-search > .catalog-label {
+  .report-search-field {
     flex: 1 1 280px;
     min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .report-search-field > .catalog-label {
     margin: 0;
   }
   .report-loading {

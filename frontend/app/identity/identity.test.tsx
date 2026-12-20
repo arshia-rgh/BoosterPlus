@@ -318,10 +318,18 @@ it("respects cooldown on focus and allows only one explicit retry in flight", as
     act(() => {
       vi.advanceTimersByTime(2000);
     });
-    fireEvent.click(screen.getByRole("button", { name: "Retry connection" }));
-    expect(
-      screen.getByRole("button", { name: "Checking connection…" }),
-    ).toBeDisabled();
+    const retryButton = screen.getByRole("button", {
+      name: "Retry connection",
+    });
+    retryButton.focus();
+    fireEvent.click(retryButton);
+    // Busy keeps focus and ignores presses (#681).
+    const checking = screen.getByRole("button", {
+      name: "Checking connection…",
+    });
+    expect(checking).toHaveAttribute("aria-disabled", "true");
+    expect(checking).toHaveFocus();
+    fireEvent.click(checking);
     fireEvent(window, new Event("focus"));
     expect(fetcher).toHaveBeenCalledTimes(2);
     await act(async () => {
