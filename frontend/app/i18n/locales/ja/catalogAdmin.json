@@ -274,7 +274,8 @@
     "editLineLatest": "{{code}}を編集 · {{status}} · リビジョン {{revision}} · 下書きは最新の保存済みリビジョンに基づいています。",
     "nameStatus": "{{name}} · {{status}}",
     "codeCannotBeRenamed": "コードの変更や再利用はできません。",
-    "chooseACoupon": "表示または編集するクーポンを選んでください。"
+    "chooseACoupon": "表示または編集するクーポンを選んでください。",
+    "couponListDidntLoad": "最新のクーポン一覧を読み込めませんでした。"
   },
   "couponValidation": {
     "chooseAtLeastOneCategory": "カテゴリを1つ以上選択してください。",
