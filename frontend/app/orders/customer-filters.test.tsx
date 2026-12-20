@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
 import {
   createMemoryRouter,
   MemoryRouter,
@@ -311,6 +312,15 @@ it("makes the whole order row one link with its art, reference, game, date, unre
     "href",
     "/orders?after=page-two&state=&search=",
   );
+});
+
+// Card #663: the list-to-pager gap is the page's 24 px gap (the board's),
+// so the pager adds no top margin of its own on the orders page.
+it("keeps the orders pager 24 px under the list", () => {
+  const css = readFileSync("app/orders/order-page.css", "utf8");
+  const rule = /\.op-page \.list-pager \{([^}]*)\}/.exec(css)?.[1] ?? "";
+  expect(rule).toMatch(/margin-block-start: 0;/);
+  expect(/\.op-page \{[^}]*gap: var\(--space-6\);/.test(css)).toBe(true);
 });
 
 it("marks an older read's unread flag with a dot, never an invented count", () => {
