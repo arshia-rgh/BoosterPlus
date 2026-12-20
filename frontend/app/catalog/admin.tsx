@@ -165,7 +165,11 @@ export function History({
   useLayoutEffect(() => {
     if (busy || !pressed.current) return;
     pressed.current = false;
-    if (!hasMore) list.current?.focus();
+    // Only when focus went with the removed button: staff who moved on while
+    // the page loaded keep their place (#682).
+    const focus = document.activeElement;
+    const lost = !focus || focus === document.body;
+    if (!hasMore && lost) list.current?.focus();
   }, [busy, hasMore, entries.length]);
   return (
     <section className="catalog-history" aria-labelledby="catalog-history">
@@ -431,7 +435,10 @@ function Editor({
     }
     void run("position");
   }
-  useEffect(() => {
+  // A layout effect, as in History (#653): a passive one could still be
+  // pending from the render that showed an earlier failure when the next
+  // action is pressed, then clear that press's flag with stale values (#682).
+  useLayoutEffect(() => {
     if (busy || !focusActionError.current || !error) return;
     focusActionError.current = false;
     // Field validation owns its more specific destination. Generic failures
