@@ -91,6 +91,13 @@
     font-size: var(--fs-small);
     font-variant-numeric: tabular-nums;
   }
+  /* #641: a lone highlight (the News tab) keeps one track's width rather
+     than stretching across the whole row (plate-grid is auto-fit). */
+  @media (min-width: 1024px) {
+    .featured-row-grid.plate-grid:has(> :only-child) {
+      grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    }
+  }
   /* 16 px under the row everywhere, home included. */
   .featured-row-grid + .featured-row-note {
     margin-block: var(--space-4) 0;

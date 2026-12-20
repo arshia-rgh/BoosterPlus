@@ -99,7 +99,9 @@ function AvailableGameDiscovery({
     ) ?? [];
   // F-09: a service page's "… highlights" repeat items its own list shows,
   // so a single one is left out; the hub's featured row shows any count.
-  const shown = offers.length > (selected ? 1 : 0);
+  // News is the exception (card #641): the hub leaves news out, so the News
+  // tab is the only place a single featured article is shown.
+  const shown = offers.length > (selected && selected !== "news" ? 1 : 0);
   return (
     <>
       <div className="game-post-statistics">

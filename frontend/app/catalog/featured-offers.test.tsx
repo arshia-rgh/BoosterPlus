@@ -557,3 +557,49 @@ it("keeps an open-ended hub offer when its sale ends and re-reads the price (N2)
   expect(screen.getByText("Weekend rank push")).toBeVisible();
   expect(reload).toHaveBeenCalledTimes(1);
 });
+
+// Card #641: the hub leaves news out, so the News tab shows a single
+// featured article as its highlight; other service pages keep F-09.
+it("shows a single featured article on the News tab only", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(NOW);
+  const article = offer({
+    key: "guide",
+    title: "Featured editorial guide",
+    service: "news",
+    target: "news",
+    article_slug: "guide",
+    package: undefined,
+    variant: undefined,
+    currency: undefined,
+    amount_minor: undefined,
+  });
+  const page = (selected: "news" | "boost", promotions: unknown[]) => {
+    state.data = {
+      release_id: release.id,
+      game_id: release.game_id,
+      capabilities: [],
+      metrics: [],
+      promotions,
+    };
+    return render(
+      <MemoryRouter>
+        <GameDiscovery release={release} selected={selected} />
+      </MemoryRouter>,
+    );
+  };
+  let view = page("news", [article]);
+  const region = screen.getByRole("region", { name: "News highlights" });
+  expect(region.querySelector("h3 a")?.getAttribute("href")).toBe(
+    "/games/example/news/guide",
+  );
+  expect(region.querySelector(".featured-row-price")).toBeNull();
+  view.unmount();
+  view = page("news", []);
+  expect(screen.queryByRole("region", { name: "News highlights" })).toBeNull();
+  view.unmount();
+  page("boost", [offer({})]);
+  expect(
+    screen.queryByRole("region", { name: "Boosting highlights" }),
+  ).toBeNull();
+});
