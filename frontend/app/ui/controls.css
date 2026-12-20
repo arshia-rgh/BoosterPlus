@@ -419,6 +419,14 @@
   :is(.btn, .ui-button, .button) {
     border: 1px solid ButtonText;
   }
+  /* The system greys only native :disabled; a busy Button is aria-disabled
+     so it keeps focus (#637), and needs the same GrayText (#691). */
+  :is(.btn, .ui-button, .button):is(:disabled, [aria-disabled="true"]) {
+    border-color: GrayText;
+    color: GrayText;
+    /* GrayText alone is the signal; a 45% ghost would be too faint. */
+    opacity: 1;
+  }
 }
 /* The storefront's legacy `.button` contexts keep their role (secondary or
    ghost) by setting the Button's --btn-* properties from `patterns`. */
