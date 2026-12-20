@@ -350,7 +350,9 @@ export function BlocksEditor({
               })}
             </Action>
             <Action
-              variant="destructive"
+              // A row removal is a quiet secondary; red is for record-level
+              // actions (#695).
+              variant="secondary"
               onClick={() => {
                 setKeys((old) => old.filter((_, index) => index !== i));
                 change(value.filter((_, index) => index !== i));
