@@ -155,9 +155,12 @@ export async function availabilityJourney(
       .getByRole("button", { name: "Stop these availability emails" })
       .click();
     // The page's own confirmation; root.tsx's toast region is a second,
-    // empty polite status on every page.
+    // empty polite status on every page. Wording from the seven-language copy
+    // pass (82f7306f): "You’ve unsubscribed from these availability emails."
     await expect(
-      page.getByRole("status").filter({ hasText: "emails are stopped" }),
+      page
+        .getByRole("status")
+        .filter({ hasText: "unsubscribed from these availability emails" }),
     ).toBeVisible();
     await page.screenshot({
       path: `test-results/availability-unsubscribe-${device}.png`,
