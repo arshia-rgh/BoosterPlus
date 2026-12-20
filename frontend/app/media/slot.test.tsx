@@ -672,13 +672,15 @@ it.each(["clear", "revert", "rejected"])(
       ),
       png(),
     );
+    // The job starts once the file is read, outside act; React renders the
+    // uploading phase after that, so wait for the phase itself (card #687).
     await vi.waitFor(() => {
       expect(jobs.list).toHaveLength(1);
+      expect(view.container.querySelector(".media-slot")).toHaveAttribute(
+        "data-phase",
+        "uploading",
+      );
     });
-    expect(view.container.querySelector(".media-slot")).toHaveAttribute(
-      "data-phase",
-      "uploading",
-    );
     expect(
       screen.getByRole("progressbar", { name: "Profile upload progress" }),
     ).toBeInTheDocument();
