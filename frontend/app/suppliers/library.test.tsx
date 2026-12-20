@@ -144,6 +144,40 @@ it("offers Clear filters inside the empty block of a filtered import", () => {
       .closest(".staff-empty"),
   ).not.toBeNull();
 });
+it("applies a typed search with a game choice and clears both together (#640)", () => {
+  mount();
+  const last = () =>
+    vi
+      .mocked(useResource)
+      .mock.calls.filter(([url]) =>
+        url.startsWith("/admin/shop/suppliers/nexus-sandbox/library"),
+      )
+      .at(-1)?.[0];
+  fireEvent.change(screen.getByLabelText("Search supplier products"), {
+    target: { value: "gems" },
+  });
+  fireEvent.change(screen.getByLabelText("Supplier game"), {
+    target: { value: "mlbb" },
+  });
+  // The typed search and the game reach the request together.
+  expect(last()).toBe(
+    "/admin/shop/suppliers/nexus-sandbox/library?q=gems&game=mlbb",
+  );
+  expect(screen.getByLabelText("Search supplier products")).toHaveValue("gems");
+  expect(screen.getByLabelText("Supplier game")).toHaveValue("mlbb");
+  data.items = [];
+  fireEvent.click(
+    within(screen.getByRole("group", { name: "PLAYORA drafts" })).getByRole(
+      "button",
+      { name: "Not added to drafts" },
+    ),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  // No choice is left showing over an unfiltered list.
+  expect(last()?.split("?")[1] ?? "").toBe("");
+  expect(screen.getByLabelText("Search supplier products")).toHaveValue("");
+  expect(screen.getByLabelText("Supplier game")).toHaveValue("");
+});
 it("filters the entire import by draft status and resets pinned pagination", () => {
   data.next = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
   mount();

@@ -147,7 +147,7 @@ it("creates only a private draft and enters its named editor without a discard p
   );
 });
 
-it("restores committed search through browser history without wiping drafts on unrelated filters", async () => {
+it("restores committed search through browser history and applies a typed search with another filter (#640)", async () => {
   const { router } = mount();
   const input = screen.getByLabelText("Search products by title or reference");
   fireEvent.change(input, { target: { value: "First item" } });
@@ -173,6 +173,8 @@ it("restores committed search through browser history without wiping drafts on u
   await waitFor(() => {
     expect(router.state.location.search).toContain("game=game-b");
   });
+  // The typing is kept and applies with the filter, so the field matches.
+  expect(router.state.location.search).toContain("q=Unsubmitted+draft");
   expect(input).toHaveValue("Unsubmitted draft");
 });
 

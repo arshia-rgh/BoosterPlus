@@ -237,3 +237,111 @@ it("follows the URL when Back lands on the same search (#658)", async () => {
   expect(router.state.location.search).toBe("?q=wild");
   expect(screen.getByLabelText("State")).toHaveValue("");
 });
+
+it("applies a typed search that was not sent when a select changes (#640)", async () => {
+  const router = createMemoryRouter([{ path: "/", element: <Page /> }], {
+    initialEntries: ["/?q=wild"],
+  });
+  render(<RouterProvider router={router} />);
+  const search = await screen.findByLabelText("Search");
+  fireEvent.change(search, { target: { value: " gems " } });
+  fireEvent.change(screen.getByLabelText("State"), {
+    target: { value: "draft" },
+  });
+  await waitFor(() => {
+    expect(router.state.location.search).toBe("?q=gems&state=draft");
+  });
+  // The field shows exactly the search the results use.
+  expect(screen.getByLabelText("Search")).toHaveValue("gems");
+  expect(screen.getByLabelText("State")).toHaveValue("draft");
+  // In this router (no loader) the search lands before the select, as if
+  // Enter came first: Back shows the search alone, then the start. In the
+  // app the select replaces the still-pending search: one entry.
+  await act(() => router.navigate(-1));
+  expect(router.state.location.search).toBe("?q=gems");
+  expect(screen.getByLabelText("Search")).toHaveValue("gems");
+  expect(screen.getByLabelText("State")).toHaveValue("");
+  await act(() => router.navigate(-1));
+  expect(router.state.location.search).toBe("?q=wild");
+  expect(screen.getByLabelText("Search")).toHaveValue("wild");
+});
+
+it("applies a cleared search with a select change (#640)", async () => {
+  const router = createMemoryRouter([{ path: "/", element: <Page /> }], {
+    initialEntries: ["/?q=wild"],
+  });
+  render(<RouterProvider router={router} />);
+  const search = await screen.findByLabelText("Search");
+  fireEvent.change(search, { target: { value: "" } });
+  fireEvent.change(screen.getByLabelText("Kind"), {
+    target: { value: "boost" },
+  });
+  await waitFor(() => {
+    expect(router.state.location.search).toBe("?kind=boost");
+  });
+  expect(screen.getByLabelText("Search")).toHaveValue("");
+});
+
+it("applies typing made while a search loads with a select change (#640)", async () => {
+  const { router, land } = pending(["/"]);
+  const search = await screen.findByLabelText("Search");
+  fireEvent.change(search, { target: { value: "wild" } });
+  fireEvent.submit(screen.getByRole("search", { name: "Filter rows" }));
+  fireEvent.change(search, { target: { value: "wilder" } });
+  fireEvent.change(screen.getByLabelText("Kind"), {
+    target: { value: "boost" },
+  });
+  // The newer search replaces the loading one; the choice shows meanwhile.
+  expect(
+    new URLSearchParams(router.state.navigation.location?.search).toString(),
+  ).toBe("q=wilder&kind=boost");
+  expect(screen.getByLabelText("Kind")).toHaveValue("boost");
+  land();
+  await waitFor(() => {
+    expect(router.state.location.search).toBe("?q=wilder&kind=boost");
+  });
+  expect(screen.getByLabelText("Search")).toHaveValue("wilder");
+  expect(screen.getByLabelText("Kind")).toHaveValue("boost");
+});
+
+it("leaves the applied search alone when nothing new was typed (#640)", async () => {
+  const router = createMemoryRouter([{ path: "/", element: <Page /> }], {
+    initialEntries: ["/?q=gems"],
+  });
+  render(<RouterProvider router={router} />);
+  // Only spaces differ from the applied search: nothing new to apply.
+  fireEvent.change(await screen.findByLabelText("Search"), {
+    target: { value: " gems " },
+  });
+  fireEvent.change(screen.getByLabelText("State"), {
+    target: { value: "draft" },
+  });
+  await waitFor(() => {
+    expect(router.state.location.search).toBe("?q=gems&state=draft");
+  });
+  expect(screen.getByLabelText("Search")).toHaveValue("gems");
+  // One history entry: Back returns to the search alone.
+  await act(() => router.navigate(-1));
+  expect(router.state.location.search).toBe("?q=gems");
+});
+
+it("shows the choice while a cleared search replaces a loading one (#640)", async () => {
+  const { router, land } = pending(["/"]);
+  const search = await screen.findByLabelText("Search");
+  fireEvent.change(search, { target: { value: "wild" } });
+  fireEvent.submit(screen.getByRole("search", { name: "Filter rows" }));
+  fireEvent.change(search, { target: { value: "" } });
+  fireEvent.change(screen.getByLabelText("Kind"), {
+    target: { value: "boost" },
+  });
+  expect(
+    new URLSearchParams(router.state.navigation.location?.search).toString(),
+  ).toBe("kind=boost");
+  expect(screen.getByLabelText("Kind")).toHaveValue("boost");
+  land();
+  await waitFor(() => {
+    expect(router.state.location.search).toBe("?kind=boost");
+  });
+  expect(screen.getByLabelText("Search")).toHaveValue("");
+  expect(screen.getByLabelText("Kind")).toHaveValue("boost");
+});
