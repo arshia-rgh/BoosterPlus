@@ -4,6 +4,14 @@ import { signIn, enroll, fixture } from "./identity-fixtures";
 async function capture(page: Page, name: string, desktop: boolean) {
   for (const width of desktop ? [1440, 768] : [393, 320]) {
     await page.setViewportSize({ width, height: 900 });
+    // A button that has just become enabled fades its colours (controls.css);
+    // axe must read the settled frame, not the fade (as shop-purchase.spec.ts).
+    await page.waitForFunction(() =>
+      document.getAnimations().every((a) => {
+        const end = Number(a.effect?.getComputedTiming().endTime ?? 0);
+        return a.playState !== "running" || !(end <= 1000);
+      }),
+    );
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     expect(
       await page.evaluate(
@@ -241,8 +249,8 @@ test("staff article draft, exact preview, publication, game reading, correction 
   await page.goto(`/games/${slug}`);
   // Card #560 (canvas GameHub, owner removal list): the hub's featured
   // offers are boosting, shop and accounts only, so a featured guide is
-  // not among them; a single one is not repeated as a News highlight
-  // either (F-09), and the article stays in the News list below.
+  // not among them. Card #641: the News tab shows a single one as its
+  // highlight, without a price, below the News list.
   await expect(
     page.getByRole("heading", {
       name: "Featured editorial guide",
@@ -254,7 +262,19 @@ test("staff article draft, exact preview, publication, game reading, correction 
     .getByRole("link", { name: /^News/ })
     .click();
   await expect(page).toHaveURL(new RegExp(`/games/${slug}/news`));
-  await expect(page.locator(".featured-offer .featured-price")).toHaveCount(0);
+  const highlights = page.getByRole("region", { name: "News highlights" });
+  await expect(
+    highlights.getByRole("heading", {
+      name: "Featured editorial guide",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(highlights.locator(".featured-row-price")).toHaveCount(0);
+  if (info.project.name === "desktop") {
+    // A lone highlight keeps one grid track; it never spans the row.
+    const card = await highlights.locator("li").boundingBox();
+    expect(card?.width ?? Infinity).toBeLessThan(400);
+  }
   await capture(page, "featured-public", info.project.name === "desktop");
   await page
     .getByLabel("Search news and guides", { exact: true })
