@@ -44,12 +44,14 @@ it("is a text-led card without the article's own image: plate, title, date and r
     expect(card?.querySelector(".tile-plate")).not.toHaveTextContent(title);
     expect(card).toHaveTextContent("5 min read");
     expect(card).not.toHaveTextContent(/Artwork unavailable/i);
-    // Only the figures are mono: the subset font, never the full file.
-    expect(
-      [...(card?.querySelectorAll(".mono") ?? [])].every((el) =>
-        /^\d+$/.test(el.textContent),
-      ),
-    ).toBe(true);
+    // Card #642: the date's and read time's figures are sans and tabular,
+    // never Geist Mono.
+    expect(card?.querySelector(".mono")).toBeNull();
+    const figures = [...(card?.querySelectorAll(".tabular") ?? [])].map(
+      (el) => el.textContent,
+    );
+    expect(figures).toContain("5");
+    expect(figures.every((text) => /^\d+$/.test(text))).toBe(true);
     view.unmount();
   }
 });

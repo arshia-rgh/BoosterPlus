@@ -3,7 +3,7 @@ import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import { Link, useRevalidator } from "../portal-router";
 import { Icon } from "../ui/icon";
-import { monoFigures } from "../ui/mono-figures";
+import { tabularFigures } from "../ui/tabular-figures";
 import { TitleText } from "../ui/title-text";
 import { percentLabel } from "../ui/price-line-label";
 import { useResource } from "../orders/resource";
@@ -162,7 +162,7 @@ export function HubServices({
                       aria-hidden={count == null || undefined}
                     >
                       {count != null &&
-                        monoFigures(
+                        tabularFigures(
                           t(`public.countMinimum.${item.service}`, {
                             defaultValue: `At least {{amount}} ${countNouns[item.service]}`,
                             amount: formatNumber(count),
@@ -375,7 +375,7 @@ export function HubOffers({
               <>
                 {offer.remaining != null && (
                   <span>
-                    {monoFigures(
+                    {tabularFigures(
                       t("gameDiscovery.remaining", {
                         defaultValue: "{{amount}} remaining",
                         count: offer.remaining,
@@ -601,7 +601,7 @@ function EndsIn({ at, now }: { at: string; now: number }) {
         }) + " UTC";
   return left ? (
     <time dateTime={new Date(at).toISOString()} title={exact}>
-      {monoFigures(endLabel(left, false, t))}
+      {tabularFigures(endLabel(left, false, t))}
     </time>
   ) : null;
 }

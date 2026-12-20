@@ -6,7 +6,7 @@ import { useEffect, type ReactNode } from "react";
 import "./featured-row.css";
 import { Link } from "../portal-router";
 import { useResource, type ResourceSeed } from "../orders/resource";
-import { monoFigures } from "../ui/mono-figures";
+import { tabularFigures } from "../ui/tabular-figures";
 import type { Release } from "./model";
 import {
   discoveryViewSchema,
@@ -223,7 +223,7 @@ function AvailableGameDiscovery({
                           <p className="featured-row-meta">
                             {!news && offer.remaining != null && (
                               <span>
-                                {monoFigures(
+                                {tabularFigures(
                                   t("gameDiscovery.remaining", {
                                     defaultValue: "{{amount}} remaining",
                                     count: offer.remaining,
@@ -237,7 +237,7 @@ function AvailableGameDiscovery({
                                 dateTime={new Date(offer.ends_at).toISOString()}
                                 title={exactEnd(offer.ends_at)}
                               >
-                                {monoFigures(endLabel(left, news, t))}
+                                {tabularFigures(endLabel(left, news, t))}
                               </time>
                             )}
                           </p>

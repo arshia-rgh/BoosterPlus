@@ -121,7 +121,7 @@ function endTime(text: string) {
   return found;
 }
 
-it("shows relative ends and remaining counts with mono figures, and the note once (R-035)", () => {
+it("shows relative ends and remaining counts with sans tabular figures, and the note once (R-035, #642)", () => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
   show([
@@ -148,9 +148,10 @@ it("shows relative ends and remaining counts with mono figures, and the note onc
     "4 remaining",
     "Ends in 2 days",
   ]);
-  // Only the figures are in Geist Mono (the subset font).
+  // Card #642: the figures stay in the text face, tabular, not Geist Mono.
+  expect(document.querySelector(".featured-row-meta .mono")).toBeNull();
   expect(
-    [...document.querySelectorAll(".featured-row-meta .mono")].map(
+    [...document.querySelectorAll(".featured-row-meta .tabular")].map(
       (item) => item.textContent,
     ),
   ).toEqual(["3", "2", "4", "2"]);
