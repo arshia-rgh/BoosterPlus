@@ -137,7 +137,7 @@ it("shows every offered service in the shared order, with a count only from ten 
     [...document.querySelectorAll(".game-row-chips .game-chip")].map(
       (chip) => chip.textContent,
     );
-  // The figure alone is mono (R-035), so the count spans two text nodes.
+  // The figure is its own tabular span (#642), so the count spans two text nodes.
   await waitFor(() => {
     expect(chips()).toContain("Shop · 140+ items");
   });

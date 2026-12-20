@@ -64,7 +64,7 @@ function card(name: string) {
   return within(element);
 }
 afterEach(() => vi.restoreAllMocks());
-// The figure alone is mono (R-035), so the line spans several text nodes.
+// The figure is its own tabular span (#642), so the line spans several text nodes.
 const line = (text: string) => (_: string, element: Element | null) =>
   element?.classList.contains("game-subtle") === true &&
   element.textContent === text;

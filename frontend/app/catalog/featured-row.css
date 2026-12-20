@@ -1,7 +1,8 @@
 /* Featured offers (R-035), one row on home, the hub, the boosting list and
    the shop: no badge (the section names them), the "Not reserved" note once
    under the row, an auto-fill grid, whole-card links, champagne only on the
-   price and the figures of "N remaining" and "Ends in" in mono. */
+   price, and the figures of "N remaining" and "Ends in" in the text face,
+   tabular (#642). */
 @layer features {
   .featured-row-grid {
     display: grid;

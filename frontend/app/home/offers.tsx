@@ -20,7 +20,7 @@ import type { Package } from "../catalog/model";
 import type { PublicProduct } from "../shop/model";
 import type { PriceView } from "../ui/price";
 import { TitleText } from "../ui/title-text";
-import { monoFigures } from "../ui/mono-figures";
+import { tabularFigures } from "../ui/tabular-figures";
 import { percentLabel } from "../ui/price-line-label";
 
 export type PricedItems = {
@@ -153,7 +153,7 @@ export function HomeOffers({
             <>
               {offer.remaining != null && (
                 <span>
-                  {monoFigures(
+                  {tabularFigures(
                     t("offers.remaining", {
                       count: offer.remaining,
                       defaultValue: "{{count}} remaining",
@@ -293,6 +293,6 @@ function EndsIn({ at, now }: { at: string; now: number }) {
   const { t } = useI18n("catalog");
   const left = relativeEnd(at, now);
   return left ? (
-    <time dateTime={at}>{monoFigures(endLabel(left, false, t))}</time>
+    <time dateTime={at}>{tabularFigures(endLabel(left, false, t))}</time>
   ) : null;
 }
