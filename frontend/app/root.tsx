@@ -37,8 +37,6 @@ import { createTranslator } from "./i18n/runtime";
 import { localeDirection, shouldRevalidateLocale } from "./i18n/locale";
 import { loadRequestI18n } from "./i18n/request.server";
 import { rootClientLoader, useHeldRootData } from "./i18n/root-data";
-import { OrderMomentContext } from "./orders/moment-slot";
-import { orderMomentRuntime } from "./orders/moment-runtime";
 import { MedallionContext } from "./catalog/medallion-slot";
 // OA-2 (H-BT10b-3): the endpoint coins ship in the storefront. The loader
 // holds only dynamic import()s and decides on the Full tier, so neither the
@@ -157,33 +155,31 @@ export function Layout({ children }: { children: ReactNode }) {
         >
           <PortalRoutingProvider routing={data?.routing ?? null}>
             <MediaOriginContext.Provider value={data?.mediaOrigin ?? null}>
-              <OrderMomentContext.Provider value={orderMomentRuntime}>
-                <MedallionContext.Provider value={loadMedallion}>
-                  <SignInSceneContext value={signInScene}>
-                    <a className="skip-link" href="#main">
-                      {t("skipToContent")}
-                    </a>
-                    <MotionRoot />
-                    <RouteFocus />
-                    {!entry && !booster && (
-                      <SiteHeader
-                        games={data?.navigation}
-                        homeGame={home ? (home.homeGame ?? null) : undefined}
-                      />
-                    )}
-                    {children}
-                    {/* BT-10a (H-BT10a-1): no scene preference; the motion
+              <MedallionContext.Provider value={loadMedallion}>
+                <SignInSceneContext value={signInScene}>
+                  <a className="skip-link" href="#main">
+                    {t("skipToContent")}
+                  </a>
+                  <MotionRoot />
+                  <RouteFocus />
+                  {!entry && !booster && (
+                    <SiteHeader
+                      games={data?.navigation}
+                      homeGame={home ? (home.homeGame ?? null) : undefined}
+                    />
+                  )}
+                  {children}
+                  {/* BT-10a (H-BT10a-1): no scene preference; the motion
                       setting lives on the preferences pages. */}
-                    {!workspace && <SiteFooter games={data?.navigation} />}
-                    <ActionVerificationDialog />
-                    <ToastRegion />
-                    <NavigationProgress />
-                    {!workspace && !booster && !entry && <CustomerActivity />}
-                    <ScrollRestoration nonce={data?.nonce} />
-                    <Scripts nonce={data?.nonce} />
-                  </SignInSceneContext>
-                </MedallionContext.Provider>
-              </OrderMomentContext.Provider>
+                  {!workspace && <SiteFooter games={data?.navigation} />}
+                  <ActionVerificationDialog />
+                  <ToastRegion />
+                  <NavigationProgress />
+                  {!workspace && !booster && !entry && <CustomerActivity />}
+                  <ScrollRestoration nonce={data?.nonce} />
+                  <Scripts nonce={data?.nonce} />
+                </SignInSceneContext>
+              </MedallionContext.Provider>
             </MediaOriginContext.Provider>
           </PortalRoutingProvider>
         </I18nProvider>

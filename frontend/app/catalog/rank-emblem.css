@@ -72,8 +72,8 @@
     dominant-baseline: central;
     user-select: none;
   }
-  /* Framed ends (the home pair, the rank-up coin) draw their own ring. */
-  :is(.home-pair-box, .rank-up-coin) :where(.rank-goal-emblem-name circle) {
+  /* Framed ends (the home pair) draw their own ring. */
+  .home-pair-box :where(.rank-goal-emblem-name circle) {
     stroke: transparent;
   }
   @media (forced-colors: active) {

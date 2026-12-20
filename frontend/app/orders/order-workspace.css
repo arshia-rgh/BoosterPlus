@@ -962,9 +962,8 @@
 
 /* The order step track (R-079, interface I-5). Each step is a 3 px rail
    with its own jade segment (.order-step-fill) for reached steps, and a
-   still check for a reached step that names something finished. Static
-   here; the order moment animates only these two parts, and only inside
-   [data-moment-play] (order-moment.motion.css, imported after this file). */
+   still check for a reached step that names something finished. Both are
+   static. */
 @layer features {
   .order-steps li {
     position: relative;

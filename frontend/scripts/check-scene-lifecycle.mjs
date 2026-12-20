@@ -141,7 +141,7 @@ const hops = [
 // the order hops; it is still read for the content markers like every
 // other script.
 const sceneChunk =
-  /\/(three\.(?:module|core)|host|scene-[a-z]+|rig|climb|objects|motion|stage|ascent-stage|moment-wiring)-[A-Za-z0-9_-]{8}\.js(?:$|\?)/;
+  /\/(three\.(?:module|core)|host|scene-[a-z]+|rig|climb|objects|motion|stage|ascent-stage)-[A-Za-z0-9_-]{8}\.js(?:$|\?)/;
 const sceneMarker = "WebGLRenderer";
 const hostImport = /import\(\s*["'][^"']*\/host[-.]/;
 /** A medallion chunk, allowed on the medallion routes only. */
