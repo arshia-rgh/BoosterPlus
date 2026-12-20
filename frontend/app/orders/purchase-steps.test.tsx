@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
@@ -6,6 +6,7 @@ import { BoostRequestSteps, StepList } from "./purchase-steps";
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 function steps() {
@@ -75,4 +76,48 @@ it("exposes one back control per step on a phone (card #660)", () => {
   expect(wide).toMatch(
     /\.purchase-steps-compact-back,\s*\.purchase-steps-narrow\s*\{\s*display: none;/,
   );
+});
+
+it("keeps its tab stop while a step link inside has focus (card #684)", async () => {
+  const resized: (() => void)[] = [];
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(callback: () => void) {
+        resized.push(callback);
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  const width = vi
+    .spyOn(HTMLElement.prototype, "scrollWidth", "get")
+    .mockReturnValue(208);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(208);
+  render(
+    <MemoryRouter>
+      <BoostRequestSteps
+        current="Review"
+        back={{ Goal: { onClick: vi.fn() } }}
+      />
+      <button type="button">After</button>
+    </MemoryRouter>,
+  );
+  const list = screen.getByRole("list", { name: "Configure your boost" });
+  expect(list).not.toHaveAttribute("tabindex");
+  // Focusing the clipped "Goal" link shows its label and starts the row
+  // scrolling: the stop must not appear behind the focus.
+  within(list).getByRole("button", { name: "Goal (go back)" }).focus();
+  width.mockReturnValue(344);
+  act(() => {
+    for (const callback of resized) callback();
+  });
+  expect(list).not.toHaveAttribute("tabindex");
+  // Once focus has left, the row is measured again.
+  act(() => {
+    screen.getByRole("button", { name: "After" }).focus();
+  });
+  await waitFor(() => {
+    expect(list).toHaveAttribute("tabindex", "0");
+  });
 });
