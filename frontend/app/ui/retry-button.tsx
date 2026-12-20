@@ -35,9 +35,11 @@ export function RetryButton({
     <button
       className={secondary ? "button compact secondary" : "button"}
       type="button"
-      disabled={pending || busy}
+      // Busy stays focusable and ignores presses (#681).
+      disabled={pending}
+      aria-disabled={busy || undefined}
       aria-busy={busy}
-      onClick={onRetry}
+      onClick={busy ? undefined : onRetry}
     >
       {children}
     </button>

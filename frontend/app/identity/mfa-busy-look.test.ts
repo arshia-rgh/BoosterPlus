@@ -62,3 +62,18 @@ it("wraps the busy ring before any word breaks", () => {
   expect(label).not.toMatch(/min-inline-size/);
   expect(text).toMatch(/overflow-wrap: break-word;/);
 });
+
+// A busy ghost keeps focus (#681), so the 45% disabled-ghost fade, which
+// would also fade its focus ring, gives way to full opacity; like an idle
+// ghost it draws no busy edge, which would crowd an unpadded ghost's text.
+it("keeps a busy ghost button at full strength", () => {
+  const controls = readFileSync("app/ui/controls.css", "utf8");
+  const fade = controls.search(
+    /\[data-variant="text"\]\s*\):is\(:disabled, \[aria-disabled="true"\]\) \{\s*background: transparent;\s*opacity: 0\.45;/,
+  );
+  const busy = controls.search(
+    /\[data-variant="text"\]\s*\)\[aria-busy="true"\] \{\s*box-shadow: none;\s*opacity: 1;/,
+  );
+  expect(fade).toBeGreaterThan(-1);
+  expect(busy).toBeGreaterThan(fade);
+});

@@ -501,7 +501,8 @@ function PayFromWallet({
   const short = !quote.sufficient;
   return (
     // The card's "Pay from your wallet" region names this; no second legend.
-    <fieldset className="order-pay-form op-pay-form" disabled={busy}>
+    // Paying locks the controls one by one: Pay itself stays focusable (#681).
+    <fieldset className="order-pay-form op-pay-form">
       <dl className="order-pay-split op-pay-rows">
         <div>
           <dt>
@@ -636,7 +637,7 @@ function PayFromWallet({
               defaultValue: "This wallet check expired.",
             })}
           </p>
-          <Action variant="secondary" onClick={check}>
+          <Action variant="secondary" disabled={busy} onClick={check}>
             {t("checkout.checkAgain", { defaultValue: "Check again" })}
           </Action>
         </div>
@@ -687,7 +688,8 @@ function PayFromWallet({
         <Action
           variant="primary"
           size="lg"
-          disabled={blocked}
+          disabled={blocked && !busy}
+          busy={busy}
           onClick={() => void pay()}
         >
           {submitted

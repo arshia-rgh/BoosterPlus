@@ -809,3 +809,32 @@ it("moves focus to the order banner once a payment made here is recorded", async
   view.rerender(page(paid));
   expect(screen.getByText("Order status")).toHaveFocus();
 });
+
+it("keeps focus on the busy Pay and locks only the other controls (#681)", async () => {
+  setup("2000");
+  let finish: (value: unknown) => void = () => undefined;
+  vi.mocked(post).mockReturnValue(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  show(<Checkout detail={detail} admin={false} changed={vi.fn()} />);
+  const consent = screen.getByLabelText(
+    "I agree to the payment terms and to pay USD 12.34 this way.",
+  );
+  fireEvent.click(consent);
+  const pay = screen.getByRole("button", { name: "Pay USD 12.34" });
+  pay.focus();
+  fireEvent.click(pay);
+  const busy = await screen.findByRole("button", { name: "Paying…" });
+  expect(busy).toBe(pay);
+  expect(busy).toHaveFocus();
+  expect(busy).toBeEnabled();
+  expect(busy).toHaveAttribute("aria-disabled", "true");
+  expect(busy).toHaveAttribute("aria-busy", "true");
+  expect(consent).toBeDisabled();
+  fireEvent.click(busy);
+  expect(post).toHaveBeenCalledOnce();
+  finish({});
+  await screen.findByRole("button", { name: "Payment recorded" });
+});

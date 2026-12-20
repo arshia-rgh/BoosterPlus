@@ -190,6 +190,12 @@ export default function Reports() {
   }
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
+    // The fields lock while loading: Enter in one moves focus to the busy
+    // Apply, which stays focusable (#681).
+    const form = event.currentTarget;
+    if (form.contains(document.activeElement))
+      form.querySelector<HTMLElement>('button[type="submit"]')?.focus();
     void load({
       kind,
       from: from + "T00:00:00Z",
@@ -262,8 +268,14 @@ export default function Reports() {
             title={t("pages.reportFilters", { defaultValue: "Report filters" })}
           />
           <form className="report-form" onSubmit={submit} noValidate>
-            <fieldset className="report-fields" disabled={busy !== ""}>
-              <div className="report-grid">
+            {/* While busy only the fields lock: Apply and Download keep
+                focus (#681). */}
+            <fieldset className="report-fields">
+              <fieldset
+                className="report-grid"
+                role="presentation"
+                disabled={busy !== ""}
+              >
                 <div className="report-kind">
                   <Select
                     name="kind"
@@ -334,20 +346,33 @@ export default function Reports() {
                     ),
                   ]}
                 />
-              </div>
+              </fieldset>
               <div className="report-search">
-                <Text
-                  name="search"
-                  label={t("pages.search", { defaultValue: "Search" })}
-                  value={search}
-                  change={(value) => {
-                    edit(() => {
-                      setSearch(value);
-                    });
-                  }}
-                />
+                <fieldset
+                  className="report-search-field"
+                  role="presentation"
+                  disabled={busy !== ""}
+                >
+                  <Text
+                    name="search"
+                    label={t("pages.search", { defaultValue: "Search" })}
+                    value={search}
+                    change={(value) => {
+                      edit(() => {
+                        setSearch(value);
+                      });
+                    }}
+                  />
+                </fieldset>
                 {/* The page has no header action: previewing is its primary. */}
-                <button type="submit" className="btn" data-variant="primary">
+                <button
+                  type="submit"
+                  className="btn"
+                  data-variant="primary"
+                  disabled={busy === "download"}
+                  aria-disabled={busy === "preview" || undefined}
+                  aria-busy={busy === "preview" || undefined}
+                >
                   {t("pages.apply", { defaultValue: "Apply" })}
                 </button>
               </div>
@@ -545,9 +570,11 @@ export default function Reports() {
                 type="button"
                 className="btn report-download"
                 data-variant="primary"
-                disabled={busy !== ""}
+                aria-disabled={busy === "download" || undefined}
                 aria-busy={busy === "download" || undefined}
-                onClick={() => void download()}
+                onClick={() => {
+                  if (!busy) void download();
+                }}
               >
                 {busy === "download" ? (
                   t("pages.preparing", { defaultValue: "Preparing…" })

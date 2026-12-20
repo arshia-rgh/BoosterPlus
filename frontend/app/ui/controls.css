@@ -408,6 +408,15 @@
     background: transparent;
     opacity: 0.45;
   }
+  /* A busy ghost keeps focus, so it keeps its ring at full strength, and
+     like an idle ghost it draws no edge (#681). */
+  :is(.btn, .ui-button, .button):is(
+      [data-variant="quiet"],
+      [data-variant="text"]
+    )[aria-busy="true"] {
+    box-shadow: none;
+    opacity: 1;
+  }
   /* Busy keeps the disabled fill but holds its shape on a surface-2 ground
      (dialogs, admin cards), where that fill alone would vanish (#637). */
   :is(.btn, .ui-button, .button)[aria-busy="true"] {

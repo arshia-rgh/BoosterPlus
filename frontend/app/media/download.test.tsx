@@ -42,10 +42,15 @@ it("prepares a grant and starts the download with one click", async () => {
       }),
   );
   render(<MediaDownload grant={grant} name="Download Profile" />);
-  fireEvent.click(screen.getByRole("button", { name: "Download Profile" }));
-  expect(
-    await screen.findByRole("button", { name: "Preparing…" }),
-  ).toBeDisabled();
+  const button = screen.getByRole("button", { name: "Download Profile" });
+  button.focus();
+  fireEvent.click(button);
+  // Busy keeps focus and ignores a second press (#681).
+  const busy = await screen.findByRole("button", { name: "Preparing…" });
+  expect(busy).toHaveAttribute("aria-disabled", "true");
+  expect(busy).toHaveFocus();
+  fireEvent.click(busy);
+  expect(grant).toHaveBeenCalledTimes(1);
   release(`/api/v1/admin/media/${id}/content?expires=1&signature=s`);
   expect(
     await screen.findByRole("button", { name: "Download Profile" }),
