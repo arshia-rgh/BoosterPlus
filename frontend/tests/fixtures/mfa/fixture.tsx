@@ -13,6 +13,8 @@ import PortalPage from "../../../app/routes/portal";
 import { IdentityFrame } from "../../../app/identity/frame";
 import CustomerShell from "../../../app/experience/customer-shell";
 import AdminShell from "../../../app/admin/shell";
+import Surface from "../../../app/experience/surface";
+import "../../../app/experience/experience.css";
 import enrollment from "./enrollment.json";
 import "../../../app/styles.css";
 import "../../../app/ui/design-system.css";
@@ -96,7 +98,16 @@ const router = createBrowserRouter([
     path: "*",
     element: (
       <IdentityFrame value={portal === "admin" ? AdminShell : CustomerShell}>
-        {account ? <PortalPage /> : <Login />}
+        {account ? (
+          <PortalPage />
+        ) : portal !== "admin" ? (
+          // As the customer and booster workspace routes wrap their sign-in.
+          <Surface kind="workspace">
+            <Login />
+          </Surface>
+        ) : (
+          <Login />
+        )}
       </IdentityFrame>
     ),
   },
