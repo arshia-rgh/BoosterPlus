@@ -119,8 +119,11 @@
   .op-subtle {
     color: var(--text-subtle);
   }
+  /* #663: the page's 24 px gap is the board's list-to-pager gap; the
+     pager's own top margin would add 20 px more. */
   .op-page .list-pager {
     justify-content: space-between;
+    margin-block-start: 0;
   }
 
   /* Order board (OrderDetail): header, steps, then the tabs' cards. */
