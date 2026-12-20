@@ -1,4 +1,5 @@
 import { useI18n } from "../i18n/provider";
+import type { Translator } from "../i18n/runtime";
 import { useCallback, useContext, useEffect, useId, useState } from "react";
 import { errorMessage } from "../identity/api";
 import { FieldValidation, fieldError } from "../ui/form-validation";
@@ -249,14 +250,13 @@ export function TargetPicker({
                     />
                     <strong>{view.title}</strong>
                     <small>
-                      {[
+                      {gameDetail(
+                        t,
                         view.game_name,
                         view.disabled
                           ? disabledReason(view.reason, t)
                           : priceText(view.currency, view.amount_minor, locale),
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
+                      )}
                     </small>
                   </label>
                 </li>
@@ -335,4 +335,15 @@ export function TargetPicker({
       )}
     </fieldset>
   );
+}
+
+/** "Game · price or reason" as one message; either part may be missing. */
+function gameDetail(t: Translator, game: string | undefined, detail: string) {
+  return game && detail
+    ? t("targetPicker.gameDetail", {
+        defaultValue: "{{game}} · {{detail}}",
+        game,
+        detail,
+      })
+    : game || detail;
 }

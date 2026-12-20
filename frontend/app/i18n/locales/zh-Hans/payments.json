@@ -584,7 +584,8 @@
     "paused": "已暂停",
     "statusUnavailable": "状态不可用",
     "orderReference": "订单 {{id}}",
-    "loadingServiceCases": "正在加载服务工单…"
+    "loadingServiceCases": "正在加载服务工单…",
+    "issueAndState": "{{issue}} · {{state}}"
   },
   "manualPayout": {
     "payoutCompletionRecordedByStaff": "工作人员已记录打款完成",

@@ -20,13 +20,16 @@ export function OutgoingLine({
   const { t } = useI18n("payments");
   // A missing or unreadable check time is left out with its separator.
   const checked = !Number.isNaN(Date.parse(record.checked_at));
+  const issue = record.issue.trim() ? paymentIssueWords(record.issue, t) : "";
+  const state = record.state.trim() ? paymentStateWords(record.state, t) : "";
   const text = joinSeparators(
-    [
-      record.issue.trim() ? paymentIssueWords(record.issue, t) : "",
-      record.state.trim() ? paymentStateWords(record.state, t) : "",
-    ]
-      .filter(Boolean)
-      .join(" · "),
+    issue && state
+      ? t("caseQueue.issueAndState", {
+          defaultValue: "{{issue}} · {{state}}",
+          issue,
+          state,
+        })
+      : issue || state,
   );
   return (
     <p>

@@ -352,8 +352,6 @@
     "backToSellerRequests": "出品者のリクエストに戻る",
     "loadingSellerRequest": "出品者のリクエストを読み込み中…",
     "namedRequest": "出品者の割引リクエスト「{{title}}」",
-    "sentAt": "{{date}}に送信",
-    "expiresAt": "{{date}}に期限切れ",
     "openListing": "出品を開く",
     "priceChange": "価格変更",
     "proposalUntil": "出品者は{{date}}まで、元の価格から<offer>{{percent}}引き</offer>をリクエストしました。",
@@ -393,7 +391,12 @@
     "expiresHours_other": "{{countLabel}}時間後に期限切れ",
     "sellerRequestsDidnTLoadError": "出品者のリクエストを読み込めませんでした。{{error}}",
     "percentOff": "{{percent}}オフ",
-    "payoutValue": "{{amount}} {{asset}}"
+    "payoutValue": "{{amount}} {{asset}}",
+    "gameSellerConsignment": "{{game}} · 出品者の委託販売",
+    "requestSummary": "{{title}} · {{game}} · {{sent}}に送信",
+    "requestSummaryExpires": "{{title}} · {{game}} · {{sent}}に送信 · {{expires}}に期限切れ",
+    "requestSummaryNoGame": "{{title}} · {{sent}}に送信",
+    "requestSummaryNoGameExpires": "{{title}} · {{sent}}に送信 · {{expires}}に期限切れ"
   },
   "targetPicker": {
     "tryAgain": "再試行",
@@ -407,6 +410,7 @@
     "fullCount": "{{max}}件中{{chosen}}件を選択済み。別の項目を選ぶには1件削除してください。",
     "chosenCount": "{{max}}件中{{chosen}}件を選択済み。",
     "chosenLegend": "選択済みの{{legend}}",
-    "remove": "{{title}}を削除"
+    "remove": "{{title}}を削除",
+    "gameDetail": "{{game}} · {{detail}}"
   }
 }

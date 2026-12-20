@@ -61,7 +61,11 @@
     "oneCustomer": "Показана переписка одного покупателя.",
     "nothingWaiting": "Нет переписки, ожидающей ответа сотрудника.",
     "staffEmptyHint": "Здесь появляются разговоры с покупателями, продавцами и по заказам.",
-    "customerEmptyHint": "Здесь появляются ваши разговоры с PLAYORA."
+    "customerEmptyHint": "Здесь появляются ваши разговоры с PLAYORA.",
+    "rowLabel": "{{subject}} · {{status}} · {{date}}",
+    "rowLabelReference": "{{subject}} · {{status}} · {{reference}} · {{date}}",
+    "rowLabelUnread": "{{subject}} · {{status}} · {{date}} · {{unread}}",
+    "rowLabelReferenceUnread": "{{subject}} · {{status}} · {{reference}} · {{date}} · {{unread}}"
   },
   "notifications": {
     "manageEmailPreferences": "Настроить почтовые уведомления",

@@ -153,7 +153,8 @@
     "paused": "paused",
     "statusUnavailable": "status unavailable",
     "orderReference": "Order {{id}}",
-    "loadingServiceCases": "Loading service cases…"
+    "loadingServiceCases": "Loading service cases…",
+    "issueAndState": "{{issue}} · {{state}}"
   },
   "refundRows": {
     "seeItInYourWallet": "See it in your wallet",

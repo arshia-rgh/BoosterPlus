@@ -2,8 +2,8 @@
   "boostPreferences": {
     "howToCountStars": "Cara menghitung bintang",
     "laneHeroes": "Jalur & hero",
-    "needsAttention": "Perlu diperiksa ·",
-    "noPreference": "Tidak ada preferensi"
+    "noPreference": "Tidak ada preferensi",
+    "needsAttentionSummary": "Perlu diperiksa · {{summary}}"
   },
   "catalogSnapshot": {
     "24HoursADaySevenDaysA": "24 jam sehari, tujuh hari seminggu",

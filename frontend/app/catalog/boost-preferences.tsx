@@ -63,6 +63,14 @@ export function BoostConfigurationFields({
       (!Array.isArray(value) || value.length > 0)
     );
   });
+  // The chosen preferences, a list of option labels, not a sentence.
+  const preferenceSummary = selected.length
+    ? selected
+        .map((item) =>
+          selectedLabel(values[item.key], optionsFor(item, config), t, locale),
+        )
+        .join(" · ")
+    : t("boostPreferences.noPreference", { defaultValue: "No preference" });
   // A number climb (card #458): current and target as a pair of steppers
   // whose labels show their bounds; the server checks to > from.
   const numbers = service.rules.flatMap((rule) => {
@@ -108,24 +116,11 @@ export function BoostConfigurationFields({
                       </strong>
                       <span>
                         {problem
-                          ? t("boostPreferences.needsAttention", {
-                              defaultValue: "Needs attention · ",
+                          ? t("boostPreferences.needsAttentionSummary", {
+                              defaultValue: "Needs attention · {{summary}}",
+                              summary: preferenceSummary,
                             })
-                          : ""}
-                        {selected.length
-                          ? selected
-                              .map((item) =>
-                                selectedLabel(
-                                  values[item.key],
-                                  optionsFor(item, config),
-                                  t,
-                                  locale,
-                                ),
-                              )
-                              .join(" · ")
-                          : t("boostPreferences.noPreference", {
-                              defaultValue: "No preference",
-                            })}
+                          : preferenceSummary}
                       </span>
                     </>
                   }

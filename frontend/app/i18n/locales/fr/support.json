@@ -61,7 +61,11 @@
     "oneCustomer": "Conversations d’un seul client affichées.",
     "nothingWaiting": "Aucune conversation n’attend de réponse de l’équipe.",
     "staffEmptyHint": "Les conversations des clients, des vendeurs et des commandes apparaissent ici.",
-    "customerEmptyHint": "Vos conversations avec PLAYORA apparaissent ici."
+    "customerEmptyHint": "Vos conversations avec PLAYORA apparaissent ici.",
+    "rowLabel": "{{subject}} · {{status}} · {{date}}",
+    "rowLabelReference": "{{subject}} · {{status}} · {{reference}} · {{date}}",
+    "rowLabelUnread": "{{subject}} · {{status}} · {{date}} · {{unread}}",
+    "rowLabelReferenceUnread": "{{subject}} · {{status}} · {{reference}} · {{date}} · {{unread}}"
   },
   "notifications": {
     "manageEmailPreferences": "Gérer les préférences e-mail",
