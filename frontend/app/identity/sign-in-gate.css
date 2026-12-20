@@ -266,13 +266,18 @@
     align-items: center;
     gap: 28px;
     min-block-size: 100svh;
-    padding: 72px var(--space-6) var(--space-12);
+    /* With the card's padding below: 16 + 16 px at 320 px, growing exactly
+       as fast as the screen, so the content stays 256 px wide until both
+       reach full size at 368 px. "authenticator" then fits on one line at
+       200% text (card #672, WCAG 1.4.4), with about 3 px to spare. */
+    padding: 72px clamp(var(--space-4), (100vw - 224px) / 6, var(--space-6))
+      var(--space-12);
   }
   .sign-in-layout[data-layout="column"] .sign-in-panel {
     inline-size: 100%;
     max-inline-size: 480px;
     min-inline-size: 0;
-    padding: var(--space-8);
+    padding: clamp(var(--space-4), (100vw - 272px) / 3, var(--space-8));
     border-radius: var(--radius-lg);
     --sign-in-card: var(--surface-1);
     background: var(--sign-in-card);
