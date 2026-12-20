@@ -386,8 +386,6 @@
     "backToSellerRequests": "العودة إلى طلبات البائعين",
     "loadingSellerRequest": "جارٍ تحميل طلب البائع…",
     "namedRequest": "طلب خصم البائع {{title}}",
-    "sentAt": "أُرسل {{date}}",
-    "expiresAt": "ينتهي {{date}}",
     "openListing": "فتح الإعلان",
     "priceChange": "تغيير السعر",
     "proposalUntil": "طلب البائع <offer>خصم {{percent}}</offer> من السعر الأصلي حتى {{date}}.",
@@ -432,7 +430,12 @@
     "expiresHours_other": "ينتهي خلال {{countLabel}} ساعة",
     "sellerRequestsDidnTLoadError": "لم تُحمّل طلبات البائعين. {{error}}",
     "percentOff": "خصم {{percent}}",
-    "payoutValue": "{{amount}} {{asset}}"
+    "payoutValue": "{{amount}} {{asset}}",
+    "gameSellerConsignment": "{{game}} · حساب بالوساطة",
+    "requestSummary": "{{title}} · {{game}} · أُرسل {{sent}}",
+    "requestSummaryExpires": "{{title}} · {{game}} · أُرسل {{sent}} · ينتهي {{expires}}",
+    "requestSummaryNoGame": "{{title}} · أُرسل {{sent}}",
+    "requestSummaryNoGameExpires": "{{title}} · أُرسل {{sent}} · ينتهي {{expires}}"
   },
   "targetPicker": {
     "tryAgain": "حاول مرة أخرى",
@@ -446,6 +449,7 @@
     "fullCount": "تم اختيار {{chosen}} من {{max}}. أزل واحدًا لاختيار آخر.",
     "chosenCount": "تم اختيار {{chosen}} من {{max}}.",
     "chosenLegend": "{{legend}} المختارة",
-    "remove": "إزالة {{title}}"
+    "remove": "إزالة {{title}}",
+    "gameDetail": "{{game}} · {{detail}}"
   }
 }

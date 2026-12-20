@@ -223,3 +223,32 @@ it("applies the state and kind filters through the URL and drops the open task",
     screen.queryByRole("region", { name: "Task task" }),
   ).not.toBeInTheDocument();
 });
+
+it("keeps focus on the busy retry and ignores a second press (#681)", async () => {
+  setup();
+  let finish: (value: unknown) => void = () => undefined;
+  vi.mocked(post).mockReturnValue(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  fireEvent.change(screen.getByLabelText("Reason for retry"), {
+    target: { value: "SMTP connectivity restored; retry reviewed." },
+  });
+  const submit = screen.getByRole("button", { name: "Queue another attempt" });
+  submit.focus();
+  fireEvent.click(submit);
+  const busy = await screen.findByRole("button", { name: "Queuing…" });
+  expect(busy).toBe(submit);
+  expect(busy).toHaveFocus();
+  expect(busy).not.toBeDisabled();
+  expect(busy).toHaveAttribute("aria-disabled", "true");
+  // Only the reason locks.
+  expect(screen.getByLabelText("Reason for retry")).toBeDisabled();
+  fireEvent.click(busy);
+  expect(post).toHaveBeenCalledOnce();
+  finish({});
+  await screen.findByText(
+    "Another attempt queued. Audited task recovery recorded.",
+  );
+});

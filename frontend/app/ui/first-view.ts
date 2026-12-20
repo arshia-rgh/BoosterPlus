@@ -25,10 +25,7 @@ import { useEffect, useState, type RefObject } from "react";
 export type FirstView = "pending" | "now" | "done";
 
 /** The keyframes whose end marks the first view as done. */
-export const firstViewAnimations = new Set([
-  "rank-ladder-first-fill",
-  "order-moment-fill",
-]);
+export const firstViewAnimations = new Set(["rank-ladder-first-fill"]);
 
 /**
  * Past this, a first view counts as done even if no animation ran (for

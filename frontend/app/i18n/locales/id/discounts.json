@@ -351,8 +351,6 @@
     "backToSellerRequests": "Kembali ke permintaan penjual",
     "loadingSellerRequest": "Memuat permintaan penjual…",
     "namedRequest": "Permintaan diskon penjual {{title}}",
-    "sentAt": "Dikirim {{date}}",
-    "expiresAt": "Kedaluwarsa {{date}}",
     "openListing": "Buka listing",
     "priceChange": "Perubahan harga",
     "proposalUntil": "Penjual meminta <offer>diskon {{percent}}</offer> dari harga awal, hingga {{date}}.",
@@ -392,7 +390,12 @@
     "expiresHours_other": "Kedaluwarsa dalam {{countLabel}} jam",
     "sellerRequestsDidnTLoadError": "Permintaan penjual gagal dimuat. {{error}}",
     "percentOff": "Diskon {{percent}}",
-    "payoutValue": "{{amount}} {{asset}}"
+    "payoutValue": "{{amount}} {{asset}}",
+    "gameSellerConsignment": "{{game}} · Konsinyasi penjual",
+    "requestSummary": "{{title}} · {{game}} · Dikirim {{sent}}",
+    "requestSummaryExpires": "{{title}} · {{game}} · Dikirim {{sent}} · Kedaluwarsa {{expires}}",
+    "requestSummaryNoGame": "{{title}} · Dikirim {{sent}}",
+    "requestSummaryNoGameExpires": "{{title}} · Dikirim {{sent}} · Kedaluwarsa {{expires}}"
   },
   "targetPicker": {
     "tryAgain": "Coba lagi",
@@ -406,6 +409,7 @@
     "fullCount": "{{chosen}} dari {{max}} dipilih. Hapus satu untuk memilih yang lain.",
     "chosenCount": "{{chosen}} dari {{max}} dipilih.",
     "chosenLegend": "{{legend}} pilihan",
-    "remove": "Hapus {{title}}"
+    "remove": "Hapus {{title}}",
+    "gameDetail": "{{game}} · {{detail}}"
   }
 }

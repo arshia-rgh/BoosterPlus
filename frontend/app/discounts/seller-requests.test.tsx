@@ -46,6 +46,12 @@ it("shows exact now and if-approved figures and approves with recent verificatio
     }),
   ).toBeVisible();
   expect(screen.getByText(/^Mythical Glory · 132 heroes · /)).toBeVisible();
+  // Card #638: the subtitle is one message with game, sent and expiry.
+  expect(
+    screen.getByText(
+      /^Mythical Glory · 132 heroes · MLBB · Sent .+ · Expires .+$/,
+    ),
+  ).toBeVisible();
   expect(screen.getByText("Waiting for review")).toBeVisible();
   const figures = screen.getByRole("table");
   const buyer = within(figures).getByRole("row", { name: /Buyer pays/ });
@@ -283,6 +289,8 @@ it("strikes the replaced price and keeps the arrow with the proposed one", async
   expect(next.closest(".seller-change-next")).toHaveTextContent(
     "→ Proposed USD 189.00",
   );
+  // Card #638: the game and kind are one message.
+  expect(within(row).getByText("MLBB · Seller consignment")).toBeVisible();
 });
 it("draws a wallet (USD) payout like the other USD rows", async () => {
   const request = sellerRequest();

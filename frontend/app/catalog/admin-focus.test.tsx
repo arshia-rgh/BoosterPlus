@@ -441,9 +441,12 @@ it("stops offering earlier releases once an earlier page comes back empty", asyn
   fireEvent.click(
     await screen.findByRole("button", { name: "View release history" }),
   );
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Earlier releases" }),
-  );
+  // A real click focuses the button it presses.
+  const earlier = await screen.findByRole("button", {
+    name: "Earlier releases",
+  });
+  earlier.focus();
+  fireEvent.click(earlier);
   await waitFor(() => {
     expect(
       screen.queryByRole("button", { name: "Earlier releases" }),
@@ -558,3 +561,120 @@ it("scrolls the section row so the current section's tab is visible", async () =
     scrolled.mockRestore();
   }
 });
+
+it("focuses the next failure after a press made while the last failure's effects were pending (#682)", async () => {
+  let reject: (error: Error) => void = () => {};
+  vi.mocked(post)
+    .mockRejectedValueOnce(new APIError("First failure"))
+    .mockReturnValueOnce(
+      new Promise((_, fail) => {
+        reject = fail;
+      }),
+    );
+  mount();
+  await screen.findByLabelText("Game name");
+  const save = screen.getByRole("button", { name: "Save changes" });
+  // The first failure commits outside act, so its passive effects wait for a
+  // later task. A mutation observer runs right after that commit and presses
+  // Save again before they run, as a quick second click can.
+  let pressed = false;
+  const observer = new MutationObserver(() => {
+    if (pressed || !screen.queryByText("First failure")) return;
+    pressed = true;
+    observer.disconnect();
+    save.focus();
+    save.click();
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+  save.focus();
+  fireEvent.click(save);
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledTimes(2);
+  });
+  // Save is disabled while busy, so focus rests on the page, not on an older
+  // result a stale effect might have moved it to.
+  (document.activeElement as HTMLElement | null)?.blur();
+  await act(async () => {
+    reject(new APIError("Second failure"));
+    await Promise.resolve();
+  });
+  await waitFor(() => {
+    expect(screen.getByRole("alert")).toHaveTextContent("Second failure");
+  });
+  expect(
+    screen.getByRole("group", { name: "Catalog action result" }),
+  ).toHaveFocus();
+});
+
+it.each([
+  // The editor's buttons are disabled while busy, so a section link.
+  ["a section link", () => screen.getByRole("link", { name: "FAQ" })],
+  // Inside History itself: a release's disclosure.
+  [
+    "a listed release",
+    () => screen.getByRole("button", { name: /^Release 20 ·/ }),
+  ],
+])(
+  "leaves focus on %s when the last history page arrives (#682)",
+  async (_, target) => {
+    const release = (version: number) => ({
+      id: `release-${String(version)}`,
+      game_id: id,
+      slug: "synthetic-game",
+      version,
+      paused: false,
+      created_at: "2026-12-01T10:00:00Z",
+      configuration: emptyConfiguration("Synthetic game"),
+    });
+    let land: () => void = () => {};
+    vi.mocked(get).mockImplementation((path: string) => {
+      if (path.includes("/history?before="))
+        return new Promise((resolve) => {
+          land = () => {
+            resolve({ releases: [release(1)] });
+          };
+        });
+      if (path.includes("/history"))
+        return Promise.resolve({
+          releases: Array.from({ length: 20 }, (_, index) =>
+            release(21 - index),
+          ),
+        });
+      return Promise.resolve({
+        id,
+        slug: "synthetic-game",
+        revision: 1,
+        published: false,
+        paused: false,
+        archived: false,
+        current_release: "",
+        configuration: emptyConfiguration("Synthetic game"),
+      });
+    });
+    const router = createMemoryRouter(
+      [{ path: "/admin/catalog", element: <CatalogAdmin /> }],
+      { initialEntries: [`/admin/catalog?game=${id}&section=catalog-publish`] },
+    );
+    render(<RouterProvider router={router} />);
+    const view = await screen.findByRole("button", {
+      name: "View release history",
+    });
+    fireEvent.click(view);
+    const earlier = await screen.findByRole("button", {
+      name: "Earlier releases",
+    });
+    earlier.focus();
+    fireEvent.click(earlier);
+    // Staff move on while the page loads.
+    const moved = target();
+    moved.focus();
+    await act(async () => {
+      land();
+      await Promise.resolve();
+    });
+    await waitFor(() => {
+      expect(screen.getAllByText(/^Release \d+ ·/)).toHaveLength(21);
+    });
+    expect(moved).toHaveFocus();
+  },
+);

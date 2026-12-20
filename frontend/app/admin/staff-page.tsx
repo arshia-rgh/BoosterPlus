@@ -125,8 +125,9 @@ export function StaffEmpty({
 
 /**
  * A filter row (canvas `role="search"`): the search applies on Enter, each
- * select as soon as it changes. Values live in the URL (the caller's
- * `apply`), so a filter is a link and survives a refresh.
+ * select as soon as it changes, after any search typed but not sent. Values
+ * live in the URL (the caller's `apply`), so a filter is a link and survives
+ * a refresh.
  */
 export function StaffFilters({
   label,
@@ -224,7 +225,20 @@ export function StaffFilters({
             options={select.options}
             disabled={select.disabled ?? false}
             change={(value) => {
-              if (sent !== null)
+              // A search typed but not sent applies first, as if sent with
+              // Enter, so the field never shows a search the results ignore
+              // (#640) and the typing is kept.
+              let pending = sent;
+              const typed = query.trim();
+              if (search) setQuery(typed);
+              if (search && typed !== (sent ?? search.value)) {
+                pending = typed === search.value ? null : typed;
+                setSent(pending);
+                apply(search.key, typed);
+              }
+              // Show the choice until a navigation pending before or after
+              // this change lands.
+              if (sent !== null || pending !== null)
                 setChosen((was) => ({ ...was, [select.key]: value }));
               apply(select.key, value);
             }}

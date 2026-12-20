@@ -61,7 +61,11 @@
     "oneCustomer": "1 人の顧客の会話を表示しています。",
     "nothingWaiting": "スタッフの返信が必要な会話はありません。",
     "staffEmptyHint": "顧客、出品者、注文の会話がここに表示されます。",
-    "customerEmptyHint": "PLAYORA との会話がここに表示されます。"
+    "customerEmptyHint": "PLAYORA との会話がここに表示されます。",
+    "rowLabel": "{{subject}} · {{status}} · {{date}}",
+    "rowLabelReference": "{{subject}} · {{status}} · {{reference}} · {{date}}",
+    "rowLabelUnread": "{{subject}} · {{status}} · {{date}} · {{unread}}",
+    "rowLabelReferenceUnread": "{{subject}} · {{status}} · {{reference}} · {{date}} · {{unread}}"
   },
   "notifications": {
     "manageEmailPreferences": "メール設定を管理",

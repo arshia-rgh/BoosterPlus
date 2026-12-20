@@ -21,16 +21,6 @@
     position: relative;
   }
 
-  /* P-3: the rank-up box has a 2 px jade ring around a 144 px emblem
-     (orders/rank-up.css); the coin covers the emblem, never the ring. */
-  .rank-up-coin > .rank-medallion {
-    /* Centred at the emblem's own size (rank-up.css): a canvas sizes to its
-       pixels when auto, and inset alone measures inside the ring. */
-    margin: auto;
-    inline-size: calc(var(--rank-up-size) - var(--space-4));
-    block-size: calc(var(--rank-up-size) - var(--space-4));
-  }
-
   [data-medallion="ready"] > .rank-goal-emblem {
     visibility: hidden;
   }

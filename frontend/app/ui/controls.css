@@ -408,6 +408,15 @@
     background: transparent;
     opacity: 0.45;
   }
+  /* A busy ghost keeps focus, so it keeps its ring at full strength, and
+     like an idle ghost it draws no edge (#681). */
+  :is(.btn, .ui-button, .button):is(
+      [data-variant="quiet"],
+      [data-variant="text"]
+    )[aria-busy="true"] {
+    box-shadow: none;
+    opacity: 1;
+  }
   /* Busy keeps the disabled fill but holds its shape on a surface-2 ground
      (dialogs, admin cards), where that fill alone would vanish (#637). */
   :is(.btn, .ui-button, .button)[aria-busy="true"] {
@@ -418,6 +427,14 @@
 @media (forced-colors: active) {
   :is(.btn, .ui-button, .button) {
     border: 1px solid ButtonText;
+  }
+  /* The system greys only native :disabled; a busy Button is aria-disabled
+     so it keeps focus (#637), and needs the same GrayText (#691). */
+  :is(.btn, .ui-button, .button):is(:disabled, [aria-disabled="true"]) {
+    border-color: GrayText;
+    color: GrayText;
+    /* GrayText alone is the signal; a 45% ghost would be too faint. */
+    opacity: 1;
   }
 }
 /* The storefront's legacy `.button` contexts keep their role (secondary or

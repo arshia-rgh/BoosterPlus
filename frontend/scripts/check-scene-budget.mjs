@@ -78,7 +78,7 @@ for (const entry of files.filter((name) =>
   // lifecycle check fails any route that requests one). The gate is not
   // retired: the medallion loader reads the tier from it.
   const leftover = scripts.filter((name) =>
-    /^(host|scene-[a-z]+|rig|objects|motion|stage|ascent-stage|moment-wiring)-[A-Za-z0-9_-]{8}\.js$/.test(
+    /^(host|scene-[a-z]+|rig|objects|motion|stage|ascent-stage)-[A-Za-z0-9_-]{8}\.js$/.test(
       name,
     ),
   );
@@ -112,7 +112,7 @@ for (const entry of files.filter((name) =>
   // D10 (60 KB per medallion, 600 KB in total, first view ≤ 130 KB) caps
   // medallion files. A coin's face is the 2D emblem sheet the page already
   // loaded (the endpoint <img> currentSrc), except a box drawn larger than
-  // the sheet's cell (the 160 px home pair and rank-up coins, build 27): it
+  // the sheet's cell (the 160 px home pair coins, build 27): it
   // loads its family's own 320 px face, `face-320-v2-<family>.webp`. The
   // scene's chunks (those carrying Three.js, and any other medallion chunk
   // but the 2D slot and the loader) may name that face file and no other
@@ -137,7 +137,7 @@ for (const entry of files.filter((name) =>
   }
   if (faceNamed) {
     // The faces as served (WebP is sent as is, not compressed again). A view
-    // downloads at most two faces (a pair, or a rank-up's start and goal), so
+    // downloads at most two faces (a pair), so
     // the first view's worst case is the two largest.
     const faceDir = new URL("storefront/client/artwork/mlbb-ranks/", root);
     const faces = (await readdir(faceDir)).filter((name) =>

@@ -6,7 +6,7 @@ import { ArtworkImage } from "../artwork/image";
 import { validArtwork } from "../artwork/model";
 import { sharedGameArt } from "../shop/artwork";
 import { formatDate } from "../ui/format";
-import { monoFigures } from "../ui/mono-figures";
+import { tabularFigures } from "../ui/tabular-figures";
 import { type publicSchema } from "./model";
 import type { NewsCell } from "./grid-layout";
 import type { z } from "../validation";
@@ -127,10 +127,10 @@ export function NewsCard({
         </Heading>
         <p className="immersive-meta">
           {image && <span>{kind}</span>}
-          <time dateTime={article.published_at}>{monoFigures(date)}</time>
+          <time dateTime={article.published_at}>{tabularFigures(date)}</time>
           {!image && (
             <span>
-              {monoFigures(
+              {tabularFigures(
                 t("card.minRead", {
                   count: readMinutes(article),
                   defaultValue_one: "{{count, number}} min read",

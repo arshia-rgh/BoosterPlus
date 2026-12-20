@@ -319,3 +319,66 @@ it("retranslates existing date errors without changing the report draft", async 
   expect(end).toHaveValue("2026-10-01");
   expect(post).not.toHaveBeenCalled();
 });
+
+// Card #681: while busy only the fields lock; Apply and Download keep focus
+// and ignore presses, and Enter in a field moves focus to the busy Apply.
+it("keeps focus on the busy Apply after Enter in a field (#681)", async () => {
+  let answer: (value: Report) => void = () => undefined;
+  vi.mocked(post).mockReturnValueOnce(
+    new Promise<Report>((resolve) => {
+      answer = resolve;
+    }),
+  );
+  render(<Reports />);
+  const from = screen.getByLabelText("From");
+  fireEvent.change(from, { target: { value: "2026-09-01" } });
+  fireEvent.change(screen.getByLabelText("Until"), {
+    target: { value: "2026-10-01" },
+  });
+  const apply = screen.getByRole("button", { name: "Apply" });
+  const search = screen.getByLabelText("Search");
+  search.focus();
+  const form = apply.closest("form");
+  if (!form) throw new Error("Expected the report form");
+  fireEvent.submit(form);
+  await screen.findByText("Preparing report…");
+  expect(apply).toHaveFocus();
+  expect(apply).toBeEnabled();
+  expect(apply).toHaveAttribute("aria-disabled", "true");
+  expect(apply).toHaveAttribute("aria-busy", "true");
+  expect(from).toBeDisabled();
+  expect(search).toBeDisabled();
+  fireEvent.click(apply);
+  fireEvent.submit(form);
+  expect(post).toHaveBeenCalledOnce();
+  answer(report);
+  await screen.findByText("order-id");
+  expect(apply).not.toHaveAttribute("aria-disabled");
+  expect(from).toBeEnabled();
+});
+it("keeps focus on the busy Download and ignores a second press (#681)", async () => {
+  await preview();
+  fireEvent.change(screen.getByLabelText("Reason for export"), {
+    target: { value: "Review operations" },
+  });
+  let finish: (value: unknown) => void = () => undefined;
+  vi.mocked(post).mockReturnValueOnce(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  const button = screen.getByRole("button", {
+    name: "Download this page (.json)",
+  });
+  button.focus();
+  fireEvent.click(button);
+  const busy = await screen.findByRole("button", { name: "Preparing…" });
+  expect(busy).toBe(button);
+  expect(busy).toHaveFocus();
+  expect(busy).toBeEnabled();
+  expect(busy).toHaveAttribute("aria-disabled", "true");
+  fireEvent.click(busy);
+  expect(post).toHaveBeenCalledTimes(2);
+  finish({ report, audit_id: "audit" });
+  await screen.findByText("Report page downloaded. Audit reference: audit");
+});

@@ -506,9 +506,24 @@
     }
     /* stylelint-enable selector-max-specificity */
   }
+  /* DESIGN.md §6.1 disabled look (#694). Admin panels are surface-2, so a
+     faint line keeps the button's shape there, as on the order Pay card. */
   .admin-app .button:is(:disabled, [aria-disabled="true"]) {
-    opacity: 0.45;
+    border-color: var(--line);
+    background: var(--surface-2);
+    color: var(--text-subtle);
     cursor: not-allowed;
+  }
+  /* A disabled ghost keeps no ground. */
+  /* stylelint-disable-next-line selector-max-specificity -- must outrank the disabled rule above */
+  .admin-app
+    .button:is([data-variant="quiet"], [data-variant="text"]):is(
+      :disabled,
+      [aria-disabled="true"]
+    ):not([aria-busy="true"]) {
+    border-color: transparent;
+    background: transparent;
+    opacity: 0.45;
   }
   /* Busy is drawn on surface-2 at full strength, as in the storefront, so
      the jade half of the ring shows (#637). */

@@ -175,11 +175,12 @@
     outline: 3px solid var(--action-hover);
     outline-offset: 3px;
   }
-  .chat-form-dialog button:disabled {
+  .chat-form-dialog button:is(:disabled, [aria-disabled="true"]) {
     opacity: 0.5;
     cursor: default;
   }
-  .chat-form-dialog :is(button, .button):hover:not(:disabled) {
+  .chat-form-dialog
+    :is(button, .button):hover:not(:disabled, [aria-disabled="true"]) {
     filter: brightness(1.1);
   }
   .chat-form-dialog .catalog-check {

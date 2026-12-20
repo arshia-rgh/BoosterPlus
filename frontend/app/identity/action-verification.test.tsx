@@ -364,3 +364,81 @@ it("respects server verification cooldown without confusing email resend", async
   await rejected;
   expect(f.mutations()).toBe(0);
 });
+
+// Card #681: a busy button keeps focus and ignores presses; the code field
+// locks, and Enter in it moves focus to the busy submit.
+function hold(f: ReturnType<typeof fixture>, path: string) {
+  let release: () => void = () => undefined;
+  const real = f.fetcher.getMockImplementation();
+  if (!real) throw new Error("Expected the fixture fetcher");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((url: string, options?: RequestInit) =>
+      url.endsWith(path)
+        ? new Promise<Response>((resolve) => {
+            release = () => {
+              resolve(real(url, options));
+            };
+          })
+        : real(url, options),
+    ),
+  );
+  return () => {
+    release();
+  };
+}
+it("keeps focus on the busy verify after Enter in the code field (#681)", async () => {
+  const f = fixture("admin");
+  mount();
+  const pending = action();
+  const input = await screen.findByLabelText("Six-digit authenticator code");
+  await waitFor(() => {
+    expect(input).toHaveFocus();
+  });
+  const release = hold(f, "/mfa/verify");
+  fireEvent.change(input, { target: { value: "123456" } });
+  const submit = screen.getByRole("button", { name: "Verify and continue" });
+  const form = submit.closest("form");
+  if (!form) throw new Error("Expected the code form");
+  fireEvent.submit(form);
+  await waitFor(() => {
+    expect(submit).toHaveAttribute("aria-busy", "true");
+  });
+  expect(submit).toHaveFocus();
+  expect(submit).toBeEnabled();
+  expect(submit).toHaveAttribute("aria-disabled", "true");
+  expect(input).toBeDisabled();
+  fireEvent.click(submit);
+  fireEvent.submit(form);
+  release();
+  await expect(pending).resolves.toEqual({ saved: true });
+  expect(f.mutations()).toBe(1);
+});
+it("keeps focus on the busy Send email code (#681)", async () => {
+  const f = fixture("customer", false);
+  mount();
+  const pending = action();
+  const send = await screen.findByRole("button", { name: "Send email code" });
+  const release = hold(f, "/email/request");
+  send.focus();
+  fireEvent.click(send);
+  await waitFor(() => {
+    expect(send).toHaveAttribute("aria-busy", "true");
+  });
+  expect(send).toHaveFocus();
+  expect(send).toBeEnabled();
+  expect(send).toHaveAttribute("aria-disabled", "true");
+  fireEvent.click(send);
+  release();
+  await waitFor(() => {
+    expect(screen.getByLabelText("Email verification code")).toHaveFocus();
+  });
+  const requests = vi
+    .mocked(fetch)
+    .mock.calls.filter(
+      ([url]) => typeof url === "string" && url.endsWith("/email/request"),
+    );
+  expect(requests).toHaveLength(1);
+  verify("123456", "Email verification code");
+  await expect(pending).resolves.toEqual({ saved: true });
+});

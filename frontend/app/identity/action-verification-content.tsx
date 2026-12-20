@@ -56,6 +56,10 @@ export default function VerificationDialog({
   const [verifyRetryAt, setVerifyRetryAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
+  // Which request is working, so only its own button shows busy (#681).
+  const [phase, setPhase] = useState<"send" | "verify">("verify");
+  const sending = busy && phase === "send";
+  const verifying = busy && phase === "verify";
   const [problem, setProblem] = useState<LocalizedText>("");
   const [requestError, setRequestError] = useState<unknown>(null);
   const [code, setCode] = useState("");
@@ -111,6 +115,7 @@ export default function VerificationDialog({
   ) {
     if (lock.current) return;
     lock.current = true;
+    setPhase(phase);
     setBusy(true);
     setProblem("");
     setRequestError(null);
@@ -263,7 +268,9 @@ export default function VerificationDialog({
             data-variant="primary"
             data-size="lg"
             type="button"
-            disabled={busy || remaining > 0}
+            // Busy stays focusable; perform() ignores a second press (#681).
+            disabled={remaining > 0}
+            aria-disabled={busy || undefined}
             aria-busy={busy || undefined}
             onClick={() => {
               void perform(sendEmail, "send");
@@ -287,8 +294,14 @@ export default function VerificationDialog({
             noValidate
             onSubmit={(event) => {
               event.preventDefault();
+              if (busy) return;
               if (verifyRemaining > 0 || (expired && method === "email"))
                 return;
+              // The code field locks while verifying: Enter in it moves focus
+              // to the busy submit, which stays focusable (#681).
+              const submit = event.currentTarget.querySelector<HTMLElement>(
+                'button[type="submit"]',
+              );
               if (!/^[0-9]{6}$/.test(code)) {
                 setProblem(
                   localizedText(
@@ -299,6 +312,7 @@ export default function VerificationDialog({
                 input.current?.focus();
                 return;
               }
+              if (document.activeElement === input.current) submit?.focus();
               void perform(async () => {
                 if (method === "authenticator")
                   await post(
@@ -401,12 +415,15 @@ export default function VerificationDialog({
               data-variant="primary"
               data-size="lg"
               type="submit"
-              aria-busy={busy || undefined}
+              aria-busy={verifying || undefined}
+              aria-disabled={verifying || undefined}
               disabled={
-                busy || verifyRemaining > 0 || (method === "email" && expired)
+                sending ||
+                verifyRemaining > 0 ||
+                (method === "email" && expired)
               }
             >
-              {busy
+              {verifying
                 ? t("actionVerificationContent.verifying", {
                     defaultValue: "Verifying…",
                   })
@@ -426,7 +443,9 @@ export default function VerificationDialog({
             className="btn action-verification-resend"
             data-variant="quiet"
             type="button"
-            disabled={busy || remaining > 0}
+            disabled={remaining > 0 || verifying}
+            aria-disabled={sending || undefined}
+            aria-busy={sending || undefined}
             onClick={() => {
               void perform(sendEmail, "send");
             }}

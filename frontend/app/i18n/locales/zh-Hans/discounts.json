@@ -351,8 +351,6 @@
     "backToSellerRequests": "返回卖家申请",
     "loadingSellerRequest": "正在加载卖家申请…",
     "namedRequest": "卖家折扣申请{{title}}",
-    "sentAt": "发送于{{date}}",
-    "expiresAt": "到期于{{date}}",
     "openListing": "打开商品信息",
     "priceChange": "价格变更",
     "proposalUntil": "卖家申请在原价基础上<offer>优惠 {{percent}}</offer>，截至{{date}}。",
@@ -392,7 +390,12 @@
     "expiresHours_other": "{{countLabel}}小时后到期",
     "sellerRequestsDidnTLoadError": "卖家申请未能加载。{{error}}",
     "percentOff": "减 {{percent}}",
-    "payoutValue": "{{amount}} {{asset}}"
+    "payoutValue": "{{amount}} {{asset}}",
+    "gameSellerConsignment": "{{game}} · 卖家寄售",
+    "requestSummary": "{{title}} · {{game}} · 发送于{{sent}}",
+    "requestSummaryExpires": "{{title}} · {{game}} · 发送于{{sent}} · 到期于{{expires}}",
+    "requestSummaryNoGame": "{{title}} · 发送于{{sent}}",
+    "requestSummaryNoGameExpires": "{{title}} · 发送于{{sent}} · 到期于{{expires}}"
   },
   "targetPicker": {
     "tryAgain": "重试",
@@ -406,6 +409,7 @@
     "fullCount": "已选{{chosen}}项，上限{{max}}项。请移除一项以选择其他项。",
     "chosenCount": "已选{{chosen}}项，上限{{max}}项。",
     "chosenLegend": "已选{{legend}}",
-    "remove": "移除{{title}}"
+    "remove": "移除{{title}}",
+    "gameDetail": "{{game}} · {{detail}}"
   }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "../i18n/provider";
 import { Link } from "../portal-router";
 import { Icon } from "../ui/icon";
@@ -19,7 +19,16 @@ export function paymentPage(id: string) {
 export type StepBack =
   { to: string; onClick?: never } | { onClick: () => void; to?: never };
 
-function BackToStep({ label, back }: { label: string; back: StepBack }) {
+function BackToStep({
+  label,
+  back,
+  lead,
+}: {
+  label: string;
+  back: StepBack;
+  /** Drawn inside the control, so its focus ring takes it in (#676). */
+  lead?: ReactNode;
+}) {
   const { t } = useI18n("orders");
   // The visible step name starts the accessible name (WCAG 2.5.3).
   const name = t("purchaseSteps.goBack", {
@@ -33,6 +42,7 @@ function BackToStep({ label, back }: { label: string; back: StepBack }) {
       preventScrollReset
       aria-label={name}
     >
+      {lead}
       {label}
     </Link>
   ) : (
@@ -42,6 +52,7 @@ function BackToStep({ label, back }: { label: string; back: StepBack }) {
       onClick={back.onClick}
       aria-label={name}
     >
+      {lead}
       {label}
     </button>
   );
@@ -90,6 +101,10 @@ export function StepList({
     const element = list.current;
     if (!element) return;
     const measure = () => {
+      // A focused step link shows its clipped label, which can start the row
+      // scrolling; keep the stop as it was until focus leaves, so Tab and
+      // Shift+Tab meet the same stops (WCAG 2.4.3, card #684).
+      if (element.contains(document.activeElement)) return;
       setScrolls(element.scrollWidth > element.clientWidth);
     };
     measure();
@@ -101,8 +116,17 @@ export function StepList({
     // A step's label can grow (current step, text size) without the row
     // itself changing size.
     for (const item of element.children) observer?.observe(item);
+    // After focus has moved on, the label clips again: measure then.
+    let frame = 0;
+    const left = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    };
+    element.addEventListener("focusout", left);
     return () => {
       observer?.disconnect();
+      cancelAnimationFrame(frame);
+      element.removeEventListener("focusout", left);
     };
   }, [key]);
   return (
@@ -110,8 +134,11 @@ export function StepList({
     <div className="purchase-stepper" data-step-track>
       {previous !== undefined && previousBack && (
         <p className="purchase-steps-compact-back">
-          <Icon name="arrow-left" size="sm" directional />{" "}
-          <BackToStep label={displayLabel(previous)} back={previousBack} />
+          <BackToStep
+            label={displayLabel(previous)}
+            back={previousBack}
+            lead={<Icon name="arrow-left" size="sm" directional />}
+          />
         </p>
       )}
       <ol

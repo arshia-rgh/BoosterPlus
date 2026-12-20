@@ -611,9 +611,13 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     } finally {
       resumeScripts();
     }
-    await buyer.unroute("**/assets/*.js", holdScripts);
     // The phone bar repeats "Continue" (A1), so the panel's is named by id.
     await expect(buyer.locator("#package-buy-action")).toBeEnabled();
+    // A plain unroute hands requests still in the handler back to Playwright,
+    // and the handler's continue then fails with "Route is already handled";
+    // "wait" lets every active handler finish first (#609). The earlier
+    // { times: 1 } orders route is already used up.
+    await buyer.unrouteAll({ behavior: "wait" });
     await buyer.locator("#package-buy-action").click();
     await expect(
       buyer.getByRole("dialog", { name: "Your delivery details" }),

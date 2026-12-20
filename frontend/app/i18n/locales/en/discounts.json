@@ -354,8 +354,6 @@
     "namedRequest": "Seller discount request {{title}}",
     "sellerRequests": "Seller requests",
     "sellerDiscountRequest": "Seller discount request",
-    "sentAt": "Sent {{date}}",
-    "expiresAt": "Expires {{date}}",
     "openListing": "Open listing",
     "priceChange": "Price change",
     "proposalUntil": "The seller asked for <offer>{{percent}} off</offer> their original price, until {{date}}.",
@@ -400,7 +398,12 @@
     "reloadRequest": "Reload request",
     "sellerRequestsDidnTLoadError": "Seller requests didn't load. {{error}}",
     "percentOff": "{{percent}} off",
-    "payoutValue": "{{amount}} {{asset}}"
+    "payoutValue": "{{amount}} {{asset}}",
+    "gameSellerConsignment": "{{game}} · Seller consignment",
+    "requestSummary": "{{title}} · {{game}} · Sent {{sent}}",
+    "requestSummaryExpires": "{{title}} · {{game}} · Sent {{sent}} · Expires {{expires}}",
+    "requestSummaryNoGame": "{{title}} · Sent {{sent}}",
+    "requestSummaryNoGameExpires": "{{title}} · Sent {{sent}} · Expires {{expires}}"
   },
   "targetPicker": {
     "itemType": "Item type",
@@ -414,6 +417,7 @@
     "fullCount": "{{chosen}} of {{max}} chosen. Remove one to choose another.",
     "chosenCount": "{{chosen}} of {{max}} chosen.",
     "chosenLegend": "Chosen {{legend}}",
-    "remove": "Remove {{title}}"
+    "remove": "Remove {{title}}",
+    "gameDetail": "{{game}} · {{detail}}"
   }
 }

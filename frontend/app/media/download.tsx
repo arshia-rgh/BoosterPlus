@@ -111,8 +111,11 @@ export function MediaDownload({
         className="media-download-button"
         aria-label={busy ? undefined : name}
         aria-busy={busy || undefined}
-        disabled={busy}
-        onClick={() => void download()}
+        // Busy stays focusable and ignores presses (#681).
+        aria-disabled={busy || undefined}
+        onClick={() => {
+          if (!busy) void download();
+        }}
       >
         {busy
           ? t("media:copy.preparing", { defaultValue: "Preparing…" })

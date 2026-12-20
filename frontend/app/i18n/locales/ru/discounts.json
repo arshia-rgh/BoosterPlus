@@ -372,8 +372,6 @@
     "backToSellerRequests": "Назад к заявкам продавцов",
     "loadingSellerRequest": "Загрузка заявки продавца…",
     "namedRequest": "Заявка продавца на скидку: {{title}}",
-    "sentAt": "Отправлено: {{date}}",
-    "expiresAt": "Истекает: {{date}}",
     "openListing": "Открыть объявление",
     "priceChange": "Изменение цены",
     "proposalUntil": "Продавец запросил <offer>скидку {{percent}}</offer> от исходной цены до {{date}}.",
@@ -416,7 +414,12 @@
     "expiresHours_other": "Истечёт через {{countLabel}} ч",
     "sellerRequestsDidnTLoadError": "Не удалось загрузить заявки продавцов. {{error}}",
     "percentOff": "Скидка {{percent}}",
-    "payoutValue": "{{amount}} {{asset}}"
+    "payoutValue": "{{amount}} {{asset}}",
+    "gameSellerConsignment": "{{game}} · Комиссионная продажа продавца",
+    "requestSummary": "{{title}} · {{game}} · Отправлено: {{sent}}",
+    "requestSummaryExpires": "{{title}} · {{game}} · Отправлено: {{sent}} · Истекает: {{expires}}",
+    "requestSummaryNoGame": "{{title}} · Отправлено: {{sent}}",
+    "requestSummaryNoGameExpires": "{{title}} · Отправлено: {{sent}} · Истекает: {{expires}}"
   },
   "targetPicker": {
     "tryAgain": "Повторить",
@@ -430,6 +433,7 @@
     "fullCount": "Выбрано {{chosen}} из {{max}}. Удалите одну позицию, чтобы выбрать другую.",
     "chosenCount": "Выбрано {{chosen}} из {{max}}.",
     "chosenLegend": "Выбрано: {{legend}}",
-    "remove": "Удалить {{title}}"
+    "remove": "Удалить {{title}}",
+    "gameDetail": "{{game}} · {{detail}}"
   }
 }

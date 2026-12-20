@@ -138,6 +138,43 @@ for (const portal of ["customer", "admin", "booster"] as const) {
     await expect(page.locator(".mfa-recovery-codes code")).toHaveCount(0);
   });
 }
+for (const width of [320, 344, 360])
+  test(`Pro sign-in keeps “authenticator” whole at ${String(width)} px with 200% text (#672)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${origin}/booster/login?portal=booster&stage=setup`);
+    const button = page.getByRole("button", {
+      name: "Set up authenticator",
+      exact: true,
+    });
+    const heading = page.getByRole("heading", { name: "Set up authenticator" });
+    await expect(button).toBeVisible();
+    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    // Measure the real face: the fallback font is wider.
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+    });
+    for (const element of [button, heading])
+      expect(
+        await element.evaluate((node) => {
+          const range = document.createRange();
+          const text =
+            node.querySelector(".ui-button-label")?.firstChild ??
+            node.firstChild;
+          if (!text?.textContent) return "no text";
+          const start = text.textContent.indexOf("authenticator");
+          range.setStart(text, start);
+          range.setEnd(text, start + "authenticator".length);
+          return range.getClientRects().length;
+        }),
+      ).toBe(1);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  });
 for (const width of [320, 390, 768, 1440]) {
   test(`customer account setup and recovery fit ${String(width)}px`, async ({
     page,

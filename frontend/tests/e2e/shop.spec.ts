@@ -355,8 +355,10 @@ test("administrator authors and reviews a shop product with explicit capacity", 
   await page
     .getByRole("button", { name: "Confirm pause", exact: true })
     .click();
+  // A staff pause reads "Paused by staff", as the canvas AdmShop board
+  // labels it (#609).
   await expect(
-    page.getByText("Paused · Revision 5", { exact: true }),
+    page.getByText("Paused by staff · Revision 5", { exact: true }),
   ).toBeVisible();
   await shopProducts(page).click();
   await expect(search).toHaveValue("Synthetic delivery");
@@ -435,7 +437,8 @@ test("administrator authors and reviews a shop product with explicit capacity", 
   await expect(page.getByText(compatibilityError, { exact: true })).toHaveCount(
     0,
   );
+  // Still under the staff pause (canvas AdmShop board label, #609).
   await expect(
-    page.getByText("Paused · Revision 7", { exact: true }),
+    page.getByText("Paused by staff · Revision 7", { exact: true }),
   ).toBeVisible();
 });

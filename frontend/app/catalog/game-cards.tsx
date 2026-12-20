@@ -7,7 +7,7 @@ import { serviceNames, serviceLabel } from "./public-discovery";
 import { gameFiguresSchema, type GameFigures } from "./catalog-figures";
 import { countOf } from "./live-figures";
 import { useResource, type ResourceSeed } from "../orders/resource";
-import { monoFigures } from "../ui/mono-figures";
+import { tabularFigures } from "../ui/tabular-figures";
 import { serviceHref } from "../experience/navigation";
 import { gameGroups, gameState } from "./game-state";
 import { rowPicture } from "./page-pictures";
@@ -137,7 +137,7 @@ function GameRow({
                   >
                     {/* One span keeps the text's spaces inside the inline-flex chip. */}
                     {label ? (
-                      <span>{monoFigures(label)}</span>
+                      <span>{tabularFigures(label)}</span>
                     ) : (
                       <ServiceName item={item} />
                     )}

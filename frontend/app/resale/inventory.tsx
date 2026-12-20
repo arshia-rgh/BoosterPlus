@@ -672,8 +672,9 @@ function Editor({
                         }}
                       />
                       <Action
-                        // Round 14 (S3): removing is not a primary.
-                        variant="destructive"
+                        // Round 14 (S3): removing is not a primary; a row
+                        // removal is a quiet secondary (#695).
+                        variant="secondary"
                         onClick={() => {
                           edit(
                             "attributes",

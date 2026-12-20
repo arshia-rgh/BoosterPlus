@@ -61,7 +61,11 @@
     "oneCustomer": "正在显示一位客户的对话。",
     "nothingWaiting": "没有需要员工回复的对话。",
     "staffEmptyHint": "客户、卖家和订单的对话会显示在这里。",
-    "customerEmptyHint": "你与 PLAYORA 的对话会显示在这里。"
+    "customerEmptyHint": "你与 PLAYORA 的对话会显示在这里。",
+    "rowLabel": "{{subject}} · {{status}} · {{date}}",
+    "rowLabelReference": "{{subject}} · {{status}} · {{reference}} · {{date}}",
+    "rowLabelUnread": "{{subject}} · {{status}} · {{date}} · {{unread}}",
+    "rowLabelReferenceUnread": "{{subject}} · {{status}} · {{reference}} · {{date}} · {{unread}}"
   },
   "notifications": {
     "manageEmailPreferences": "管理邮件偏好",

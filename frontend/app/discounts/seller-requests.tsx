@@ -265,14 +265,14 @@ export function SellerRequestQueue({ after }: { after: string }) {
                         {title}
                       </Link>
                       <span className="staff-small staff-subtle">
-                        {[
-                          request.game,
-                          t("sellerRequests.sellerConsignment", {
-                            defaultValue: "Seller consignment",
-                          }),
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
+                        {request.game
+                          ? t("sellerRequests.gameSellerConsignment", {
+                              defaultValue: "{{game}} · Seller consignment",
+                              game: request.game,
+                            })
+                          : t("sellerRequests.sellerConsignment", {
+                              defaultValue: "Seller consignment",
+                            })}
                       </span>
                     </span>
                   </td>
@@ -405,6 +405,36 @@ function rows(
       current?.commission_minor,
     ]);
   return list;
+}
+/** A request's subtitle as one message; game and expiry are optional parts. */
+function requestSummary(
+  t: Translator,
+  title: string,
+  game: string | undefined,
+  sent: string,
+  expires: string,
+) {
+  const values = { title, game, sent, expires };
+  if (game && expires)
+    return t("sellerRequests.requestSummaryExpires", {
+      defaultValue:
+        "{{title}} · {{game}} · Sent {{sent}} · Expires {{expires}}",
+      ...values,
+    });
+  if (game)
+    return t("sellerRequests.requestSummary", {
+      defaultValue: "{{title}} · {{game}} · Sent {{sent}}",
+      ...values,
+    });
+  if (expires)
+    return t("sellerRequests.requestSummaryNoGameExpires", {
+      defaultValue: "{{title}} · Sent {{sent}} · Expires {{expires}}",
+      ...values,
+    });
+  return t("sellerRequests.requestSummaryNoGame", {
+    defaultValue: "{{title}} · Sent {{sent}}",
+    ...values,
+  });
 }
 function difference(now: string, next: string, t: Translator, locale: Locale) {
   if (!/^[0-9]{1,12}$/.test(now) || !/^[0-9]{1,12}$/.test(next)) return "";
@@ -579,28 +609,21 @@ export function SellerRequestReview() {
             })}
           </OwnedPageTitle>
           <p className="staff-muted">
-            {[
+            {requestSummary(
+              t,
               request.title ||
                 t("sellerRequests.sellerAccount", {
                   defaultValue: "Seller account",
                 }),
               request.game,
-              t("sellerRequests.sentAt", {
-                defaultValue: "Sent {{date}}",
-                date: dateTime(request.created_at, locale),
-              }),
+              dateTime(request.created_at, locale),
               open &&
-              request.expires_at &&
-              request.view !== "on_hold" &&
-              request.reservation_state !== "reserved"
-                ? t("sellerRequests.expiresAt", {
-                    defaultValue: "Expires {{date}}",
-                    date: dateTime(request.expires_at, locale),
-                  })
+                request.expires_at &&
+                request.view !== "on_hold" &&
+                request.reservation_state !== "reserved"
+                ? dateTime(request.expires_at, locale)
                 : "",
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+            )}
           </p>
         </div>
         <Link

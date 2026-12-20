@@ -258,14 +258,18 @@ function ConnectionLibrary({
     t("library.status", { defaultValue: "Status" }),
     t("library.actions", { defaultValue: "Actions" }),
   ];
+  // Builds on the latest query: a filter row may apply a typed search and a
+  // select in one event (#640).
   const update = (key: string, value: string) => {
-    const next = new URLSearchParams(query);
-    next.delete("after");
-    next.delete("import");
-    if (key === "game") next.delete("category");
-    if (value) next.set(key, value);
-    else next.delete(key);
-    setQuery(next.toString());
+    setQuery((current) => {
+      const next = new URLSearchParams(current);
+      next.delete("after");
+      next.delete("import");
+      if (key === "game") next.delete("category");
+      if (value) next.set(key, value);
+      else next.delete(key);
+      return next.toString();
+    });
   };
   const refresh = resource.reload;
   const latestSaved = () => {

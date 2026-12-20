@@ -171,8 +171,9 @@ export default function CosmeticsInput({
             })}
           />
           <Action
-            // Round 14 (S3): removing is not a primary.
-            variant="destructive"
+            // Round 14 (S3): removing is not a primary; a row removal is a
+            // quiet secondary, red is for record-level actions (#695).
+            variant="secondary"
             onClick={() => {
               setKeys((old) => old.filter((_, index) => index !== i));
               change({ groups: groups.filter((_, index) => index !== i) });

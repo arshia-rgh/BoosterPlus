@@ -2,8 +2,8 @@
   "boostPreferences": {
     "howToCountStars": "如何计算星数",
     "laneHeroes": "分路与英雄",
-    "needsAttention": "需要关注 ·",
-    "noPreference": "无偏好"
+    "noPreference": "无偏好",
+    "needsAttentionSummary": "需要关注 · {{summary}}"
   },
   "catalogSnapshot": {
     "24HoursADaySevenDaysA": "每周七天、每天24小时",

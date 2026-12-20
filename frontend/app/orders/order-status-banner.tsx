@@ -7,8 +7,6 @@ import { LatestUpdate } from "./latest-update";
 import type { OrderUpdate } from "./order-activity";
 import type { Clarity, Role } from "./order-clarity";
 import "./order-workspace.css";
-// After the status card's own CSS (interface I-5, A's file).
-import "./order-moment.motion.css";
 import { Icon } from "../ui/icon";
 import { turnLabel } from "./order-clarity-shared";
 
@@ -21,8 +19,6 @@ export function OrderStatusBanner({
   progress,
   steps,
   ladder,
-  moment,
-  rankUp,
   compact = false,
 }: {
   clarity: Clarity;
@@ -34,25 +30,10 @@ export function OrderStatusBanner({
   /** A boost's read-only Rank Ladder, beside its steps (R-079). */
   ladder?: ReactNode;
   /**
-   * P-3: a completed boost's rank-up block, which takes the card's heading
-   * and reason into its text column.
-   */
-  rankUp?: ((text: ReactNode) => ReactNode) | undefined;
-  /**
    * R-092: a staff record's turn card as one 56 px action strip: the turn,
    * the headline, any reason and the one action in a row.
    */
   compact?: boolean;
-  /** The order moment (I-5): the card root is the moment's region. */
-  moment?:
-    | {
-        kind: string | null;
-        play: boolean;
-        /** Undecided: the done check is held until it is (H-BT08-3). */
-        pending?: boolean;
-        ref: (element: HTMLElement | null) => void;
-      }
-    | undefined;
 }) {
   const { t } = useI18n("orders");
   const location = useLocation();
@@ -74,10 +55,6 @@ export function OrderStatusBanner({
       })}
       data-blocked={clarity.blocked || undefined}
       data-compact={compact || undefined}
-      ref={moment?.ref}
-      data-moment={moment?.kind ?? undefined}
-      data-moment-play={moment?.play || undefined}
-      data-moment-pending={moment?.pending || undefined}
     >
       {/* R-077, round 8 (F3): the customer record states its status once,
           in the pill by the h1, coloured by whose move it is; the banner
@@ -96,15 +73,9 @@ export function OrderStatusBanner({
           {turnLabel(clarity.chip, t)}
         </p>
       )}
-      {(rankUp ?? ((text: ReactNode) => text))(
-        <>
-          <h2>{clarity.headline}</h2>
-          {clarity.reason && (
-            <p className="order-status-reason preserve-lines">
-              {clarity.reason}
-            </p>
-          )}
-        </>,
+      <h2>{clarity.headline}</h2>
+      {clarity.reason && (
+        <p className="order-status-reason preserve-lines">{clarity.reason}</p>
       )}
       {clarity.action && (
         // Round 14 (S2): a decision's way in is hidden on an admin phone.

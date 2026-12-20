@@ -91,22 +91,24 @@ function Retry({ job, retried }: { job: Job; retried: () => void }) {
                   "Describe the investigation and why another attempt is appropriate. Do not include credentials or private messages.",
               })}
             />
-            <button
-              type="button"
-              className="btn"
-              data-variant="primary"
-              aria-busy={busy || undefined}
-              onClick={() => {
-                void retry();
-              }}
-            >
-              {busy
-                ? t("jobs.queuing", { defaultValue: "Queuing…" })
-                : t("jobs.queueAnotherAttempt", {
-                    defaultValue: "Queue another attempt",
-                  })}
-            </button>
           </fieldset>
+          {/* Outside the locked fieldset, so it keeps focus while busy (#681). */}
+          <button
+            type="button"
+            className="btn"
+            data-variant="primary"
+            aria-busy={busy || undefined}
+            aria-disabled={busy || undefined}
+            onClick={() => {
+              if (!busy) void retry();
+            }}
+          >
+            {busy
+              ? t("jobs.queuing", { defaultValue: "Queuing…" })
+              : t("jobs.queueAnotherAttempt", {
+                  defaultValue: "Queue another attempt",
+                })}
+          </button>
         </div>
       </div>
     </ActionFields>
