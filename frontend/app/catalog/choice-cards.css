@@ -1,4 +1,5 @@
-/* Radio cards (DESIGN §6.3, 04 §5.2): Play mode and Win-rate preference.
+/* Radio cards (DESIGN §6.3, 04 §5.2): every single choice in the dynamic
+   form (play mode, win rate, delivery; #643).
    The rank cards' face: native radio over the whole card, 1 px --line on
    --surface-1, selected 2 px jade border and a check icon. */
 @layer features {
@@ -41,6 +42,8 @@
   .choice-card[data-checked] {
     border-color: var(--action);
     box-shadow: inset 0 0 0 1px var(--action);
+    /* #643: no second ring from the legacy checked-label outline. */
+    outline: 0;
   }
   .choice-card[data-checked] > .icon {
     color: var(--action);

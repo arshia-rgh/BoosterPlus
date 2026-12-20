@@ -612,6 +612,13 @@ it("keeps rejected input, labels errors and focuses a radio group without cleari
     "aria-invalid",
     "true",
   );
+  // Card #643: a radio field is drawn as the same radio cards as the play
+  // mode, with native radios (arrow keys move within the group).
+  const card = screen
+    .getByRole("radio", { name: "Play together" })
+    .closest("label");
+  expect(card).toHaveClass("choice-card");
+  expect(card?.parentElement).toHaveClass("choice-cards");
 });
 
 it("requires a fresh explicit win-rate preference before a new submission of a legacy request", async () => {
