@@ -223,6 +223,15 @@
     color: var(--text-muted);
     font-size: var(--fs-small);
   }
+  /* #655: under a record's bordered header the notice keeps its own space;
+     the discount record's grid gap already spaces it. */
+  .record-heading:not(.discount-record-heading) + .admin-small-screen {
+    margin-block-start: var(--space-5);
+  }
+  /* Grid items keep their margins, so the gap alone spaces it below too. */
+  .discount-record > .admin-small-screen {
+    margin-block-end: 0;
+  }
 
   /* Finance: below 1024 the tab row is the "Finance section" picker. */
   .admin-app .admin-view-nav.finance-tabs {
@@ -643,6 +652,9 @@
   }
   .admin-small-screen > p {
     margin: 0;
+    /* The notice size (DESIGN §6, as .ui-note), wherever it sits; inside
+       .staff-page (records, #655) p would otherwise take the body size. */
+    font-size: var(--fs-control);
   }
   .admin-small-screen > p > strong {
     display: block;

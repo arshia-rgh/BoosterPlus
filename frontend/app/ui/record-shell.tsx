@@ -5,7 +5,11 @@ import "../catalog/form-rhythm.css";
 import type { Location } from "../portal-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "../portal-router";
-import { useDocumentTitle, useOwnPageHeading } from "./page-header";
+import {
+  OwnedHeaderNote,
+  useDocumentTitle,
+  useOwnPageHeading,
+} from "./page-header";
 import { readSection, sectionLocation } from "./record-section";
 
 export interface RecordSection {
@@ -200,6 +204,7 @@ export function RecordShell({
         )}
         <div className="record-status">{status}</div>
       </header>
+      {owns && <OwnedHeaderNote />}
       {banner}
       {/* An empty stickyStatus keeps the tabs sticky with no repeated
           status line under them (R-092). */}

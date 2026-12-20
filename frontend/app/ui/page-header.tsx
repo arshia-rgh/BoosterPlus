@@ -169,7 +169,8 @@ export function PageHeader({
   const note = useContext(PageHeaderNote);
   const context = useContext(PageTitle);
   const shown = context?.title ?? title;
-  if (context?.owned) return <>{note}</>;
+  // #655: a record that owns the h1 shows the note under its own header.
+  if (context?.owned) return null;
   return (
     <>
       <header className="page-heading" data-concealed={concealed || undefined}>
@@ -193,9 +194,20 @@ export function PageHeader({
 }
 
 /**
+ * The shell's page note (the phone editing notice) for a record whose own
+ * title is the h1: placed right after that record's header, so it sits
+ * under the title the user sees (#655), as it does on every other page.
+ */
+export function OwnedHeaderNote() {
+  const note = useContext(PageHeaderNote);
+  return useContext(PageTitle)?.owned ? note : null;
+}
+
+/**
  * Round 12 (L4): a record's own title as the page's single h1 (for records
  * that don't use RecordShell). `className` keeps the record's look; the
  * `record-title` class keeps the h2 type it had before it became the h1.
+ * The record must also render <OwnedHeaderNote /> after its header (#655).
  */
 export function OwnedPageTitle({
   className,
