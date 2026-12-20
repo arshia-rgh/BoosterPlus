@@ -55,8 +55,12 @@ async function signedIn(
     await expect(page).toHaveURL(/\/admin$/);
   } else {
     await signIn(page, context.request, fixture(info.project.name, role));
+    // Sign-in lands on the account home, rebuilt to the canvas Account board
+    // (card #565); its h1 is the landing signal, with or without a wallet
+    // card (#609).
+    await expect(page).toHaveURL(/\/account$/);
     await expect(
-      page.getByRole("heading", { name: "Your wallet", level: 2 }),
+      page.getByRole("heading", { name: "Your account", level: 1 }),
     ).toBeVisible();
   }
   await context.storageState({ path: state });
@@ -69,8 +73,9 @@ async function freshCustomer(browser: Browser, label: string) {
   const page = await context.newPage();
   const email = `${label}-${randomUUID()}@example.test`;
   await signIn(page, context.request, email);
+  // The account home's h1 (canvas Account board, card #565; #609).
   await expect(
-    page.getByRole("heading", { name: "Your wallet", level: 2 }),
+    page.getByRole("heading", { name: "Your account", level: 1 }),
   ).toBeVisible();
   const me = z
     .object({ id: z.string() })

@@ -34,15 +34,25 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
   await page
     .getByLabel("Policy title")
     .fill("Synthetic browser payment agreement");
-  const views = page.getByRole("navigation", { name: "Finance views" });
-  await views
-    .getByRole("link", { name: "Order payments", exact: true })
-    .click();
+  // Below 1024 the "Finance views" tab row is one "Finance section" field
+  // (DESIGN.md §6.5, staff shell rebuilt to the canvas), so staff at 768 pick
+  // a view from its list (#609).
+  const openView = async (name: string) => {
+    if ((page.viewportSize()?.width ?? 1280) >= 1024) {
+      await page
+        .getByRole("navigation", { name: "Finance views" })
+        .getByRole("link", { name, exact: true })
+        .click();
+      return;
+    }
+    const picker = page.getByRole("navigation", { name: "Finance section" });
+    await picker.getByRole("button").click();
+    await picker.getByRole("link", { name, exact: true }).click();
+  };
+  await openView("Order payments");
   await expect(page).toHaveURL(/\/admin\/finance\/payments$/);
   await expect(page.getByLabel("Policy title")).not.toBeVisible();
-  await views
-    .getByRole("link", { name: "Payment policy", exact: true })
-    .click();
+  await openView("Payment policy");
   await expect(page.getByLabel("Policy title")).toHaveValue(
     "Synthetic browser payment agreement",
   );

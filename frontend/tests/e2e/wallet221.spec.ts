@@ -555,17 +555,19 @@ test("public home, game and order headers show exact available funds at enlarged
   }
 });
 
-test("opening either profile dialog makes no financial writes; Escape restores the launcher and browser Back closes the dialog", async ({
+test("opening either wallet dialog makes no financial writes; Escape restores the launcher and browser Back closes the dialog", async ({
   page,
 }) => {
   const state = await fixture(page);
-  await page.goto(origin + "/account");
+  // Top up and Withdraw are on the wallet page since the account home was
+  // rebuilt to the canvas Account board (card #565), which links there (#609).
+  await page.goto(origin + "/account/wallet");
   const topup = page.getByRole("button", { name: "Top up", exact: true });
   await topup.click();
   await expect(
     page.getByRole("dialog", { name: "Top up your wallet" }),
   ).toBeVisible();
-  expect(new URL(page.url()).pathname).toBe("/account");
+  expect(new URL(page.url()).pathname).toBe("/account/wallet");
   await page.keyboard.press("Escape");
   await expect(topup).toBeFocused();
   await page.getByRole("button", { name: "Withdraw", exact: true }).click();
@@ -589,7 +591,9 @@ test("dismissing preparation or receiving an exceptional invoice preserves a sin
     departures++;
     await route.abort();
   });
-  await page.goto(origin + "/account");
+  // Top up and Withdraw are on the wallet page since the account home was
+  // rebuilt to the canvas Account board (card #565), which links there (#609).
+  await page.goto(origin + "/account/wallet");
   await page.getByRole("button", { name: "Top up", exact: true }).click();
   await page.getByLabel("Amount to add (USD)").fill("15");
   await page.getByLabel(/I accept the funding terms/).check();
@@ -714,7 +718,9 @@ test("leaving an in-flight withdrawal opens wallet activity and does not cancel 
 }) => {
   const state = await fixture(page);
   state.withdrawalDelay = 1000;
-  await page.goto(origin + "/account");
+  // Top up and Withdraw are on the wallet page since the account home was
+  // rebuilt to the canvas Account board (card #565), which links there (#609).
+  await page.goto(origin + "/account/wallet");
   await page.getByRole("button", { name: "Withdraw", exact: true }).click();
   await page.getByLabel("Amount to withdraw (USD)").fill("15");
   await page.getByRole("button", { name: "Next", exact: true }).click();
