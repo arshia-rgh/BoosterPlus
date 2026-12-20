@@ -274,7 +274,8 @@
     "editLineLatest": "Edit {{code}} · {{status}} · revisi {{revision}} · Draf Anda berdasarkan revisi tersimpan terbaru.",
     "nameStatus": "{{name}} · {{status}}",
     "codeCannotBeRenamed": "Kode tidak dapat diganti namanya atau digunakan ulang.",
-    "chooseACoupon": "Pilih kupon untuk melihat atau mengeditnya."
+    "chooseACoupon": "Pilih kupon untuk melihat atau mengeditnya.",
+    "couponListDidntLoad": "Daftar kupon terbaru gagal dimuat."
   },
   "couponValidation": {
     "chooseAtLeastOneCategory": "Pilih setidaknya satu kategori.",

@@ -323,7 +323,6 @@
     "closed": "Closed",
     "current": "Current",
     "proposed": "Proposed",
-    "tryAgain": "Try again",
     "loadingSellerRequests": "Loading seller requests…",
     "noSellerRequestsWaiting": "No seller requests waiting",
     "sellersWithPublishedAccountsCanAskFor": "Sellers with published accounts can ask for a discount. Their requests appear here for review.",

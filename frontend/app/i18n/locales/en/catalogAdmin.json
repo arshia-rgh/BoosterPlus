@@ -274,7 +274,8 @@
     "editLineLatest": "Edit {{code}} · {{status}} · revision {{revision}} · Your draft is based on the latest saved revision.",
     "nameStatus": "{{name}} · {{status}}",
     "codeCannotBeRenamed": "Codes cannot be renamed or reused.",
-    "chooseACoupon": "Choose a coupon to view or edit it."
+    "chooseACoupon": "Choose a coupon to view or edit it.",
+    "couponListDidntLoad": "The latest coupon list didn’t load."
   },
   "couponValidation": {
     "chooseAtLeastOneCategory": "Choose at least one category.",

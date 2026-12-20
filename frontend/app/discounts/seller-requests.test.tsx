@@ -298,3 +298,37 @@ it("draws a wallet (USD) payout like the other USD rows", async () => {
   expect(cells[0]).toHaveTextContent(/^USD 180\.00$/);
   expect(cells[1]).toHaveTextContent(/^USD 162\.00$/);
 });
+
+it("keeps the title and offers a secondary Try again when the request fails to load (#654)", async () => {
+  vi.mocked(get)
+    .mockRejectedValueOnce(Object.assign(new APIError("Down"), { status: 503 }))
+    .mockResolvedValue(sellerRequest());
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/admin/discounts/requests/:id",
+        element: <SellerRequestReview />,
+      },
+    ],
+    { initialEntries: [`/admin/discounts/requests/${requestID}`] },
+  );
+  render(<RouterProvider router={router} />);
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "This request didn’t load.",
+  );
+  // Inside the staff page, so the notice takes the staff sizes.
+  expect(screen.getByRole("alert").closest(".staff-page")).not.toBeNull();
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Seller discount request" }),
+  ).toBeVisible();
+  const retry = screen.getByRole("button", { name: "Try again" });
+  expect(retry).toHaveAttribute("data-variant", "secondary");
+  expect(
+    screen.getByRole("link", { name: "Back to seller requests" }),
+  ).toBeVisible();
+  fireEvent.click(retry);
+  await waitFor(() => {
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+  expect(get).toHaveBeenCalledTimes(2);
+});
