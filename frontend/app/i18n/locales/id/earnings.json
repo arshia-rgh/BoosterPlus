@@ -225,5 +225,31 @@
     "declined": "Ditolak",
     "cancelled": "Dibatalkan",
     "updated": "Diperbarui"
+  },
+  "canvas": {
+    "columnAgreement": "Kesepakatan",
+    "columnOrder": "Pesanan",
+    "columnPay": "Bayaran",
+    "columnStatus": "Status",
+    "columnTurn": "Giliran",
+    "yourEarnings": "Penghasilan Anda",
+    "finalNet": "<money>{{amount}}</money> <quiet>bayaran akhir</quiet>",
+    "agreedNet": "<money>{{amount}}</money> <quiet>bersih disepakati</quiet>",
+    "proposedNet": "<money>{{amount}}</money> <quiet>bersih diajukan</quiet>",
+    "close": "Tutup",
+    "declineFollowUp": "Staf akan menindaklanjuti penugasan ini. Anda tidak dapat mulai mengerjakannya tanpa bayaran yang diterima.",
+    "keepReviewing": "Lanjut meninjau",
+    "breadcrumb": "Navigasi jejak",
+    "payAgreement": "Kesepakatan bayaran",
+    "payFailed": "Kesepakatan bayaran ini tidak dapat dimuat.",
+    "summary": "Ringkasan",
+    "accepted": "Diterima",
+    "acceptedLine": "Tersimpan. Bayaran dicairkan setelah pekerjaan disetujui.",
+    "declined": "Ditolak",
+    "declinedLine": "Anda menolak bayaran ini. Kami akan menindaklanjuti.",
+    "acceptLabel": "Saya menerima <money>{{amount}}</money> untuk pekerjaan ini.",
+    "historyReference": "Referensi <mono>{{id}}</mono>",
+    "filterAll": "Semua kesepakatan",
+    "filterProposed": "Menunggu penerimaan"
   }
 }

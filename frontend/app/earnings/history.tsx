@@ -64,7 +64,8 @@ export default function AgreementHistory({
           className="wallet-record"
           key={agreement.id}
           summary={
-            <>
+            // One inline run, so the summary's gap never splits the sentence.
+            <span>
               {/* AB1: sentence-case state, no-break separators. */}
               <Trans
                 i18n={i18n}
@@ -80,7 +81,7 @@ export default function AgreementHistory({
                 }}
                 components={{ money: <span className="money" /> }}
               />
-            </>
+            </span>
           }
         >
           <p className="payment-policy">{agreement.terms}</p>

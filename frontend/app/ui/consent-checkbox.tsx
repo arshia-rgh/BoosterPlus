@@ -52,6 +52,7 @@ export function termsStamp(
 export function ConsentCheckbox({
   name,
   label,
+  display,
   checked,
   onChange,
   disabled = false,
@@ -65,6 +66,8 @@ export function ConsentCheckbox({
 }: {
   name: string;
   label: string;
+  /** The label as drawn, when it needs markup (an amount in champagne); `label` stays its plain text. */
+  display?: ReactNode;
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
@@ -155,7 +158,7 @@ export function ConsentCheckbox({
           }}
         />
         <span>
-          {label}
+          {display ?? label}
           {stamp && (
             <>
               {" "}

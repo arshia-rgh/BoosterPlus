@@ -2,11 +2,10 @@ import { topupLabel, withdrawalLabel } from "./labels";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import { orderSectionPath } from "../orders/presentation";
-import { ListSkeleton } from "../ui/list-rows";
 import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { LocalTime } from "../ui/local-time";
 import { Disclosure } from "../ui/primitives/disclosure";
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useId, useRef, useState } from "react";
 import { Action } from "../catalog/controls";
 import { RegionError } from "../ui/feedback";
 import { useListRetry } from "../ui/list-retry";
@@ -29,17 +28,21 @@ import {
   type Withdrawal,
 } from "./model";
 import WalletActions, { walletOrderContext } from "./actions";
+import {
+  LedgerCard,
+  LedgerTable,
+  WalletHead,
+  topupTone,
+  withdrawalTone,
+} from "./ledger";
+import { ListPill, ListSkeleton } from "../ui/list-rows";
+import { Note } from "../ui/note";
 import WalletActivity from "./activity";
 import { SpendingCreditSummary } from "./summary";
 import SelectedGrant from "./grant-receipt";
 import { PreparationDialog } from "../payments/preparation-dialog";
 import { WorkspaceDialog } from "../ui/detail-dialog";
-import {
-  WalletHistory,
-  WalletRecordLink,
-  moneyText,
-  walletReceiptHref,
-} from "./presentation";
+import { moneyText, walletReceiptHref } from "./presentation";
 import "../payments/workspace.css";
 import "./wallet.css";
 
@@ -287,7 +290,7 @@ function AutoCheckout({
   );
 }
 export default function WalletPage() {
-  const { t, locale, i18n } = useI18n("wallet");
+  const { t, i18n, locale, formatMinor } = useI18n("wallet");
   const user = useContext(AuthorizedIdentity)?.session.user?.id ?? "";
   const [params, setParams] = useSearchParams();
   const location = useLocation();
@@ -304,8 +307,10 @@ export default function WalletPage() {
     );
   });
   const returnFocus = useRef<HTMLElement>(null);
-  const topupSummary = useRef<HTMLButtonElement>(null);
-  const withdrawalSummary = useRef<HTMLButtonElement>(null);
+  const balanceHeading = useId();
+  // A receipt opened from a link returns focus to its table card on close.
+  const topupCard = useRef<HTMLElement>(null);
+  const withdrawalCard = useRef<HTMLElement>(null);
   const topupID = params.get("topup") ?? "";
   const navigationState = location.state as {
     prepareWalletTopup?: unknown;
@@ -383,27 +388,98 @@ export default function WalletPage() {
         variant="cards"
       />
     );
+  const columns = {
+    topup: t("canvas.columnTopup", { defaultValue: "Top-up" }),
+    rate: t("canvas.columnRate", { defaultValue: "Rate" }),
+    status: t("canvas.columnStatus", { defaultValue: "Status" }),
+    amount: t("canvas.columnAmount", { defaultValue: "Amount" }),
+    request: t("canvas.columnRequest", { defaultValue: "Request" }),
+    network: t("canvas.columnNetwork", { defaultValue: "Network" }),
+    grant: t("canvas.columnGrant", { defaultValue: "Grant" }),
+    date: t("canvas.columnDate", { defaultValue: "Date" }),
+  };
+  // The board's short pill words; other states keep their receipt label.
+  const topupPill = (state: string) =>
+    state === "awaiting_payment"
+      ? t("canvas.pillWaitingForPayment", {
+          defaultValue: "Waiting for payment",
+        })
+      : ["settled", "credited"].includes(state)
+        ? t("canvas.pillCredited", { defaultValue: "Credited" })
+        : topupLabel(state, t);
+  const withdrawalPill = (state: string) =>
+    state === "pending"
+      ? t("canvas.pillInReview", { defaultValue: "In review" })
+      : state === "completed"
+        ? t("canvas.pillPaid", { defaultValue: "Paid" })
+        : withdrawalLabel(state, t);
+  const shortfall = params.get("amount") ?? "";
+  const grantID = params.get("grant") ?? "";
+  const fundingOff =
+    !!data && (!data.funding_available || !data.funding_policy);
   return (
-    <div className="wallet-page" ref={region}>
-      {!data && wallet.loading && (
-        <p role="status" className="ui-visually-hidden">
-          {t("page.loadingYourWallet", {
-            defaultValue: "Loading your wallet…",
-          })}
-        </p>
+    <div className="wl-page" ref={region}>
+      <WalletHead
+        title={t("canvas.title", { defaultValue: "Wallet" })}
+        lead={t("canvas.lead", {
+          defaultValue: "Pay for every order from one balance.",
+        })}
+      />
+      {order && (
+        <Note
+          tone="info"
+          action={
+            <Link
+              className="btn"
+              data-variant="secondary"
+              data-size="sm"
+              to={orderSectionPath(order, "payment")}
+            >
+              {t("page.backToYourOrder", {
+                defaultValue: "Back to your order",
+              })}
+            </Link>
+          }
+        >
+          {/^[1-9][0-9]{0,11}$/.test(shortfall) ? (
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="canvas.orderNeedsMore"
+              defaults="Your order needs <money>{{amount}}</money> more. Top up, then return to pay."
+              values={{ amount: usd(shortfall, locale) }}
+              components={{ money: <span className="money" /> }}
+            />
+          ) : (
+            t("canvas.returnToPay", {
+              defaultValue:
+                "Top up your wallet, then return to your order to pay.",
+            })
+          )}
+        </Note>
       )}
-      {/* R-015: no panel h2 repeating the page title; the labelled section
-          is the focus target after a dialog closes. */}
+      {/* R-015: the labelled balance card is the focus target after a
+          dialog closes. */}
       <section
         ref={returnFocus}
         tabIndex={-1}
-        className="account-panel wallet-overview"
-        aria-label={t("page.yourWalletBalance", {
-          defaultValue: "Your wallet balance",
-        })}
+        className="ui-card wl-balance"
+        data-raised
+        aria-labelledby={balanceHeading}
       >
-        {/* One PanelState for the failed region (§6.6): no page banner and
-            no second refresh. */}
+        <span className="wl-subtle" id={balanceHeading}>
+          {t("page.yourWalletBalance", {
+            defaultValue: "Your wallet balance",
+          })}
+        </span>
+        {!data && wallet.loading && (
+          <p role="status" className="wl-muted">
+            {t("page.loadingYourWallet", {
+              defaultValue: "Loading your wallet…",
+            })}
+          </p>
+        )}
+        {/* One region error for the failed wallet (§6.6). */}
         {!data && !wallet.loading && (
           <RegionError
             error={wallet.error}
@@ -413,92 +489,81 @@ export default function WalletPage() {
             retry={retry}
           />
         )}
-        {(data || wallet.loading) && (
-          <div
-            className="wallet-balance-grid"
-            data-list-result={data ? "" : undefined}
-            tabIndex={data ? -1 : undefined}
-          >
+        {data && (
+          <dl className="wl-figures" data-list-result tabIndex={-1}>
             <div>
-              <p className="wallet-caption">
+              <dt>
                 {t("page.availableCash", { defaultValue: "Available cash" })}
-              </p>
-              <strong
-                className="wallet-figure"
-                data-state={data ? undefined : "unavailable"}
-              >
-                {data ? usd(data.available_minor, locale) : "—"}
-              </strong>
+              </dt>
+              <dd className="money">{usd(data.available_minor, locale)}</dd>
             </div>
-            {data && (
-              <div>
-                <p className="wallet-caption">
-                  {t("page.heldForWithdrawals", {
-                    defaultValue: "Held for withdrawals",
-                  })}
-                </p>
-                <strong className="wallet-secondary-figure">
-                  {usd(data.held_minor, locale)}
-                </strong>
-                <p className="wallet-caption">
-                  {t("page.alreadyExcludedFromAvailableCash", {
-                    defaultValue: "Already excluded from available cash",
-                  })}
-                </p>
-              </div>
-            )}
-          </div>
-        )}
-        {data && <SpendingCreditSummary balance={data} level={2} />}
-        {data?.frozen && (
-          <p role="alert">
-            <Trans
-              i18n={i18n}
-              t={t}
-              i18nKey="page.spendingAndWithdrawalsArePausedWhileFinance"
-              defaults="Spending and withdrawals are paused while our team reviews a payment. <link/>"
-              values={{}}
-              components={{
-                link: (
-                  <Link to="/support">
-                    {t("page.contactSupport", {
-                      defaultValue: "Contact support",
-                    })}
-                  </Link>
-                ),
-              }}
-            />
-          </p>
+            <div>
+              <dt>
+                {t("canvas.spendingCredit", {
+                  defaultValue: "Spending credit",
+                })}
+              </dt>
+              <dd className="money">
+                {usd(data.promo_available_minor, locale)}
+              </dd>
+              <dd>
+                {t("canvas.cantBeWithdrawn", {
+                  defaultValue: "Can’t be withdrawn",
+                })}
+              </dd>
+            </div>
+            <div>
+              <dt>
+                {t("page.heldForWithdrawals", {
+                  defaultValue: "Held for withdrawals",
+                })}
+              </dt>
+              <dd className="money">{usd(data.held_minor, locale)}</dd>
+            </div>
+          </dl>
         )}
         {/* R-017: while the wallet failed to load, "Try again" is the one
             primary and Top up steps back. */}
-        <WalletActions
-          user={user}
-          frozen={data?.frozen}
-          unknown={!data}
-          topupVariant={!data && !!wallet.error ? "secondary" : "primary"}
-        />
-      </section>
-      {order && (
-        <p>
-          <Trans
-            i18n={i18n}
-            t={t}
-            i18nKey="page.payForItFromYour"
-            defaults="<link/> · Pay for it from your wallet there."
-            values={{}}
-            components={{
-              link: (
-                <Link to={orderSectionPath(order, "payment")}>
-                  {t("page.backToYourOrder", {
-                    defaultValue: "Back to your order",
-                  })}
-                </Link>
-              ),
-            }}
+        {/* The slot keeps the request dialog out of the card's child
+            rules, which would reset its centring margin. */}
+        <div className="wl-slot">
+          <WalletActions
+            user={user}
+            frozen={data?.frozen}
+            unknown={!data}
+            size="lg"
+            topupVariant={!data && !!wallet.error ? "secondary" : "primary"}
           />
-        </p>
-      )}
+        </div>
+        {data?.frozen && (
+          <Note
+            tone="warning"
+            action={
+              <Link
+                className="btn"
+                data-variant="secondary"
+                data-size="sm"
+                to="/support"
+              >
+                {t("page.contactSupport", { defaultValue: "Contact support" })}
+              </Link>
+            }
+          >
+            {t("canvas.paused", {
+              defaultValue:
+                "Spending and withdrawals are paused while our team reviews a payment.",
+            })}
+          </Note>
+        )}
+        {fundingOff && (
+          <Note tone="info">
+            {t("canvas.topupsOff", {
+              defaultValue:
+                "Wallet top-ups are currently unavailable. Check again for current funding terms.",
+            })}
+          </Note>
+        )}
+      </section>
       {topupID && (
         <AutoCheckout
           key={topupID}
@@ -518,7 +583,7 @@ export default function WalletPage() {
             !checkoutActive &&
             !autoPreparing &&
             !uuid.test(params.get("entry") ?? "") &&
-            !uuid.test(params.get("grant") ?? "") &&
+            !uuid.test(grantID) &&
             !["topup", "withdraw"].includes(params.get("action") ?? "")
           }
           title={
@@ -526,7 +591,7 @@ export default function WalletPage() {
               ? t("page.yourTopUp", { defaultValue: "Your top-up" })
               : t("page.yourWithdrawal", { defaultValue: "Your withdrawal" })
           }
-          fallbackFocus={topupID ? topupSummary : withdrawalSummary}
+          fallbackFocus={topupID ? topupCard : withdrawalCard}
           onClose={() => {
             setParams((next) => {
               if (order) next.set("order", order);
@@ -568,139 +633,239 @@ export default function WalletPage() {
           )}
         </WorkspaceDialog>
       )}
-      {/* 04 §12.4: pending top-ups and withdrawals, then history. They
+      {/* 04 §12.4: top-ups and withdrawals, then credit and history. They
           wait for the wallet; its failure is stated once, above. */}
-      {(data || wallet.loading) && (
+      {data && (
         <>
-          <WalletHistory
+          <LedgerCard
             title={t("page.recentTopUps", { defaultValue: "Recent top-ups" })}
-            {...(data ? { count: data.topups.length } : {})}
-            description={t("page.paymentStatusAndReceipts", {
-              defaultValue: "Payment status and receipts",
-            })}
-            triggerRef={topupSummary}
+            bodyRef={topupCard}
           >
-            {!data ? (
-              <p role="status">
-                {t("page.loadingTopUps", { defaultValue: "Loading top-ups…" })}
-              </p>
-            ) : data.topups.length ? (
-              data.topups.map((v) => (
-                <WalletRecordLink
-                  key={v.id}
-                  title={t("page.topUp", {
-                    defaultValue: "{{amount}} top-up",
-                    amount: usd(v.amount_minor, locale),
-                  })}
-                  description={<LocalTime value={v.created_at} />}
-                  status={topupLabel(v.state, t)}
-                  href={walletReceiptHref(params, "topup", v.id)}
-                  action={
-                    v.state === "awaiting_payment"
-                      ? t("page.continueTopUp", {
-                          defaultValue: "Continue top-up",
-                        })
-                      : t("page.viewTopUp", { defaultValue: "View top-up" })
-                  }
-                />
-              ))
+            {data.topups.length ? (
+              <LedgerTable
+                label={t("page.recentTopUps", {
+                  defaultValue: "Recent top-ups",
+                })}
+              >
+                <thead>
+                  <tr>
+                    <th scope="col" data-w="30" data-primary>
+                      {columns.topup}
+                    </th>
+                    <th scope="col" data-w="20">
+                      {columns.rate}
+                    </th>
+                    <th scope="col" data-w="25">
+                      {columns.status}
+                    </th>
+                    <th scope="col" data-w="25" data-numeric>
+                      {columns.amount}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.topups.map((v) => (
+                    <tr key={v.id}>
+                      <td data-primary>
+                        <Link
+                          className="data-table-row-link"
+                          to={walletReceiptHref(params, "topup", v.id)}
+                          aria-haspopup="dialog"
+                        >
+                          <LocalTime value={v.created_at} />
+                          {" · "}
+                          <span className="wl-mono">{v.id.slice(0, 8)}</span>
+                        </Link>
+                      </td>
+                      <td data-label={columns.rate}>
+                        {v.rate_mode === "fixed"
+                          ? t("page.fixed", { defaultValue: "Fixed" })
+                          : t("page.floating", { defaultValue: "Floating" })}
+                      </td>
+                      <td data-label={columns.status}>
+                        <ListPill tone={topupTone(v.state)}>
+                          {topupPill(v.state)}
+                        </ListPill>
+                      </td>
+                      <td data-label={columns.amount} data-numeric>
+                        <span className="money">
+                          {usd(v.amount_minor, locale)}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </LedgerTable>
             ) : (
-              <p>
+              <p className="wl-muted">
                 {t("page.noTopUpsYet", { defaultValue: "No top-ups yet." })}
               </p>
             )}
-          </WalletHistory>
-          <WalletHistory
+          </LedgerCard>
+          <LedgerCard
             title={t("page.withdrawalRequests", {
               defaultValue: "Withdrawal requests",
             })}
-            {...(data ? { count: data.withdrawals.length } : {})}
-            description={t("page.heldFundsTransferStatusAndProof", {
-              defaultValue: "Held funds, transfer status and proof",
-            })}
-            triggerRef={withdrawalSummary}
+            bodyRef={withdrawalCard}
           >
-            {!data ? (
-              <p role="status">
-                {t("page.loadingWithdrawals", {
-                  defaultValue: "Loading withdrawals…",
+            {data.withdrawals.length ? (
+              <LedgerTable
+                label={t("page.withdrawalRequests", {
+                  defaultValue: "Withdrawal requests",
                 })}
-              </p>
-            ) : data.withdrawals.length ? (
-              data.withdrawals.map((v) => (
-                <WalletRecordLink
-                  key={v.id}
-                  title={t("page.withdrawal", {
-                    defaultValue: "{{amount}} withdrawal",
-                    amount: usd(v.amount_minor, locale),
-                  })}
-                  description={
-                    <>
-                      <LocalTime value={v.created_at} /> {" · "}
-                      {"BNB Smart Chain"}
-                    </>
-                  }
-                  status={withdrawalLabel(v.state, t)}
-                  href={walletReceiptHref(params, "withdrawal", v.id)}
-                  action={t("page.viewWithdrawal", {
-                    defaultValue: "View withdrawal",
-                  })}
-                />
-              ))
+              >
+                <thead>
+                  <tr>
+                    <th scope="col" data-w="30" data-primary>
+                      {columns.request}
+                    </th>
+                    <th scope="col" data-w="25">
+                      {columns.network}
+                    </th>
+                    <th scope="col" data-w="20">
+                      {columns.status}
+                    </th>
+                    <th scope="col" data-w="25" data-numeric>
+                      {columns.amount}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.withdrawals.map((v) => (
+                    <tr key={v.id}>
+                      <td data-primary>
+                        <Link
+                          className="data-table-row-link"
+                          to={walletReceiptHref(params, "withdrawal", v.id)}
+                          aria-haspopup="dialog"
+                        >
+                          <LocalTime value={v.created_at} />
+                          {" · "}
+                          <span className="wl-mono">{v.id.slice(0, 8)}</span>
+                        </Link>
+                      </td>
+                      <td data-label={columns.network}>
+                        {t("canvas.network", {
+                          defaultValue: "USDT · BNB Smart Chain",
+                        })}
+                      </td>
+                      <td data-label={columns.status}>
+                        <ListPill tone={withdrawalTone(v.state)}>
+                          {withdrawalPill(v.state)}
+                        </ListPill>
+                      </td>
+                      <td data-label={columns.amount} data-numeric>
+                        <span className="money">
+                          {t("canvas.usdt", {
+                            defaultValue: "USDT {{value}}",
+                            value: formatMinor(v.amount_minor),
+                          })}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </LedgerTable>
             ) : (
-              <p>
+              <p className="wl-muted">
                 {t("page.noWithdrawalRequestsYet", {
                   defaultValue: "No withdrawal requests yet.",
                 })}
               </p>
             )}
-          </WalletHistory>
-        </>
-      )}
-      {data && (
-        <>
-          {uuid.test(params.get("grant") ?? "") && (
+          </LedgerCard>
+          {uuid.test(grantID) && (
             <SelectedGrant
-              key={params.get("grant")}
+              key={grantID}
               endpoint="/wallet"
-              id={params.get("grant") ?? ""}
+              id={grantID}
               fallbackFocus={returnFocus}
             />
           )}
-          <WalletActivity />
           {data.grants.length > 0 && (
-            <WalletHistory
+            <LedgerCard
               title={t("page.yourSpendingCredit", {
                 defaultValue: "Your spending credit",
               })}
-              count={data.grants.length}
-              description={t("page.grantAmountsAndEligiblePurchases", {
-                defaultValue: "Grant amounts and eligible purchases",
+              description={t("canvas.creditCardLead", {
+                defaultValue:
+                  "Used before cash for eligible purchases. Spending credit can’t be withdrawn and has no expiry.",
               })}
             >
-              {data.grants.map((grant) => (
-                <WalletRecordLink
-                  key={grant.id}
-                  title={t("page.remainingOf", {
-                    defaultValue: "{{amount}} remaining of {{amount1}}",
-                    amount: usd(grant.remaining_minor, locale),
-                    amount1: usd(grant.amount_minor, locale),
-                  })}
-                  description={t("page.forNoExpiryCannotBe", {
-                    defaultValue:
-                      "For {{value}} · No expiry · Cannot be withdrawn",
-                    value: grant.categories
-                      .map((category) => creditCategoryLabel(category, t))
-                      .join(", "),
-                  })}
-                  href={walletReceiptHref(params, "grant", grant.id)}
-                  action={t("page.viewCreditGrant", {
-                    defaultValue: "View credit grant",
-                  })}
-                />
-              ))}
-            </WalletHistory>
+              <LedgerTable
+                label={t("page.yourSpendingCredit", {
+                  defaultValue: "Your spending credit",
+                })}
+              >
+                <thead>
+                  <tr>
+                    <th scope="col" data-w="50" data-primary>
+                      {columns.grant}
+                    </th>
+                    <th scope="col" data-w="25">
+                      {columns.date}
+                    </th>
+                    <th scope="col" data-w="25" data-numeric>
+                      {columns.amount}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.grants.map((grant) => (
+                    <tr key={grant.id}>
+                      <td data-primary>
+                        <span className="wl-cell">
+                          <Link
+                            className="data-table-row-link"
+                            to={walletReceiptHref(params, "grant", grant.id)}
+                            aria-haspopup="dialog"
+                            dir="auto"
+                          >
+                            {grant.customer_message ||
+                              t("canvas.creditFromPlayora", {
+                                defaultValue: "Spending credit from PLAYORA",
+                              })}
+                          </Link>
+                          <span className="wl-subtle">
+                            {t("canvas.creditFor", {
+                              defaultValue: "For {{value}}",
+                              value: grant.categories
+                                .map((c) => creditCategoryLabel(c, t))
+                                .join(", "),
+                            })}
+                          </span>
+                        </span>
+                      </td>
+                      <td data-label={columns.date}>
+                        <LocalTime value={grant.created_at} />
+                      </td>
+                      <td data-label={columns.amount} data-numeric>
+                        <span className="wl-cell">
+                          <span className="money">
+                            {usd(grant.amount_minor, locale)}
+                          </span>
+                          <span className="wl-subtle">
+                            <Trans
+                              i18n={i18n}
+                              t={t}
+                              i18nKey="canvas.remaining"
+                              defaults="<money>{{amount}}</money> remaining"
+                              values={{
+                                amount: usd(grant.remaining_minor, locale),
+                              }}
+                              components={{ money: <span className="money" /> }}
+                            />
+                          </span>
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </LedgerTable>
+              <SpendingCreditSummary balance={data} detailsOnly />
+            </LedgerCard>
           )}
+          <WalletActivity table="customer" />
         </>
       )}
     </div>

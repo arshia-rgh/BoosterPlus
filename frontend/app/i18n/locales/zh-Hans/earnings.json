@@ -225,5 +225,31 @@
     "declined": "已拒绝",
     "cancelled": "已取消",
     "updated": "已更新"
+  },
+  "canvas": {
+    "columnAgreement": "协议",
+    "columnOrder": "订单",
+    "columnPay": "报酬",
+    "columnStatus": "状态",
+    "columnTurn": "轮到谁",
+    "yourEarnings": "您的收入",
+    "finalNet": "<money>{{amount}}</money> <quiet>最终报酬</quiet>",
+    "agreedNet": "<money>{{amount}}</money> <quiet>约定净额</quiet>",
+    "proposedNet": "<money>{{amount}}</money> <quiet>提议净额</quiet>",
+    "close": "关闭",
+    "declineFollowUp": "工作人员会就此任务与您跟进。没有已接受的报酬，您无法开始这项工作。",
+    "keepReviewing": "继续查看",
+    "breadcrumb": "面包屑导航",
+    "payAgreement": "报酬协议",
+    "payFailed": "无法加载此报酬协议。",
+    "summary": "摘要",
+    "accepted": "已接受",
+    "acceptedLine": "已保存。工作获批后将发放报酬。",
+    "declined": "已拒绝",
+    "declinedLine": "您已拒绝此报酬。我们会与您跟进。",
+    "acceptLabel": "我接受此工作的报酬<money>{{amount}}</money>。",
+    "historyReference": "参考编号<mono>{{id}}</mono>",
+    "filterAll": "所有协议",
+    "filterProposed": "等待接受"
   }
 }

@@ -225,5 +225,31 @@
     "declined": "مرفوض",
     "cancelled": "ملغى",
     "updated": "محدّث"
+  },
+  "canvas": {
+    "columnAgreement": "الاتفاق",
+    "columnOrder": "الطلب",
+    "columnPay": "الأجر",
+    "columnStatus": "الحالة",
+    "columnTurn": "الدور",
+    "yourEarnings": "أرباحك",
+    "finalNet": "<money>{{amount}}</money> <quiet>الأجر النهائي</quiet>",
+    "agreedNet": "<money>{{amount}}</money> <quiet>صافٍ متفق عليه</quiet>",
+    "proposedNet": "<money>{{amount}}</money> <quiet>صافٍ مقترح</quiet>",
+    "close": "إغلاق",
+    "declineFollowUp": "سيتابع الموظفون بشأن هذه المهمة. لا يمكنك بدء العمل عليها دون أجر مقبول.",
+    "keepReviewing": "متابعة المراجعة",
+    "breadcrumb": "مسار التنقل",
+    "payAgreement": "اتفاق الأجر",
+    "payFailed": "تعذّر تحميل اتفاق الأجر هذا.",
+    "summary": "الملخص",
+    "accepted": "مقبول",
+    "acceptedLine": "تم الحفظ. يُصرف الأجر بعد اعتماد العمل.",
+    "declined": "مرفوض",
+    "declinedLine": "لقد رفضت هذا الأجر. سنتابع معك.",
+    "acceptLabel": "أقبل <money>{{amount}}</money> مقابل هذا العمل.",
+    "historyReference": "المرجع <mono>{{id}}</mono>",
+    "filterAll": "كل الاتفاقات",
+    "filterProposed": "بانتظار القبول"
   }
 }

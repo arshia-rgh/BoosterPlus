@@ -282,19 +282,17 @@ for (const width of [320, 390, 820, 1440]) {
     // card); Withdraw lives on the wallet page.
     await page.goto(origin + "/account/wallet");
     await page.getByRole("button", { name: "Withdraw", exact: true }).click();
-    const modal = page.getByRole("dialog", {
-      name: "Withdraw from your wallet",
-    });
+    // Card #569 (Wallet board): amount and address together, then a review.
+    const modal = page.getByRole("dialog", { name: "Withdraw" });
     await expect(modal).toBeVisible();
     await page.getByLabel("Amount to withdraw (USD)").fill("15");
-    await page.getByRole("button", { name: "Next", exact: true }).click();
     await page.getByLabel("BNB Smart Chain receiving address").fill(address);
     await page.getByRole("button", { name: "Review request" }).click();
     await expect(
       page.getByRole("heading", { name: "Review your withdrawal" }),
     ).toBeFocused();
     const visibleHeading = await modal.evaluate((dialog) => {
-      const h = dialog.querySelector("h3")?.getBoundingClientRect(),
+      const h = dialog.querySelector(".wl-panel")?.getBoundingClientRect(),
         r = dialog.getBoundingClientRect();
       return (
         !!h &&
@@ -317,9 +315,15 @@ for (const width of [320, 390, 820, 1440]) {
     expect(state.writes).toBe(0);
     await page.getByRole("button", { name: "Withdraw USD 15.00" }).click();
     await expect(
-      page.getByRole("dialog", { name: "Your withdrawal" }),
+      modal.getByText(
+        "Your withdrawal request was received. Track it under Withdrawal requests.",
+      ),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Close Your withdrawal" }).click();
+    // The header ✕ and the received view's own Close share the name.
+    await modal
+      .getByRole("button", { name: "Close", exact: true })
+      .last()
+      .click();
     await expect(
       page.getByRole("button", {
         name: "Wallet, cash USD 65.00, spending credit USD 0.00",
@@ -352,7 +356,12 @@ test("top-up creates one payment, shows pending and resumes a return to the same
   await amount.fill("9.99");
   await page.getByLabel(/I accept the funding terms/).check();
   await page.getByRole("button", { name: "Continue to NOWPayments" }).click();
-  await expect(page.getByRole("alert")).toHaveText("Enter at least USD 10.00.");
+  // DESIGN §8.1: the error sits under its field, which is marked and focused.
+  await expect(amount).toHaveAttribute("aria-invalid", "true");
+  await expect(amount).toHaveAccessibleDescription(
+    /Enter at least USD 10\.00\./,
+  );
+  await expect(amount).toBeFocused();
   await amount.fill("15");
   await page.getByLabel(/I accept the funding terms/).check();
   await page.getByRole("button", { name: "Continue to NOWPayments" }).click();
@@ -609,9 +618,11 @@ test("dismissing preparation or receiving an exceptional invoice preserves a sin
   ).toHaveCount(0);
   await page.clock.fastForward(31_000);
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await page.getByText("Recent top-ups", { exact: true }).click();
+  // Card #569: Recent top-ups is a table; each row links to its receipt.
   await page
-    .getByRole("link", { name: "Continue top-up: USD 15.00 top-up" })
+    .getByRole("region", { name: "Recent top-ups" })
+    .getByRole("link")
+    .first()
     .click();
   await expect(
     page
@@ -723,12 +734,11 @@ test("leaving an in-flight withdrawal opens wallet activity and does not cancel 
   await page.goto(origin + "/account/wallet");
   await page.getByRole("button", { name: "Withdraw", exact: true }).click();
   await page.getByLabel("Amount to withdraw (USD)").fill("15");
-  await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByLabel("BNB Smart Chain receiving address").fill(address);
   await page.getByRole("button", { name: "Review request" }).click();
   await page.getByRole("button", { name: "Withdraw USD 15.00" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Submitting your withdrawal.");
+  await expect(dialog).toContainText("Sending your request…");
   await dialog.getByRole("button", { name: "View wallet activity" }).click();
   await expect(page).toHaveURL(origin + "/account/wallet");
   await expect(

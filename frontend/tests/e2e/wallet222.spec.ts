@@ -652,14 +652,20 @@ for (const width of [390, 1440]) {
         name: /Wallet, cash USD 80.00, spending credit USD 5.00/,
       }),
     ).toBeVisible();
-    // The wallet itself, with its spending credit summary (round 29).
+    // The wallet itself, with its spending credit (card #569, Wallet board).
     await expect(
-      page.getByRole("heading", { name: "USD 5.00 spending credit" }),
+      page
+        .getByRole("region", { name: "Your wallet balance" })
+        .getByText("USD 5.00", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Your spending credit" }),
     ).toBeVisible();
     await capture(page, `customer-wallet-credit-${String(width)}`);
-    await page.getByText("Recent balance activity", { exact: true }).click();
+    // Recent balance activity is an open table; each row links its receipt.
     await page
-      .getByRole("link", { name: /View receipt: MLBB/ })
+      .getByRole("region", { name: "Recent balance activity" })
+      .getByRole("link", { name: /MLBB/ })
       .first()
       .click();
     await expect(
@@ -676,10 +682,9 @@ for (const width of [390, 1440]) {
     await page.getByRole("button", { name: "Close Wallet receipt" }).click();
     await page.getByRole("button", { name: "Older activity" }).click();
     await expect(
-      page.getByRole("link", {
-        name: "View receipt: Spending credit grant",
-        exact: true,
-      }),
+      page
+        .getByRole("region", { name: "Recent balance activity" })
+        .getByRole("link", { name: "Spending credit grant", exact: true }),
     ).toBeVisible();
     expect(state.requests).toEqual([]);
     expect(state.unexpected).toEqual([]);
@@ -701,11 +706,12 @@ for (const width of [390, 1440]) {
     await capture(page, `booster-wallet-${String(width)}`);
     await page.getByRole("button", { name: "Withdraw", exact: true }).click();
     await page.getByLabel("Amount to withdraw (USD)").fill("15");
-    await page.getByRole("button", { name: "Next", exact: true }).click();
+    // Card #569 (ProWallet board): Amount, Address, Review steps.
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
     await page
       .getByLabel("BNB Smart Chain receiving address")
       .fill("0x" + "ab".repeat(20));
-    await page.getByRole("button", { name: "Review request" }).click();
+    await page.getByRole("button", { name: "Review your withdrawal" }).click();
     await expect(
       page.getByRole("heading", { name: "Review your withdrawal" }),
     ).toBeFocused();
@@ -718,10 +724,11 @@ for (const width of [390, 1440]) {
     await expect(
       page.getByText("Accept USD 10.00, or decline to keep USD 25.00."),
     ).toBeVisible();
+    // Card #569 (ProAgreement board): the new offer sits under the terms,
+    // and History is an open card.
     await expect(
-      page.getByRole("heading", { name: "New offer · USD 10.00" }),
+      page.getByText("New offer · USD 10.00", { exact: true }),
     ).toBeVisible();
-    await page.getByText("History", { exact: true }).click();
     await page.getByRole("button", { name: "Load older agreements" }).click();
     await expect(
       page.getByText("Revision 1 · USD 25.00 net · accepted"),

@@ -82,6 +82,7 @@ export default function MoneyInput({
   change,
   precision = 8,
   help,
+  error,
 }: {
   name: string;
   label: string;
@@ -90,6 +91,8 @@ export default function MoneyInput({
   change: (value: string) => void;
   precision?: number;
   help?: string | undefined;
+  /** A caller's own check on the amount, shown under the field. */
+  error?: string | undefined;
 }) {
   const { t } = useI18n("ui");
   const [draft, setDraft] = useState({ value, text: minorToMajor(value) });
@@ -126,7 +129,7 @@ export default function MoneyInput({
                 "Enter a nonnegative amount with up to {{precision}} decimal places, without a currency symbol or commas.",
               precision,
             })
-          : undefined
+          : error
       }
       change={(text) => {
         const minor = majorToMinor(text, precision) ?? "";

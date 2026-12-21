@@ -36,6 +36,12 @@ vi.mock("../earnings/page", () => ({
 vi.mock("../wallet/booster", () => ({
   default: () => <p>Own earnings wallet</p>,
 }));
+vi.mock("../earnings/pro-agreement", () => ({
+  ProAgreement: () => <p>Own pay agreement</p>,
+}));
+vi.mock("../earnings/pro-earnings", () => ({
+  ProEarnings: () => <p>Own earnings list</p>,
+}));
 vi.mock("../wallet/person", () => ({
   default: () => <p>Selected person wallet</p>,
 }));

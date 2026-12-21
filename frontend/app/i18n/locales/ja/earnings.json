@@ -225,5 +225,31 @@
     "declined": "辞退済み",
     "cancelled": "キャンセル済み",
     "updated": "更新済み"
+  },
+  "canvas": {
+    "columnAgreement": "合意",
+    "columnOrder": "注文",
+    "columnPay": "報酬",
+    "columnStatus": "状態",
+    "columnTurn": "手番",
+    "yourEarnings": "あなたの収入",
+    "finalNet": "<money>{{amount}}</money> <quiet>最終報酬</quiet>",
+    "agreedNet": "<money>{{amount}}</money> <quiet>合意済み手取り</quiet>",
+    "proposedNet": "<money>{{amount}}</money> <quiet>提案手取り</quiet>",
+    "close": "閉じる",
+    "declineFollowUp": "この担当についてはスタッフから連絡があります。同意済みの報酬がないと作業を開始できません。",
+    "keepReviewing": "確認を続ける",
+    "breadcrumb": "パンくずリスト",
+    "payAgreement": "報酬の合意",
+    "payFailed": "この報酬の合意を読み込めませんでした。",
+    "summary": "概要",
+    "accepted": "同意済み",
+    "acceptedLine": "保存しました。作業の承認後に報酬が支払われます。",
+    "declined": "辞退済み",
+    "declinedLine": "この報酬を辞退しました。追ってご連絡します。",
+    "acceptLabel": "この作業の報酬<money>{{amount}}</money>に同意します。",
+    "historyReference": "参照番号<mono>{{id}}</mono>",
+    "filterAll": "すべての合意",
+    "filterProposed": "同意待ち"
   }
 }

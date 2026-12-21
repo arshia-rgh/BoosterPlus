@@ -186,3 +186,104 @@ it("labels known kinds and shows no eyebrow for an unknown one, never the page t
     expect(screen.queryByText("Wallet activity")).toBeNull();
   }
 });
+it("names spending credit apart from cash in the activity table", () => {
+  const id = "11111111-1111-4111-8111-111111111111";
+  const grant = {
+    ...entry,
+    id: "22222222-2222-4222-8222-222222222222",
+    cash_delta: "0",
+    promo_delta: "2000",
+  };
+  vi.mocked(useResource).mockReturnValue({
+    data: { entries: [{ ...entry, id }, grant], next: "" },
+    error: null,
+    loading: false,
+    reload: vi.fn(),
+  });
+  render(
+    <MemoryRouter>
+      <WalletActivity table="customer" />
+    </MemoryRouter>,
+  );
+  // Cash leads; the credit part is named, so it is never read as cash.
+  expect(screen.getByText("+USD 7.34")).toHaveClass("money");
+  const subtle = (text: string) =>
+    screen.getAllByText(
+      (_, node) =>
+        node?.classList.contains("wl-subtle") === true &&
+        node.textContent === text,
+    );
+  expect(subtle("Spending credit +USD 5.00")).toHaveLength(1);
+  // The balance's credit part is a balance, not a change: no sign, in champagne.
+  const after = screen.getAllByText(
+    (_, node) =>
+      node?.classList.contains("wl-subtle") === true &&
+      /^Spending credit USD \d/.test(node.textContent),
+  );
+  expect(after.length).toBeGreaterThan(0);
+  for (const line of after) expect(line.querySelector(".money")).not.toBeNull();
+  expect(screen.getByText("+USD 20.00")).toHaveClass("money");
+  expect(screen.queryByText("+USD 12.34")).toBeNull();
+});
+
+it("names a booster row's kind once, keeping only the source details it adds", () => {
+  const earned = {
+    ...entry,
+    id: "33333333-3333-4333-8333-333333333333",
+    kind: "booster_earnings",
+    source: {
+      ...entry.source,
+      title: "Mobile Legends · Boost earnings · Rank boost",
+    },
+  };
+  const held = {
+    ...entry,
+    id: "44444444-4444-4444-8444-444444444444",
+    kind: "withdrawal_hold",
+    source: { ...entry.source, title: "Withdrawal" },
+  };
+  vi.mocked(useResource).mockReturnValue({
+    data: { entries: [earned, held], next: "" },
+    error: null,
+    loading: false,
+    reload: vi.fn(),
+  });
+  render(
+    <MemoryRouter>
+      <WalletActivity table="booster" />
+    </MemoryRouter>,
+  );
+  const [first, second] = screen.getAllByRole("row").slice(1);
+  expect(first).toHaveTextContent("Boost earningsMobile Legends · Rank boost");
+  expect(second?.querySelector("td[data-primary] .wl-subtle")).toBeNull();
+});
+
+it("does not repeat the kind under a top-up's own generic title", () => {
+  const topup = {
+    ...entry,
+    id: "55555555-5555-4555-8555-555555555555",
+    kind: "topup",
+    source: {
+      kind: "topup",
+      id: "topup",
+      title: "Confirmed wallet top-up",
+      href: "/account/wallet?topup=topup",
+    },
+  };
+  vi.mocked(useResource).mockReturnValue({
+    data: { entries: [topup], next: "" },
+    error: null,
+    loading: false,
+    reload: vi.fn(),
+  });
+  render(
+    <MemoryRouter>
+      <WalletActivity table="customer" />
+    </MemoryRouter>,
+  );
+  const row = screen.getAllByRole("row")[1];
+  expect(row).toHaveTextContent("Confirmed wallet top-up");
+  expect(
+    row?.querySelector("td[data-primary] .wl-subtle"),
+  ).not.toHaveTextContent("Wallet top-up");
+});

@@ -1,12 +1,14 @@
+import { Trans } from "react-i18next";
 import {
   localizedText,
   resolveLocalizedText,
   type LocalizedText,
 } from "../i18n/message";
 import { topupLabel, withdrawalLabel } from "./labels";
-import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { Icon } from "../ui/icon";
+import { Note } from "../ui/note";
 import MoneyInput from "../catalog/money-input";
 import { Action, Text } from "../catalog/controls";
 import { APIError, errorMessage, post } from "../identity/api";
@@ -30,6 +32,7 @@ export function WalletRequest({
   preparing,
   user,
   withdrawing,
+  cancel,
   endpoint = "/wallet",
 }: {
   wallet: Wallet;
@@ -37,12 +40,15 @@ export function WalletRequest({
   complete: (id: string, fresh: boolean) => void;
   preparing: (active: boolean) => void;
   withdrawing: (active: boolean) => void;
+  /** Closes the dialog without a request (Cancel / Close). */
+  cancel: () => void;
   user: string;
   reload: () => void;
   endpoint?: string;
 }) {
-  const { t, locale, i18n, formatMinor } = useI18n("wallet");
+  const { t, i18n, locale, formatMinor, formatNumber } = useI18n("wallet");
   const withdraw = kind === "withdraw";
+  const booster = endpoint !== "/wallet";
   const [params] = useSearchParams();
   // An order's shortfall opens the top-up prefilled with it (04 §9.2), raised
   // to the minimum top-up when that is higher.
@@ -60,8 +66,34 @@ export function WalletRequest({
   const [address, setAddress] = useState("");
   const [stage, setStage] = useState<"amount" | "address" | "review">("amount");
   const [issue, setIssue] = useState<LocalizedText>("");
+  // A field's own error sits under it (DESIGN §6.3); `issue` is for the request.
+  type Field = "amount" | "address";
+  const [fieldIssues, setFieldIssues] = useState(
+    () => new Map<Field, LocalizedText>(),
+  );
+  const form = useRef<HTMLElement>(null);
+  // The dialog opens before the terms load; the amount takes focus once it exists (§6.4).
+  useEffect(() => {
+    form.current?.querySelector<HTMLInputElement>('[name="amount"]')?.focus();
+  }, []);
+  // After a failed step, focus the first wrong field (§8.1); typing never moves focus.
+  const focusField = useRef<Field | null>(null);
+  useEffect(() => {
+    if (!focusField.current) return;
+    form.current
+      ?.querySelector<HTMLInputElement>(`[name="${focusField.current}"]`)
+      ?.focus();
+    focusField.current = null;
+  });
   const [busy, setBusy] = useState(false);
   const [uncertain, setUncertain] = useState(false);
+  // A sent withdrawal stays in the dialog with its receipt note (boards).
+  const [done, setDone] = useState(false);
+  // The submit button leaves with the form; the received note takes focus.
+  const received = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (done) received.current?.focus();
+  }, [done]);
   const [version] = useState(wallet.settings.version);
   const [policy] = useState(wallet.funding_policy);
   const storageKey = user
@@ -116,20 +148,44 @@ export function WalletRequest({
         : "";
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (stage === "amount" || !heading.current) return;
+    if (!heading.current) return;
     const title = heading.current;
-    title.focus({ preventScroll: true });
+    // Amount and address steps open on their field (also on Back / Edit request); review opens on its heading.
+    const field =
+      stage === "review"
+        ? null
+        : form.current?.querySelector<HTMLInputElement>(`[name="${stage}"]`);
+    (field ?? title).focus({ preventScroll: true });
     title.closest("dialog")?.scrollTo({ top: 0, behavior: "instant" });
   }, [stage]);
   function next(value: typeof stage) {
     setStage(value);
     setIssue("");
+    setFieldIssues(new Map());
   }
+  /** Marks every wrong field of this step; returns whether any was wrong. */
+  const flag = (issues: [Field, LocalizedText | false][]) => {
+    const wrong = new Map(
+      issues.filter((issue): issue is [Field, LocalizedText] => !!issue[1]),
+    );
+    const [first] = wrong.keys();
+    if (!first) return false;
+    setIssue("");
+    setFieldIssues(wrong);
+    focusField.current = first;
+    return true;
+  };
+  const fieldError = (field: Field) => {
+    const text = fieldIssues.get(field);
+    return text ? resolveLocalizedText(text, t, locale) : undefined;
+  };
+  const amountWrong = !uncertain && amountIssue;
   async function submit() {
     if (lock.current || stale || (withdraw && (!route || wallet.frozen)))
       return;
     if (!uncertain && amountIssue) {
-      setIssue(amountIssue);
+      if (stage === "review") setIssue(amountIssue);
+      else flag([["amount", amountIssue]]);
       return;
     }
     // Continue stays pressable; a missing tick is named on the checkbox.
@@ -162,7 +218,10 @@ export function WalletRequest({
           );
       track(false);
       refreshWallet();
-      complete(result.id, true);
+      if (withdraw) {
+        withdrawing(false);
+        setDone(true);
+      } else complete(result.id, true);
     } catch (cause) {
       if (!withdraw) preparing(false);
       else withdrawing(false);
@@ -194,6 +253,48 @@ export function WalletRequest({
       setBusy(false);
     }
   }
+  if (done)
+    return (
+      <section
+        ref={received}
+        tabIndex={-1}
+        className="wallet-form"
+        aria-label={t("request.yourRequestWasReceived", {
+          defaultValue: "Your request was received",
+        })}
+      >
+        <Note
+          tone="info"
+          title={
+            booster
+              ? t("request.yourRequestWasReceived", {
+                  defaultValue: "Your request was received",
+                })
+              : undefined
+          }
+        >
+          {booster
+            ? t("canvas.proWithdrawalReceived", {
+                defaultValue:
+                  "Staff send it manually as USDT on BNB Smart Chain and attach proof to the request.",
+              })
+            : t("canvas.withdrawalReceived", {
+                defaultValue:
+                  "Your withdrawal request was received. Track it under Withdrawal requests.",
+              })}
+        </Note>
+        <div className="wl-dialog-foot">
+          <button
+            type="button"
+            className="btn"
+            data-variant="quiet"
+            onClick={cancel}
+          >
+            {t("requestDialog.close", { defaultValue: "Close" })}
+          </button>
+        </div>
+      </section>
+    );
   if (earlier)
     return (
       <section
@@ -223,40 +324,222 @@ export function WalletRequest({
         </Action>
       </section>
     );
+  const addressIssue =
+    !/^0x[0-9a-fA-F]{40}$/.test(address) || /^0x0{40}$/i.test(address)
+      ? localizedText("wallet:request.enterAValid42CharacterBNBSmartChain", {
+          defaultValue:
+            "Enter a valid 42-character BNB Smart Chain address beginning with 0x.",
+        })
+      : "";
+  const amountField = (
+    <fieldset disabled={uncertain}>
+      <MoneyInput
+        name="amount"
+        label={
+          withdraw
+            ? t("request.amountToWithdraw", {
+                defaultValue: "Amount to withdraw",
+              })
+            : t("request.amountToAdd", { defaultValue: "Amount to add" })
+        }
+        currency="USD"
+        value={amount}
+        precision={2}
+        change={(v) => {
+          setAmount(v);
+          setIssue("");
+          setFieldIssues((old) => {
+            const kept = new Map(old);
+            kept.delete("amount");
+            return kept;
+          });
+        }}
+        error={fieldError("amount")}
+        help={
+          !withdraw
+            ? t("canvas.topupHint", {
+                defaultValue: "Minimum and fees are shown before you pay.",
+              })
+            : booster
+              ? t("canvas.withdrawRange", {
+                  defaultValue:
+                    "Minimum {{minimum}}. You can withdraw up to {{amount}}.",
+                  minimum: usd(min, locale),
+                  amount: usd(wallet.available_minor, locale),
+                })
+              : t("canvas.withdrawHint", {
+                  defaultValue:
+                    "Minimum {{minimum}}, from available cash. Spending credit can’t be withdrawn.",
+                  minimum: usd(min, locale),
+                })
+        }
+      />
+    </fieldset>
+  );
+  const addressField = (
+    <Text
+      name="address"
+      dir="ltr"
+      label={t("request.bNBSmartChainReceivingAddress", {
+        defaultValue: "BNB Smart Chain receiving address",
+      })}
+      value={address}
+      autoComplete="off"
+      change={(v) => {
+        setAddress(v);
+        setIssue("");
+        setFieldIssues((old) => {
+          const kept = new Map(old);
+          kept.delete("address");
+          return kept;
+        });
+      }}
+      error={fieldError("address")}
+      help={
+        booster
+          ? // The error says the same thing, so it takes the hint's place.
+            fieldError("address")
+            ? ""
+            : t("request.enterAValid42CharacterBNBSmartChain", {
+                defaultValue:
+                  "Enter a valid 42-character BNB Smart Chain address beginning with 0x.",
+              })
+          : t("canvas.addressHint", {
+              defaultValue:
+                "USDT on BNB Smart Chain only. A wrong network loses the funds.",
+            })
+      }
+    />
+  );
+  const availableAfter = (
+    <div>
+      <dt>
+        {t("request.availableAfterRequest", {
+          defaultValue: "Available after request",
+        })}
+      </dt>
+      <dd className={amountIssue ? undefined : "money"}>
+        {amountIssue
+          ? t("request.checkYourBalance", {
+              defaultValue: "Check your balance",
+            })
+          : usd(
+              (BigInt(wallet.available_minor) - BigInt(amount)).toString(),
+              locale,
+            )}
+      </dd>
+    </div>
+  );
+  const submitLabel = busy
+    ? t("request.checking", { defaultValue: "Checking…" })
+    : uncertain
+      ? withdraw
+        ? t("request.checkSameWithdrawal", {
+            defaultValue: "Check same withdrawal",
+          })
+        : t("request.checkSameTopUp", { defaultValue: "Check same top-up" })
+      : withdraw
+        ? t("request.withdraw", {
+            defaultValue: "Withdraw {{amount}}",
+            amount: usd(amount, locale),
+          })
+        : t("request.continueToNOWPayments", {
+            defaultValue: "Continue to NOWPayments",
+          });
+  const cancelButton = (
+    <button
+      type="button"
+      className="btn"
+      data-variant="quiet"
+      disabled={busy}
+      onClick={cancel}
+    >
+      {booster
+        ? t("requestDialog.close", { defaultValue: "Close" })
+        : t("canvas.cancel", { defaultValue: "Cancel" })}
+    </button>
+  );
+  // A blocked form keeps one working Cancel outside the disabled fieldset.
+  const blocked = stale || (withdraw && (!route || wallet.frozen));
+  const inlineCancel = blocked ? null : cancelButton;
+  const steps = [
+    ["amount", t("canvas.stepAmount", { defaultValue: "Amount" })],
+    ["address", t("canvas.stepAddress", { defaultValue: "Address" })],
+    ["review", t("canvas.stepReview", { defaultValue: "Review" })],
+  ] as const;
+  const current = steps.findIndex(([value]) => value === stage);
   return (
     <section
-      className="account-panel wallet-form"
+      ref={form}
+      className="wallet-form"
       aria-label={
         withdraw
           ? t("request.withdrawFunds", { defaultValue: "Withdraw funds" })
           : t("request.topUpFunds", { defaultValue: "Top up funds" })
       }
     >
-      <h3 tabIndex={-1} ref={heading}>
+      {withdraw && booster && (
+        <ol
+          className="wl-steps"
+          aria-label={t("canvas.steps", { defaultValue: "Steps" })}
+        >
+          {steps.map(([value, name], index) => (
+            <Fragment key={value}>
+              {index > 0 && <li aria-hidden="true" className="wl-step-sep" />}
+              <li
+                className="wl-step"
+                data-state={
+                  index < current
+                    ? "done"
+                    : index === current
+                      ? "on"
+                      : undefined
+                }
+                aria-current={index === current ? "step" : undefined}
+              >
+                <span className="wl-step-dot" aria-hidden="true">
+                  {formatNumber(index + 1)}
+                </span>
+                <span className="wl-step-name">{name}</span>
+              </li>
+            </Fragment>
+          ))}
+        </ol>
+      )}
+      {/* Focus lands here on each step; only ProWallet's review shows it. */}
+      <h3
+        tabIndex={-1}
+        ref={heading}
+        className={
+          withdraw && booster && stage === "review"
+            ? "wl-step-title"
+            : "ui-visually-hidden"
+        }
+      >
         {withdraw
-          ? stage === "amount"
-            ? t("request.withdrawalAmount", {
-                defaultValue: "Withdrawal amount",
+          ? stage === "review"
+            ? t("request.reviewYourWithdrawal", {
+                defaultValue: "Review your withdrawal",
               })
             : stage === "address"
               ? t("request.withdrawalAddress", {
                   defaultValue: "Withdrawal address",
                 })
-              : t("request.reviewYourWithdrawal", {
-                  defaultValue: "Review your withdrawal",
+              : t("request.withdrawalAmount", {
+                  defaultValue: "Withdrawal amount",
                 })
           : t("request.amountToAdd", { defaultValue: "Amount to add" })}
       </h3>
       {stale && (
-        <p role="alert">
+        <Note tone="danger">
           {t("request.theOwnerUpdatedTheWalletSettingsClose", {
             defaultValue:
               "PLAYORA updated the wallet terms. Close this form and start again to see the current terms.",
           })}
-        </p>
+        </Note>
       )}
       {withdraw && (!route || wallet.frozen) && (
-        <p role="alert">
+        <Note tone="danger">
           {wallet.frozen
             ? t("request.withdrawalsArePausedWhileFinanceReviewsYour", {
                 defaultValue:
@@ -265,57 +548,12 @@ export function WalletRequest({
             : t("request.withdrawalsAreUnavailableTryAgainLater", {
                 defaultValue: "Withdrawals are unavailable. Try again later.",
               })}
-        </p>
+        </Note>
       )}
-      <fieldset
-        disabled={busy || stale || (withdraw && (!route || wallet.frozen))}
-      >
-        {stage === "amount" && (
+      <fieldset disabled={busy || blocked}>
+        {!withdraw && (
           <>
-            <fieldset disabled={uncertain}>
-              <MoneyInput
-                name="amount"
-                label={
-                  withdraw
-                    ? t("request.amountToWithdraw", {
-                        defaultValue: "Amount to withdraw",
-                      })
-                    : t("request.amountToAdd", {
-                        defaultValue: "Amount to add",
-                      })
-                }
-                currency="USD"
-                value={amount}
-                precision={2}
-                change={(v) => {
-                  setAmount(v);
-                  setIssue("");
-                }}
-              />
-            </fieldset>
-            <p>
-              <Trans
-                i18n={i18n}
-                t={t}
-                i18nKey="request.minimum"
-                defaults="Minimum <money>{{amount}}</money>"
-                values={{ amount: usd(min, locale) }}
-                components={{ money: <span className="money" /> }}
-              />
-              {withdraw && (
-                <>
-                  {" "}
-                  <Trans
-                    i18n={i18n}
-                    t={t}
-                    i18nKey="request.availableAmount"
-                    defaults="· Available <money>{{amount}}</money>"
-                    values={{ amount: usd(wallet.available_minor, locale) }}
-                    components={{ money: <span className="money" /> }}
-                  />
-                </>
-              )}
-            </p>
+            {amountField}
             {requested && (
               <p className="wallet-prefill">
                 {raisedToMinimum
@@ -331,59 +569,53 @@ export function WalletRequest({
                     })}
               </p>
             )}
-            {withdraw ? (
-              <p>
-                {t("request.receive1USDTForEachUSDWithdrawn", {
-                  defaultValue:
-                    "Receive 1 USDT for each USD withdrawn on BNB Smart Chain. PLAYORA pays the network fee.",
-                })}
-              </p>
-            ) : (
-              <p>
-                {t("request.yourWalletIsCreditedAfterPayment", {
-                  defaultValue:
-                    "{{value}} {{value1}} Your wallet is credited after payment verification.",
-                  value:
-                    wallet.settings.fee_mode === "customer"
-                      ? t(
-                          "request.yourNOWPaymentsQuoteIncludesTheProcessingFee",
-                          {
-                            defaultValue:
-                              "Your NOWPayments quote includes the processing fee on top of the amount you add.",
-                          },
-                        )
-                      : t("request.pLAYORAPaysTheNOWPaymentsProcessingFee", {
-                          defaultValue:
-                            "PLAYORA pays the NOWPayments processing fee.",
-                        }),
-                  value1:
-                    wallet.settings.rate_mode === "fixed"
-                      ? t("request.theCryptoQuoteIsFixedUntilIt", {
-                          defaultValue:
-                            "The crypto quote is fixed until it expires.",
-                        })
-                      : t("request.theExchangeRateMayChangeWhileThe", {
-                          defaultValue:
-                            "The exchange rate may change while the payment is processed.",
-                        }),
-                })}
-              </p>
-            )}
-            {!!amount && !amountIssue && !withdraw && (
-              <p>
-                <Trans
-                  i18n={i18n}
-                  t={t}
-                  i18nKey="request.walletCreditAfterVerification"
-                  defaults="Wallet credit after verification <amount/>"
-                  values={{}}
-                  components={{
-                    amount: <strong>{usd(amount, locale)}</strong>,
-                  }}
-                />
-              </p>
-            )}
-            {!withdraw && policy && (
+            {/* The real terms only: the API gives the minimum and how the
+                fee and rate work, never a fee figure or quote length. */}
+            <dl className="wl-panel ui-card" data-tight>
+              <div>
+                <dt>
+                  {t("canvas.minimumTopup", { defaultValue: "Minimum top-up" })}
+                </dt>
+                <dd className="money">{usd(min, locale)}</dd>
+              </div>
+              <div>
+                <dt>
+                  {t("canvas.providerFee", { defaultValue: "Provider fee" })}
+                </dt>
+                <dd>
+                  {wallet.settings.fee_mode === "customer"
+                    ? t("canvas.feeOnQuote", {
+                        defaultValue: "Added to your NOWPayments quote",
+                      })
+                    : t("request.paidByPLAYORA", {
+                        defaultValue: "Paid by PLAYORA",
+                      })}
+                </dd>
+              </div>
+              <div>
+                <dt>{t("canvas.columnRate", { defaultValue: "Rate" })}</dt>
+                <dd>
+                  {wallet.settings.rate_mode === "fixed"
+                    ? t("canvas.rateFixed", {
+                        defaultValue: "Fixed until the quote expires",
+                      })
+                    : t("canvas.rateFloating", {
+                        defaultValue: "May change while the payment processes",
+                      })}
+                </dd>
+              </div>
+              {!!amount && !amountIssue && (
+                <div>
+                  <dt>
+                    {t("canvas.creditAfterVerification", {
+                      defaultValue: "Wallet credit after verification",
+                    })}
+                  </dt>
+                  <dd className="money">{usd(amount, locale)}</dd>
+                </div>
+              )}
+            </dl>
+            {policy && (
               // The funding terms being accepted, never in a disclosure (§6.9).
               <ActionFields error={consentMissing} busy={busy}>
                 <ConsentCheckbox
@@ -391,7 +623,11 @@ export function WalletRequest({
                   label={t("request.iAcceptTheFundingTermsForThis", {
                     defaultValue: "I accept the funding terms for this top-up.",
                   })}
-                  terms={<p className="consent-terms-text">{policy.text}</p>}
+                  terms={
+                    <p className="consent-terms-text" dir="auto">
+                      {policy.text}
+                    </p>
+                  }
                   termsTitle={policy.label}
                   binding={fundingKey}
                   changedMessage={t(
@@ -410,206 +646,193 @@ export function WalletRequest({
                 />
               </ActionFields>
             )}
-            <Action
-              variant="primary"
-              disabled={busy}
-              onClick={() => {
-                if (amountIssue && !uncertain) setIssue(amountIssue);
-                else if (withdraw) next("address");
-                else void submit();
-              }}
-            >
-              {busy
-                ? t("request.checking", { defaultValue: "Checking…" })
-                : uncertain
-                  ? t("request.checkSameTopUp", {
-                      defaultValue: "Check same top-up",
-                    })
-                  : withdraw
-                    ? t("request.next", { defaultValue: "Next" })
-                    : t("request.continueToNOWPayments", {
-                        defaultValue: "Continue to NOWPayments",
-                      })}
-            </Action>
-          </>
-        )}
-        {stage === "address" && (
-          <>
-            <p>
-              <Trans
-                i18n={i18n}
-                t={t}
-                i18nKey="request.receiveOnUseAReceivingAddress"
-                defaults="Receive <amount/> on <amount1/>. Use a receiving address that supports USDT on this network."
-                values={{}}
-                components={{
-                  amount: (
-                    <strong>
-                      {t("request.uSDT", {
-                        defaultValue: "{{value}} USDT",
-                        value: formatMinor(amount),
-                      })}
-                    </strong>
-                  ),
-                  amount1: (
-                    <strong>
-                      {t("request.bNBSmartChainBEP20", {
-                        defaultValue: "BNB Smart Chain (BEP-20)",
-                      })}
-                    </strong>
-                  ),
-                }}
-              />
-            </p>
-            <Text
-              name="address"
-              dir="ltr"
-              label={t("request.bNBSmartChainReceivingAddress", {
-                defaultValue: "BNB Smart Chain receiving address",
-              })}
-              value={address}
-              autoComplete="off"
-              change={(v) => {
-                setAddress(v);
-                setIssue("");
-              }}
-              help={t("request.enterTheComplete0xAddressFromThe", {
-                defaultValue:
-                  "Enter the complete 0x address from the destination wallet.",
-              })}
-            />
-            <div className="wallet-actions">
-              <Action
-                variant="secondary"
-                onClick={() => {
-                  next("amount");
-                }}
-              >
-                {t("request.back", { defaultValue: "Back" })}
-              </Action>
+            <div className="wl-dialog-foot">
+              {inlineCancel}
               <Action
                 variant="primary"
+                disabled={busy}
                 onClick={() => {
-                  if (
-                    !/^0x[0-9a-fA-F]{40}$/.test(address) ||
-                    /^0x0{40}$/i.test(address)
-                  )
-                    setIssue(
-                      localizedText(
-                        "wallet:request.enterAValid42CharacterBNBSmartChain",
-                        {
-                          defaultValue:
-                            "Enter a valid 42-character BNB Smart Chain address beginning with 0x.",
-                        },
-                      ),
-                    );
-                  else next("review");
+                  if (!flag([["amount", amountWrong]])) void submit();
                 }}
               >
-                {t("request.reviewRequest", { defaultValue: "Review request" })}
+                {submitLabel}
+                {!busy && !uncertain && <Icon name="arrow-right" directional />}
               </Action>
             </div>
           </>
         )}
-        {stage === "review" && (
+        {withdraw && stage !== "review" && (
           <>
-            <dl className="wallet-facts">
-              <div>
-                <dt>
-                  {t("request.amountHeldOnRequest", {
-                    defaultValue: "Amount held on request",
-                  })}
-                </dt>
-                <dd className="money">{usd(amount, locale)}</dd>
+            {(stage === "amount" || !booster) && amountField}
+            {(stage === "address" || !booster) && addressField}
+            {booster ? (
+              <div className="wl-actions">
+                {stage === "address" && (
+                  <Action
+                    onClick={() => {
+                      next("amount");
+                    }}
+                  >
+                    {t("request.back", { defaultValue: "Back" })}
+                  </Action>
+                )}
+                <Action
+                  variant="primary"
+                  onClick={() => {
+                    if (stage === "amount") {
+                      if (!flag([["amount", amountWrong]])) next("address");
+                    } else if (!flag([["address", addressIssue]]))
+                      next("review");
+                  }}
+                >
+                  {stage === "amount"
+                    ? t("canvas.continue", { defaultValue: "Continue" })
+                    : t("request.reviewYourWithdrawal", {
+                        defaultValue: "Review your withdrawal",
+                      })}
+                </Action>
               </div>
-              <div>
-                <dt>
-                  {t("request.youReceive", { defaultValue: "You receive" })}
-                </dt>
-                <dd>
-                  {t("request.uSDTOnBNBSmartChain", {
-                    defaultValue: "{{value}} USDT on BNB Smart Chain",
-                    value: formatMinor(amount),
+            ) : (
+              <div className="wl-dialog-foot">
+                {inlineCancel}
+                <Action
+                  variant="primary"
+                  onClick={() => {
+                    // Both fields are on this step: each wrong one shows its own message.
+                    if (
+                      !flag([
+                        ["amount", amountWrong],
+                        ["address", addressIssue],
+                      ])
+                    )
+                      next("review");
+                  }}
+                >
+                  {t("request.reviewRequest", {
+                    defaultValue: "Review request",
                   })}
-                </dd>
+                </Action>
               </div>
-              <div>
-                <dt>
-                  {t("request.receivingAddress", {
-                    defaultValue: "Receiving address",
+            )}
+          </>
+        )}
+        {withdraw && stage === "review" && (
+          <>
+            {booster ? (
+              <>
+                <dl className="wl-facts" data-columns="2">
+                  <div>
+                    <dt>
+                      {t("request.amountHeldOnRequest", {
+                        defaultValue: "Amount held on request",
+                      })}
+                    </dt>
+                    <dd className="money">{usd(amount, locale)}</dd>
+                  </div>
+                  <div>
+                    <dt>
+                      {t("request.youReceive", { defaultValue: "You receive" })}
+                    </dt>
+                    <dd>
+                      <Trans
+                        i18n={i18n}
+                        t={t}
+                        i18nKey="canvas.receiveUsdt"
+                        defaults="<money>USDT {{value}}</money> on <net>BNB Smart Chain</net>"
+                        values={{ value: formatMinor(amount) }}
+                        components={{
+                          money: <span className="money" />,
+                          net: <span className="wl-nowrap" />,
+                        }}
+                      />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>
+                      {t("request.networkFee", { defaultValue: "Network fee" })}
+                    </dt>
+                    <dd>
+                      {t("request.paidByPLAYORA", {
+                        defaultValue: "Paid by PLAYORA",
+                      })}
+                    </dd>
+                  </div>
+                  {availableAfter}
+                </dl>
+                <p className="wl-panel ui-card wl-mono" data-tight>
+                  <span dir="ltr">{address}</span>
+                </p>
+              </>
+            ) : (
+              <>
+                <dl className="wl-panel ui-card" data-tight>
+                  <div>
+                    <dt>
+                      {t("request.amountHeldOnRequest", {
+                        defaultValue: "Amount held on request",
+                      })}
+                    </dt>
+                    <dd className="money">{usd(amount, locale)}</dd>
+                  </div>
+                  <div>
+                    <dt>
+                      {t("request.youReceive", { defaultValue: "You receive" })}
+                    </dt>
+                    <dd className="money">
+                      {t("canvas.usdt", {
+                        defaultValue: "USDT {{value}}",
+                        value: formatMinor(amount),
+                      })}
+                    </dd>
+                  </div>
+                  <div data-wide>
+                    <dt>{t("canvas.to", { defaultValue: "To" })}</dt>
+                    <dd className="wl-mono">
+                      <span dir="ltr">{address}</span>
+                    </dd>
+                  </div>
+                  {availableAfter}
+                </dl>
+                <Note tone="info">
+                  {t("canvas.manualReview", {
+                    defaultValue:
+                      "Withdrawals are reviewed and paid manually, with proof on the request.",
                   })}
-                </dt>
-                <dd>
-                  <code dir="ltr">{address}</code>
-                </dd>
-              </div>
-              <div>
-                <dt>
-                  {t("request.networkFee", { defaultValue: "Network fee" })}
-                </dt>
-                <dd>
-                  {t("request.paidByPLAYORA", {
-                    defaultValue: "Paid by PLAYORA",
-                  })}
-                </dd>
-              </div>
-              <div>
-                <dt>
-                  {t("request.availableAfterRequest", {
-                    defaultValue: "Available after request",
-                  })}
-                </dt>
-                <dd>
-                  {amountIssue
-                    ? t("request.checkYourBalance", {
-                        defaultValue: "Check your balance",
-                      })
-                    : usd(
-                        (
-                          BigInt(wallet.available_minor) - BigInt(amount)
-                        ).toString(),
-                        locale,
-                      )}
-                </dd>
-              </div>
-            </dl>
-            <p>
-              {t("request.ourTeamReviewsAndSendsThisWithdrawalByHand", {
-                defaultValue:
-                  "Our team reviews and sends this withdrawal by hand. Until it is sent or released, the amount is held and you can’t spend it. If the withdrawal fails, the amount goes back to your available cash.",
-              })}
-            </p>
-            <div className="wallet-actions">
-              <Action
-                variant="secondary"
-                disabled={uncertain}
-                onClick={() => {
-                  next("address");
-                }}
-              >
-                {t("request.editRequest", { defaultValue: "Edit request" })}
-              </Action>
+                </Note>
+              </>
+            )}
+            <div className={booster ? "wl-actions" : "wl-dialog-foot"}>
+              {booster ? (
+                <Action
+                  disabled={uncertain}
+                  onClick={() => {
+                    next("amount");
+                  }}
+                >
+                  {t("request.editRequest", { defaultValue: "Edit request" })}
+                </Action>
+              ) : (
+                inlineCancel
+              )}
               <Action
                 variant="primary"
                 disabled={busy}
                 onClick={() => void submit()}
               >
-                {busy
-                  ? t("request.checking", { defaultValue: "Checking…" })
-                  : uncertain
-                    ? t("request.checkSameWithdrawal", {
-                        defaultValue: "Check same withdrawal",
-                      })
-                    : t("request.withdraw", {
-                        defaultValue: "Withdraw {{amount}}",
-                        amount: usd(amount, locale),
-                      })}
+                {submitLabel}
               </Action>
             </div>
           </>
         )}
-        {issue && <p role="alert">{resolveLocalizedText(issue, t, locale)}</p>}
+        {issue && (
+          <p role="alert" className="wl-error">
+            {resolveLocalizedText(issue, t, locale)}
+          </p>
+        )}
       </fieldset>
+      {((withdraw && booster) || blocked) && (
+        <div className="wl-dialog-foot">{cancelButton}</div>
+      )}
     </section>
   );
 }

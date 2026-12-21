@@ -225,5 +225,31 @@
     "waiting": "Waiting",
     "yourTurn": "Your turn",
     "boosterTurn": "Booster's turn"
+  },
+  "canvas": {
+    "columnAgreement": "Agreement",
+    "columnOrder": "Order",
+    "columnPay": "Pay",
+    "columnStatus": "Status",
+    "columnTurn": "Turn",
+    "yourEarnings": "Your earnings",
+    "finalNet": "<money>{{amount}}</money> <quiet>final pay</quiet>",
+    "agreedNet": "<money>{{amount}}</money> <quiet>agreed net</quiet>",
+    "proposedNet": "<money>{{amount}}</money> <quiet>proposed net</quiet>",
+    "close": "Close",
+    "declineFollowUp": "Staff will follow up about this assignment. You cannot start work on it without an accepted pay.",
+    "keepReviewing": "Keep reviewing",
+    "breadcrumb": "Breadcrumb",
+    "payAgreement": "Pay agreement",
+    "payFailed": "This pay agreement couldn’t load.",
+    "summary": "Summary",
+    "accepted": "Accepted",
+    "acceptedLine": "Saved. Pay is released after the work is approved.",
+    "declined": "Declined",
+    "declinedLine": "You declined this pay. We’ll follow up.",
+    "acceptLabel": "I accept <money>{{amount}}</money> for this work.",
+    "historyReference": "Reference <mono>{{id}}</mono>",
+    "filterAll": "All agreements",
+    "filterProposed": "Awaiting acceptance"
   }
 }
