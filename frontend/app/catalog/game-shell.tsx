@@ -208,6 +208,8 @@ export function GameShell({
               {localPanel}
             </GameDiscovery>
           </div>
+          {/* The canvas Shop board ends with the game's FAQ (card #561). */}
+          {section === "shop" && <GameFaq release={release} />}
         </>
       )}
     </main>

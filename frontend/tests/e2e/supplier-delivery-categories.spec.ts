@@ -140,21 +140,23 @@ for (const [method, label] of [
     await page.goto(
       `${purchaseOrigin}/games/example/shop/synthetic-product?method=${method}&timing=instant`,
     );
-    // The delivery category now sits in the buy panel as "Delivery: …"
-    // (04 §6.2 product detail; 05 M7 shop product).
-    await expect(
-      page.getByText(`Delivery: ${label}`, { exact: true }),
-    ).toBeVisible();
+    // Card #561: the delivery category sits beside the price under the
+    // title ("Top-up price · Delivery: …").
+    await expect(page.locator(".shop-pd-price")).toContainText(
+      `Delivery: ${label}`,
+    );
+    await page.getByLabel("Quantity", { exact: true }).fill("1.5");
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
     if (method === "id") {
       await page.getByLabel("Player ID").fill("synthetic-player");
       await page.getByLabel("Server", { exact: true }).selectOption("eu");
     }
-    await page.getByLabel("Quantity", { exact: true }).fill("1.5");
     await page.getByRole("button", { name: "Review order" }).click();
     await expect(
-      page.getByRole("heading", { name: "Review your order" }),
+      page.getByRole("heading", { name: "Review your purchase" }),
     ).toBeFocused();
-    const review = page.getByRole("dialog", { name: "Review your order" });
+    // The review is inline now, a region rather than a dialog.
+    const review = page.getByRole("region", { name: "Review your purchase" });
     await expect(review.getByText(label, { exact: true })).toBeVisible();
     await expect(review.getByText("Türkiye", { exact: true })).toBeVisible();
     await expect(page.getByText("USD 17.25", { exact: true })).toBeVisible();

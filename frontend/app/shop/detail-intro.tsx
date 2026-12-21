@@ -1,13 +1,15 @@
 import { useI18n } from "../i18n/provider";
 import type { ReactNode } from "react";
-import ShopArtwork from "./artwork";
+import { ShopItemArt } from "./artwork";
 import { TitleText } from "../ui/title-text";
-import { Icon } from "../ui/icon";
+import { Note } from "../ui/note";
 import type { PublicProduct } from "./model";
 import { PublishedPrice } from "./published-price";
 import { ProductNotices } from "./product-notices";
 import { productDeliveryLabel } from "./delivery-method";
 import type { Locale } from "../i18n/locale";
+import { Disclosure } from "../ui/primitives/disclosure";
+import { ShopTerms } from "./shop-terms";
 
 function countries(values: string[], locale: Locale) {
   const countryNames = new Intl.DisplayNames([locale], {
@@ -22,27 +24,143 @@ function countries(values: string[], locale: Locale) {
     .join(", ");
 }
 
-export function ShopDetailIntro({
-  product,
-  children,
-  buy,
-}: {
-  product: PublicProduct;
-  children?: ReactNode;
-  /** Options, details and the step primary, in the buy panel (04 §6.2). */
-  buy?: ReactNode;
-}) {
-  const { t, locale } = useI18n("shop");
-  const { definition } = product,
-    source = definition.supplier;
-  const regions = Array.from(
+function enabledRegions(product: PublicProduct) {
+  return Array.from(
     new Set(
-      definition.variants
+      product.definition.variants
         .filter((v) => v.enabled)
         .map((v) => v.region)
         .filter(Boolean),
     ),
   );
+}
+
+/**
+ * Canvas ShopProduct: the item's picture and "About this product" beside
+ * the title, price, steps and the step's card. Phones and tablets stack the
+ * picture first, as the boards draw them; the title stays first in the
+ * document (heading order).
+ */
+export function ShopDetailIntro({
+  product,
+  crumbs,
+  children,
+}: {
+  product: PublicProduct;
+  crumbs: ReactNode;
+  /** The steps and the current step's card. */
+  children?: ReactNode;
+}) {
+  const { t, locale } = useI18n("shop");
+  const { definition } = product,
+    source = definition.supplier;
+  return (
+    <div className="shop-pd">
+      <div className="shop-pd-main">
+        {crumbs}
+        <h1 className="game-h1 shop-pd-title">
+          <bdi>
+            <TitleText text={definition.title} />
+          </bdi>
+        </h1>
+        <div className="shop-pd-price">
+          <PublishedPrice product={product} detail />
+          <span className="game-subtle">
+            {t("detailIntro.priceKindDelivery", {
+              defaultValue: "{{kind}} · Delivery: {{delivery}}",
+              kind:
+                source?.method === "id"
+                  ? t("detailIntro.topUpPrice", {
+                      defaultValue: "Top-up price",
+                    })
+                  : t("detailIntro.productPrice", {
+                      defaultValue: "Product price",
+                    }),
+              delivery: productDeliveryLabel(definition, t, locale),
+            })}
+          </span>
+          {source?.testing && (
+            <span className="game-pill" data-tone="paused">
+              {t("detailIntro.sandboxProductSimulatedDelivery", {
+                defaultValue: "Sandbox product · simulated delivery",
+              })}
+            </span>
+          )}
+        </div>
+        {children}
+      </div>
+      <div className="shop-pd-media">
+        <div className="shop-pd-art">
+          <ShopItemArt
+            title={definition.title}
+            source={definition.asset}
+            alt={definition.asset_alt}
+            placement="content"
+            priority
+          />
+        </div>
+        <section className="shop-pd-about" aria-labelledby="shop-pd-about">
+          <h2 id="shop-pd-about" className="game-h3">
+            {t("detailIntro.aboutThisProduct", {
+              defaultValue: "About this product",
+            })}
+          </h2>
+          <p className="game-muted" dir="auto">
+            {definition.description}
+          </p>
+          <p className="game-muted">
+            {!source
+              ? t("detailIntro.manualDeliveryByPLAYORAStaffAfterVerified", {
+                  defaultValue:
+                    "Manual delivery by PLAYORA staff after verified payment.",
+                })
+              : source.method === "code"
+                ? t("detailIntro.codeDeliveryStarts", {
+                    defaultValue:
+                      "Code delivery starts after verified payment and complete delivery details.",
+                  })
+                : source.method === "id"
+                  ? t("detailIntro.topUpDeliveryStarts", {
+                      defaultValue:
+                        "Top-up delivery starts after verified payment and complete delivery details.",
+                    })
+                  : t("detailIntro.accountDeliveryStarts", {
+                      defaultValue:
+                        "Account delivery starts after verified payment and complete delivery details.",
+                    })}
+          </p>
+          {/* Owner, 21 Dec 2026 (#561 Q3): the terms, readable before choosing. */}
+          <Disclosure
+            className="shop-pd-terms"
+            summary={t("detailIntro.deliveryAndRefundTerms", {
+              defaultValue: "Delivery and refund terms",
+            })}
+          >
+            <ShopTerms policy={definition.policy} />
+          </Disclosure>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The delivery step's region note (canvas: "Check your account region.
+ * This pack works only in [Region]."), with the published country limits
+ * and the server's account restrictions under it.
+ */
+export function ShopRegionNote({
+  product,
+  region,
+}: {
+  product: PublicProduct;
+  /** The chosen pack's region; without one, every enabled pack's. */
+  region?: string | undefined;
+}) {
+  const { t, locale } = useI18n("shop");
+  const { definition } = product,
+    source = definition.supplier;
+  const regions = enabledRegions(product);
   const eligibility = source?.eligibility;
   const supported = [...(eligibility?.countries ?? [])],
     excluded = [...(eligibility?.excluded_countries ?? [])];
@@ -67,160 +185,61 @@ export function ShopDetailIntro({
       }
     }
   }
-  const required =
-    source?.fields
-      .filter((field) => field.required)
-      .map((field) => field.label) ?? [];
-  const art = (
-    <div className="shop-detail-art aperture" data-size="card">
-      <ShopArtwork
-        source={definition.asset}
-        regions={regions}
-        alt={definition.asset_alt}
-        amountTile={definition.title}
-      />
-    </div>
-  );
+  const named = region
+    ? [region]
+    : regions.length
+      ? regions
+      : (eligibility?.regions ?? []);
+  const isGlobal = (value: string) => value.trim().toLowerCase() === "global";
+  const global = named.length > 0 && named.every(isGlobal);
+  // "Works only in Global, Brazil" would be false: say it neutrally.
+  const mixed = !global && named.some(isGlobal);
   return (
-    <div className="shop-product-intro detail-shop-intro">
-      {/* R-068: no 3D scene and no inspect controls. The art in the card
-          aperture (§5.5): the item's own art, or its asset-2 picture, or
-          the typed amount (shop/artwork.tsx). */}
-      {art}
-      {/* The buy panel holds the h1 (DESIGN §7.4 product detail, 04 §6.2). */}
-      <section
-        className="shop-detail-summary"
-        aria-label={t("detailIntro.productSummary", {
-          defaultValue: "Product summary",
-        })}
-      >
-        <header className="shop-detail-title">
-          {!source && <p className="eyebrow">{definition.category}</p>}
-          <h1>
-            <TitleText text={definition.title} />
-          </h1>
-        </header>
-        <p className="eyebrow">
-          {source?.method === "id"
-            ? t("detailIntro.topUpPrice", { defaultValue: "Top-up price" })
-            : t("detailIntro.productPrice", { defaultValue: "Product price" })}
-        </p>
-        <PublishedPrice product={product} detail />
-        {/* Delivery time is a fact of the purchase, not a title kicker. */}
-        {source && (
-          <p className="shop-delivery-fact">
-            {t("detailIntro.deliveryFact", {
-              defaultValue: "Delivery: {{delivery}}",
-              delivery: productDeliveryLabel(definition, t, locale),
-            })}
-          </p>
-        )}
-        {/* A notice is an icon and a word, not colour (§3.5). */}
-        <div className="shop-compatibility">
-          <strong>
-            <Icon name="warning-circle" size="sm" />
-            {t("detailIntro.checkYourAccountRegion", {
-              defaultValue: "Check your account region",
-            })}
-          </strong>
-          {regions.map((region) => (
-            <p key={region}>{region}</p>
-          ))}
-          {supported.length > 0 && (
-            <p>
-              {t("detailIntro.supportedCountries", {
-                defaultValue: "Supported account countries: {{countries}}.",
-                countries: countries(supported, locale),
-              })}
-            </p>
-          )}
-          {excluded.length > 0 && (
-            <p>
-              {t("detailIntro.excludedCountries", {
-                defaultValue: "Not available for accounts in {{countries}}.",
-                countries: countries(excluded, locale),
-              })}
-            </p>
-          )}
-          {!!policyCountries.length &&
-            eligibility &&
-            !["allow", "deny"].includes(eligibility.policy_kind) && (
-              <p>
-                {eligibility.policy_kind}: {countries(policyCountries, locale)}.
-              </p>
-            )}
-          {!!eligibility?.regions?.length && !regions.length && (
-            <p>{eligibility.regions.join(", ")}</p>
-          )}
-          {!regions.length &&
-            !supported.length &&
-            !excluded.length &&
-            !eligibility?.regions?.length &&
-            !eligibility?.policy_countries?.length && (
-              <p>
-                {t("detailIntro.checkThePublishedOptionsAndDeliveryTerms", {
-                  defaultValue:
-                    "Check the published options and delivery terms for compatibility.",
-                })}
-              </p>
-            )}
-        </div>
-        <ProductNotices notices={product.notices} />
-        {required.length > 0 && (
-          <p className="shop-recipient-note">
-            <strong>
-              {t("detailIntro.requiredForDelivery", {
-                defaultValue: "Required for delivery",
-              })}
-            </strong>
-            <br />
-            {required.join(" · ")}
-          </p>
-        )}
-        {source?.testing && (
-          <p className="supplier-badge">
-            {t("detailIntro.sandboxProductSimulatedDelivery", {
-              defaultValue: "Sandbox product · simulated delivery",
-            })}
-          </p>
-        )}
-        {source && (
-          <p className="shop-payment-note">
-            {source.method === "code"
-              ? t("detailIntro.codeDeliveryStarts", {
-                  defaultValue:
-                    "Code delivery starts after verified payment and complete delivery details.",
-                })
-              : source.method === "id"
-                ? t("detailIntro.topUpDeliveryStarts", {
-                    defaultValue:
-                      "Top-up delivery starts after verified payment and complete delivery details.",
-                  })
-                : t("detailIntro.accountDeliveryStarts", {
-                    defaultValue:
-                      "Account delivery starts after verified payment and complete delivery details.",
-                  })}
-          </p>
-        )}
-        {children}
-        {buy}
-      </section>
-      <div className="shop-product-description">
-        <h2>
-          {t("detailIntro.aboutThisProduct", {
-            defaultValue: "About this product",
-          })}
-        </h2>
-        <p>{definition.description}</p>
-        {!source && (
-          <p>
-            {t("detailIntro.manualDeliveryByPLAYORAStaffAfterVerified", {
+    <>
+      <Note tone="info">
+        {named.length === 0 || mixed
+          ? t("detailIntro.checkThePublishedOptionsAndDeliveryTerms", {
               defaultValue:
-                "Manual delivery by PLAYORA staff after verified payment.",
+                "Check the published options and delivery terms for compatibility.",
+            })
+          : global
+            ? t("detailIntro.globalPack", {
+                defaultValue:
+                  "Check your account region. This is a Global pack.",
+              })
+            : t("detailIntro.packWorksOnlyIn", {
+                defaultValue:
+                  "Check your account region. This pack works only in {{region}}.",
+                region: named.join(", "),
+              })}
+        {supported.length > 0 && (
+          <>
+            {" "}
+            {t("detailIntro.supportedCountries", {
+              defaultValue: "Supported account countries: {{countries}}.",
+              countries: countries(supported, locale),
             })}
-          </p>
+          </>
         )}
-      </div>
-    </div>
+        {excluded.length > 0 && (
+          <>
+            {" "}
+            {t("detailIntro.excludedCountries", {
+              defaultValue: "Not available for accounts in {{countries}}.",
+              countries: countries(excluded, locale),
+            })}
+          </>
+        )}
+        {!!policyCountries.length &&
+          eligibility &&
+          !["allow", "deny"].includes(eligibility.policy_kind) && (
+            <>
+              {" "}
+              {eligibility.policy_kind}: {countries(policyCountries, locale)}.
+            </>
+          )}
+      </Note>
+      <ProductNotices notices={product.notices} />
+    </>
   );
 }

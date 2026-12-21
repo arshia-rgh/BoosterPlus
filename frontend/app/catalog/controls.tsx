@@ -316,7 +316,7 @@ export function Action({
   /** Working: stays focusable (aria-disabled) and ignores presses (#681). */
   busy?: boolean;
   /** Secondary unless set: mark only the view's one main action "primary" (DESIGN §6.1). */
-  variant?: "primary" | "secondary" | "destructive";
+  variant?: "primary" | "secondary" | "destructive" | "quiet";
   /** "lg" (52 px) for purchase-step primaries (DESIGN §6.1). */
   size?: "lg";
 }) {
@@ -341,8 +341,10 @@ export function Action({
         id={id}
         ref={fieldRef}
         type="button"
-        className={`button compact${variant === "primary" || variant === "destructive" ? "" : " secondary"}`}
-        data-variant={variant === "destructive" ? "destructive" : undefined}
+        className={`button compact${variant === "primary" || variant === "destructive" || variant === "quiet" ? "" : " secondary"}`}
+        data-variant={
+          variant === "destructive" || variant === "quiet" ? variant : undefined
+        }
         data-size={size}
         onClick={busy ? undefined : onClick}
         disabled={disabled}

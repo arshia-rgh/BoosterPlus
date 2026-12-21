@@ -1,35 +1,29 @@
 import { localizedText } from "../i18n/message";
-import { OwnedTerm } from "../i18n/owned-term";
 import { makeMessage, resolveMessage, type Message } from "./messages";
 import type { Locale } from "../i18n/locale";
 import { createTranslator, type Translator } from "../i18n/runtime";
 import { quantityHint, formatQuantity } from "./price-format";
 import { useI18n } from "../i18n/provider";
-import { Disclosure } from "../ui/primitives/disclosure";
 import { DiscountedPrice } from "../ui/price";
 import { reviewDiscountLabel } from "../ui/price-line-label";
 import { maskedRecipient } from "./recipient-summary";
-import {
-  PurchaseReviewDialog,
-  ReviewFacts,
-  ReviewSummary,
-  namedByItem,
-} from "../orders/purchase-review-dialog";
-import { PurchaseSteps, paymentPage } from "../orders/purchase-steps";
+import { ReviewSummary, namedByItem } from "../orders/purchase-review-dialog";
+import { paymentPage } from "../orders/purchase-steps";
 import { consentIssue } from "../orders/consent-issue";
 import { termsPage } from "../orders/consent-terms";
 import { ConsentCheckbox } from "../ui/consent-checkbox";
 import { ProductNotices } from "./product-notices";
 import { productDeliveryLabel } from "./delivery-method";
-import { ShopDetailIntro } from "./detail-intro";
-import { PublishedPrice } from "./published-price";
-import { MobileActionBar } from "../ui/mobile-action-bar";
+import { ShopDetailIntro, ShopRegionNote } from "./detail-intro";
+import { ShopNextSteps, ShopReviewTable, ShopSteps } from "./shop-steps";
+import { ShopTerms } from "./shop-terms";
 import {
   useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
+  type ReactNode,
 } from "react";
 import { Link, useBlocker, useNavigate } from "../portal-router";
 import { Action, ErrorNotice, Select, Text } from "../catalog/controls";
@@ -59,9 +53,14 @@ type Acceptance = {
 export function SupplierPurchase({
   product: currentProduct,
   unavailable,
+  crumbs,
+  problem,
 }: {
   product: PublicProduct;
   unavailable: boolean;
+  crumbs: ReactNode;
+  /** The product's own reload error and retry. */
+  problem: ReactNode;
 }) {
   const { t, locale, formatNumber } = useI18n("shop");
   const [product, setProduct] = useState(currentProduct);
@@ -87,11 +86,29 @@ export function SupplierPurchase({
     fields = useRef<HTMLFieldSetElement>(null),
     reviewButton = useRef<HTMLButtonElement>(null),
     editing = useRef(false),
-    closing = useRef(false),
     recovery = useRef<HTMLElement>(null),
     leave = useRef<HTMLElement>(null),
     committed = useRef("");
   const [notice, setNotice] = useState<Message>("");
+  const [step, setStep] = useState<"options" | "delivery">("options"),
+    [quantityError, setQuantityError] = useState("");
+  const shownStep = quote ? "review" : step;
+  const previousStep = useRef(shownStep);
+  useEffect(() => {
+    // Each step's card takes focus at its heading (§6.5), except when
+    // returning to edit: then the first field does (below).
+    if (previousStep.current === shownStep) return;
+    previousStep.current = shownStep;
+    // By id: the delivery heading stays mounted (hidden) under the review.
+    if (!editing.current)
+      document
+        .getElementById(
+          shownStep === "review"
+            ? "supplier-review-title"
+            : `supplier-step-${shownStep}`,
+        )
+        ?.focus();
+  }, [shownStep]);
   if (product.release_id !== currentProduct.release_id && !pending) {
     setProduct(currentProduct);
     setRecipient({});
@@ -99,6 +116,7 @@ export function SupplierPurchase({
     setAccepted(false);
     setBusy(false);
     setError(null);
+    setStep("options");
     setQuantity(
       currentProduct.definition.supplier?.quantity.kind === "one"
         ? "1"
@@ -152,6 +170,8 @@ export function SupplierPurchase({
       setAccepted(false);
       setPending(null);
       setBusy(false);
+      // As the own-stock flow: back to Options, where sign-in is offered.
+      setStep("options");
     };
     if (
       activeIdentity.current !== identity ||
@@ -194,19 +214,12 @@ export function SupplierPurchase({
     };
   }, []);
   useEffect(() => {
-    // The review dialog takes its own focus when a quote opens it.
     if (!quote && editing.current) {
       editing.current = false;
-      closing.current = false;
       const input = fields.current?.querySelector<HTMLElement>(
         "input:not(:disabled), select:not(:disabled)",
       );
       (input ?? reviewButton.current)?.focus();
-    } else if (!quote && closing.current) {
-      // Y3: the dialog cannot return focus itself, because Review order was
-      // busy (disabled) while the quote loaded, so focus had left it.
-      closing.current = false;
-      reviewButton.current?.focus();
     }
   }, [quote]);
   useEffect(() => {
@@ -231,6 +244,9 @@ export function SupplierPurchase({
     session.loading ||
     !signed;
   const disabled = blocked || busy;
+  const secondsLeft = quote
+    ? Math.max(0, Math.ceil((Date.parse(quote.expires_at) - now) / 1000))
+    : 0;
   if (!source) return null;
   const reviewFields = source.fields.filter(
     (field) => !field.secret && !field.transient,
@@ -286,11 +302,8 @@ export function SupplierPurchase({
     const generation = epoch.current;
     try {
       checkFields();
-      const quantityParts = quantity.split(".");
       rejectInvalidFields(
-        quantity.length > 24 ||
-          quantityParts.length > 2 ||
-          quantityParts.some((part) => !/^[0-9]+$/.test(part))
+        !validQuantity(quantity)
           ? [
               {
                 path: "quantity",
@@ -323,9 +336,13 @@ export function SupplierPurchase({
     } catch (cause) {
       if (epoch.current !== generation) return;
       // Field problems go to the fields and their summary; anything else is
-      // the price check itself, stated beside its action.
-      if (cause instanceof APIError && cause.issues.length) setError(cause);
-      else setQuoteError(cause);
+      // the price check itself, stated beside its action. A quantity problem
+      // returns to Options, where that field is.
+      if (cause instanceof APIError && cause.issues.length) {
+        setError(cause);
+        if (cause.issues.some((issue) => issue.path === "quantity"))
+          setStep("options");
+      } else setQuoteError(cause);
     } finally {
       if (epoch.current === generation) {
         lock.current = false;
@@ -388,6 +405,9 @@ export function SupplierPurchase({
         if (cause.status === 409 || cause.status === 422) {
           setQuote(null);
           setAccepted(false);
+          // The quantity field is on Options, as in refreshQuote.
+          if (cause.issues.some((issue) => issue.path === "quantity"))
+            setStep("options");
         }
       }
     } finally {
@@ -397,27 +417,16 @@ export function SupplierPurchase({
       }
     }
   }
-  // Back and the stepper links return to edit, so the first field takes focus.
+  // Back and the Delivery step link return to edit: the first field takes focus.
   function leaveReview() {
     editing.current = true;
     closeReview();
   }
-  // Close and Escape (Y3): focus returns to Review order.
   function closeReview() {
-    closing.current = true;
     setQuote(null);
     setAccepted(false);
     setConsentMissing(null);
   }
-  const editDetails = (
-    <Action
-      variant="secondary"
-      disabled={disabled || !!pending}
-      onClick={leaveReview}
-    >
-      {t("supplierPurchase.editDetails", { defaultValue: "Edit details" })}
-    </Action>
-  );
   const reviewNotices = (
     <>
       {!pending &&
@@ -459,545 +468,52 @@ export function SupplierPurchase({
       )}
     </>
   );
+  const variants = product.definition.variants.filter((v) => v.enabled);
+  const shown = quote ? "review" : step;
+  const back =
+    busy || pending
+      ? undefined
+      : {
+          options: {
+            onClick: () => {
+              if (quote) closeReview();
+              setStep("options");
+            },
+          },
+          delivery: {
+            onClick: () => {
+              if (quote) leaveReview();
+              setStep("delivery");
+            },
+          },
+        };
+  const policy = product.definition.policy;
   return (
-    <article className="shop-purchase supplier-checkout">
-      <ShopDetailIntro
-        product={product}
-        buy={
-          signed && (
-            <div className="shop-buy">
-              <ActionFields error={pending ? null : error} busy={busy}>
-                {!quote && reviewNotices}
-                <fieldset
-                  ref={fields}
-                  id="supplier-purchase-form"
-                  hidden={!!quote}
-                  disabled={disabled || !!pending || !!quote}
-                >
-                  <legend>
-                    {t("supplierPurchase.deliveryDetails", {
-                      defaultValue: "Delivery details",
-                    })}
-                  </legend>
-                  {source.quantity.kind !== "one" && (
-                    <Text
-                      name="quantity"
-                      label={t("supplierPurchase.quantity", {
-                        defaultValue: "Quantity",
-                      })}
-                      value={quantity}
-                      change={setQuantity}
-                      inputMode="decimal"
-                      help={quantityHint(
-                        source.quantity.min,
-                        source.quantity.max,
-                        source.quantity.step,
-                        t,
-                        locale,
-                      )}
-                    />
-                  )}
-                  {!source.fields.length && (
-                    <p>
-                      {source.method === "code"
-                        ? t(
-                            "supplierPurchase.noDetailsNeededYourCodeAppearsIn",
-                            {
-                              defaultValue:
-                                "No details needed. Your code appears in your order after delivery.",
-                            },
-                          )
-                        : t(
-                            "supplierPurchase.noDeliveryDetailsAreRequiredForThis",
-                            {
-                              defaultValue:
-                                "No delivery details are required for this product.",
-                            },
-                          )}
-                    </p>
-                  )}
-                  {source.fields.map((field) => (
-                    <SupplierInput
-                      key={field.id}
-                      field={field}
-                      value={recipient[field.id] ?? ""}
-                      change={(value) => {
-                        setRecipient((old) => ({ ...old, [field.id]: value }));
-                      }}
-                    />
-                  ))}
-                </fieldset>
-                {!quote && !pending && (
-                  <button
-                    type="button"
-                    id="supplier-review-order"
-                    className="button compact"
-                    data-size="lg"
-                    ref={reviewButton}
-                    disabled={blocked}
-                    aria-busy={busy || undefined}
-                    onClick={() => void refreshQuote()}
-                  >
-                    {t("supplierPurchase.reviewOrder", {
-                      defaultValue: "Review order",
-                    })}
-                  </button>
-                )}
-                {!quote && !pending && !!quoteError && (
-                  <p className="field-error supplier-quote-error" role="alert">
-                    <Icon name="warning-circle" />
-                    <span>{quoteFailure(quoteError, t, locale)}</span>
-                  </p>
-                )}
-                {!quote &&
-                  !pending &&
-                  !unavailable &&
-                  currentProduct.supplier_available && (
-                    // Phones and tablets: price and the step's primary, which goes to
-                    // the delivery details (§7.5, 04 §6.2).
-                    <MobileActionBar
-                      price={<PublishedPrice product={product} />}
-                      label={t("supplierPurchase.continue", {
-                        defaultValue: "Continue",
-                      })}
-                      target="supplier-purchase-form"
-                      watch={["supplier-review-order"]}
-                    />
-                  )}
-                {quote && (
-                  <PurchaseReviewDialog
-                    item={product.definition.title}
-                    stepper={
-                      <PurchaseSteps
-                        current="review"
-                        back={
-                          // Back to the form behind this review, details kept
-                          // (§6.5); not while the order is sending or uncertain.
-                          busy || pending
-                            ? undefined
-                            : {
-                                choose: { onClick: leaveReview },
-                                details: { onClick: leaveReview },
-                              }
-                        }
-                      />
-                    }
-                    close={closeReview}
-                    back={busy || pending ? undefined : leaveReview}
-                    busy={busy}
-                    uncertain={!!pending}
-                    uncertainCopy={{
-                      title: t("supplierPurchase.weHavenTConfirmedYourOrder", {
-                        defaultValue: "We haven’t confirmed your order",
-                      }),
-                      body: t(
-                        "supplierPurchase.itMayAlreadyHaveBeenSavedReturn",
-                        {
-                          defaultValue:
-                            "It may already have been saved. Return to check it using the same request, or close and check it on this page. Closing does not cancel a saved order.",
-                        },
-                      ),
-                      stay: t("supplierPurchase.returnToReview", {
-                        defaultValue: "Return to review",
-                      }),
-                      leave: t("supplierPurchase.close", {
-                        defaultValue: "Close",
-                      }),
-                    }}
-                    suspended={blocker.state === "blocked"}
-                    buying={
-                      <>
-                        <ReviewFacts
-                          facts={[
-                            {
-                              label: t("supplierPurchase.quantity", {
-                                defaultValue: "Quantity",
-                              }),
-                              value: quantity,
-                            },
-                            {
-                              label: t("supplierPurchase.delivery", {
-                                defaultValue: "Delivery",
-                              }),
-                              value: productDeliveryLabel(
-                                product.definition,
-                                t,
-                                locale,
-                              ),
-                            },
-                            ...(namedByItem(
-                              product.definition.title,
-                              product.definition.variants[0]?.region,
-                            )
-                              ? []
-                              : [
-                                  {
-                                    label: t("supplierPurchase.region", {
-                                      defaultValue: "Region",
-                                    }),
-                                    value:
-                                      product.definition.variants[0]?.region,
-                                  },
-                                ]),
-                          ]}
-                        />
-                        {!pending && (
-                          <ProductNotices notices={product.notices} />
-                        )}
-                      </>
-                    }
-                    details={
-                      reviewFields.length > 0 ? (
-                        <ReviewFacts
-                          label={t("supplierPurchase.deliveryDestination", {
-                            defaultValue: "Delivery destination",
-                          })}
-                          facts={reviewFields.map((field) => {
-                            const value = recipient[field.id] ?? "";
-                            const option = field.options?.find(
-                              (item) => item.id === value,
-                            );
-                            return {
-                              label: field.label,
-                              value: option?.label ?? maskedRecipient(value, t),
-                            };
-                          })}
-                        />
-                      ) : undefined
-                    }
-                    detailsAction={
-                      reviewFields.length > 0 ? editDetails : undefined
-                    }
-                    buyingAction={
-                      reviewFields.length > 0 ? undefined : editDetails
-                    }
-                    steps={[
-                      t("supplierPurchase.weCreateYourOrderAtThisPrice", {
-                        defaultValue: "We create your order at this price.",
-                      }),
-                      t("supplierPurchase.youPayFromYourPLAYORAWalletOn", {
-                        defaultValue:
-                          "You pay from your PLAYORA wallet on the next page, before the deadline shown there. Nothing is charged until you pay. Top up first if your balance is low.",
-                      }),
-                      source.method === "code"
-                        ? t(
-                            "supplierPurchase.deliveryStartsAfterPaymentIsVerifiedAnd",
-                            {
-                              defaultValue:
-                                "Delivery starts after payment is verified, and your code appears on your order page. If availability changes, support will review your order; you will not be charged extra.",
-                            },
-                          )
-                        : t(
-                            "supplierPurchase.deliveryStartsAfterPaymentIsVerifiedIf",
-                            {
-                              defaultValue:
-                                "Delivery starts after payment is verified. If availability changes, support will review your order; you will not be charged extra.",
-                            },
-                          ),
-                    ]}
-                    summary={
-                      quote.original_minor && quote.discount ? (
-                        <ReviewSummary
-                          currency={quote.currency}
-                          lines={[
-                            {
-                              key: "subtotal",
-                              label: t("supplierPurchase.subtotal", {
-                                defaultValue: "Subtotal",
-                              }),
-                              amount_minor: quote.original_minor,
-                            },
-                            {
-                              key: "discount",
-                              label: reviewDiscountLabel(
-                                quote.discount,
-                                t,
-                                locale,
-                              ),
-                              amount_minor:
-                                "-" + quote.discount.amount_off_minor,
-                            },
-                          ]}
-                          total={quote.amount_minor}
-                        />
-                      ) : undefined
-                    }
-                    consent={
-                      pending ? undefined : (
-                        // The product terms being accepted, never in disclosures (§6.9).
-                        <ActionFields error={consentMissing} busy={busy}>
-                          <ConsentCheckbox
-                            name="accept_terms"
-                            label={t(
-                              "supplierPurchase.iConfirmTheDeliveryDetailsRegionPrice",
-                              {
-                                defaultValue:
-                                  "I confirm the delivery details, region, price and product terms",
-                              },
-                            )}
-                            terms={
-                              <>
-                                <h3>
-                                  {t("supplierPurchase.deliveryTerms", {
-                                    defaultValue: "Delivery terms",
-                                  })}
-                                </h3>
-                                <p className="payment-policy">
-                                  <OwnedTerm
-                                    value={
-                                      product.definition.policy.delivery_terms
-                                    }
-                                  />
-                                </p>
-                                <h3>
-                                  {t("supplierPurchase.cancellation", {
-                                    defaultValue: "Cancellation",
-                                  })}
-                                </h3>
-                                <p className="payment-policy">
-                                  <OwnedTerm
-                                    value={
-                                      product.definition.policy
-                                        .cancellation_terms
-                                    }
-                                  />
-                                </p>
-                                <h3>
-                                  {t("supplierPurchase.refunds", {
-                                    defaultValue: "Refunds",
-                                  })}
-                                </h3>
-                                <p className="payment-policy">
-                                  <OwnedTerm
-                                    value={
-                                      product.definition.policy.refund_terms
-                                    }
-                                  />
-                                </p>
-                                <h3>
-                                  {t("supplierPurchase.fees", {
-                                    defaultValue: "Fees",
-                                  })}
-                                </h3>
-                                <p className="payment-policy">
-                                  <OwnedTerm
-                                    value={product.definition.policy.fees}
-                                  />
-                                </p>
-                                <p>
-                                  <Link
-                                    to="/privacy"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                  >
-                                    {t(
-                                      "supplierPurchase.privacyNoticeOpensInANewTab",
-                                      {
-                                        defaultValue:
-                                          "Privacy notice (opens in a new tab)",
-                                      },
-                                    )}
-                                  </Link>
-                                </p>
-                              </>
-                            }
-                            termsTitle={t(
-                              "supplierPurchase.allCommercialTerms",
-                              {
-                                defaultValue:
-                                  "Delivery, cancellation, refund and fee terms",
-                              },
-                            )}
-                            version={session.data?.terms_version}
-                            termsUrl={termsPage(session.data?.terms_version)}
-                            binding={JSON.stringify([
-                              quote.id,
-                              quote.amount_minor,
-                              session.data?.terms_version,
-                            ])}
-                            checked={accepted}
-                            onChange={(value) => {
-                              setAccepted(value);
-                              setConsentMissing(null);
-                            }}
-                          />
-                        </ActionFields>
-                      )
-                    }
-                    total={
-                      <div className="shop-review-total">
-                        <span className="quiet">
-                          {t("supplierPurchase.total", {
-                            defaultValue: "Total",
-                          })}
-                        </span>
-                        <DiscountedPrice
-                          size="summary"
-                          price={{
-                            currency: quote.currency,
-                            amount_minor: quote.amount_minor,
-                            original_minor: quote.original_minor,
-                            discount: quote.discount,
-                          }}
-                        />
-                      </div>
-                    }
-                  >
-                    {!pending && (
-                      <p>
-                        {expired
-                          ? t(
-                              "supplierPurchase.thisQuoteExpiredRefreshThePriceBefore",
-                              {
-                                defaultValue:
-                                  "This quote expired. Refresh the price before continuing.",
-                              },
-                            )
-                          : t("supplierPurchase.priceValidSeconds", {
-                              defaultValue_one:
-                                "Price valid for {{amount}} second.",
-                              defaultValue:
-                                "Price valid for {{amount}} seconds.",
-                              count: Math.max(
-                                0,
-                                Math.ceil(
-                                  (Date.parse(quote.expires_at) - now) / 1000,
-                                ),
-                              ),
-                              amount: formatNumber(
-                                Math.max(
-                                  0,
-                                  Math.ceil(
-                                    (Date.parse(quote.expires_at) - now) / 1000,
-                                  ),
-                                ),
-                              ),
-                            })}
-                      </p>
-                    )}
-                    {reviewNotices}
-                    {!(pending && !busy) &&
-                      (expired ? (
-                        <Action
-                          variant="secondary"
-                          disabled={disabled || !!pending}
-                          onClick={() => void refreshQuote()}
-                        >
-                          {t("supplierPurchase.refreshPrice", {
-                            defaultValue: "Refresh price",
-                          })}
-                        </Action>
-                      ) : (
-                        <Action
-                          variant="primary"
-                          disabled={disabled || !!pending}
-                          onClick={() => void reserve()}
-                        >
-                          {busy
-                            ? t("supplierPurchase.placingOrder", {
-                                defaultValue: "Placing order…",
-                              })
-                            : t("supplierPurchase.continueToPayment", {
-                                defaultValue: "Continue to payment",
-                              })}
-                        </Action>
-                      ))}
-                  </PurchaseReviewDialog>
-                )}
-              </ActionFields>
-            </div>
-          )
-        }
-      >
-        {!currentProduct.supplier_available && (
-          <p role="status">
-            {t(
-              "supplierPurchase.orderingIsTemporarilyUnavailableExistingOrdersRemain",
-              {
-                defaultValue:
-                  "Ordering is unavailable right now. Your existing orders are still in your account.",
-              },
-            )}
-          </p>
-        )}
-        {session.loading && (
-          <Loading
-            compact
-            label={t("supplierPurchase.loadingCheckout", {
-              defaultValue: "Loading checkout…",
-            })}
-          />
-        )}
-        <ErrorNotice error={session.error} />
-        {!!session.error && (
-          <Action onClick={session.reload}>
-            {t("supplierPurchase.retrySignInCheck", {
-              defaultValue: "Check sign-in again",
-            })}
-          </Action>
-        )}
-        {currentProduct.supplier_available &&
-          !unavailable &&
-          !signed &&
-          !session.loading && (
-            <Link
-              className="button"
-              to={`/login?returnTo=${encodeURIComponent(`/games/${product.game_slug}/shop/${product.id}`)}`}
-            >
-              {t("supplierPurchase.signInToOrder", {
-                defaultValue: "Sign in to order",
-              })}
-            </Link>
+    <ShopDetailIntro product={product} crumbs={crumbs}>
+      {problem}
+      <ShopSteps current={shown} back={back} />
+      {!currentProduct.supplier_available && (
+        <p role="status" className="game-muted">
+          {t(
+            "supplierPurchase.orderingIsTemporarilyUnavailableExistingOrdersRemain",
+            {
+              defaultValue:
+                "Ordering is unavailable right now. Your existing orders are still in your account.",
+            },
           )}
-      </ShopDetailIntro>
-      <Disclosure
-        summary={t("supplierPurchase.compatibilityAndDeliveryTerms", {
-          defaultValue: "Compatibility and delivery terms",
-        })}
-      >
-        <p>
-          <OwnedTerm value={product.definition.policy.delivery_terms} />
         </p>
-        {source.eligibility.countries?.length ? (
-          <p>
-            {t("supplierPurchase.supportedCountries", {
-              defaultValue: "Supported countries: {{countries}}",
-              countries: source.eligibility.countries.join(", "),
-            })}
-          </p>
-        ) : null}
-        {source.eligibility.excluded_countries?.length ? (
-          <p>
-            {t("supplierPurchase.excludedCountries", {
-              defaultValue: "Not supported: {{countries}}",
-              countries: source.eligibility.excluded_countries.join(", "),
-            })}
-          </p>
-        ) : null}
-        {source.eligibility.policy_countries?.length ? (
-          <p>
-            {source.eligibility.policy_kind}:{" "}
-            {source.eligibility.policy_countries.join(", ")}
-          </p>
-        ) : null}
-        <h3>
-          {t("supplierPurchase.cancellation", { defaultValue: "Cancellation" })}
-        </h3>
-        <p>
-          <OwnedTerm value={product.definition.policy.cancellation_terms} />
-        </p>
-        <h3>{t("supplierPurchase.refunds", { defaultValue: "Refunds" })}</h3>
-        <p>
-          <OwnedTerm value={product.definition.policy.refund_terms} />
-        </p>
-        <h3>{t("supplierPurchase.fees", { defaultValue: "Fees" })}</h3>
-        <p>
-          <OwnedTerm value={product.definition.policy.fees} />
-        </p>
-      </Disclosure>
+      )}
       {notice && <p role="status">{resolveMessage(notice, t, locale)}</p>}
+      <ErrorNotice error={session.error} />
+      {!!session.error && (
+        <Action onClick={session.reload}>
+          {t("supplierPurchase.retrySignInCheck", {
+            defaultValue: "Check sign-in again",
+          })}
+        </Action>
+      )}
       {blocker.state === "blocked" && (
-        <section role="alert" ref={leave} tabIndex={-1}>
+        <section className="shop-leave" role="alert" ref={leave} tabIndex={-1}>
           <h3>
             {t("supplierPurchase.keepThisPurchaseDraft", {
               defaultValue: "Keep this purchase draft?",
@@ -1013,29 +529,462 @@ export function SupplierPurchase({
                   defaultValue: "Leaving clears private delivery details.",
                 })}
           </p>
-          <Action
-            onClick={() => {
-              blocker.reset();
-            }}
-          >
-            {t("supplierPurchase.stayWithPurchase", {
-              defaultValue: "Stay with purchase",
-            })}
-          </Action>
-          <Action
-            variant="destructive"
-            disabled={busy}
-            onClick={() => {
-              blocker.proceed();
-            }}
-          >
-            {t("supplierPurchase.leaveThisPurchase", {
-              defaultValue: "Leave this purchase",
-            })}
-          </Action>
+          <div className="shop-actions">
+            <Action
+              onClick={() => {
+                blocker.reset();
+              }}
+            >
+              {t("supplierPurchase.stayWithPurchase", {
+                defaultValue: "Stay with purchase",
+              })}
+            </Action>
+            <Action
+              variant="destructive"
+              disabled={busy}
+              onClick={() => {
+                blocker.proceed();
+              }}
+            >
+              {t("supplierPurchase.leaveThisPurchase", {
+                defaultValue: "Leave this purchase",
+              })}
+            </Action>
+          </div>
         </section>
       )}
-    </article>
+      <ActionFields error={pending ? null : error} busy={busy}>
+        {/* The actions sit outside the fieldset: a disabled fieldset would
+            disable "Review order" while its check runs and drop focus (§6.1). */}
+        <div className="shop-step-card" hidden={!!quote}>
+          <fieldset
+            ref={fields}
+            id="supplier-purchase-form"
+            className="shop-step-fields"
+            disabled={disabled || !!pending || !!quote}
+          >
+            <legend className="ui-visually-hidden">
+              {t("supplierPurchase.deliveryDetails", {
+                defaultValue: "Delivery details",
+              })}
+            </legend>
+            {step === "options" ? (
+              <>
+                <h2
+                  id="supplier-step-options"
+                  className="game-h3"
+                  tabIndex={-1}
+                >
+                  {t("public.chooseYourOptions", {
+                    defaultValue: "Choose your options",
+                  })}
+                </h2>
+                <div className="shop-field">
+                  <span className="shop-label" id="supplier-pack-label">
+                    {t("public.packs", { defaultValue: "Packs" })}
+                  </span>
+                  {/* One supplier product is one pack (CLAUDE §2.2). */}
+                  <div
+                    className="shop-chips"
+                    role="group"
+                    aria-labelledby="supplier-pack-label"
+                  >
+                    {/* The one pack, shown selected: nothing to toggle. */}
+                    {variants.map((v) => (
+                      <span key={v.key} className="shop-chip" data-selected>
+                        <bdi>{v.label}</bdi>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                {source.quantity.kind !== "one" && (
+                  <div className="shop-quantity">
+                    <Text
+                      name="quantity"
+                      label={t("supplierPurchase.quantity", {
+                        defaultValue: "Quantity",
+                      })}
+                      value={quantity}
+                      change={(value) => {
+                        setQuantity(value);
+                        setQuantityError("");
+                      }}
+                      inputMode="decimal"
+                      error={quantityError || undefined}
+                      help={quantityHint(
+                        source.quantity.min,
+                        source.quantity.max,
+                        source.quantity.step,
+                        t,
+                        locale,
+                      )}
+                    />
+                  </div>
+                )}
+                {/* Restrictions stay in view when the delivery step can't be
+                  reached (signed out or ordering unavailable). */}
+                {blocked && !session.loading && (
+                  <ShopRegionNote product={product} />
+                )}
+                {signed ? (
+                  <Action
+                    variant="primary"
+                    size="lg"
+                    disabled={blocked}
+                    onClick={() => {
+                      if (!validQuantity(quantity)) {
+                        setQuantityError(
+                          t(
+                            "supplierPurchase.enterTheSupportedQuantityShownBelow",
+                            {
+                              defaultValue:
+                                "Enter the supported quantity shown below.",
+                            },
+                          ),
+                        );
+                        return;
+                      }
+                      setStep("delivery");
+                    }}
+                  >
+                    {t("supplierPurchase.continue", {
+                      defaultValue: "Continue",
+                    })}
+                  </Action>
+                ) : session.loading ? (
+                  <Loading
+                    compact
+                    label={t("supplierPurchase.loadingCheckout", {
+                      defaultValue: "Loading checkout…",
+                    })}
+                  />
+                ) : (
+                  currentProduct.supplier_available &&
+                  !unavailable &&
+                  !session.error && (
+                    <Link
+                      className="button shop-start"
+                      data-size="lg"
+                      to={`/login?returnTo=${encodeURIComponent(`/games/${product.game_slug}/shop/${product.id}`)}`}
+                    >
+                      {t("supplierPurchase.signInToOrder", {
+                        defaultValue: "Sign in to order",
+                      })}
+                    </Link>
+                  )
+                )}
+              </>
+            ) : (
+              <>
+                <h2
+                  id="supplier-step-delivery"
+                  className="game-h3"
+                  tabIndex={-1}
+                >
+                  {t("public.whereShouldWeDeliver", {
+                    defaultValue: "Where should we deliver?",
+                  })}
+                </h2>
+                {!quote && reviewNotices}
+                {!source.fields.length ? (
+                  <p className="game-muted">
+                    {source.method === "code"
+                      ? t("supplierPurchase.noDetailsNeededYourCodeAppearsIn", {
+                          defaultValue:
+                            "No details needed. Your code appears in your order after delivery.",
+                        })
+                      : t(
+                          "supplierPurchase.noDeliveryDetailsAreRequiredForThis",
+                          {
+                            defaultValue:
+                              "No delivery details are required for this product.",
+                          },
+                        )}
+                  </p>
+                ) : (
+                  <div className="shop-fields">
+                    {source.fields.map((field) => (
+                      <SupplierInput
+                        key={field.id}
+                        field={field}
+                        value={recipient[field.id] ?? ""}
+                        change={(value) => {
+                          setRecipient((old) => ({
+                            ...old,
+                            [field.id]: value,
+                          }));
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+                <ShopRegionNote product={product} />
+              </>
+            )}
+          </fieldset>
+          {step === "delivery" && !quote && !pending && (
+            <div className="shop-actions">
+              <Action
+                variant="quiet"
+                disabled={blocked || busy}
+                onClick={() => {
+                  setStep("options");
+                }}
+              >
+                {t("public.backToOptions", {
+                  defaultValue: "Back to options",
+                })}
+              </Action>
+              <button
+                type="button"
+                id="supplier-review-order"
+                className="button compact"
+                data-size="lg"
+                ref={reviewButton}
+                disabled={blocked}
+                aria-busy={busy || undefined}
+                onClick={() => void refreshQuote()}
+              >
+                {t("supplierPurchase.reviewOrder", {
+                  defaultValue: "Review order",
+                })}
+              </button>
+              {/* Beside the action, never above the details. */}
+              {!!quoteError && (
+                <p className="field-error supplier-quote-error" role="alert">
+                  <Icon name="warning-circle" />
+                  <span>{quoteFailure(quoteError, t, locale)}</span>
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      </ActionFields>
+      {quote && (
+        <section
+          className="shop-step-card"
+          aria-labelledby="supplier-review-title"
+        >
+          <h2 id="supplier-review-title" className="game-h3" tabIndex={-1}>
+            {t("public.reviewYourPurchase", {
+              defaultValue: "Review your purchase",
+            })}
+          </h2>
+          <ShopReviewTable
+            rows={[
+              {
+                label: t("supplierPurchase.quantity", {
+                  defaultValue: "Quantity",
+                }),
+                value: formatQuantity(quantity, locale),
+              },
+              ...(namedByItem(
+                product.definition.title,
+                product.definition.variants[0]?.region,
+              )
+                ? []
+                : [
+                    {
+                      label: t("supplierPurchase.region", {
+                        defaultValue: "Region",
+                      }),
+                      value: product.definition.variants[0]?.region,
+                    },
+                  ]),
+              // One labelled row per filled field; a blank optional field
+              // has nothing to deliver to.
+              ...reviewFields.flatMap((field) => {
+                const value = (recipient[field.id] ?? "").trim();
+                if (!value) return [];
+                const option = field.options?.find((item) => item.id === value);
+                return [
+                  {
+                    label: field.label,
+                    value: option?.label ?? maskedRecipient(value, t),
+                    mono: !option,
+                  },
+                ];
+              }),
+              {
+                label: t("public.estimatedDelivery", {
+                  defaultValue: "Estimated delivery",
+                }),
+                value: productDeliveryLabel(product.definition, t, locale),
+              },
+              {
+                label: t("supplierPurchase.price", {
+                  defaultValue: "Price",
+                }),
+                value: expired
+                  ? t(
+                      "supplierPurchase.thisQuoteExpiredRefreshThePriceBefore",
+                      {
+                        defaultValue:
+                          "This quote expired. Refresh the price before continuing.",
+                      },
+                    )
+                  : t("supplierPurchase.priceValidSeconds", {
+                      defaultValue_one: "Price valid for {{amount}} second.",
+                      defaultValue: "Price valid for {{amount}} seconds.",
+                      count: secondsLeft,
+                      amount: formatNumber(secondsLeft),
+                    }),
+              },
+            ]}
+          />
+          {!pending && <ProductNotices notices={product.notices} />}
+          {quote.original_minor && quote.discount && (
+            <ReviewSummary
+              currency={quote.currency}
+              lines={[
+                {
+                  key: "subtotal",
+                  label: t("supplierPurchase.subtotal", {
+                    defaultValue: "Subtotal",
+                  }),
+                  amount_minor: quote.original_minor,
+                },
+                {
+                  key: "discount",
+                  label: reviewDiscountLabel(quote.discount, t, locale),
+                  amount_minor: "-" + quote.discount.amount_off_minor,
+                },
+              ]}
+              total={quote.amount_minor}
+            />
+          )}
+          <div className="shop-review-total">
+            <span className="shop-total-label">
+              {t("public.purchaseTotal", {
+                defaultValue: "Purchase total",
+              })}
+            </span>
+            <DiscountedPrice
+              size="summary"
+              price={{
+                currency: quote.currency,
+                amount_minor: quote.amount_minor,
+                original_minor: quote.original_minor,
+                discount: quote.discount,
+              }}
+            />
+          </div>
+          <ShopNextSteps
+            steps={[
+              t("supplierPurchase.weCreateYourOrderAtThisPrice", {
+                defaultValue: "We create your order at this price.",
+              }),
+              t("supplierPurchase.youPayFromYourPLAYORAWalletOn", {
+                defaultValue:
+                  "You pay from your PLAYORA wallet on the next page, before the deadline shown there. Nothing is charged until you pay. Top up first if your balance is low.",
+              }),
+              source.method === "code"
+                ? t(
+                    "supplierPurchase.deliveryStartsAfterPaymentIsVerifiedAnd",
+                    {
+                      defaultValue:
+                        "Delivery starts after payment is verified, and your code appears on your order page. If availability changes, support will review your order; you will not be charged extra.",
+                    },
+                  )
+                : t("supplierPurchase.deliveryStartsAfterPaymentIsVerifiedIf", {
+                    defaultValue:
+                      "Delivery starts after payment is verified. If availability changes, support will review your order; you will not be charged extra.",
+                  }),
+            ]}
+          />
+          {!pending && (
+            // The product terms being accepted, never in disclosures (§6.9).
+            <ActionFields error={consentMissing} busy={busy}>
+              <ConsentCheckbox
+                name="accept_terms"
+                label={t(
+                  "supplierPurchase.iConfirmTheDeliveryDetailsRegionPrice",
+                  {
+                    defaultValue:
+                      "I confirm the delivery details, region, price and product terms",
+                  },
+                )}
+                terms={
+                  <ShopTerms policy={policy}>
+                    <p>
+                      <Link
+                        to="/privacy"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {t("supplierPurchase.privacyNoticeOpensInANewTab", {
+                          defaultValue: "Privacy notice (opens in a new tab)",
+                        })}
+                      </Link>
+                    </p>
+                  </ShopTerms>
+                }
+                termsTitle={t("supplierPurchase.allCommercialTerms", {
+                  defaultValue: "Delivery, cancellation, refund and fee terms",
+                })}
+                version={session.data?.terms_version}
+                termsUrl={termsPage(session.data?.terms_version)}
+                binding={JSON.stringify([
+                  quote.id,
+                  quote.amount_minor,
+                  session.data?.terms_version,
+                ])}
+                checked={accepted}
+                onChange={(value) => {
+                  setAccepted(value);
+                  setConsentMissing(null);
+                }}
+              />
+            </ActionFields>
+          )}
+          {reviewNotices}
+          <div className="shop-actions">
+            {back && (
+              <Action variant="quiet" onClick={back.delivery.onClick}>
+                {t("public.back", { defaultValue: "Back" })}
+              </Action>
+            )}
+            {!(pending && !busy) &&
+              (expired ? (
+                <Action
+                  variant="secondary"
+                  disabled={disabled || !!pending}
+                  onClick={() => void refreshQuote()}
+                >
+                  {t("supplierPurchase.refreshPrice", {
+                    defaultValue: "Refresh price",
+                  })}
+                </Action>
+              ) : (
+                <Action
+                  variant="primary"
+                  size="lg"
+                  disabled={disabled || !!pending}
+                  onClick={() => void reserve()}
+                >
+                  {busy
+                    ? t("supplierPurchase.placingOrder", {
+                        defaultValue: "Placing order…",
+                      })
+                    : t("supplierPurchase.continueToPayment", {
+                        defaultValue: "Continue to payment",
+                      })}
+                </Action>
+              ))}
+          </div>
+        </section>
+      )}
+    </ShopDetailIntro>
+  );
+}
+
+/** A quantity the quote endpoint can read: digits, one optional decimal part. */
+function validQuantity(quantity: string) {
+  const parts = quantity.split(".");
+  return (
+    quantity.length <= 24 &&
+    parts.length <= 2 &&
+    parts.every((part) => /^[0-9]+$/.test(part))
   );
 }
 

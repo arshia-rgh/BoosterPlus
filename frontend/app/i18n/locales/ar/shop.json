@@ -88,7 +88,11 @@
     "sandboxProductSimulatedDelivery": "منتج تجريبي · تسليم محاكى",
     "supportedCountries": "بلدان الحساب المدعومة: {{countries}}.",
     "topUpDeliveryStarts": "يبدأ الشحن بعد التحقق من الدفع واكتمال تفاصيل التسليم.",
-    "topUpPrice": "سعر الشحن"
+    "topUpPrice": "سعر الشحن",
+    "priceKindDelivery": "{{kind}} · التسليم: {{delivery}}",
+    "globalPack": "تحقّق من منطقة حسابك. هذه حزمة عالمية.",
+    "packWorksOnlyIn": "تحقّق من منطقة حسابك. تعمل هذه الحزمة في {{region}} فقط.",
+    "deliveryAndRefundTerms": "شروط التسليم والاسترداد"
   },
   "editor": {
     "adminSignIn": "تسجيل دخول الإدارة",
@@ -595,7 +599,7 @@
     "shopPurchase": "شراء من المتجر",
     "signInToAddRecipientDetailsYour": "سجّل الدخول لإضافة تفاصيل المستلم. تُحفظ خياراتك.",
     "signInToContinue": "سجّل الدخول للمتابعة",
-    "sortBy": "الترتيب حسب",
+    "sortBy": "الترتيب",
     "staffDelivery": "تسليم موظفي PLAYORA",
     "stayWithPurchase": "البقاء مع الشراء",
     "stockRange": "{{range}} حزمة · {{stock}} في المخزون",
@@ -622,7 +626,24 @@
     "deliveryMethodLine": "التسليم: {{method}}",
     "enterYourField": "أدخل {{label}} الخاص بك.",
     "packs": "الحزم",
-    "packsLower": "الحزم"
+    "packsLower": "الحزم",
+    "all": "الكل",
+    "anyDelivery": "أي طريقة تسليم",
+    "back": "رجوع",
+    "breadcrumb": "مسار التنقل",
+    "categoryDiamonds": "الماسات",
+    "categoryPasses": "التصاريح",
+    "categoryBundles": "الباقات",
+    "clearFilters": "مسح عوامل التصفية",
+    "reviewYourPurchase": "راجع عملية الشراء",
+    "searchPlaceholder": "ماسات، تصاريح، باقات",
+    "tryAnotherSearch": "جرّب بحثًا آخر أو امسح عوامل التصفية.",
+    "heldForMinutes_zero": "محجوز لمدة {{amount}} دقيقة بعد المتابعة",
+    "heldForMinutes_one": "محجوز لمدة {{amount}} دقيقة بعد المتابعة",
+    "heldForMinutes_two": "محجوز لمدة {{amount}} دقيقة بعد المتابعة",
+    "heldForMinutes_few": "محجوز لمدة {{amount}} دقائق بعد المتابعة",
+    "heldForMinutes_many": "محجوز لمدة {{amount}} دقيقة بعد المتابعة",
+    "heldForMinutes_other": "محجوز لمدة {{amount}} دقيقة بعد المتابعة"
   },
   "publishedPrice": {
     "atEachOptionSMinimumQuantity": "عند الحد الأدنى للكمية لكل خيار",
@@ -941,7 +962,8 @@
     "weHavenTConfirmedWhetherYourOrderWas": "لم نتأكد بعد من حفظ طلبك. تحقق منه باستخدام الطلب نفسه قبل بدء عملية شراء أخرى.",
     "weHavenTConfirmedYourOrder": "لم نؤكد طلبك بعد",
     "youPayFromYourPLAYORAWalletOn": "ادفع من محفظة PLAYORA في الصفحة التالية قبل الموعد المحدد فيها. لن يُخصم شيء حتى تدفع. إذا لم يكفِ رصيدك، فاشحن محفظتك أولًا.",
-    "chooseField": "اختر {{label}}."
+    "chooseField": "اختر {{label}}.",
+    "price": "السعر"
   },
   "supplierRecipient": {
     "close": "إغلاق",
@@ -1083,5 +1105,16 @@
     "viewTheLatestWalletCredit": "عرض آخر رصيد أُضيف إلى المحفظة",
     "walletActivity": "نشاط المحفظة",
     "remainingRefundable": "المبلغ المتبقي القابل للاسترداد:"
+  },
+  "steps": {
+    "checkoutSteps": "خطوات الشراء",
+    "options": "الخيارات",
+    "delivery": "التسليم",
+    "review": "المراجعة"
+  },
+  "review": {
+    "detail": "التفصيل",
+    "value": "القيمة",
+    "whatHappensNext": "ما الخطوة التالية"
   }
 }

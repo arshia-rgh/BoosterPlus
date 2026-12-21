@@ -88,7 +88,11 @@
     "sandboxProductSimulatedDelivery": "Sandbox product · simulated delivery",
     "supportedCountries": "Supported account countries: {{countries}}.",
     "topUpDeliveryStarts": "Top-up delivery starts after verified payment and complete delivery details.",
-    "topUpPrice": "Top-up price"
+    "topUpPrice": "Top-up price",
+    "priceKindDelivery": "{{kind}} · Delivery: {{delivery}}",
+    "globalPack": "Check your account region. This is a Global pack.",
+    "packWorksOnlyIn": "Check your account region. This pack works only in {{region}}.",
+    "deliveryAndRefundTerms": "Delivery and refund terms"
   },
   "editor": {
     "adminSignIn": "Admin sign-in",
@@ -571,7 +575,7 @@
     "shopPurchase": "Shop purchase",
     "signInToAddRecipientDetailsYour": "Sign in to add recipient details. Your options are kept.",
     "signInToContinue": "Sign in to continue",
-    "sortBy": "Sort by",
+    "sortBy": "Sort",
     "staffDelivery": "PLAYORA staff delivery",
     "stayWithPurchase": "Stay with purchase",
     "stockRange": "{{range}} packs · {{stock}} in stock",
@@ -598,7 +602,20 @@
     "deliveryMethodLine": "Delivery: {{method}}",
     "enterYourField": "Enter your {{label}}.",
     "packs": "Packs",
-    "packsLower": "packs"
+    "packsLower": "packs",
+    "all": "All",
+    "anyDelivery": "Any delivery",
+    "back": "Back",
+    "breadcrumb": "Breadcrumb",
+    "categoryDiamonds": "Diamonds",
+    "categoryPasses": "Passes",
+    "categoryBundles": "Bundles",
+    "clearFilters": "Clear filters",
+    "reviewYourPurchase": "Review your purchase",
+    "searchPlaceholder": "Diamonds, passes, bundles",
+    "tryAnotherSearch": "Try another search or clear the filters.",
+    "heldForMinutes_one": "Held for {{amount}} minute after you continue",
+    "heldForMinutes_other": "Held for {{amount}} minutes after you continue"
   },
   "publishedPrice": {
     "atEachOptionSMinimumQuantity": "At each option’s minimum quantity",
@@ -909,7 +926,8 @@
     "weHavenTConfirmedWhetherYourOrderWas": "We haven’t confirmed whether your order was saved. Check this order using the same request before starting another purchase.",
     "weHavenTConfirmedYourOrder": "We haven’t confirmed your order",
     "youPayFromYourPLAYORAWalletOn": "You pay from your PLAYORA wallet on the next page, before the deadline shown there. Nothing is charged until you pay. Top up first if your balance is low.",
-    "chooseField": "Choose {{label}}."
+    "chooseField": "Choose {{label}}.",
+    "price": "Price"
   },
   "supplierRecipient": {
     "close": "Close",
@@ -1051,5 +1069,16 @@
     "viewTheLatestWalletCredit": "View the latest wallet credit",
     "walletActivity": "Wallet activity",
     "remainingRefundable": "Remaining refundable:"
+  },
+  "steps": {
+    "checkoutSteps": "Checkout steps",
+    "options": "Options",
+    "delivery": "Delivery",
+    "review": "Review"
+  },
+  "review": {
+    "detail": "Detail",
+    "value": "Value",
+    "whatHappensNext": "What happens next"
   }
 }

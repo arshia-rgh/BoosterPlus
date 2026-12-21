@@ -41,7 +41,12 @@ function mount(kind: "purchase" | "delivery" = "purchase", admin = false) {
       force((v) => v + 1);
     };
     return kind === "purchase" ? (
-      <SupplierPurchase product={product} unavailable={false} />
+      <SupplierPurchase
+        product={product}
+        unavailable={false}
+        crumbs={null}
+        problem={null}
+      />
     ) : (
       <SupplierDelivery data={delivery} admin={admin} refresh={reload} />
     );
@@ -66,7 +71,13 @@ const quote = () => ({
   expires_at: new Date(Date.now() + 60000).toISOString(),
   testing: true,
 });
+/** Options → Delivery (the canvas step order). */
+function toDelivery() {
+  const next = screen.queryByRole("button", { name: "Continue" });
+  if (next) fireEvent.click(next);
+}
 async function review() {
+  toDelivery();
   fireEvent.change(screen.getByLabelText("Player ID"), {
     target: { value: "private-player" },
   });
@@ -77,7 +88,7 @@ async function review() {
     target: { value: "private-password" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Review order" }));
-  await screen.findByRole("heading", { name: "Review your order" });
+  await screen.findByRole("heading", { name: "Review your purchase" });
 }
 beforeEach(() => {
   product = supplierProduct("account");
@@ -119,6 +130,7 @@ afterEach(() => {
 });
 it("validates required inputs, retires corrected errors, and keeps private values out of the quote", async () => {
   mount();
+  toDelivery();
   fireEvent.click(screen.getByRole("button", { name: "Review order" }));
   await waitFor(() => expect(screen.getByLabelText("Player ID")).toHaveFocus());
   await review();
@@ -129,16 +141,61 @@ it("validates required inputs, retires corrected errors, and keeps private value
   });
   await waitFor(() =>
     expect(
-      screen.getByRole("heading", { name: "Review your order" }),
+      screen.getByRole("heading", { name: "Review your purchase" }),
     ).toHaveFocus(),
   );
-  const destination = screen.getByLabelText("Delivery destination");
-  expect(destination).toHaveTextContent("Player ID••••er");
-  expect(destination).toHaveTextContent("ServerEurope");
-  expect(destination).not.toHaveTextContent(
+  // One labelled row per field; the secret field never appears.
+  expect(screen.getByRole("row", { name: /^Player ID/ })).toHaveTextContent(
+    "••••er",
+  );
+  expect(screen.getByRole("row", { name: /^Server/ })).toHaveTextContent(
+    "Europe",
+  );
+  const reviewCard = screen.getByRole("region", {
+    name: "Review your purchase",
+  });
+  expect(reviewCard).not.toHaveTextContent(
     /Game password|private-player|private-password/,
   );
   expect(screen.queryByText("private-password")).not.toBeInTheDocument();
+});
+it("keeps Review order enabled and busy while the price check runs (§6.1)", async () => {
+  vi.mocked(post).mockReturnValue(new Promise(() => {}));
+  mount();
+  toDelivery();
+  fireEvent.change(screen.getByLabelText("Player ID"), {
+    target: { value: "private-player" },
+  });
+  fireEvent.change(screen.getByLabelText("Server"), {
+    target: { value: "eu" },
+  });
+  fireEvent.change(screen.getByLabelText("Game password"), {
+    target: { value: "private-password" },
+  });
+  const button = screen.getByRole("button", { name: "Review order" });
+  button.focus();
+  fireEvent.click(button);
+  await waitFor(() => expect(button).toHaveAttribute("aria-busy", "true"));
+  expect(button).toBeEnabled();
+  expect(button).toHaveFocus();
+});
+it("returns to Options when the reservation rejects the quantity", async () => {
+  vi.mocked(post)
+    .mockResolvedValueOnce(quote())
+    .mockRejectedValueOnce(
+      Object.assign(new APIError("Quantity changed."), {
+        status: 422,
+        issues: [{ path: "quantity", message: "Use a supported quantity." }],
+      }),
+    );
+  mount();
+  await review();
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
+  expect(
+    await screen.findByRole("heading", { name: "Choose your options" }),
+  ).toBeVisible();
+  expect(screen.getByLabelText(/^Quantity/)).toBeVisible();
 });
 it("names a conflicting reservation and asks for a fresh review with consent reset", async () => {
   vi.mocked(post)
@@ -155,7 +212,7 @@ it("names a conflicting reservation and asks for a fresh review with consent res
   ).toBeVisible();
   expect(screen.queryByText("Quote changed upstream.")).not.toBeInTheDocument();
   expect(
-    screen.queryByRole("heading", { name: "Review your order" }),
+    screen.queryByRole("heading", { name: "Review your purchase" }),
   ).not.toBeInTheDocument();
   expect(post).toHaveBeenCalledTimes(2);
 });
@@ -192,8 +249,10 @@ it("invalidates a quote and protected draft when the published release changes",
     update();
   });
   expect(
-    screen.queryByRole("heading", { name: "Review your order" }),
+    screen.queryByRole("heading", { name: "Review your purchase" }),
   ).not.toBeInTheDocument();
+  // A new release starts again at Options, with the private draft cleared.
+  toDelivery();
   expect(screen.getByLabelText("Game password")).toHaveValue("");
 });
 it("clears private drafts and ignores a quote arriving after a session change", async () => {
@@ -205,6 +264,7 @@ it("clears private drafts and ignores a quote arriving after a session change", 
       }),
   );
   mount();
+  toDelivery();
   fireEvent.change(screen.getByLabelText("Player ID"), {
     target: { value: "private-player" },
   });
@@ -227,11 +287,16 @@ it("clears private drafts and ignores a quote arriving after a session change", 
     return Promise.resolve();
   });
   expect(
-    screen.queryByRole("heading", { name: "Review your order" }),
+    screen.queryByRole("heading", { name: "Review your purchase" }),
   ).not.toBeInTheDocument();
   expect(
     screen.queryByDisplayValue("private-password"),
   ).not.toBeInTheDocument();
+  // Back on Options, not stuck on a disabled Delivery step.
+  expect(screen.queryByLabelText("Game password")).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { name: "Choose your options" }),
+  ).toBeVisible();
 });
 it("clears revealed codes as soon as the order state changes", async () => {
   vi.mocked(post).mockResolvedValue({
@@ -379,6 +444,7 @@ it.each(["pending", "completed"])(
 );
 it("keeps typed private details until an explicit navigation decision", async () => {
   const { router } = mount();
+  toDelivery();
   fireEvent.change(screen.getByLabelText("Game password"), {
     target: { value: "private-password" },
   });
@@ -450,7 +516,7 @@ it("shows the published price when supplier ordering is unavailable without requ
     name: product.definition.title,
   });
   expect(
-    container.querySelector(".shop-product-intro .shop-published-price strong"),
+    container.querySelector(".shop-pd-price .shop-published-price strong"),
   ).toHaveTextContent("USD 5.75");
   expect(post).not.toHaveBeenCalled();
 });
@@ -552,14 +618,17 @@ it("shows the Global voucher restriction before quote and again before payment c
   product = supplierProduct("code");
   product.notices = [voucherRestriction];
   mount();
+  toDelivery();
   expect(
     screen.getByRole("note", { name: "Account restrictions" }),
   ).toHaveTextContent(voucherRestriction);
   fireEvent.click(screen.getByRole("button", { name: "Review order" }));
-  await screen.findByRole("heading", { name: "Review your order" });
+  await screen.findByRole("heading", { name: "Review your purchase" });
   expect(
-    screen.getAllByRole("note", { name: "Account restrictions" }),
-  ).toHaveLength(2);
+    within(
+      screen.getByRole("region", { name: "Review your purchase" }),
+    ).getByRole("note", { name: "Account restrictions" }),
+  ).toHaveTextContent(voucherRestriction);
   const confirm = screen.getByRole("button", { name: "Continue to payment" });
   expect(confirm).toBeEnabled();
   // Without the tick it names the checkbox and sends nothing (§6.9).
@@ -585,7 +654,8 @@ it("keeps restrictions visible when buying is unavailable", () => {
   expect(
     screen.getByRole("note", { name: "Account restrictions" }),
   ).toHaveTextContent(voucherRestriction);
-  expect(screen.getByRole("button", { name: "Review order" })).toBeDisabled();
+  // The delivery step can't be reached, so Options keeps them in view.
+  expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
   expect(post).not.toHaveBeenCalled();
 });
 it("does not invent restrictions for other or historical products", () => {
@@ -600,7 +670,8 @@ it("surfaces published country exclusions even when the structured region is glo
   product.definition.description =
     "Instant top-up. Not available for accounts in BR, ID.";
   mount();
-  const summary = screen.getByRole("region", { name: "Product summary" });
+  toDelivery();
+  const summary = screen.getByText(/^Check your account region\./);
   expect(summary).toHaveTextContent(
     "Not available for accounts in United States (US), Brazil (BR), Indonesia (ID).",
   );
@@ -608,31 +679,27 @@ it("surfaces published country exclusions even when the structured region is glo
 });
 
 it.each(["account", "code"] as const)(
-  "keeps Edit details in the review body so payment is the only footer primary (%s)",
+  "reviews inline with payment as the only primary and a quiet Back (%s)",
   async (method) => {
     product = supplierProduct(method);
     mount();
     if (method === "code") {
+      toDelivery();
       fireEvent.click(screen.getByRole("button", { name: "Review order" }));
-      await screen.findByRole("heading", { name: "Review your order" });
+      await screen.findByRole("heading", { name: "Review your purchase" });
     } else await review();
-    const edit = screen.getByRole("button", { name: "Edit details" });
-    expect(edit.closest(".form-dialog-body")).not.toBeNull();
-    expect(edit.closest(".form-dialog-foot")).toBeNull();
-    const footer = screen
-      .getByRole("dialog")
-      .querySelector(".form-dialog-foot");
-    // 04 §9.1: [Continue to payment] [Back]; Back is secondary.
+    const card = screen.getByRole("region", { name: "Review your purchase" });
     expect(
-      footer?.querySelectorAll("button:not(.purchase-review-back)"),
-    ).toHaveLength(1);
-    const back = within(footer as HTMLElement).getByRole("button", {
-      name: "Back",
-    });
-    expect(back).toHaveClass("secondary");
+      card.querySelectorAll('button[data-variant="primary"]'),
+    ).toHaveLength(0);
+    expect(
+      within(card).getByRole("button", { name: "Continue to payment" }),
+    ).not.toHaveClass("secondary");
+    const back = within(card).getByRole("button", { name: "Back" });
+    expect(back).toHaveAttribute("data-variant", "quiet");
     fireEvent.click(back);
     expect(
-      screen.queryByRole("heading", { name: "Review your order" }),
+      screen.queryByRole("heading", { name: "Review your purchase" }),
     ).toBeNull();
     expect(screen.getByRole("button", { name: "Review order" })).toBeVisible();
   },
@@ -640,6 +707,7 @@ it.each(["account", "code"] as const)(
 
 it("states a failed price check beside Review order, not in the field summary", async () => {
   mount();
+  toDelivery();
   vi.mocked(post).mockRejectedValueOnce(new Error("network"));
   fireEvent.change(screen.getByLabelText("Player ID"), {
     target: { value: "private-player" },
@@ -662,37 +730,20 @@ it("states a failed price check beside Review order, not in the field summary", 
   expect(action.nextElementSibling).toBe(note);
   expect(document.querySelector(".catalog-issues")).toBeNull();
 });
-it("returns focus to Review order on Close, and to the first field on Back (Y3)", async () => {
+it("returns focus to the first field on Back, and to the options heading from Back to options (Y3)", async () => {
   mount();
-  fireEvent.change(screen.getByLabelText("Player ID"), {
-    target: { value: "private-player" },
+  await review();
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  // Back returns to edit: the step's first field takes focus.
+  await waitFor(() => {
+    expect(screen.getByLabelText("Player ID")).toHaveFocus();
   });
-  fireEvent.change(screen.getByLabelText("Server"), {
-    target: { value: "eu" },
-  });
-  fireEvent.change(screen.getByLabelText("Game password"), {
-    target: { value: "private-password" },
-  });
-  const opener = screen.getByRole("button", { name: "Review order" });
-  // A keyboard user: the opener has focus when the review opens.
-  opener.focus();
-  fireEvent.click(opener);
-  await screen.findByRole("heading", { name: "Review your order" });
-  fireEvent.click(screen.getByRole("button", { name: "Close form" }));
+  expect(screen.getByLabelText("Player ID")).toHaveValue("private-player");
+  fireEvent.click(screen.getByRole("button", { name: "Back to options" }));
   await waitFor(() => {
     expect(
-      screen.queryByRole("heading", { name: "Review your order" }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("heading", { name: "Choose your options" }),
+    ).toHaveFocus();
   });
-  // Close returns focus to Review order, not into the form's first field.
-  await waitFor(() => {
-    expect(screen.getByRole("button", { name: "Review order" })).toHaveFocus();
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Review order" }));
-  await screen.findByRole("heading", { name: "Review your order" });
-  fireEvent.click(screen.getByRole("button", { name: "Back" }));
-  // Back returns to edit: the form's first field (Quantity) takes focus.
-  await waitFor(() => {
-    expect(screen.getByLabelText(/^Quantity/)).toHaveFocus();
-  });
+  expect(screen.getByLabelText(/^Quantity/)).toHaveValue("0.5");
 });

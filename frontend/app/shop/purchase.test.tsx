@@ -138,17 +138,17 @@ function mount(search = "") {
   return { ...render(<RouterProvider router={router} />), router };
 }
 async function review() {
-  await screen.findByText("Fixture item");
+  await screen.findByRole("heading", { level: 1, name: "Fixture item" });
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   expect(
     screen.getByRole("heading", { name: "Where should we deliver?" }),
   ).toHaveFocus();
-  fireEvent.change(screen.getByLabelText("Player ID (required)"), {
+  fireEvent.change(screen.getByLabelText("Player ID"), {
     target: { value: "private-recipient" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Review order" }));
   expect(
-    screen.getByRole("heading", { name: "Review your order" }),
+    screen.getByRole("heading", { name: "Review your purchase" }),
   ).toHaveFocus();
   fireEvent.click(screen.getByRole("checkbox"));
 }
@@ -161,9 +161,7 @@ it("keeps private fields out of browsing, signs in first and preserves safe inte
     "href",
     "/login?returnTo=%2Fgames%2Ffixture%2Fshop%2Fproduct",
   );
-  expect(
-    screen.queryByLabelText("Player ID (required)"),
-  ).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("Player ID")).not.toBeInTheDocument();
   expect(
     within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole(
       "link",
@@ -188,7 +186,8 @@ it("locks an uncertain reservation and retries exactly once with its original ke
     ).toHaveFocus(),
   );
   expect(post).toHaveBeenCalledTimes(1);
-  expect(screen.getByRole("button", { name: "Edit recipient" })).toBeDisabled();
+  // The selection is locked: no way back to change it while uncertain.
+  expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
   expect(screen.queryByText("private-recipient")).not.toBeInTheDocument();
   const initial = vi.mocked(post).mock.calls[0]?.[1];
   fireEvent.click(screen.getByRole("button", { name: "Retry reservation" }));
@@ -224,9 +223,7 @@ it("retains a draft across transport refresh and requires fresh acceptance after
   });
   await screen.findByText(/This product changed while you were ordering/);
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-  expect(screen.getByLabelText("Player ID (required)")).toHaveValue(
-    "private-recipient",
-  );
+  expect(screen.getByLabelText("Player ID")).toHaveValue("private-recipient");
   fireEvent.click(screen.getByRole("button", { name: "Review order" }));
   expect(screen.getByRole("checkbox")).not.toBeChecked();
 });
@@ -285,8 +282,8 @@ it("removes obsolete recipient fields after publication changes before another r
   });
   await screen.findByText(/This product changed while you were ordering/);
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-  expect(screen.queryByLabelText("Player ID (required)")).toBeNull();
-  fireEvent.change(screen.getByLabelText("Server ID (required)"), {
+  expect(screen.queryByLabelText("Player ID")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Server ID"), {
     target: { value: "new-server" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Review order" }));
@@ -303,43 +300,72 @@ it("removes obsolete recipient fields after publication changes before another r
   );
 });
 
-it("reviews a purchase in a modal with masked details, the accepted terms in view and a working way back", async () => {
+it("reviews a purchase inline with masked details, the accepted terms in view and a working way back", async () => {
   product.definition.policy.delivery_terms = "Exact delivery terms";
   product.definition.policy.reservation_minutes = 30;
   mount();
   await review();
-  const dialog = screen.getByRole("dialog", { name: "Review your order" });
-  const details = within(dialog).getByRole("region", { name: "Your details" });
-  expect(details).toHaveTextContent("Player ID••••nt");
-  expect(dialog).not.toHaveTextContent("private-recipient");
-  const next = within(dialog).getByRole("region", {
-    name: "What happens next",
-  });
-  expect(next).toHaveTextContent("We reserve this product for 30 minutes");
-  expect(next).toHaveTextContent(/PLAYORA wallet/);
+  const card = screen.getByRole("region", { name: "Review your purchase" });
+  const table = within(card).getByRole("table");
+  expect(
+    within(table).getByRole("row", { name: /^Player ID/ }),
+  ).toHaveTextContent("••••nt");
+  expect(card).not.toHaveTextContent("private-recipient");
+  // Engineer review round 1 (#561): the platform, the money steps before
+  // consent, and no empty step card beside the review.
+  expect(
+    within(table).getByRole("row", { name: /^Platform/ }),
+  ).toHaveTextContent("Test platform");
+  expect(
+    within(card).getByRole("region", { name: "What happens next" }),
+  ).toHaveTextContent(/Nothing is charged until you pay\./);
+  expect(document.getElementById("shop-purchase-form")).toHaveAttribute(
+    "hidden",
+  );
+  expect(
+    within(table).getByRole("row", { name: /Reservation/ }),
+  ).toHaveTextContent("Held for 30 minutes after you continue");
   // Terms being accepted sit in the consent box above the tick (§6.9).
-  const terms = within(dialog).getByRole("region", {
+  const terms = within(card).getByRole("region", {
     name: "Delivery, cancellation, refund and fee terms",
   });
   expect(terms).toHaveTextContent("Exact delivery terms");
   expect(terms.closest(".disclosure")).toBeNull();
   expect(
-    within(dialog).getByRole("checkbox", {
+    within(card).getByRole("checkbox", {
       name: /^I confirm the recipient, compatibility, price and delivery terms/,
     }),
   ).toBeChecked();
-  fireEvent.click(within(dialog).getByRole("button", { name: "Close form" }));
-  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  fireEvent.click(within(card).getByRole("button", { name: "Back" }));
+  expect(
+    screen.queryByRole("region", { name: "Review your purchase" }),
+  ).not.toBeInTheDocument();
   expect(
     screen.getByRole("heading", { name: "Where should we deliver?" }),
   ).toHaveFocus();
-  expect(screen.getByLabelText("Player ID (required)")).toHaveValue(
-    "private-recipient",
-  );
+  expect(screen.getByLabelText("Player ID")).toHaveValue("private-recipient");
   fireEvent.click(screen.getByRole("button", { name: "Review order" }));
   expect(
-    screen.getByRole("heading", { name: "Review your order" }),
+    screen.getByRole("heading", { name: "Review your purchase" }),
   ).toHaveFocus();
+});
+it("names only the chosen pack's region in the region note (#561)", async () => {
+  const first = product.definition.variants[0];
+  if (!first) throw Error("Missing fixture variant");
+  product.definition.variants.push({
+    ...first,
+    key: "brazil",
+    label: "Brazil pack",
+    region: "Brazil",
+  });
+  product.available = { ...product.available, brazil: 4 };
+  mount();
+  await screen.findByRole("heading", { level: 1, name: "Fixture item" });
+  fireEvent.click(screen.getByRole("button", { name: "Brazil pack" }));
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  const note = screen.getByText(/^Check your account region\./);
+  expect(note).toHaveTextContent("This pack works only in Brazil.");
+  expect(note).not.toHaveTextContent("Test region");
 });
 it("leaves out a region the item line already names", async () => {
   const variant = product.definition.variants[0];
@@ -348,48 +374,43 @@ it("leaves out a region the item line already names", async () => {
   variant.region = "Global";
   mount();
   await review();
-  const buying = within(screen.getByRole("dialog")).getByRole("region", {
-    name: "What you’re buying",
-  });
-  expect(buying).not.toHaveTextContent("Region");
-  expect(buying).not.toHaveTextContent("Product");
-  expect(buying).toHaveTextContent("Quantity1");
+  const table = within(
+    screen.getByRole("region", { name: "Review your purchase" }),
+  ).getByRole("table");
+  expect(within(table).queryByRole("row", { name: /^Region/ })).toBeNull();
+  expect(
+    within(table).getByRole("row", { name: /Quantity/ }),
+  ).toHaveTextContent("1");
 });
-it("suspends the review so a leave prompt can be reached, then returns to it", async () => {
+it("keeps the review when a leave prompt is answered with Stay", async () => {
   const { router } = mount();
   await review();
   await act(async () => {
     await router.navigate("/games/fixture/shop");
   });
-  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   const stay = screen.getByRole("button", { name: "Stay with purchase" });
   expect(stay).toBeVisible();
   fireEvent.click(stay);
-  await screen.findByRole("dialog", { name: "Review your order" });
+  expect(
+    screen.getByRole("region", { name: "Review your purchase" }),
+  ).toBeInTheDocument();
   expect(screen.getByRole("checkbox")).toBeChecked();
 });
-it("asks before closing an uncertain reservation and keeps its recovery on the page", async () => {
+it("keeps an uncertain reservation's recovery on the page with no way back", async () => {
   vi.mocked(post).mockRejectedValueOnce(new Error("Network interrupted"));
   mount();
   await review();
   fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
   await screen.findByRole("button", { name: "Retry reservation" });
-  // The dialog's guard hears that the request has settled in an effect.
-  const closeForm = screen.getByRole("button", { name: "Close form" });
-  await waitFor(() => {
-    expect(closeForm).toBeEnabled();
-  });
-  fireEvent.click(closeForm);
   expect(
-    screen.getByRole("heading", {
-      name: "We couldn’t confirm your reservation",
-    }),
+    screen.getByRole("region", { name: "Reservation recovery" }),
   ).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Close" }));
-  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
   expect(
-    screen.getByRole("button", { name: "Retry reservation" }),
-  ).toBeVisible();
+    within(screen.getByRole("list", { name: "Checkout steps" })).queryByRole(
+      "button",
+    ),
+  ).toBeNull();
 });
 
 it("identifies and focuses invalid recipient fields while retaining every entered value", async () => {
@@ -401,10 +422,10 @@ it("identifies and focuses invalid recipient fields while retaining every entere
     max_length: 16,
   });
   mount();
-  await screen.findByText("Fixture item");
+  await screen.findByRole("heading", { level: 1, name: "Fixture item" });
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-  const player = screen.getByLabelText("Player ID (required)");
-  const server = screen.getByLabelText("Server ID (required)");
+  const player = screen.getByLabelText("Player ID");
+  const server = screen.getByLabelText("Server ID");
   const submit = screen.getByRole("button", { name: "Review order" });
   fireEvent.change(player, { target: { value: "x".repeat(33) } });
   fireEvent.change(server, { target: { value: "1234" } });
@@ -430,7 +451,7 @@ it("identifies and focuses invalid recipient fields while retaining every entere
   fireEvent.change(server, { target: { value: "1234" } });
   fireEvent.click(submit);
   expect(
-    screen.getByRole("heading", { name: "Review your order" }),
+    screen.getByRole("heading", { name: "Review your purchase" }),
   ).toHaveFocus();
   expect(post).not.toHaveBeenCalled();
 });
@@ -444,28 +465,49 @@ it("counts recipient Unicode characters consistently and allows blank optional f
     max_length: 8,
   });
   mount();
-  await screen.findByText("Fixture item");
+  await screen.findByRole("heading", { level: 1, name: "Fixture item" });
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-  fireEvent.change(screen.getByLabelText("Player ID (required)"), {
+  fireEvent.change(screen.getByLabelText("Player ID"), {
     target: { value: "🎮".repeat(32) },
   });
   fireEvent.click(screen.getByRole("button", { name: "Review order" }));
   expect(
-    screen.getByRole("heading", { name: "Review your order" }),
+    screen.getByRole("heading", { name: "Review your purchase" }),
   ).toHaveFocus();
-  expect(screen.getByText("Not provided")).toBeInTheDocument();
+  // One labelled row per filled field; a blank optional one is left out.
+  expect(screen.getByRole("row", { name: /^Player ID/ })).toHaveTextContent(
+    "••••🎮🎮",
+  );
+  expect(screen.queryByRole("row", { name: /^Extra ID/ })).toBeNull();
+  expect(
+    screen.getByRole("region", { name: "Review your purchase" }),
+  ).not.toHaveTextContent("Not provided");
 });
 
 it("shows the published price in the manual product introduction before sign-in", async () => {
   signedIn = false;
   const { container } = mount();
-  await screen.findByText("Fixture item");
+  await screen.findByRole("heading", { level: 1, name: "Fixture item" });
   expect(
-    container.querySelector(".shop-product-intro .shop-published-price strong"),
+    container.querySelector(".shop-pd-price .shop-published-price strong"),
   ).toHaveTextContent("USD 12.34");
   expect(post).not.toHaveBeenCalled();
 });
 
+it("lets a customer read the delivery and refund terms before choosing (owner, 21 Dec 2026)", async () => {
+  signedIn = false;
+  product.definition.policy.delivery_terms = "Exact delivery terms";
+  mount();
+  await screen.findByRole("heading", { level: 1, name: "Fixture item" });
+  const terms = screen.getByRole("button", {
+    name: "Delivery and refund terms",
+  });
+  expect(terms).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(terms);
+  expect(terms).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByText("Exact delivery terms")).toBeVisible();
+  expect(post).not.toHaveBeenCalled();
+});
 it("refetches the price and stock after a discount conflict and requires fresh consent", async () => {
   token = "expired";
   vi.mocked(post)
@@ -526,12 +568,12 @@ it("blocks stale prices during refresh and requires fresh consent for a same-tot
   });
   expect(post).not.toHaveBeenCalled();
 });
-it("offers a Packs stepper only when the quantity can change, without a misleading price (R-066)", async () => {
+it("offers a Quantity stepper only when the quantity can change, without a misleading price (R-066)", async () => {
   product.available.fixture = 3;
   const view = mount();
-  await screen.findByText("Fixture item");
-  const input = screen.getByRole("spinbutton", { name: "Packs" });
-  const summary = screen.getByRole("complementary", { name: "Purchase total" });
+  await screen.findByRole("heading", { level: 1, name: "Fixture item" });
+  const input = screen.getByRole("spinbutton", { name: "Quantity" });
+  const summary = screen.getByRole("group", { name: "Purchase total" });
   fireEvent.change(input, { target: { value: "" } });
   expect(input).toHaveValue("");
   expect(summary).toHaveTextContent("Enter a whole number from 1 to 2.");
@@ -548,10 +590,10 @@ it("offers a Packs stepper only when the quantity can change, without a misleadi
   view.unmount();
   product.available.fixture = 1;
   mount();
-  await screen.findByText("Fixture item");
-  expect(screen.queryByRole("spinbutton", { name: "Packs" })).toBeNull();
+  await screen.findByRole("heading", { level: 1, name: "Fixture item" });
+  expect(screen.queryByRole("spinbutton", { name: "Quantity" })).toBeNull();
   expect(
-    screen.getByRole("complementary", { name: "Purchase total" }),
+    screen.getByRole("group", { name: "Purchase total" }),
   ).toHaveTextContent("USD 12.34");
   expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
 });
@@ -563,8 +605,8 @@ it.each([0, 1])(
     if (!variant) throw Error("Missing fixture variant");
     variant.min_quantity = 2;
     mount();
-    await screen.findByText("Fixture item");
-    const summary = screen.getByRole("complementary", {
+    await screen.findByRole("heading", { level: 1, name: "Fixture item" });
+    const summary = screen.getByRole("group", {
       name: "Purchase total",
     });
     expect(summary).toHaveTextContent(
@@ -579,41 +621,35 @@ it.each([0, 1])(
 
 it("can choose the only available variant after following a retired variant link", async () => {
   mount("?variant=retired");
-  const select = await screen.findByLabelText("Option", { exact: true });
-  expect(select).toHaveValue("");
-  expect(
-    screen.getByRole("option", { name: "Choose an available option" }),
-  ).toBeVisible();
+  const packs = await screen.findByRole("group", { name: "Packs" });
+  const chip = within(packs).getByRole("button", { name: "Fixture variant" });
+  expect(chip).toHaveAttribute("aria-pressed", "false");
   expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
-  fireEvent.change(select, { target: { value: "fixture" } });
-  expect(select).toHaveValue("fixture");
+  fireEvent.click(chip);
+  expect(chip).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
 });
 
 it("links completed steps back with the recipient kept (§6.5)", async () => {
   mount();
   await review();
-  const dialog = screen.getByRole("dialog", { name: "Review your order" });
-  fireEvent.click(
-    within(
-      within(dialog).getByRole("list", { name: "Checkout steps" }),
-    ).getByRole("button", { name: "Details (go back)" }),
-  );
-  expect(
-    screen.queryByRole("dialog", { name: "Review your order" }),
-  ).not.toBeInTheDocument();
-  expect(screen.getByLabelText("Player ID (required)")).toHaveValue(
-    "private-recipient",
-  );
   fireEvent.click(
     within(screen.getByRole("list", { name: "Checkout steps" })).getByRole(
       "button",
-      { name: "Choose (go back)" },
+      { name: "Delivery (go back)" },
+    ),
+  );
+  expect(
+    screen.queryByRole("region", { name: "Review your purchase" }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByLabelText("Player ID")).toHaveValue("private-recipient");
+  fireEvent.click(
+    within(screen.getByRole("list", { name: "Checkout steps" })).getByRole(
+      "button",
+      { name: "Options (go back)" },
     ),
   );
   expect(screen.getByRole("button", { name: "Continue" })).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-  expect(screen.getByLabelText("Player ID (required)")).toHaveValue(
-    "private-recipient",
-  );
+  expect(screen.getByLabelText("Player ID")).toHaveValue("private-recipient");
 });

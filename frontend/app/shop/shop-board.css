@@ -1,0 +1,695 @@
+/* Card #561: the Shop and ShopProduct pages as the canvas boards draw them.
+   Logical properties throughout so Arabic mirrors without extra rules. */
+@layer features {
+  /* ---- Shop list ---------------------------------------------------- */
+  .shop-browse {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    padding-block-start: var(--space-10);
+  }
+  /* The board's segmented control (.seg, inline-flex) fits its options. */
+  .shop-browse > .segmented-control {
+    align-self: flex-start;
+  }
+  .shop-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-4);
+    margin: 0;
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .shop-filter {
+    flex: 1 1 180px;
+  }
+  .shop-filter-search {
+    flex: 2 1 280px;
+  }
+  .shop-filter-error {
+    display: grid;
+    gap: var(--space-1);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .shop-filter-error > p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+  }
+  .shop-filter-error-icon {
+    color: var(--danger);
+  }
+
+  .shop-tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .shop-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+  }
+  /* The ring is drawn above the art, below the stretched link. */
+  .shop-tile::before {
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-raised);
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--line);
+    content: "";
+    pointer-events: none;
+    transition: box-shadow var(--dur-base) var(--ease-out);
+  }
+  /* #560 precedent (DESIGN §10.2): priced cards change their ring only,
+     to the same --line-control as .game-offer and .game-package. */
+  @media (hover: hover) {
+    .shop-tile:hover::before {
+      box-shadow: inset 0 0 0 1px var(--line-control);
+    }
+  }
+  .shop-tile:focus-within {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .shop-tile-link:focus-visible {
+    outline: none;
+  }
+  .shop-tile-media {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background:
+      radial-gradient(
+        60% 60% at 50% 45%,
+        var(--game-glow, transparent),
+        transparent 70%
+      ),
+      var(--surface-sunken);
+  }
+  .shop-tile-media .shop-artwork:not(.shop-artwork-unavailable) {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    padding: 14px;
+    object-fit: contain;
+  }
+  .shop-tile-region {
+    position: absolute;
+    inset-block-start: var(--space-3);
+    inset-inline-start: var(--space-3);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-inline-size: calc(100% - var(--space-6));
+    min-block-size: 26px;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-3);
+    color: var(--text-muted);
+    font-size: var(--fs-micro);
+    font-weight: 500;
+    line-height: 1.3;
+    /* Wraps, never clips: the region names stay readable at 200% text. */
+    overflow-wrap: anywhere;
+  }
+  /* Resets the legacy badge chrome (shop.css); the flags never shrink. */
+  .shop-tile-region .shop-region-badge {
+    position: static;
+    display: inline-flex;
+    flex: none;
+    flex-wrap: nowrap;
+    gap: var(--space-1);
+    max-inline-size: none;
+    min-block-size: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .shop-tile-region .shop-region-badge :is(img, svg) {
+    display: block;
+    flex: none;
+    inline-size: 16px;
+    block-size: 12px;
+    margin: 0;
+  }
+  .shop-tile-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    padding: var(--space-4);
+  }
+  .shop-tile-body > p {
+    margin: 0;
+    font-size: var(--fs-small);
+  }
+  .shop-tile-title {
+    margin: 0;
+    font-size: var(--fs-body);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .shop-tile-link {
+    color: var(--text);
+    text-decoration: none;
+  }
+  /* The whole card is the link (board: card lift). */
+  .shop-tile-link::after {
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-raised);
+    content: "";
+  }
+  .shop-tile-availability {
+    color: var(--warning);
+  }
+  .shop-tile-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    margin-block-start: auto;
+  }
+  .shop-tile-cta {
+    color: var(--action);
+    font-size: var(--fs-small);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .shop-tile:hover .shop-tile-cta {
+    color: var(--action-hover);
+  }
+  /* Only the picture dims; the region pill keeps its contrast. A filter,
+     not opacity, so it never fights the art's loading fade. */
+  .shop-tile[data-unavailable] .shop-artwork {
+    filter: brightness(0.6) saturate(0.6);
+  }
+  .shop-sk {
+    display: block;
+    block-size: 14px;
+    border-radius: var(--radius-xs);
+    background: var(--surface-2);
+  }
+  .shop-sk[data-w="70"] {
+    inline-size: 70%;
+  }
+  .shop-sk[data-w="50"] {
+    inline-size: 50%;
+  }
+  .shop-sk[data-w="30"] {
+    inline-size: 30%;
+  }
+  .shop-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-12) var(--space-6);
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+    text-align: center;
+  }
+  .shop-empty > :is(h1, h2, h3, p) {
+    margin: 0;
+  }
+  .shop-empty-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 56px;
+    block-size: 56px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    color: var(--text-muted);
+  }
+  .shop-more {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  /* ---- Shop product -------------------------------------------------- */
+  .shop-detail {
+    padding-block-start: var(--space-8);
+  }
+  .shop-pd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-8);
+  }
+  .shop-pd-main {
+    display: flex;
+    flex: 1 1 520px;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+  }
+  .shop-pd-main > * {
+    margin: 0;
+  }
+  .shop-pd-media {
+    display: flex;
+    flex: 1 1 380px;
+    flex-direction: column;
+    gap: var(--space-4);
+    order: -1;
+    min-width: 0;
+  }
+  .shop-pd-art {
+    position: relative;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: var(--radius-xl);
+    background:
+      radial-gradient(
+        60% 60% at 50% 45%,
+        var(--game-glow, transparent),
+        transparent 70%
+      ),
+      var(--surface-sunken);
+    box-shadow: var(--rim-aperture);
+  }
+  /* shop.css (legacy) still loads with the news pages: undo its frame. */
+  :is(.shop-tile-media, .shop-pd-art) .shop-artwork {
+    max-inline-size: none;
+    border: 0;
+    border-radius: inherit;
+    background: none;
+  }
+  .shop-pd-art .shop-artwork {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    padding: var(--space-10);
+    object-fit: contain;
+  }
+  .shop-pd-about {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .shop-pd-about > * {
+    margin: 0;
+  }
+  .shop-pd-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-4);
+  }
+  .shop-pd-price > .game-subtle {
+    font-size: var(--fs-small);
+  }
+  .shop-published-price :is(strong, .ui-price-range strong) {
+    color: var(--money);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .shop-step-card {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+    margin: 0;
+    padding: var(--space-6);
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .shop-step-card[hidden] {
+    display: none;
+  }
+  /* The fields of a step card, as one disableable group (supplier flow). */
+  .shop-step-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  :is(.shop-step-card, .shop-step-fields) > :is(h2, p) {
+    margin: 0;
+  }
+  /* Board: the step's primary action keeps its own width. */
+  :is(.shop-step-card, .shop-step-fields) > :is(button, a) {
+    align-self: flex-start;
+  }
+  .shop-field {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .shop-label {
+    font-size: var(--fs-small);
+    font-weight: 500;
+  }
+  .shop-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .shop-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 40px;
+    padding-inline: 14px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--text-muted);
+    font: inherit;
+    font-size: var(--fs-small);
+    cursor: pointer;
+    transition:
+      background var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .shop-chip:hover {
+      background: var(--surface-3);
+      color: var(--text);
+    }
+  }
+  /* The board's 52 px primary actions: the legacy form rule (44 px)
+     outranks the base layer's large size inside the step cards. */
+  .shop-step-card .button[data-size="lg"] {
+    min-block-size: var(--control-h-lg);
+    border-radius: var(--radius-md);
+  }
+  .shop-pd-about [dir="auto"] {
+    text-align: start;
+  }
+  .shop-chip[data-selected] {
+    cursor: default;
+  }
+  .shop-chip:is([aria-pressed="true"], [data-selected]) {
+    background: var(--action);
+    box-shadow: none;
+    color: var(--on-action);
+    font-weight: 600;
+  }
+  .shop-chip:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .shop-quantity {
+    max-inline-size: 220px;
+  }
+  .shop-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+  .shop-fields input {
+    font-family: var(--font-mono);
+  }
+  .shop-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  /* Scoped: orders' boost review dialog also uses .shop-review-total. */
+  .shop-detail :is(.shop-step-total, .shop-review-total) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+  .shop-detail
+    .shop-review-total
+    :is(.shop-published-price, .ui-price, strong) {
+    color: var(--money);
+    font-size: var(--fs-title);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .shop-total[data-updating="true"] > :not([role="status"]) {
+    opacity: 0.55;
+  }
+  /* The storefront type scale (features layer) would size these as h3s. */
+  .shop-step-card .consent-terms :is(h3, h4) {
+    font-size: var(--fs-small);
+  }
+  /* The same spacing as these terms in the About disclosure. */
+  .shop-step-card .consent-terms * + :is(h3, h4) {
+    margin-block-start: var(--space-3);
+  }
+  /* A loading tile has no art yet, so no game glow (DESIGN §3.5). */
+  .shop-tile-skeleton .shop-tile-media {
+    background: var(--surface-2);
+  }
+  .shop-mono {
+    font-family: var(--font-mono);
+  }
+  .shop-leave:empty {
+    display: none;
+  }
+
+  .shop-review-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    box-shadow: inset 0 0 0 1px var(--line);
+    font-size: var(--fs-control);
+  }
+  .shop-review-table :is(th, td) {
+    padding: 14px var(--space-4);
+    border-block-end: 1px solid var(--line);
+    text-align: start;
+    vertical-align: middle;
+  }
+  .shop-review-table thead th {
+    padding-block: var(--space-3);
+    background: var(--surface-sunken);
+    color: var(--text-subtle);
+    font-size: var(--fs-micro);
+    font-weight: 500;
+  }
+  .shop-review-table tbody th {
+    font-weight: 600;
+  }
+  .shop-review-table tbody tr:last-child :is(th, td) {
+    border-block-end: 0;
+  }
+
+  /* Board: tables stack as label / value rows below 1280. */
+  @media not (min-width: 1280px) {
+    .shop-review-table thead {
+      display: none;
+    }
+    .shop-review-table :is(tbody, tr, th, td) {
+      display: block;
+    }
+    .shop-review-table tr {
+      padding-block: 10px;
+      border-block-end: 1px solid var(--line);
+    }
+    .shop-review-table tbody tr:last-child {
+      border-block-end: 0;
+    }
+    .shop-review-table :is(th, td) {
+      padding: 5px var(--space-4);
+      border: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  @media not (min-width: 1024px) {
+    .shop-pd-art {
+      aspect-ratio: 16 / 9;
+    }
+    /* Stacked: the art, then the purchase, then About, so the visual
+       order matches the reading and focus order (WCAG 1.3.2, 2.4.3). */
+    .shop-pd {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .shop-pd-media {
+      display: contents;
+    }
+    /* In the column its 520 px basis would become a height floor. */
+    .shop-pd-main {
+      flex: none;
+    }
+    /* Keep the top of a centred subject in the 16:9 crop. */
+    .shop-pd-art .shop-item-own-art img {
+      object-position: 50% 30%;
+    }
+    /* A definite width: a stretched one doesn't size the aspect ratio. */
+    .shop-pd-art {
+      flex: none;
+      order: -1;
+      inline-size: 100%;
+    }
+    .shop-pd-about {
+      order: 1;
+    }
+  }
+  @media not (min-width: 768px) {
+    .shop-tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .shop-fields {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .shop-tile-body {
+      padding: var(--space-3);
+    }
+  }
+}
+
+/* R-066 amount tile, for an item with neither its own art nor a cut-out
+   (was in shop-direction.css, which this page no longer loads). */
+@layer features {
+  .shop-amount-tile {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: var(--space-1);
+    padding-inline: var(--space-4);
+    text-align: center;
+  }
+  .shop-amount-tile strong {
+    color: var(--text);
+    font-size: var(--fs-h1);
+    font-weight: 560;
+    line-height: 1.08;
+    font-variant-numeric: tabular-nums;
+  }
+  .shop-amount-tile[data-name]::before {
+    content: attr(data-name);
+    color: var(--text);
+    font-size: var(--fs-h2);
+    font-weight: 560;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  .shop-amount-tile span {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    font-weight: 500;
+  }
+  .shop-tile-media .shop-amount-tile strong {
+    font-size: var(--fs-kpi);
+  }
+  :where(.shop-tile-media) .shop-amount-tile[data-name]::before {
+    font-size: var(--fs-h3);
+  }
+}
+
+/* Owner, 21 Dec 2026 (#561 Q3): the product's terms under the About card. */
+@layer features {
+  .shop-pd-terms :is(h3, h4) {
+    margin-block: var(--space-3) var(--space-1);
+    font-size: var(--fs-small);
+  }
+  /* Fine print stays below the About description in the hierarchy. */
+  .shop-pd-terms p {
+    color: var(--text-muted);
+  }
+}
+
+/* The review's "What happens next" (engineer review round 1, #561). */
+@layer features {
+  .shop-next {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .shop-next h3 {
+    margin: 0;
+    font-size: var(--fs-small);
+  }
+  .shop-next ol {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding-inline-start: var(--space-5);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+}
+
+/* The board's headline price (28 px). The shared type scale sets every
+   .experience price-range figure at 0,3,1 (type-scale.css), above the
+   lint's 0,3,0, so this one override sits in the overrides layer. */
+@layer overrides {
+  .shop-pd-price .shop-published-price strong {
+    font-size: var(--fs-kpi);
+  }
+  /* The board's review total (22 px), below the headline price; the
+     shared summary price would set it at --fs-h2. */
+  .shop-detail
+    .shop-review-total
+    :is(.ui-price-now, .ui-money-currency, .ui-money-number) {
+    font-size: var(--fs-title);
+  }
+}
+
+/* Designer review round 1 (#561): an item's own art fills its frame with
+   no matte, the rim is drawn above it, and a failed picture says so
+   centred, clear of the region pill. */
+@layer features {
+  :is(.shop-tile-media, .shop-pd-art) .shop-item-own-art {
+    inline-size: 100%;
+    block-size: 100%;
+    padding: 0;
+    border-radius: inherit;
+    background: none;
+  }
+  :is(.shop-tile-media, .shop-pd-art) .shop-item-own-art img {
+    object-fit: cover;
+  }
+  .shop-pd-art::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: var(--rim-aperture);
+    content: "";
+    pointer-events: none;
+  }
+  .shop-tile-media .shop-artwork-unavailable {
+    display: grid;
+    box-sizing: border-box;
+    place-items: center;
+    inline-size: 100%;
+    overflow-wrap: anywhere;
+    block-size: 100%;
+    padding: var(--space-10) var(--space-3) var(--space-3);
+    border: 0;
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+    text-align: center;
+  }
+}

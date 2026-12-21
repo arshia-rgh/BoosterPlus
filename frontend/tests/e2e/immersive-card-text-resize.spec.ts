@@ -54,9 +54,10 @@ async function expectCompleteCard(card: Locator) {
         issues.push(`${clamp.className}: shows ${String(lines)} lines`);
     }
     const cardBox = element.getBoundingClientRect();
-    // A package card (card #560) is its own copy box.
+    // A package card (card #560) is its own copy box; a shop tile's copy is
+    // its body (card #561).
     const copy =
-      element.querySelector(".immersive-copy") ??
+      element.querySelector(".immersive-copy, .shop-tile-body") ??
       (element.matches(".game-package") ? element : null);
     if (!copy) return ["Missing card copy"];
     const copyBox = copy.getBoundingClientRect();
@@ -114,7 +115,7 @@ async function expectCompleteCard(card: Locator) {
       // The aperture clips its art (DESIGN §5.5 `overflow: clip`): measure
       // the part of the fallback that can actually be seen.
       const own = fallback.getBoundingClientRect();
-      const media = fallback.closest(".immersive-media");
+      const media = fallback.closest(".immersive-media, .shop-tile-media");
       const clip = media?.getBoundingClientRect();
       const box = clip
         ? {
@@ -146,7 +147,7 @@ async function cardDimensions(cards: Locator) {
   return cards.evaluateAll((elements) =>
     elements.map((element) => {
       const copy =
-        element.querySelector(".immersive-copy") ??
+        element.querySelector(".immersive-copy, .shop-tile-body") ??
         (element.matches(".game-package") ? element : null);
       if (!copy) throw new Error("Missing card copy");
       return {
@@ -179,15 +180,21 @@ for (const width of [320, 390, 820, 1440])
         // Card #560: a package card is a `.game-package` link whose rank
         // pair (`.game-package-ranks`) is its plate.
         const packages = section === "boosting";
+        // Card #561: shop tiles are `li.shop-tile` and show the item's art.
         const cards = page.locator(
-          packages ? ".game-package" : ".immersive-card",
+          packages
+            ? ".game-package"
+            : section === "shop"
+              ? ".shop-tile"
+              : ".immersive-card",
         );
         const plate = packages ? ".game-package-ranks" : ".tile-plate";
         await expect(cards.first()).toBeVisible();
-        // P-2: every tile is a plate, never a picture. Its only images are
-        // the rank emblems of packages (two) and accounts (one) and the
-        // shop's region flags; news here has only shared key art, so its
-        // cards are text-led (R-073), as the accounts' are typographic (R-070).
+        // P-2: these tiles are plates, never pictures. Their only images are
+        // the rank emblems of packages (two) and accounts (one); news here
+        // has only shared key art, so its cards are text-led (R-073), as the
+        // accounts' are typographic (R-070). Shop tiles (card #561) are not
+        // plates: they take the picture checks below.
         const emblems = { boosting: 2, accounts: 1, shop: 0, news: 0 }[section];
         for (const card of await cards.all()) {
           await card.scrollIntoViewIfNeeded();
@@ -262,7 +269,7 @@ for (const width of [320, 390, 820, 1440])
               // Keep root rem, viewport, spacing and card widths unchanged: this is text-only zoom.
               const sizes = [
                 ...document.querySelectorAll<HTMLElement>(
-                  ".immersive-card, .immersive-card *, .game-package, .game-package *",
+                  ".immersive-card, .immersive-card *, .game-package, .game-package *, .shop-tile, .shop-tile *",
                 ),
               ].map((element) => {
                 const style = getComputedStyle(element);
@@ -293,7 +300,7 @@ for (const width of [320, 390, 820, 1440])
             animations: "disabled",
           });
         }
-        const link = cards.first().locator(".immersive-link");
+        const link = cards.first().locator(".immersive-link, .shop-tile-link");
         if (await link.count()) {
           await link.focus();
           await expect(link).toBeFocused();
