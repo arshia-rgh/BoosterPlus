@@ -26,6 +26,9 @@
     color: var(--text-muted);
     font-size: var(--fs-small);
   }
+  .activity-done {
+    color: var(--action);
+  }
   .activity-spinner {
     inline-size: var(--icon-sm);
     block-size: var(--icon-sm);

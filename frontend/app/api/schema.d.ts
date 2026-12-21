@@ -8732,6 +8732,8 @@ export interface components {
     ActivityNotices: {
       notifications: components["schemas"]["ActivityNotice"][];
       next: string;
+      /** @description Unread notices of the signed-in portal on every page, older pages included. */
+      unread: number;
     };
     ActivityDelivery: {
       id: string;

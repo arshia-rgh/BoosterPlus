@@ -5,6 +5,7 @@ package integration
 import (
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +14,7 @@ import (
 	"github.com/santhosh-tekuri/jsonschema/v6"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/api"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	d "github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitydelivery"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/conversation"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/notification"
@@ -107,7 +109,9 @@ func TestReadAllActivityNoticesIsPortalScoped(t *testing.T) {
 		}
 	}
 	listed := decodeJSON[notifications.Listing](t, customer.do(http.MethodGet, "/api/v1/me/notifications", nil, "", nil))
-	if len(listed.Notifications) != 2 {
+	// The unread total is this account's, in this portal (#659): the other
+	// account's notice or the buyer's staff kind would make it 3.
+	if len(listed.Notifications) != 2 || listed.Unread != 2 {
 		t.Fatal("customer list", listed)
 	}
 	// A notice that arrives after the list loaded stays unread and keeps its email.
@@ -134,6 +138,9 @@ func TestReadAllActivityNoticesIsPortalScoped(t *testing.T) {
 			t.Fatalf("after customer mark all read: %s notice of %s unread=%v", s.kind, s.user, isUnread)
 		}
 	}
+	if relisted := decodeJSON[notifications.Listing](t, customer.do(http.MethodGet, "/api/v1/me/notifications", nil, "", nil)); relisted.Unread != 1 {
+		t.Fatal("customer unread after mark all read, the late notice only", relisted.Unread)
+	}
 	lateRow, err := f.auth.client.Notification.Query().Where(notification.MessageIDEQ(late)).Only(ctx)
 	if err != nil || lateRow.ReadAt != nil || lateRow.EmailState != notification.EmailStatePending {
 		t.Fatal("a notice newer than up_to was marked read or lost its email", err)
@@ -141,11 +148,14 @@ func TestReadAllActivityNoticesIsPortalScoped(t *testing.T) {
 
 	boosterClient := newPortalClient(t, server, identity.PortalBooster, boosterToken)
 	boosterList := decodeJSON[notifications.Listing](t, boosterClient.do(http.MethodGet, "/api/v1/me/notifications", nil, "", map[string]string{"X-Playora-Portal": "booster"}))
-	if len(boosterList.Notifications) != 1 {
+	if len(boosterList.Notifications) != 1 || boosterList.Unread != 1 {
 		t.Fatal("booster list", boosterList)
 	}
 	if got := boosterClient.do(http.MethodPost, path+"?up_to="+boosterList.Notifications[0].ID, nil, "", map[string]string{"X-Playora-Portal": "booster"}); got.status != http.StatusNoContent {
 		t.Fatal("booster mark all read", got.status, string(got.body))
+	}
+	if relisted := decodeJSON[notifications.Listing](t, boosterClient.do(http.MethodGet, "/api/v1/me/notifications", nil, "", map[string]string{"X-Playora-Portal": "booster"})); relisted.Unread != 0 {
+		t.Fatal("booster unread after mark all read", relisted.Unread)
 	}
 	for event, isUnread := range unread() {
 		s := notices[event]
@@ -158,6 +168,76 @@ func TestReadAllActivityNoticesIsPortalScoped(t *testing.T) {
 	}
 	if n, countErr := f.auth.client.Notification.Query().Where(notification.UserIDEQ(buyer.User.ID), notification.KindEQ("conversation_staff"), notification.ReadAtIsNil()).Count(ctx); countErr != nil || n != 1 {
 		t.Fatal("another portal's kind was marked read", n, countErr)
+	}
+}
+
+// Card #659: the list reports the portal's unread total on every page, so an
+// unread notice on an older page still shows Mark all read and the bell, and
+// marking all read from the newest page clears it.
+func TestActivityNoticesCountUnreadOnOlderPages(t *testing.T) {
+	f := orderDB(t)
+	ctx := t.Context()
+	token, buyer := f.auth.login(t, "unread-total@example.test")
+	tx, err := f.auth.client.Tx(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 52 customer notices (two pages) and one staff kind on the same account,
+	// which the customer portal never counts.
+	for _, kind := range append(slices.Repeat([]string{"order_customer"}, 52), "conversation_staff") {
+		if err = notifications.Enqueue(ctx, tx, buyer.User.ID, uuid.NewString(), uuid.NewString(), kind, time.Now()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err = tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	oldest, err := f.auth.client.Notification.Query().Where(notification.UserIDEQ(buyer.User.ID), notification.KindEQ("order_customer")).Order(ent.Asc(notification.FieldID)).First(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Every customer notice is read except the oldest, which only page two lists.
+	if _, err = f.auth.client.Notification.Update().Where(notification.UserIDEQ(buyer.User.ID), notification.KindEQ("order_customer"), notification.IDNEQ(oldest.ID)).SetReadAt(time.Now()).Save(ctx); err != nil {
+		t.Fatal(err)
+	}
+	store, err := notifications.New(f.auth.client, f.auth.service, "http://localhost")
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := newPortalClient(t, mediaServer(t, f.auth, store.Register), identity.PortalCustomer, token)
+	schema := contractSchema(t, "ActivityNotices")
+	list := func(after string) notifications.Listing {
+		t.Helper()
+		got := client.do(http.MethodGet, "/api/v1/me/notifications?after="+after, nil, "", nil)
+		var value any
+		if err := json.Unmarshal(got.body, &value); err != nil || got.status != http.StatusOK {
+			t.Fatal("list", got.status, err)
+		}
+		if err := schema.Validate(value); err != nil {
+			t.Fatal("list contract", err)
+		}
+		return decodeJSON[notifications.Listing](t, got)
+	}
+	first := list("")
+	if len(first.Notifications) != 50 || first.Next == "" || first.Unread != 1 {
+		t.Fatal("first page", len(first.Notifications), first.Next, first.Unread)
+	}
+	for _, notice := range first.Notifications {
+		if !notice.Read {
+			t.Fatal("the newest page should be all read", notice.ID)
+		}
+	}
+	if older := list(first.Next); older.Unread != 1 || len(older.Notifications) != 2 || older.Notifications[1].ID != oldest.ID || older.Notifications[1].Read {
+		t.Fatal("older page", older)
+	}
+	if got := client.do(http.MethodPost, "/api/v1/me/notifications/read-all?up_to="+first.Notifications[0].ID, nil, "", nil); got.status != http.StatusNoContent {
+		t.Fatal("mark all read", got.status, string(got.body))
+	}
+	if after := list(""); after.Unread != 0 {
+		t.Fatal("unread after mark all read", after.Unread)
+	}
+	if n, countErr := f.auth.client.Notification.Query().Where(notification.UserIDEQ(buyer.User.ID), notification.KindEQ("conversation_staff"), notification.ReadAtIsNil()).Count(ctx); countErr != nil || n != 1 {
+		t.Fatal("another portal's notice changed", n, countErr)
 	}
 }
 

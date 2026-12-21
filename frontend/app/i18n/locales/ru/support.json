@@ -76,6 +76,7 @@
     "loadFailed": "Не удалось загрузить события.",
     "markingAllRead": "Отмечаем как прочитанное…",
     "markAllRead": "Отметить все как прочитанные",
+    "allMarkedRead": "Все уведомления отмечены как прочитанные",
     "reviewReference": "Отзыв {{id}}",
     "orderLine": "Заказ {{id}}",
     "submissionReference": "Заявка {{id}}",
