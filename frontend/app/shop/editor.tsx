@@ -32,6 +32,8 @@ import { sessionEventMatches } from "../identity/portal";
 import { useResource } from "../orders/resource";
 import { denied } from "../support/chat-state";
 import { RecordShell } from "../ui/record-shell";
+import { OwnedPageTitle } from "../ui/page-header";
+import { RegionError } from "../ui/feedback";
 import { FieldValidation } from "../ui/form-validation";
 import { ShopIssues, fieldIssues, registerField } from "./validation";
 import { ProductFields } from "./fields";
@@ -152,8 +154,9 @@ function ProductSession({ id }: { id: string }) {
   const row = resource.data ?? saved;
   return (
     <>
-      <ErrorNotice error={resource.error} />
-      {resource.loading && (
+      {/* While a failed load retries, the disabled Try again says so: a line
+          above the title would move the page twice per retry (#654). */}
+      {resource.loading && !resource.error && (
         <p role="status">
           {t("editor.checkingCurrentProduct", {
             defaultValue: "Checking current product…",
@@ -161,17 +164,27 @@ function ProductSession({ id }: { id: string }) {
         </p>
       )}
       {!!resource.error && (
-        <section>
-          <p>
-            {t("editor.productDetailsAreHiddenWhileTheConnection", {
-              defaultValue:
-                "Product details are hidden while the connection is unavailable. Your ordinary draft stays in this tab.",
-            })}
-          </p>
-          <Action disabled={resource.loading} onClick={reload}>
-            {t("editor.retryProduct", { defaultValue: "Retry product" })}
-          </Action>
-        </section>
+        // DESIGN §8.5: the page keeps its title; a danger note with Try again.
+        <div className="admin-order-workspace shop-editor staff-page shop-product-editor">
+          <section className="record-shell">
+            <header className="record-heading">
+              <OwnedPageTitle>
+                {t("editor.shopProductEditor", {
+                  defaultValue: "Shop product editor",
+                })}
+              </OwnedPageTitle>
+            </header>
+            <RegionError
+              error={resource.error}
+              message={t("editor.productDetailsAreHiddenWhileTheConnection", {
+                defaultValue:
+                  "Product details are hidden while the connection is unavailable. Your ordinary draft stays in this tab.",
+              })}
+              retry={reload}
+              busy={resource.loading}
+            />
+          </section>
+        </div>
       )}
       {row && (
         <Editor

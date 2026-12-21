@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { SyntheticEvent } from "react";
 import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
-import { PanelState } from "./feedback";
+import { PanelState, RegionError } from "./feedback";
 import { Loading } from "./loading";
 import { Note } from "./note";
 import { Button } from "./primitives";
@@ -197,4 +197,40 @@ it("scrolls the current tab into view in a record without a sticky status", () =
   const row = screen.getByRole("navigation", { name: /sections/ });
   expect(row.scrollLeft).toBeGreaterThan(0);
   rect.mockRestore();
+});
+
+it("keeps a busy Try again focused and ignores presses until the retry ends (#654)", () => {
+  const retry = vi.fn();
+  const { rerender } = render(
+    <RegionError
+      error={new Error("down")}
+      message="It didn’t load."
+      retry={retry}
+    />,
+  );
+  const button = screen.getByRole("button", { name: "Try again" });
+  button.focus();
+  rerender(
+    <RegionError
+      error={new Error("down")}
+      message="It didn’t load."
+      retry={retry}
+      busy
+    />,
+  );
+  expect(button).toBeEnabled();
+  expect(button).toHaveAttribute("aria-disabled", "true");
+  expect(button).toHaveFocus();
+  fireEvent.click(button);
+  expect(retry).not.toHaveBeenCalled();
+  rerender(
+    <RegionError
+      error={new Error("down")}
+      message="It didn’t load."
+      retry={retry}
+    />,
+  );
+  expect(button).not.toHaveAttribute("aria-disabled");
+  fireEvent.click(button);
+  expect(retry).toHaveBeenCalledOnce();
 });

@@ -274,7 +274,8 @@
     "editLineLatest": "Modifier {{code}} · {{status}} · révision {{revision}} · Votre brouillon repose sur la dernière révision enregistrée.",
     "nameStatus": "{{name}} · {{status}}",
     "codeCannotBeRenamed": "Les codes ne peuvent être ni renommés ni réutilisés.",
-    "chooseACoupon": "Choisissez un code promo pour le consulter ou le modifier."
+    "chooseACoupon": "Choisissez un code promo pour le consulter ou le modifier.",
+    "couponListDidntLoad": "La liste à jour des codes promo n’a pas été chargée."
   },
   "couponValidation": {
     "chooseAtLeastOneCategory": "Choisissez au moins une catégorie.",

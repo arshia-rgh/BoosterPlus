@@ -274,7 +274,8 @@
     "editLineLatest": "تعديل {{code}} · {{status}} · النسخة {{revision}} · تستند مسودتك إلى أحدث نسخة محفوظة.",
     "nameStatus": "{{name}} · {{status}}",
     "codeCannotBeRenamed": "لا يمكن إعادة تسمية الرموز أو إعادة استخدامها.",
-    "chooseACoupon": "اختر قسيمة لعرضها أو تعديلها."
+    "chooseACoupon": "اختر قسيمة لعرضها أو تعديلها.",
+    "couponListDidntLoad": "لم تُحمَّل أحدث قائمة للقسائم."
   },
   "couponValidation": {
     "chooseAtLeastOneCategory": "اختر فئة واحدة على الأقل.",

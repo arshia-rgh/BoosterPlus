@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, it, vi } from "vitest";
 import { get, post, APIError } from "../identity/api";
@@ -91,12 +97,35 @@ it("distinguishes load failure from empty and resets visible scope only on expli
     { initialEntries: ["/admin/coupons"] },
   );
   render(<RouterProvider router={router} />);
-  await screen.findByText("Temporary outage");
+  // DESIGN §8.5 (#654): the list's own sentence in a danger note with a
+  // secondary Try again.
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "The latest coupon list didn’t load.",
+  );
+  // In place of the list, inside its card.
+  expect(
+    within(screen.getByRole("region", { name: "Manage coupons" })).getByRole(
+      "alert",
+    ),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Try again" })).toHaveAttribute(
+    "data-variant",
+    "secondary",
+  );
   expect(
     screen.queryByText("No coupons have been configured."),
   ).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Refresh coupon list" }));
+  const retry = screen.getByRole("button", { name: "Try again" });
+  retry.focus();
+  fireEvent.click(retry);
+  // Try again leaves with its notice: focus goes to the list card, not body.
+  await waitFor(() => {
+    expect(
+      screen.getByRole("region", { name: "Manage coupons" }),
+    ).toHaveFocus();
+  });
   fireEvent.click(await screen.findByRole("button", { name: "Edit FIXTURE" }));
+  expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   fireEvent.change(screen.getByLabelText("Eligible game slugs"), {
     target: { value: "unsaved-game" },
   });
@@ -503,6 +532,29 @@ it("says Saving only while a save runs, not during other coupon actions", async 
   const save = screen.getByRole("button", { name: "Save coupon" });
   expect(save).not.toHaveAttribute("aria-busy");
   expect(screen.queryByText("Saving…")).toBeNull();
+});
+it("holds the list's Try again while another coupon action runs (#654)", async () => {
+  vi.mocked(get)
+    .mockResolvedValueOnce({ coupons: [revision(2)], next: "" })
+    .mockRejectedValueOnce(new APIError("Temporary outage"))
+    .mockReturnValueOnce(new Promise(() => {}));
+  const router = createMemoryRouter(
+    [{ path: "/admin/coupons", element: <Coupons /> }],
+    { initialEntries: ["/admin/coupons"] },
+  );
+  render(<RouterProvider router={router} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit FIXTURE" }));
+  fireEvent.click(screen.getByRole("button", { name: "Refresh coupon list" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "The latest coupon list didn’t load.",
+  );
+  expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+  // Revisions load as a coupon action; a reload now could overwrite them.
+  fireEvent.click(screen.getByRole("button", { name: "Show revisions" }));
+  expect(screen.getByRole("button", { name: "Try again" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
 });
 it("announces a list refresh without painting it, so the list does not move", async () => {
   vi.mocked(get)

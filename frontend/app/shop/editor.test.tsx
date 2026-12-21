@@ -624,3 +624,34 @@ it("names the variants tab Variants for a supplier product too, as the board doe
   expect(screen.queryByRole("link", { name: "Supplier offer" })).toBeNull();
   expect(screen.queryByRole("link", { name: "Stock" })).toBeNull();
 });
+
+it("keeps the title in place while a failed product retries (#654)", () => {
+  error = Object.assign(new APIError("Down"), { status: 503 });
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data: path.endsWith("/releases?after=0") ? { items: [], next: 0 } : null,
+    error,
+    loading: true,
+    reload,
+  }));
+  mount();
+  expect(screen.queryByText("Checking current product…")).toBeNull();
+  expect(screen.getByRole("button", { name: "Try again" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
+});
+it("keeps the title and offers a secondary Try again when the product fails to load (#654)", () => {
+  error = Object.assign(new APIError("Down"), { status: 503 });
+  mount();
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Product details are hidden while the connection is unavailable.",
+  );
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Shop product editor" }),
+  ).toBeVisible();
+  const retry = screen.getByRole("button", { name: "Try again" });
+  expect(retry).toHaveAttribute("data-variant", "secondary");
+  expect(screen.queryByRole("button", { name: "Retry product" })).toBeNull();
+  fireEvent.click(retry);
+  expect(reload).toHaveBeenCalledOnce();
+});

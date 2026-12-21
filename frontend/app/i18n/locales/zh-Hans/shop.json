@@ -127,7 +127,6 @@
     "publishThisProductAndEnableTheGameS": "请先发布此商品并启用该游戏的商店服务。转到游戏目录前，请保存或放弃商品编辑。另行发布已审核的游戏目录后，其中的优惠才会生效。",
     "refreshProduct": "刷新商品",
     "reserved": "已预留",
-    "retryProduct": "重试加载商品",
     "retryPublicationHistory": "重试加载发布历史",
     "reviewAndPublish": "审核并发布",
     "reviewedCommitmentsFor": "我已审核 {{variant}} 的库存承诺",
