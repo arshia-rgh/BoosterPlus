@@ -91,6 +91,7 @@ dev-up: setup-env docker-build compose-up
 	python3 scripts/wait-tidb.py
 	docker compose run --rm bootstrap
 	docker compose run --rm migrate
+	docker volume create boosterplus-local-scanner-definitions
 	docker compose --profile storage up -d api worker storage scanner
 	python3 scripts/smoke.py
 dev-smoke:

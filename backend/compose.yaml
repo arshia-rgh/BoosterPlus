@@ -134,4 +134,9 @@ services:
 volumes:
   tidb-data:
   storage-data:
+  # Local fixture definitions outlive `down -v` and every compose project name,
+  # so freshclam fetches small daily patches instead of a full daily.cvd per run
+  # (card #796). Create once with: docker volume create boosterplus-local-scanner-definitions
   scanner-data:
+    name: boosterplus-local-scanner-definitions
+    external: true
