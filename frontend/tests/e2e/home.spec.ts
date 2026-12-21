@@ -1014,6 +1014,47 @@ for (const width of [390, 768, 1440] as const)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
 
+// Card #692: from 1024 the rail takes the portal's height whatever the game
+// count; more games scroll inside the list instead of running below it.
+test("keeps the game rail within the portal for any game count", async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`/?game=${seededGame(info.project.name)}`);
+  const hero = page.locator("section.home-hero");
+  await expect(hero.locator(".home-rail li").first()).toBeVisible();
+  // The count only grows (clones are added), so every width sees each count.
+  for (const count of [8, 12, 20]) {
+    for (const width of [1024, 1440] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      const fit = await hero.evaluate((section, wanted) => {
+        const list = section.querySelector(".home-rail ul");
+        const rail = section.querySelector(".home-rail");
+        const portal = section.querySelector(".home-portal");
+        if (!list || !rail || !portal)
+          throw new Error("Missing rail or portal");
+        const items = [...list.children];
+        for (let index = list.children.length; index < wanted; index++) {
+          const source = items[index % items.length];
+          if (!source) throw new Error("No rail item to copy");
+          list.append(source.cloneNode(true));
+        }
+        return {
+          below: Math.round(
+            rail.getBoundingClientRect().bottom -
+              portal.getBoundingClientRect().bottom,
+          ),
+          overflow: getComputedStyle(list).overflowY,
+        };
+      }, count);
+      expect(fit, `${String(count)} games at ${String(width)}px`).toEqual({
+        below: 0,
+        overflow: "auto",
+      });
+    }
+  }
+});
+
 // Card #559 and 2.3: the Arabic homepage runs right to left, the rail stands
 // on the start (right) side from 1024, and the game's name keeps its own
 // direction inside the h1.

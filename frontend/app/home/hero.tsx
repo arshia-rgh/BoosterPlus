@@ -59,14 +59,40 @@ export function HomeHero({
   const still = useSyncExternalStore(onSceneState, scenesOff, () => false);
   const [paused, setPaused] = useState(false);
   const rail = useRef<HTMLUListElement>(null);
-  // The selected item in view on load when the rail scrolls (below 1024).
+  // The selected item in view on load when the rail scrolls: across below
+  // 1024, down from 1024 (#692). Only the list scrolls, never the page.
   useEffect(() => {
     const row = rail.current;
     const item = row?.querySelector<HTMLElement>('[aria-current="true"]');
-    if (!row || !item || row.scrollWidth <= row.clientWidth) return;
+    if (!row || !item) return;
     const box = item.getBoundingClientRect();
     const frame = row.getBoundingClientRect();
-    row.scrollLeft += box.left + box.width / 2 - (frame.left + frame.width / 2);
+    if (row.scrollWidth > row.clientWidth)
+      row.scrollLeft +=
+        box.left + box.width / 2 - (frame.left + frame.width / 2);
+    if (row.scrollHeight > row.clientHeight) {
+      // Centre it in the area clear of the scroll padding (the end padding
+      // clears the fade), so the list opens on a whole row, not a slice.
+      const style = getComputedStyle(row);
+      const start = parseFloat(style.scrollPaddingBlockStart) || 0;
+      const end = parseFloat(style.scrollPaddingBlockEnd) || 0;
+      const at = (rect: DOMRect) => rect.top - frame.top + row.scrollTop;
+      const middle = start + (frame.height - start - end) / 2;
+      const centred = at(box) + box.height / 2 - middle;
+      const last = row.scrollHeight - row.clientHeight;
+      // A whole-row start that keeps it clear of both edges, nearest the
+      // centre; only the last games, which no such start shows, use the end.
+      const whole = [...row.children]
+        .map((child) => at(child.getBoundingClientRect()) - start)
+        .filter(
+          (top) =>
+            top <= last &&
+            at(box) - top >= start &&
+            at(box) + box.height - top <= frame.height - end,
+        )
+        .sort((a, b) => Math.abs(a - centred) - Math.abs(b - centred));
+      row.scrollTop = whole[0] ?? last;
+    }
   }, []);
   const stateWord = (item: Game) => {
     const state = gameState(item);

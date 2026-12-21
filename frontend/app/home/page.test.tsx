@@ -157,6 +157,86 @@ it("leads with the game rail and the selected game's portal, its state and two a
   );
 });
 
+it.each([
+  // Row 12 of 20: centred at 577, the nearest whole-row start that keeps it
+  // clear of the 8 px top and 40 px end padding is row 10's (558 - 8).
+  [11, 300, 550],
+  // The last row: no whole-row start keeps it clear of the 40 px end
+  // padding, so the list opens at its end.
+  [19, 300, 980],
+  // In a 270 px list the end padding decides both: row 12 centres at 592,
+  // nearer row 11's start (612) than row 10's (550)...
+  [11, 270, 612],
+  // ...and the last row's nearest start (984) would put it under the fade,
+  // so the list opens at its end (1010).
+  [19, 270, 1010],
+])(
+  "scrolls the desktop rail, not the page, to selected row %i in a %i px list on a whole row (#692)",
+  (selected, height, expected) => {
+    // jsdom has no layout: 20 rows 62 px apart in the list (padded
+    // slugs keep the rail's order the index order).
+    const pad = (index: number) => String(index).padStart(2, "0");
+    const games = Array.from({ length: 20 }, (_, index) =>
+      game(`game-${pad(index)}`, `Game ${pad(index)}`, true),
+    );
+    let top = 0;
+    const computed = window.getComputedStyle.bind(window);
+    const spies = [
+      // jsdom loads no home.css: give the list its real scroll padding
+      // (8 px under the label, 40 px over the fade).
+      vi
+        .spyOn(window, "getComputedStyle")
+        .mockImplementation((element, pseudo) => {
+          const style = computed(element, pseudo);
+          if (element.tagName !== "UL") return style;
+          return new Proxy(style, {
+            get: (target, key) => {
+              if (key === "scrollPaddingBlockStart") return "8px";
+              if (key === "scrollPaddingBlockEnd") return "40px";
+              const value: unknown = Reflect.get(target, key);
+              return typeof value === "function"
+                ? (value as (...args: unknown[]) => unknown).bind(target)
+                : value;
+            },
+          });
+        }),
+      vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(1280),
+      vi
+        .spyOn(Element.prototype, "clientHeight", "get")
+        .mockReturnValue(height),
+      vi
+        .spyOn(Element.prototype, "scrollTop", "get")
+        .mockImplementation(() => top),
+      vi
+        .spyOn(Element.prototype, "scrollTop", "set")
+        .mockImplementation((value: number) => {
+          top = value;
+        }),
+      vi
+        .spyOn(Element.prototype, "getBoundingClientRect")
+        .mockImplementation(function (this: Element) {
+          const row = this.closest("li");
+          const index = row?.parentElement
+            ? [...row.parentElement.children].indexOf(row)
+            : -1;
+          const y = this.tagName === "UL" ? 0 : index * 62 - top;
+          const size = this.tagName === "UL" ? height : 58;
+          return DOMRect.fromRect({ x: 0, y, width: 200, height: size });
+        }),
+    ];
+    try {
+      show({
+        ...base,
+        catalog: { next: "", games },
+        homeGame: { slug: `game-${pad(selected)}`, services: ["boost"] },
+      });
+      expect(top).toBe(expected);
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
+  },
+);
+
 it("shows a closed game's portal with a notice, greyed ranks and nothing to order", () => {
   show({
     ...base,
