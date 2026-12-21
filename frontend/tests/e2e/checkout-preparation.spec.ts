@@ -235,9 +235,7 @@ for (const width of [320, 390, 1440]) {
     );
     // Pay stays pressable; without the tick it names the box and sends nothing.
     await pay.click();
-    await expect(
-      page.getByText("Tick this to agree before paying."),
-    ).toBeVisible();
+    await expect(page.getByText("Tick this box to continue.")).toBeVisible();
     expect(state.posts).toBe(0);
     // The policy being accepted sits in the consent box, never closed away.
     const terms = page.getByRole("region", {
@@ -279,9 +277,7 @@ test("failed debit requires review before retrying", async ({ page }) => {
   const pay = page.getByRole("button", { name: /Pay USD/ });
   await expect(pay).toBeEnabled();
   await pay.click();
-  await expect(
-    page.getByText("Tick this to agree before paying."),
-  ).toBeVisible();
+  await expect(page.getByText("Tick this box to continue.")).toBeVisible();
   await expect(page.getByRole("checkbox")).toHaveAttribute(
     "aria-invalid",
     "true",

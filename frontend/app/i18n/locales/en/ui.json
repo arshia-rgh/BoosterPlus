@@ -54,7 +54,8 @@
     "openFullTermsInANewTab": "Open full terms in a new tab",
     "version": "version {{version}}",
     "terms": "Terms",
-    "priceChanged": "Price changed. Please review and accept again."
+    "priceChanged": "Price changed. Please review and accept again.",
+    "tickThisBoxToContinue": "Tick this box to continue."
   },
   "dataTable": {
     "rows": "Rows",

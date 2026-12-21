@@ -1,4 +1,3 @@
-import { localizedText } from "../i18n/message";
 import { resaleState } from "./labels";
 import { useI18n } from "../i18n/provider";
 import { Loading } from "../ui/loading";
@@ -421,14 +420,7 @@ function Purchase({
     )
       return;
     if (!accept) {
-      setConsentMissing(
-        consentIssue(
-          "accept_terms",
-          localizedText("resale:market.acceptThePriceAndTermsToReserve", {
-            defaultValue: "Accept the price and terms to reserve this account.",
-          }),
-        ),
-      );
+      setConsentMissing(consentIssue("accept_terms"));
       return;
     }
     lock.current = true;

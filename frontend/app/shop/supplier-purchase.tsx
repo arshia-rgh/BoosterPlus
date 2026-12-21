@@ -344,15 +344,7 @@ export function SupplierPurchase({
     // The button stays pressable; a missing tick is named on the checkbox and
     // focus moves there (DESIGN §6.9, audit invariant 16).
     if (!pending && !accepted) {
-      setConsentMissing(
-        consentIssue(
-          "accept_terms",
-          localizedText("shop:supplierPurchase.tickTheBoxToAcceptTheseTerms", {
-            defaultValue:
-              "Tick the box to accept these terms before you continue.",
-          }),
-        ),
-      );
+      setConsentMissing(consentIssue("accept_terms"));
       return;
     }
     setConsentMissing(null);

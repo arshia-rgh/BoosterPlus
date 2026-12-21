@@ -1,4 +1,3 @@
-import { localizedText } from "../i18n/message";
 import { OwnedTerm } from "../i18n/owned-term";
 import type { FieldIssue } from "../ui/form-validation";
 import { useI18n } from "../i18n/provider";
@@ -205,19 +204,7 @@ export default function SubmitOrder({
     if (lock.current || !session?.user || session.mfa_required) return;
     // The button stays pressable; a missing tick is named on the checkbox.
     if (!accepted) {
-      setConsentMissing(
-        consentIssue(
-          "accept_terms",
-          variant
-            ? localizedText("orders:submit.tickThisToAcceptTheOrderTermsAnd", {
-                defaultValue: "Tick this to accept the order terms and price.",
-              })
-            : localizedText("orders:submit.tickThisToAcceptTheOrderTermsAnd2", {
-                defaultValue:
-                  "Tick this to accept the order terms and request a quote.",
-              }),
-        ),
-      );
+      setConsentMissing(consentIssue("accept_terms"));
       return;
     }
     lock.current = true;

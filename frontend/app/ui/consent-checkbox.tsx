@@ -165,7 +165,8 @@ export function ConsentCheckbox({
         </span>
       </label>
       {error && (
-        <p className="field-error" id={`${id}-error`}>
+        // DESIGN §6.9: announced when it appears, and named by the box.
+        <p className="field-error" id={`${id}-error`} role="alert">
           <Icon name="warning-circle" />
           <span>{error}</span>
         </p>

@@ -134,15 +134,7 @@ export function WalletRequest({
     }
     // Continue stays pressable; a missing tick is named on the checkbox.
     if (!withdraw && !uncertain && !fundingAgreed) {
-      setConsentMissing(
-        consentIssue(
-          "accept_funding",
-          localizedText("wallet:request.tickThisToAcceptTheFundingTerms", {
-            defaultValue:
-              "Tick this to accept the funding terms before you continue.",
-          }),
-        ),
-      );
+      setConsentMissing(consentIssue("accept_funding"));
       return;
     }
     setIssue("");

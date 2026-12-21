@@ -81,6 +81,10 @@ it("keeps the confirm button enabled and moves focus to the checkbox with its er
   expect(await screen.findByText("Tick the box.")).toBeInTheDocument();
   const checkbox = screen.getByRole("checkbox");
   expect(checkbox).toHaveAttribute("aria-invalid", "true");
+  // Card #644 (DESIGN §6.9): one alert, the same text the box names.
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  expect(screen.getByRole("alert")).toHaveTextContent("Tick the box.");
+  expect(checkbox).toHaveAccessibleDescription("Tick the box.");
   await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
   expect(checkbox).toHaveFocus();
   fireEvent.click(checkbox);

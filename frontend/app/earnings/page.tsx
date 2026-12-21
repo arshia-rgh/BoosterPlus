@@ -24,7 +24,7 @@ import { Link, useParams, useSearchParams } from "../portal-router";
 import { useResource } from "../orders/resource";
 import { Action, ErrorNotice, Text } from "../catalog/controls";
 import MoneyInput from "../catalog/money-input";
-import { post } from "../identity/api";
+import { post, type APIError } from "../identity/api";
 import { refreshWallet } from "../wallet/model";
 import {
   earningsPageSchema,
@@ -44,6 +44,7 @@ import {
 } from "./final-pay";
 import { FormDialog } from "../support/forms/dialog";
 import { ConsentCheckbox } from "../ui/consent-checkbox";
+import { consentIssue } from "../orders/consent-issue";
 import { ActionFields, rejectInvalidFields } from "../ui/action-fields";
 import "../orders/order-workspace.css";
 import AgreementHistory from "./history";
@@ -766,6 +767,9 @@ function AgreementActions({
   const [net, setNet] = useState(item.agreement.net_minor);
   const [paying, setPaying] = useState(false);
   const [agree, setAgree] = useState(false);
+  // The missing tick is named on the box alone, not repeated in the error
+  // summary (DESIGN §6.9), as orders/parts.tsx does.
+  const [consentMissing, setConsentMissing] = useState<APIError | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
@@ -777,27 +781,21 @@ function AgreementActions({
   function select(value: string) {
     setMode(value);
     setError(null);
+    setConsentMissing(null);
     setSaved(false);
   }
   async function submit() {
     if (lock.current || stale) return;
+    // Accepting pay is the booster's own consent, so it stays explicit.
+    if (mode === "accept" && !agree) {
+      setError(null);
+      setConsentMissing(consentIssue("confirm_pay"));
+      return;
+    }
+    setConsentMissing(null);
     try {
       rejectInvalidFields(
         [
-          // Accepting pay is the booster's own consent, so it stays explicit.
-          ...(mode === "accept" && !agree
-            ? [
-                {
-                  path: "confirm_pay",
-                  message: localizedText(
-                    "earnings:copy.tickThisToAcceptThePay",
-                    {
-                      defaultValue: "Tick this to accept the pay.",
-                    },
-                  ),
-                },
-              ]
-            : []),
           ...(mode === "proposals" && !/^\d+$/.test(net)
             ? [
                 {
@@ -1042,7 +1040,7 @@ function AgreementActions({
             )}
         </div>
       ) : (
-        <ActionFields error={error} busy={busy}>
+        <ActionFields error={consentMissing ?? error} busy={busy}>
           <fieldset disabled={busy || stale}>
             <legend>{labels.get(mode)}</legend>
             {mode === "proposals" && (
@@ -1083,7 +1081,10 @@ function AgreementActions({
               <ConsentCheckbox
                 name="confirm_pay"
                 checked={agree}
-                onChange={setAgree}
+                onChange={(value) => {
+                  setAgree(value);
+                  setConsentMissing(null);
+                }}
                 label={t("earnings:sentences.iAcceptForThisWork", {
                   defaultValue: "I accept {{amount}} for this work.",
                   amount: formatMoney(item.agreement.net_minor),

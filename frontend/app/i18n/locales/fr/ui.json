@@ -54,7 +54,8 @@
     "openFullTermsInANewTab": "Ouvrir les conditions complètes dans un nouvel onglet",
     "version": "version {{version}}",
     "terms": "Conditions",
-    "priceChanged": "Le prix a changé. Vérifiez-le et acceptez à nouveau."
+    "priceChanged": "Le prix a changé. Vérifiez-le et acceptez à nouveau.",
+    "tickThisBoxToContinue": "Cochez cette case pour continuer."
   },
   "dataTable": {
     "rows": "Lignes",

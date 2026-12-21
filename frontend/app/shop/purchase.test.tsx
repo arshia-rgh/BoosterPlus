@@ -490,11 +490,7 @@ it("refetches the price and stock after a discount conflict and requires fresh c
   });
   // Consent was reset: the button stays enabled and names the missing tick.
   fireEvent.click(reserve);
-  expect(
-    await screen.findByText(
-      "Tick the box to accept these terms before you continue.",
-    ),
-  ).toBeVisible();
+  expect(await screen.findByText("Tick this box to continue.")).toBeVisible();
   expect(post).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByRole("checkbox"));
   fireEvent.click(reserve);
@@ -524,11 +520,7 @@ it("blocks stale prices during refresh and requires fresh consent for a same-tot
   });
   expect(screen.getByRole("checkbox")).not.toBeChecked();
   fireEvent.click(reserve);
-  expect(
-    await screen.findByText(
-      "Tick the box to accept these terms before you continue.",
-    ),
-  ).toBeVisible();
+  expect(await screen.findByText("Tick this box to continue.")).toBeVisible();
   await waitFor(() => {
     expect(screen.getByRole("checkbox")).toHaveFocus();
   });

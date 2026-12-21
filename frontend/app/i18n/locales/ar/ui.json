@@ -54,7 +54,8 @@
     "openFullTermsInANewTab": "افتح الشروط الكاملة في علامة تبويب جديدة",
     "version": "الإصدار {{version}}",
     "terms": "الشروط",
-    "priceChanged": "تغيّر السعر. يرجى مراجعته والموافقة مجددًا."
+    "priceChanged": "تغيّر السعر. يرجى مراجعته والموافقة مجددًا.",
+    "tickThisBoxToContinue": "حدّد هذا المربع للمتابعة."
   },
   "dataTable": {
     "rows": "الصفوف",

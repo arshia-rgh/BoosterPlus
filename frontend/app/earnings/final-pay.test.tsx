@@ -349,3 +349,38 @@ it("keeps a running order on the normal offer path, even after a refund", () => 
     screen.getByText("Agreed pay").closest("[data-edit-entry]"),
   ).toBeNull();
 });
+
+it("names a missing pay acceptance on the box alone, in one alert (#644)", async () => {
+  const proposed = {
+    ...accepted,
+    id: "offer",
+    state: "proposed",
+    accepted_at: null,
+  };
+  view(
+    {
+      ...base,
+      order_state: "in_progress",
+      agreement: proposed,
+      accepted_agreement: null,
+      agreements: [proposed],
+    },
+    false,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Accept USD 15.00" }));
+  fireEvent.click(screen.getByRole("button", { name: "Accept this pay" }));
+  const box = await screen.findByRole("checkbox", {
+    name: /^I accept USD 15\.00/,
+  });
+  await vi.waitFor(() => {
+    expect(box).toHaveFocus();
+  });
+  expect(box).toHaveAttribute("aria-invalid", "true");
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Tick this box to continue.",
+  );
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.click(box);
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});

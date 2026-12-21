@@ -601,9 +601,7 @@ test("expired package discount requires a refreshed review and fresh consent", a
   await expect(consent).not.toBeChecked();
   // The refreshed price needs a fresh tick; without it nothing is sent.
   await submit.click();
-  await expect(
-    page.getByText("Tick this to accept the order terms and price."),
-  ).toBeVisible();
+  await expect(page.getByText("Tick this box to continue.")).toBeVisible();
   await consent.check();
   await submit.click();
   await expect(refresh).toBeVisible();

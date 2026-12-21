@@ -144,7 +144,7 @@ test("paid work supports both modes, narrow booster access and reviewed completi
       // Acceptance stays explicit: without the tick nothing is sent.
       await confirm.click();
       await expect(
-        decision.getByText("Tick this to accept the pay.", { exact: true }),
+        decision.getByText("Tick this box to continue.", { exact: true }),
       ).toBeVisible();
       await decision
         .getByRole("checkbox", {
