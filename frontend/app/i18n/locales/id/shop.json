@@ -88,7 +88,11 @@
     "sandboxProductSimulatedDelivery": "Produk uji coba · pengiriman simulasi",
     "supportedCountries": "Negara akun yang didukung: {{countries}}.",
     "topUpDeliveryStarts": "Top-up dimulai setelah pembayaran terverifikasi dan detail pengiriman lengkap.",
-    "topUpPrice": "Harga top-up"
+    "topUpPrice": "Harga top-up",
+    "priceKindDelivery": "{{kind}} · Pengiriman: {{delivery}}",
+    "globalPack": "Periksa wilayah akun Anda. Ini paket Global.",
+    "packWorksOnlyIn": "Periksa wilayah akun Anda. Paket ini hanya berlaku di {{region}}.",
+    "deliveryAndRefundTerms": "Ketentuan pengiriman dan pengembalian dana"
   },
   "editor": {
     "adminSignIn": "Masuk admin",
@@ -571,7 +575,7 @@
     "shopPurchase": "Pembelian toko",
     "signInToAddRecipientDetailsYour": "Masuk untuk menambahkan detail penerima. Pilihan Anda tetap disimpan.",
     "signInToContinue": "Masuk untuk melanjutkan",
-    "sortBy": "Urutkan menurut",
+    "sortBy": "Urutkan",
     "staffDelivery": "Pengiriman oleh staf PLAYORA",
     "stayWithPurchase": "Tetap pada pembelian",
     "stockRange": "{{range}} paket · stok {{stock}}",
@@ -598,7 +602,20 @@
     "deliveryMethodLine": "Pengiriman: {{method}}",
     "enterYourField": "Masukkan {{label}} Anda.",
     "packs": "Paket",
-    "packsLower": "paket"
+    "packsLower": "paket",
+    "all": "Semua",
+    "anyDelivery": "Pengiriman apa pun",
+    "back": "Kembali",
+    "breadcrumb": "Navigasi jejak",
+    "categoryDiamonds": "Diamond",
+    "categoryPasses": "Pass",
+    "categoryBundles": "Bundel",
+    "clearFilters": "Hapus filter",
+    "reviewYourPurchase": "Tinjau pembelian Anda",
+    "searchPlaceholder": "Diamond, pass, bundel",
+    "tryAnotherSearch": "Coba pencarian lain atau hapus filter.",
+    "heldForMinutes_one": "Ditahan selama {{amount}} menit setelah Anda melanjutkan",
+    "heldForMinutes_other": "Ditahan selama {{amount}} menit setelah Anda melanjutkan"
   },
   "publishedPrice": {
     "atEachOptionSMinimumQuantity": "Pada jumlah minimum tiap opsi",
@@ -909,7 +926,8 @@
     "weHavenTConfirmedWhetherYourOrderWas": "Kami belum memastikan apakah pesanan Anda tersimpan. Periksa pesanan ini dengan permintaan yang sama sebelum memulai pembelian lain.",
     "weHavenTConfirmedYourOrder": "Kami belum mengonfirmasi pesanan Anda",
     "youPayFromYourPLAYORAWalletOn": "Bayar dari dompet PLAYORA Anda di halaman berikutnya sebelum tenggat yang tertera. Saldo baru dipotong saat Anda membayar. Top up dulu jika saldo kurang.",
-    "chooseField": "Pilih {{label}}."
+    "chooseField": "Pilih {{label}}.",
+    "price": "Harga"
   },
   "supplierRecipient": {
     "close": "Tutup",
@@ -1051,5 +1069,16 @@
     "viewTheLatestWalletCredit": "Lihat pengkreditan dompet terakhir",
     "walletActivity": "Aktivitas dompet",
     "remainingRefundable": "Sisa yang dapat dikembalikan:"
+  },
+  "steps": {
+    "checkoutSteps": "Langkah pembelian",
+    "options": "Opsi",
+    "delivery": "Pengiriman",
+    "review": "Tinjauan"
+  },
+  "review": {
+    "detail": "Detail",
+    "value": "Nilai",
+    "whatHappensNext": "Langkah selanjutnya"
   }
 }

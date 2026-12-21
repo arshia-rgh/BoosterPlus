@@ -88,7 +88,11 @@
     "sandboxProductSimulatedDelivery": "测试商品 · 模拟交付",
     "supportedCountries": "支持的账号国家：{{countries}}。",
     "topUpDeliveryStarts": "付款验证且交付信息完整后开始充值。",
-    "topUpPrice": "充值价格"
+    "topUpPrice": "充值价格",
+    "priceKindDelivery": "{{kind}} · 交付：{{delivery}}",
+    "globalPack": "请检查您的账号地区。这是全球版礼包。",
+    "packWorksOnlyIn": "请检查您的账号地区。此礼包仅适用于{{region}}。",
+    "deliveryAndRefundTerms": "交付与退款条款"
   },
   "editor": {
     "adminSignIn": "管理员登录",
@@ -571,7 +575,7 @@
     "shopPurchase": "商店购买",
     "signInToAddRecipientDetailsYour": "登录以添加接收人信息。您的选项会被保留。",
     "signInToContinue": "请登录后继续",
-    "sortBy": "排序方式",
+    "sortBy": "排序",
     "staffDelivery": "由 PLAYORA 工作人员交付",
     "stayWithPurchase": "继续此次购买",
     "stockRange": "{{range}} 包 · 库存 {{stock}}",
@@ -598,7 +602,20 @@
     "deliveryMethodLine": "交付方式：{{method}}",
     "enterYourField": "请输入您的{{label}}。",
     "packs": "包数",
-    "packsLower": "包数"
+    "packsLower": "包数",
+    "all": "全部",
+    "anyDelivery": "任意交付方式",
+    "back": "返回",
+    "breadcrumb": "面包屑导航",
+    "categoryDiamonds": "钻石",
+    "categoryPasses": "通行证",
+    "categoryBundles": "礼包",
+    "clearFilters": "清除筛选",
+    "reviewYourPurchase": "确认您的购买",
+    "searchPlaceholder": "钻石、通行证、礼包",
+    "tryAnotherSearch": "请尝试其他搜索，或清除筛选。",
+    "heldForMinutes_one": "继续后保留 {{amount}} 分钟",
+    "heldForMinutes_other": "继续后保留 {{amount}} 分钟"
   },
   "publishedPrice": {
     "atEachOptionSMinimumQuantity": "按各选项的最低数量",
@@ -909,7 +926,8 @@
     "weHavenTConfirmedWhetherYourOrderWas": "尚未确认您的订单是否已保存。开始另一笔购买前，请使用同一请求检查此订单。",
     "weHavenTConfirmedYourOrder": "尚未确认您的订单",
     "youPayFromYourPLAYORAWalletOn": "请在下一页显示的截止时间前使用 PLAYORA 钱包付款。只有付款时才会扣款。如果余额不足，请先充值。",
-    "chooseField": "请选择{{label}}。"
+    "chooseField": "请选择{{label}}。",
+    "price": "价格"
   },
   "supplierRecipient": {
     "close": "关闭",
@@ -1051,5 +1069,16 @@
     "viewTheLatestWalletCredit": "查看最近的钱包入账",
     "walletActivity": "钱包动态",
     "remainingRefundable": "剩余可退款金额："
+  },
+  "steps": {
+    "checkoutSteps": "购买步骤",
+    "options": "选项",
+    "delivery": "交付",
+    "review": "确认"
+  },
+  "review": {
+    "detail": "项目",
+    "value": "内容",
+    "whatHappensNext": "接下来会怎样"
   }
 }

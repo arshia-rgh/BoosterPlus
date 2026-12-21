@@ -44,12 +44,15 @@ for (const width of [320, 390, 820, 1440])
     }, info) => {
       await page.setViewportSize({ width, height: 1000 });
       await page.goto(`${origin}/games/mobile-legends/${section}`);
+      // Card #561: shop tiles are `li.shop-tile` (canvas Shop board).
       const cards = page.locator(
         section === "boosting"
           ? ".game-package"
-          : section
-            ? ".immersive-card"
-            : ".game-service",
+          : section === "shop"
+            ? ".shop-tile"
+            : section
+              ? ".immersive-card"
+              : ".game-service",
       );
       await expect(cards.first()).toBeVisible();
       await cards.last().scrollIntoViewIfNeeded();
@@ -79,8 +82,9 @@ for (const width of [320, 390, 820, 1440])
       if (!section) expect(head?.width).toBeCloseTo(rail?.width ?? 0, 0);
       // F-05 (round 23): the FAQ shows where the catalog has entries for
       // that page's service; these untagged entries are boosting ones, so
-      // the hub and boosting show it and the other services don't.
-      const faqShown = !section || section === "boosting";
+      // the hub and boosting show it. Card #561: the canvas Shop board also
+      // ends with the game's FAQ. Accounts and news don't show it.
+      const faqShown = !section || section === "boosting" || section === "shop";
       await expect(page.locator(".game-faq")).toHaveCount(faqShown ? 1 : 0);
       if (faqShown) {
         const faq = await page.locator(".game-faq h2").boundingBox();
@@ -106,7 +110,7 @@ for (const width of [320, 390, 820, 1440])
           const outer = e.getBoundingClientRect();
           return [
             ...e.querySelectorAll(
-              "h3, .immersive-copy, .tile-plate, .game-service-body, .game-package-ranks, .game-package-name",
+              "h3, .immersive-copy, .tile-plate, .game-service-body, .game-package-ranks, .game-package-name, .shop-tile-media, .shop-tile-body",
             ),
           ].every((child) => {
             const inner = child.getBoundingClientRect();
@@ -172,33 +176,46 @@ for (const width of [320, 390, 820, 1440])
     });
   }
 // P-2: a tile is a 4:3 plate on top, then its copy, at every grid width; it
-// has no minimum height of its own and its copy never overflows.
-async function plateTile(tile: Locator) {
-  return tile.evaluate((node) => {
-    const outer = node.getBoundingClientRect();
-    const plate = node.querySelector(".tile-plate")?.getBoundingClientRect();
-    const copy = node.querySelector(".immersive-copy")?.getBoundingClientRect();
-    return {
-      ratio: plate ? plate.width / plate.height : 0,
-      copyBelow: !!plate && !!copy && copy.top >= plate.bottom - 1,
-      copyFits:
-        !!copy && copy.top >= outer.top && copy.bottom <= outer.bottom + 1,
-      noOverflow:
-        document.documentElement.scrollWidth <= innerWidth &&
-        node.scrollWidth <= node.clientWidth + 2 &&
-        node.scrollHeight <= node.clientHeight + 2,
-    };
-  });
+// has no minimum height of its own and its copy never overflows. A shop tile
+// (card #561) is its 4:3 picture, then its body.
+async function plateTile(
+  tile: Locator,
+  media = ".tile-plate",
+  body = ".immersive-copy",
+) {
+  return tile.evaluate(
+    (node, [mediaSelector, bodySelector]) => {
+      const outer = node.getBoundingClientRect();
+      const plate = node
+        .querySelector(mediaSelector ?? "")
+        ?.getBoundingClientRect();
+      const copy = node
+        .querySelector(bodySelector ?? "")
+        ?.getBoundingClientRect();
+      return {
+        ratio: plate ? plate.width / plate.height : 0,
+        copyBelow: !!plate && !!copy && copy.top >= plate.bottom - 1,
+        copyFits:
+          !!copy && copy.top >= outer.top && copy.bottom <= outer.bottom + 1,
+        noOverflow:
+          document.documentElement.scrollWidth <= innerWidth &&
+          node.scrollWidth <= node.clientWidth + 2 &&
+          node.scrollHeight <= node.clientHeight + 2,
+      };
+    },
+    [media, body],
+  );
 }
 test("short-copy cards keep their minimum shape across grid breakpoints", async ({
   page,
 }) => {
   await page.goto(`${origin}/games/mobile-legends/shop?short-cards=1`);
-  const card = page.locator(".service-tiles > .immersive-card");
+  const card = page.locator(".shop-tiles > .shop-tile");
   await expect(card).toHaveCount(1);
-  for (const width of [649, 650, 651, 1099, 1100, 1101, 1440]) {
+  // The Shop board's grid changes at 768 (two columns below, four above).
+  for (const width of [649, 650, 651, 767, 768, 1099, 1100, 1101, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
-    const tile = await plateTile(card);
+    const tile = await plateTile(card, ".shop-tile-media", ".shop-tile-body");
     expect(tile.ratio).toBeCloseTo(4 / 3, 1);
     expect(tile.copyBelow).toBe(true);
     expect(tile.copyFits).toBe(true);
@@ -302,8 +319,10 @@ test("keyboard card navigation reaches compact details and returns to the game s
   await shell.evaluate((e) => {
     e.setAttribute("data-original", "yes");
   });
+  // Card #561: the whole tile is one link, named by the product.
   const link = page.getByRole("link", {
-    name: "View details for 86 Diamonds · Global",
+    name: "86 Diamonds · Global",
+    exact: true,
   });
   await expect(link).toHaveAttribute(
     "href",
@@ -348,7 +367,7 @@ test("missing artwork, long copy and 200 percent text preserve readable cards", 
   await page.evaluate(() => {
     document.documentElement.style.fontSize = "200%";
   });
-  const card = page.locator(".immersive-card").last();
+  const card = page.locator(".shop-tile").last();
   await card.scrollIntoViewIfNeeded();
   await expect(card.getByRole("heading")).toBeVisible();
   await expect(

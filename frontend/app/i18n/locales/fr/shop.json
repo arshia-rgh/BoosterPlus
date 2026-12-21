@@ -88,7 +88,11 @@
     "sandboxProductSimulatedDelivery": "Produit de test · livraison simulée",
     "supportedCountries": "Pays de compte pris en charge : {{countries}}.",
     "topUpDeliveryStarts": "La recharge commence après vérification du paiement et réception de toutes les informations de livraison.",
-    "topUpPrice": "Prix de la recharge"
+    "topUpPrice": "Prix de la recharge",
+    "priceKindDelivery": "{{kind}} · Livraison : {{delivery}}",
+    "globalPack": "Vérifiez la région de votre compte. Ce pack est un pack Global.",
+    "packWorksOnlyIn": "Vérifiez la région de votre compte. Ce pack fonctionne uniquement pour : {{region}}.",
+    "deliveryAndRefundTerms": "Conditions de livraison et de remboursement"
   },
   "editor": {
     "adminSignIn": "Connexion administrateur",
@@ -577,7 +581,7 @@
     "shopPurchase": "Achat en boutique",
     "signInToAddRecipientDetailsYour": "Connectez-vous pour ajouter les informations du destinataire. Vos choix sont conservés.",
     "signInToContinue": "Connectez-vous pour continuer",
-    "sortBy": "Trier par",
+    "sortBy": "Tri",
     "staffDelivery": "Livraison par le personnel PLAYORA",
     "stayWithPurchase": "Rester sur cet achat",
     "stockRange": "{{range}} packs · {{stock}} en stock",
@@ -604,7 +608,21 @@
     "deliveryMethodLine": "Livraison : {{method}}",
     "enterYourField": "Saisissez votre {{label}}.",
     "packs": "Packs",
-    "packsLower": "packs"
+    "packsLower": "packs",
+    "all": "Tout",
+    "anyDelivery": "Toute livraison",
+    "back": "Retour",
+    "breadcrumb": "Fil d’Ariane",
+    "categoryDiamonds": "Diamants",
+    "categoryPasses": "Passes",
+    "categoryBundles": "Lots",
+    "clearFilters": "Effacer les filtres",
+    "reviewYourPurchase": "Vérifiez votre achat",
+    "searchPlaceholder": "Diamants, passes, lots",
+    "tryAnotherSearch": "Essayez une autre recherche ou effacez les filtres.",
+    "heldForMinutes_one": "Réservé {{amount}} minute après avoir continué",
+    "heldForMinutes_many": "Réservé {{amount}} minutes après avoir continué",
+    "heldForMinutes_other": "Réservé {{amount}} minutes après avoir continué"
   },
   "publishedPrice": {
     "atEachOptionSMinimumQuantity": "À la quantité minimale de chaque option",
@@ -917,7 +935,8 @@
     "weHavenTConfirmedWhetherYourOrderWas": "Nous n’avons pas confirmé si votre commande a été enregistrée. Vérifiez-la avec la même requête avant de commencer un autre achat.",
     "weHavenTConfirmedYourOrder": "Votre commande n’est pas encore confirmée",
     "youPayFromYourPLAYORAWalletOn": "Payez avec votre portefeuille PLAYORA à la page suivante, avant l’échéance indiquée. Aucun montant ne sera débité avant votre paiement. Si votre solde est insuffisant, rechargez votre portefeuille d’abord.",
-    "chooseField": "Choisissez {{label}}."
+    "chooseField": "Choisissez {{label}}.",
+    "price": "Prix"
   },
   "supplierRecipient": {
     "close": "Fermer",
@@ -1059,5 +1078,16 @@
     "viewTheLatestWalletCredit": "Voir le dernier crédit du portefeuille",
     "walletActivity": "Activité du portefeuille",
     "remainingRefundable": "Reste remboursable :"
+  },
+  "steps": {
+    "checkoutSteps": "Étapes de l’achat",
+    "options": "Options",
+    "delivery": "Livraison",
+    "review": "Vérification"
+  },
+  "review": {
+    "detail": "Détail",
+    "value": "Valeur",
+    "whatHappensNext": "La suite"
   }
 }

@@ -6,6 +6,7 @@ import ShopArtwork, {
   itemAmount,
   itemPicture,
   sharedGameArt,
+  ShopItemArt,
   ShopPlate,
 } from "./artwork";
 it("preserves a labeled fallback after media failure and recovers for a different local asset", () => {
@@ -275,5 +276,61 @@ it("keeps a type-only plate for items without a picture", () => {
   expect(container.querySelector("img")).toBeNull();
   expect(container.querySelector(".tile-plate-name")).toHaveTextContent(
     "Starlight Membership",
+  );
+});
+
+it("keeps an item's own art and shows the cut-out only for shared or missing art (#561)", () => {
+  const { container, rerender } = render(
+    <ShopItemArt
+      title="55 Diamonds · Global"
+      source="/catalog-assets/item.webp"
+      alt="Item artwork"
+      placement="tile"
+    />,
+  );
+  expect(screen.getByRole("img", { name: "Item artwork" })).toHaveAttribute(
+    "src",
+    "/catalog-assets/item.webp",
+  );
+  // The product page's own art is its LCP: fetched at high priority.
+  rerender(
+    <ShopItemArt
+      title="55 Diamonds · Global"
+      source="/catalog-assets/item.webp"
+      alt="Item artwork"
+      placement="content"
+      priority
+    />,
+  );
+  expect(screen.getByRole("img", { name: "Item artwork" })).toHaveAttribute(
+    "fetchpriority",
+    "high",
+  );
+  for (const source of ["/catalog-assets/game-mlbb-640.jpg", ""]) {
+    rerender(
+      <ShopItemArt
+        title="55 Diamonds · Global"
+        source={source}
+        alt="Item artwork"
+        placement="tile"
+      />,
+    );
+    expect(container.querySelector("img.shop-item-cutout")).toHaveAttribute(
+      "data-picture",
+      "diamonds-tier1",
+    );
+  }
+  // R-066: no cut-out and only the shared art: the typed name, not a blank.
+  rerender(
+    <ShopItemArt
+      title="Monthly Diamond Pass"
+      source="/catalog-assets/game-mlbb-640.jpg"
+      alt="Item artwork"
+      placement="content"
+    />,
+  );
+  expect(container.querySelector(".shop-amount-tile")).toHaveAttribute(
+    "data-name",
+    "Monthly Diamond Pass",
   );
 });

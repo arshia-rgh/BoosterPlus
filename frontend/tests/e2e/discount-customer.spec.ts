@@ -419,7 +419,8 @@ async function isolate(page: Page, seller = "") {
 
 async function review(page: Page, name: string) {
   // Card #560: package cards are `.game-package` links in list items.
-  const tiles = ".immersive-card, .game-packages > li";
+  // Card #561: shop tiles are `.shop-tile` list items.
+  const tiles = ".immersive-card, .game-packages > li, .shop-tiles > li";
   for (const width of [1440, 820, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     expect(
@@ -437,9 +438,15 @@ async function review(page: Page, name: string) {
           // §4.3, card #635; board GameBoosting.dc.html `.grid{gap:16px}`,
           // card #560), so its check keeps the per-breakpoint floor capped
           // at 16. Every other card keeps the version 2 floor.
+          // The canvas Shop board draws its tiles 16 px apart from 768 and
+          // 10 px apart on phones (shop-board.css, card #561).
           const gutter = card.matches(".game-packages > li")
             ? Math.min(floor, 16)
-            : floor;
+            : card.matches(".shop-tiles > li")
+              ? innerWidth < 768
+                ? 10
+                : 16
+              : floor;
           const box = card.getBoundingClientRect();
           const parent = card.parentElement?.getBoundingClientRect();
           const issues: string[] = [];
@@ -614,15 +621,16 @@ test("expired package discount requires a refreshed review and fresh consent", a
 test("shop prices each quantity on the server", async ({ page }) => {
   await isolate(page);
   await page.goto(origin + `/games/mobile-legends/shop/${product.id}`);
-  const summary = page.getByRole("complementary", { name: "Purchase total" });
+  // Card #561: the Options step's total is a group; the stepper is "Quantity".
+  const summary = page.getByRole("group", { name: "Purchase total" });
   await expect(summary).toContainText("USD 1.70");
-  await page.getByLabel("Packs", { exact: true }).fill("5");
+  await page.getByLabel("Quantity", { exact: true }).fill("5");
   await expect(summary).toContainText("USD 8.50");
   await expect(summary).toContainText("Discount (15%)");
   await review(page, "shop");
   // A slow re-price keeps the last price visible, dimmed, with a status.
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.getByLabel("Packs", { exact: true }).fill("7");
+  await page.getByLabel("Quantity", { exact: true }).fill("7");
   await expect(summary.getByRole("status")).toHaveText("Updating price…");
   await expect(
     summary.locator('.shop-total[data-updating="true"]'),
@@ -951,26 +959,29 @@ test("shop cards keep real artwork and no-From mixed option ranges", async ({
 }) => {
   const unexpected = await isolate(page);
   await page.goto(origin + "/games/mobile-legends/shop");
+  // Card #561: shop tiles are `li.shop-tile` (canvas Shop board).
   const mixed = page
-    .getByRole("article")
+    .locator(".shop-tile")
     .filter({ hasText: "Mixed region pass options" });
-  await expect(mixed).toHaveClass(/plate-card/);
   await expect(mixed.getByText("Lowest option").locator("..")).toContainText(
     "USD 8.00Original price USD 20.00",
   );
-  // P-2: shop tiles are plates; their only images are region flags.
-  await expect(
-    page.locator(".shop-card img:not(.shop-region-badge img)"),
-  ).toHaveCount(0);
-  await expect(page.getByText("From", { exact: true })).toHaveCount(0);
-  // A pass has no amount in its title, so its plate names the item (§6.7
-  // "Passes, memberships") instead of repeating the key art.
-  const shared = page
-    .getByRole("article")
-    .filter({ hasText: "Weekly Diamond Pass" });
-  await expect(shared.locator(".tile-plate-name")).toHaveText(
-    "Weekly Diamond Pass",
+  // An item with its own art shows that art in its tile.
+  await expect(mixed.locator(".shop-item-own-art img")).toHaveAttribute(
+    "src",
+    /mlbb-mythic-climb/,
   );
+  await expect(page.getByText("From", { exact: true })).toHaveCount(0);
+  // A pass on the shared game key art shows its item cut-out instead of
+  // repeating the key art.
+  const shared = page
+    .locator(".shop-tile")
+    .filter({ hasText: "Weekly Diamond Pass" });
+  await expect(shared.locator(".shop-item-cutout")).toHaveAttribute(
+    "data-picture",
+    "pass-weekly",
+  );
+  await expect(shared.locator("img[src*='game-mlbb']")).toHaveCount(0);
   await review(page, "immersive-shop");
   expect(unexpected).toEqual([]);
 });

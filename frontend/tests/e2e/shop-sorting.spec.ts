@@ -33,8 +33,8 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await server.close();
 });
-// P-2: a tile's only images are its region flags (the top-left marker).
-const pictures = ".shop-card img:not(.shop-region-badge img)";
+// Card #561 (canvas Shop board): each tile shows its item picture.
+const pictures = ".shop-tile-media img:not(.shop-region-badge img)";
 test("streamed products keep controls visible and avoid a second hydration request", async ({
   page,
 }, info) => {
@@ -44,18 +44,16 @@ test("streamed products keep controls visible and avoid a second hydration reque
       waitUntil: "domcontentloaded",
     });
     await expect(
-      page.getByRole("textbox", { name: "Search shop" }),
+      page.getByRole("searchbox", { name: "Search shop" }),
     ).toBeVisible();
     await expect(page.getByText("Loading available products…")).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Filters/ })).toBeVisible();
-    await expect(page.locator(".shop-card")).toHaveCount(3);
-    await expect(page.locator("body")).toHaveAttribute("data-shop-reads", "1");
-    // P-2: shop tiles are typographic plates, never pictures, so the first
-    // card paints its amount with no image request.
     await expect(
-      page.locator(".shop-card").first().locator(".tile-plate-numeral"),
-    ).toHaveText("55");
+      page.getByRole("search", { name: "Shop filters" }),
+    ).toBeVisible();
+    // Skeleton tiles hold the grid's place, with no picture requests.
+    await expect(page.locator(".shop-tile-skeleton")).toHaveCount(4);
     await expect(page.locator(pictures)).toHaveCount(0);
+    await expect(page.locator("body")).toHaveAttribute("data-shop-reads", "1");
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -69,11 +67,11 @@ test("streamed products keep controls visible and avoid a second hydration reque
   }
   await page.getByRole("link", { name: "Next products" }).click();
   await expect(page).toHaveURL(/after=fixture-next/);
-  await expect(page.locator(".shop-card h3").first()).toHaveText(
+  await expect(page.locator(".shop-tile h3").first()).toHaveText(
     "50 Diamonds · Indonesia",
   );
   await page.goBack();
-  await expect(page.locator(".shop-card h3").first()).toHaveText(
+  await expect(page.locator(".shop-tile h3").first()).toHaveText(
     "55 Diamonds · Global",
   );
 });
@@ -98,38 +96,39 @@ test("default, filters, all sorts and product return keep context", async ({
   page,
 }, info) => {
   await page.goto(origin + "/games/example/shop");
-  await expect(page.getByRole("button", { name: /^Filters/ })).toBeVisible();
-  await expect(page.locator(".shop-card h3").first()).toHaveText(
+  const sort = page.getByLabel("Sort", { exact: true });
+  await expect(sort).toHaveValue("diamonds_asc");
+  await expect(page.locator(".shop-tile h3").first()).toHaveText(
     "55 Diamonds · Global",
   );
-  // P-2 (DESIGN §6.7): every shop tile shows its amount on a plate, with
-  // or without item art, and never repeats a picture.
-  const sharedArt = page
-    .locator(".shop-card")
-    .filter({ hasText: "275 Diamonds · Global" });
-  await expect(sharedArt.locator(".tile-plate-numeral")).toHaveText("275");
-  await expect(sharedArt.locator(".tile-plate-unit")).toHaveText("Diamonds");
-  await expect(sharedArt.locator("img")).toHaveCount(0);
+  // Canvas Shop board: the item's own art, contained on the game glow; an
+  // item with only the shared game art shows its cut-out instead.
+  await expect(
+    page.locator(".shop-tile").first().locator(".shop-item-own-art"),
+  ).toBeVisible();
+  await expect(
+    page
+      .locator(".shop-tile")
+      .filter({ hasText: "275 Diamonds · Global" })
+      .locator(".shop-item-cutout"),
+  ).toHaveAttribute("data-picture", "diamonds-tier2");
   for (const width of [1440, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
-    await expect(page.getByRole("button", { name: /^Filters/ })).toBeVisible();
-    // The region marker sits top left on the plate (P-2).
-    const badge = page.locator(".shop-card .shop-region-badge").first();
-    await expect(badge.locator('svg[data-region="global"]')).toBeVisible();
-    const artBox = await page
-      .locator(".shop-card .tile-plate")
-      .first()
-      .boundingBox();
-    const badgeBox = await badge.boundingBox();
+    await expect(sort).toBeVisible();
+    // The region pill sits top left on the picture.
+    const pill = page.locator(".shop-tile-region").first();
+    await expect(pill.locator('svg[data-region="global"]')).toBeVisible();
+    const media = await page.locator(".shop-tile-media").first().boundingBox();
+    const pillBox = await pill.boundingBox();
     expect(
-      artBox &&
-        badgeBox &&
-        badgeBox.x >= artBox.x &&
-        badgeBox.x - artBox.x <= 16 &&
-        badgeBox.y - artBox.y <= 16,
+      media &&
+        pillBox &&
+        pillBox.x >= media.x &&
+        pillBox.x - media.x <= 16 &&
+        pillBox.y - media.y <= 16,
     ).toBe(true);
     const price = page
-      .locator(".shop-card .shop-published-price strong")
+      .locator(".shop-tile .shop-published-price strong")
       .first();
     await expect(price).toBeVisible();
     await expect(price).not.toContainText("From");
@@ -137,6 +136,13 @@ test("default, filters, all sorts and product return keep context", async ({
     expect(
       Number(await price.evaluate((el) => getComputedStyle(el).fontWeight)),
     ).toBe(600);
+    // Four columns from 768, two on phones (canvas Shop board).
+    const columns = await page
+      .locator(".shop-tiles")
+      .evaluate(
+        (el) => getComputedStyle(el).gridTemplateColumns.split(" ").length,
+      );
+    expect(columns).toBe(width >= 768 ? 4 : 2);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -148,49 +154,36 @@ test("default, filters, all sorts and product return keep context", async ({
       fullPage: true,
     });
   }
-  for (const [sort, first] of [
+  for (const [order, first] of [
     ["diamonds_desc", "275 Diamonds · Global"],
     ["price_asc", "5 Diamonds · Indonesia"],
     ["price_desc", "Elite Bundle · Indonesia"],
     ["diamonds_asc", "55 Diamonds · Global"],
   ]) {
-    await page.getByRole("button", { name: /^Filters/ }).click();
-    await page.getByLabel("Sort by", { exact: true }).selectOption(sort ?? "");
-    await page.getByRole("button", { name: "Apply filters" }).click();
-    await expect(page.locator(".shop-card h3").first()).toHaveText(first ?? "");
+    await sort.selectOption(order ?? "");
+    await expect(page.locator(".shop-tile h3").first()).toHaveText(first ?? "");
   }
-  await page.getByRole("button", { name: /^Filters/ }).click();
   await page.getByLabel("Region", { exact: true }).selectOption("Indonesia");
-  await page
-    .getByLabel("Sort by", { exact: true })
-    .selectOption("diamonds_desc");
-  await page.getByRole("button", { name: "Apply filters" }).focus();
-  await page.keyboard.press("Enter");
-  await expect(page.locator(".shop-card h3").first()).toHaveText(
+  await sort.selectOption("diamonds_desc");
+  await expect(page.locator(".shop-tile h3").first()).toHaveText(
     "50 Diamonds · Indonesia",
   );
   await page
-    .getByRole("link", {
-      name: "View details for 50 Diamonds · Indonesia",
-      exact: true,
-    })
+    .getByRole("link", { name: "50 Diamonds · Indonesia", exact: true })
     .click();
   await page
     .getByRole("navigation", { name: "Breadcrumb" })
     .getByRole("link", { name: "Shop", exact: true })
     .click();
-  await page.getByRole("button", { name: /^Filters/ }).click();
   await expect(page.getByLabel("Region", { exact: true })).toHaveValue(
     "Indonesia",
   );
-  await expect(page.getByLabel("Sort by", { exact: true })).toHaveValue(
-    "diamonds_desc",
-  );
-  await page.getByRole("button", { name: "Cancel" }).click();
-  await page.getByRole("button", { name: "Clear all" }).click();
-  await page.getByRole("button", { name: /^Filters/ }).click();
-  await expect(page.getByLabel("Sort by", { exact: true })).toHaveValue(
-    "diamonds_asc",
+  await expect(sort).toHaveValue("diamonds_desc");
+  // Product type is the segmented control above the filters.
+  await page.getByRole("button", { name: "Bundles", exact: true }).click();
+  await expect(page).toHaveURL(/category=Bundles/);
+  await expect(page.locator(".shop-tile h3").first()).toHaveText(
+    "Elite Bundle · Indonesia",
   );
 });
 test("pagination preserves sorting and changing it resets the page", async ({
@@ -199,18 +192,13 @@ test("pagination preserves sorting and changing it resets the page", async ({
   await page.goto(origin + "/games/example/shop?sort=price_asc");
   await page.getByRole("link", { name: "Next products" }).click();
   await expect(page).toHaveURL(/sort=price_asc.*after=fixture-next/);
-  await page.getByRole("button", { name: /^Filters/ }).click();
-  await page
-    .getByLabel("Sort by", { exact: true })
-    .selectOption("diamonds_desc");
-  await page.getByRole("button", { name: "Apply filters" }).click();
-  expect(new URL(page.url()).searchParams.has("after")).toBe(false);
-  await expect(page.locator(".shop-card h3").first()).toHaveText(
+  await page.getByLabel("Sort", { exact: true }).selectOption("diamonds_desc");
+  await expect(page).not.toHaveURL(/after=/);
+  await expect(page.locator(".shop-tile h3").first()).toHaveText(
     "275 Diamonds · Global",
   );
   await page.goBack();
-  await page.getByRole("button", { name: /^Filters/ }).click();
-  await expect(page.getByLabel("Sort by", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Sort", { exact: true })).toHaveValue(
     "price_asc",
   );
 });
@@ -222,25 +210,28 @@ test("empty, loading and retry retain the sort control", async ({
     page.getByRole("heading", { name: "No matching products" }),
   ).toBeVisible();
   await page.screenshot({ path: info.outputPath("empty.png"), fullPage: true });
+  // Clear filters resets the search and filters, not the order.
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page).not.toHaveURL(/q=missing/);
+  await expect(page.locator(".shop-tile h3").first()).toBeVisible();
+  await expect(page.getByLabel("Sort", { exact: true })).toHaveValue(
+    "price_desc",
+  );
   await page.goto(origin + "/games/example/shop?q=error&sort=price_desc");
   await expect(page.getByRole("button", { name: "Retry shop" })).toBeVisible();
-  await expect(
-    page.getByRole("button", {
-      name: "Remove sort by filter: Price: high to low",
-    }),
-  ).toBeVisible();
+  await expect(page.getByLabel("Sort", { exact: true })).toHaveValue(
+    "price_desc",
+  );
   await page.screenshot({ path: info.outputPath("error.png"), fullPage: true });
   await page.goto(origin + "/games/example/shop?q=loading&sort=price_desc");
   await expect(page.getByText("Loading available products…")).toBeVisible();
-  await expect(
-    page.getByRole("button", {
-      name: "Remove sort by filter: Price: high to low",
-    }),
-  ).toBeVisible();
-  await expect(page.locator(".shop-card")).toHaveCount(3);
+  await expect(page.getByLabel("Sort", { exact: true })).toHaveValue(
+    "price_desc",
+  );
+  await expect(page.locator(".shop-tile-skeleton")).toHaveCount(4);
 });
 
-test("modal drafts, keyboard focus, chips and image loading stay clear", async ({
+test("search drafts, keyboard order and image loading stay clear", async ({
   page,
 }, info) => {
   let releaseImages = () => {};
@@ -251,14 +242,12 @@ test("modal drafts, keyboard focus, chips and image loading stay clear", async (
     await imagesReady;
     await route.continue();
   });
-  // P-2: tiles carry no pictures; item art loads on the product page, in
-  // its aperture, hidden until it has loaded.
-  await page.goto(origin + "/games/example/shop/product-0", {
+  // An item without a cut-out keeps its own art, hidden until it loads.
+  await page.goto(origin + "/games/example/shop/review-1", {
     waitUntil: "domcontentloaded",
   });
-  const image = page.locator(".shop-detail-art img").first();
+  const image = page.locator(".shop-pd-art img").first();
   await expect(image).toHaveCSS("opacity", "0");
-  await expect(image).toHaveAttribute("alt", "Mobile Legends artwork");
   await page.screenshot({
     path: info.outputPath("pending-artwork.png"),
     fullPage: true,
@@ -266,48 +255,35 @@ test("modal drafts, keyboard focus, chips and image loading stay clear", async (
   releaseImages();
   await expect(image).toHaveCSS("opacity", "1");
   await page.goto(origin + "/games/example/shop");
-  const trigger = page.getByRole("button", { name: /^Filters/ });
-  for (const width of [1440, 768, 390, 320]) {
-    await page.setViewportSize({ width, height: 850 });
-    await trigger.click();
-    const dialog = page.getByRole("dialog", { name: "Shop filters" });
-    // DESIGN §6.4: a form dialog opens on its first field.
-    await expect(dialog.locator("select, input").first()).toBeFocused();
-    await page.getByLabel("Region", { exact: true }).selectOption("Indonesia");
-    expect(new URL(page.url()).searchParams.has("region")).toBe(false);
-    await expect(page.locator("body")).toHaveCSS("overflow", "hidden");
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-    await page.screenshot({
-      path: info.outputPath(`modal-${String(width)}.png`),
-      fullPage: true,
-    });
-    await page.keyboard.press("Escape");
-    await expect(trigger).toBeFocused();
-    await trigger.click();
-    await expect(page.getByLabel("Region", { exact: true })).toHaveValue("");
-    await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  }
-  await trigger.click();
-  await page.getByLabel("Region", { exact: true }).selectOption("Indonesia");
-  await page.getByRole("button", { name: "Apply filters" }).click();
-  const chip = page.getByRole("button", {
-    name: "Remove region filter: Indonesia",
-  });
-  await expect(chip).toBeVisible();
+  // A search draft applies only on submit, and a filter change keeps it.
   await page.getByLabel("Search shop").fill("Still typing");
-  await trigger.click();
-  await page.getByRole("button", { name: "Reset filters" }).click();
-  await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(chip).toBeVisible();
-  await chip.click();
-  await expect(trigger).toBeFocused();
-  await expect(page.getByLabel("Search shop")).toHaveValue("Still typing");
-  await expect(page.locator(".shop-card").first()).not.toContainText(
+  await expect(page).not.toHaveURL(/q=/);
+  await page.getByLabel("Region", { exact: true }).focus();
+  await expect(page).toHaveURL(/q=Still\+typing/);
+  await page.getByLabel("Search shop").fill("");
+  await page.getByLabel("Search shop").press("Enter");
+  await expect(page).not.toHaveURL(/q=/);
+  // Keyboard order: product type, search, region, delivery, sort.
+  await page.getByRole("button", { name: "All", exact: true }).focus();
+  for (const name of ["Diamonds", "Passes", "Bundles"]) {
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name, exact: true })).toBeFocused();
+  }
+  for (const name of ["Search shop", "Region", "Delivery method", "Sort"]) {
+    await page.keyboard.press("Tab");
+    await expect(page.getByLabel(name, { exact: true })).toBeFocused();
+  }
+  // The whole tile is one link, named by the product.
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: "55 Diamonds · Global", exact: true }),
+  ).toBeFocused();
+  await expect(page.locator(".shop-tile").first()).not.toContainText(
     "Instant top-up.",
   );
-  await expect(
-    page.getByRole("link", { name: "View details for 55 Diamonds · Global" }),
-  ).toHaveText("View details →");
+  await expect(page.locator(".shop-tile").first()).toContainText(
+    "View details",
+  );
 });
 
 test("account filters retain currency guards and clear dependent chips", async ({
@@ -402,12 +378,12 @@ test("long titles, manual delivery and failed artwork remain readable before ope
       exact: true,
     }),
   ).toBeVisible();
-  const manual = page.locator(".shop-card").filter({
+  const manual = page.locator(".shop-tile").filter({
     has: page.getByRole("heading", { name: "Elite Bundle", exact: true }),
   });
-  await expect(manual).toContainText("2–24 hours");
-  await expect(manual.locator(".shop-card-meta")).toContainText("Global");
-  await expect(manual.locator(".shop-card-meta")).toContainText("Indonesia");
+  await expect(manual).toContainText("Delivery:");
+  await expect(manual.locator(".shop-tile-region")).toContainText("Global");
+  await expect(manual.locator(".shop-tile-region")).toContainText("Indonesia");
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
     expect(
@@ -423,7 +399,7 @@ test("long titles, manual delivery and failed artwork remain readable before ope
   }
   await page
     .getByRole("link", {
-      name: "View details for 50 + 5 Diamonds · Indonesia — first top-up bonus",
+      name: "50 + 5 Diamonds · Indonesia — first top-up bonus",
       exact: true,
     })
     .click();
@@ -432,16 +408,14 @@ test("long titles, manual delivery and failed artwork remain readable before ope
       "Bonus applies to eligible first top-ups only. Review this condition before ordering.",
     ),
   ).toBeVisible();
-  // Tiles are plates (P-2), so a failed picture shows on the product page.
+  // A failed picture says so in its tile and on the product page.
   await page.route("**/catalog-assets/**", (route) => route.abort());
   await page.goto(origin + "/games/example/shop?q=review-cases");
-  await expect(page.locator(pictures)).toHaveCount(0);
-  await page
-    .getByRole("link", {
-      name: "View details for 50 + 5 Diamonds · Indonesia — first top-up bonus",
-      exact: true,
-    })
-    .click();
+  const pass = page.locator(".shop-tile").filter({
+    has: page.getByRole("heading", { name: /^Monthly Diamond Pass/ }),
+  });
+  await expect(pass.getByText("Artwork unavailable")).toBeVisible();
+  await page.goto(origin + "/games/example/shop/review-1");
   await expect(page.getByText("Artwork unavailable").first()).toBeVisible();
   await page.screenshot({
     path: info.outputPath("failed-artwork.png"),
@@ -465,29 +439,25 @@ test("games directory lists games without a partial-page search box", async ({
   await expect(page.getByText(/games in this view/)).toHaveCount(0);
 });
 
-test("search actions align and short mobile dialogs keep focused fields above actions", async ({
+test("shop filters align and short mobile dialogs keep focused fields above actions", async ({
   page,
 }, info) => {
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 850 });
     await page.goto(origin + "/games/example/shop");
-    const input = await page.getByLabel("Search shop").boundingBox();
-    const search = await page
-      .getByRole("button", { name: "Search", exact: true })
-      .boundingBox();
-    const filters = await page
-      .getByRole("button", { name: /^Filters/ })
-      .boundingBox();
-    if (!input || !search || !filters)
-      throw new Error("Missing toolbar bounds");
-    expect(
-      Math.abs(search.y + search.height - filters.y - filters.height),
-    ).toBeLessThan(2);
-    if (width > 600)
-      expect(
-        Math.abs(input.y + input.height - search.y - search.height),
-      ).toBeLessThan(2);
-    else expect(search.y).toBeGreaterThan(input.y + input.height);
+    const boxes = await Promise.all(
+      ["Search shop", "Region", "Delivery method", "Sort"].map((name) =>
+        page.getByLabel(name, { exact: true }).boundingBox(),
+      ),
+    );
+    if (boxes.some((box) => !box)) throw new Error("Missing filter bounds");
+    const bottoms = boxes.map((box) => (box?.y ?? 0) + (box?.height ?? 0));
+    // One row on wide screens (bottom-aligned); stacked on phones.
+    if (width >= 1440)
+      expect(Math.max(...bottoms) - Math.min(...bottoms)).toBeLessThan(2);
+    else
+      for (let i = 1; i < bottoms.length; i++)
+        expect(bottoms[i] ?? 0).toBeGreaterThan(bottoms[i - 1] ?? 0);
   }
   await page.setViewportSize({ width: 320, height: 480 });
   await page.goto(
@@ -525,12 +495,20 @@ test("uploaded product artwork keeps responsive sources within its reserved fram
     await route.fulfill({ response });
   });
   await page.setViewportSize({ width: 320, height: 850 });
-  // P-2: tiles carry no pictures; the uploaded art shows on the product
-  // page, whose aperture uses the card renditions.
   await page.goto(origin + "/games/example/shop?q=responsive-cases");
-  await expect(page.locator(pictures)).toHaveCount(0);
+  // The tile's picture stays inside its 4:3 frame.
+  const media = await page.locator(".shop-tile-media").first().boundingBox();
+  const picture = await page.locator(pictures).first().boundingBox();
+  expect(
+    media &&
+      picture &&
+      picture.x >= media.x - 1 &&
+      picture.y >= media.y - 1 &&
+      picture.x + picture.width <= media.x + media.width + 1 &&
+      picture.y + picture.height <= media.y + media.height + 1,
+  ).toBe(true);
   await page.goto(origin + "/games/example/shop/product-responsive");
-  const image = page.locator(".shop-detail-art img").first();
+  const image = page.locator(".shop-pd-art img").first();
   await expect(image).toHaveCSS("opacity", "1");
   // The product page's art uses the content renditions: "wide-small" up to
   // 800 px and "wide" above (app/artwork/image.tsx).
