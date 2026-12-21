@@ -7,6 +7,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import {
@@ -17,6 +18,7 @@ import {
   sessionSchema,
 } from "../identity/api";
 import { EditorLockContext } from "../ui/editor-lock";
+import { PageHeaderNote, PageTitleProvider } from "../ui/page-header";
 import { AuthorizedIdentity } from "../identity/frame";
 import { DiscountRecord, NewDiscount } from "./record";
 import { gameID, iso, preview, rule, shopView } from "./test-data";
@@ -87,6 +89,7 @@ function open(
   path: string,
   role: "administrator" | "owner" = "administrator",
   locked = false,
+  note?: ReactNode,
 ) {
   const router = createMemoryRouter(
     [
@@ -101,7 +104,16 @@ function open(
       value={{ session: session(role), refresh: async () => {} }}
     >
       <EditorLockContext value={locked}>
-        <RouterProvider router={router} />
+        {note === undefined ? (
+          <RouterProvider router={router} />
+        ) : (
+          // As the admin shell provides them (#655).
+          <PageTitleProvider>
+            <PageHeaderNote value={note}>
+              <RouterProvider router={router} />
+            </PageHeaderNote>
+          </PageTitleProvider>
+        )}
       </EditorLockContext>
     </AuthorizedIdentity>,
   );
@@ -293,6 +305,24 @@ it("keeps the activity readable on a phone, where the editor is hidden (R-088)",
   expect(summary?.closest("[data-editor-region]")).toBeNull();
   const message = document.querySelector(".discount-message");
   expect(message?.closest("[data-editor-region]")).toBeNull();
+});
+
+// Card #655: the record owns the h1, so the phone notice sits right under
+// the record's own header, once.
+it("puts the phone notice under the discount record's title", async () => {
+  serveRecord(rule());
+  open(
+    `/admin/discounts/${rule().id}`,
+    "administrator",
+    true,
+    <p role="note">Phone notice</p>,
+  );
+  await screen.findByRole("heading", { level: 1 });
+  const notes = screen.getAllByRole("note");
+  expect(notes).toHaveLength(1);
+  expect(notes[0]?.previousElementSibling).toHaveClass(
+    "discount-record-heading",
+  );
 });
 
 it("shows the activity under the preview only once the first preview has settled (no layout shift)", async () => {

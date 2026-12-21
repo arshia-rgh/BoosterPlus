@@ -2,11 +2,13 @@ import "../../tests/dialog";
 import { I18nProvider } from "../i18n/provider";
 import { loadResources } from "../i18n/runtime";
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
 import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
 import AdminShell, { isEditorPath } from "./shell";
 import { sessionSchema } from "../identity/api";
-import { PageHeader } from "../ui/page-header";
+import { PageHeader, PageTitleProvider } from "../ui/page-header";
+import { RecordShell } from "../ui/record-shell";
 import { EditorLock } from "../ui/editor-lock";
 import { RecordReturn } from "../ui/record-return";
 
@@ -298,6 +300,62 @@ it("opens the phone navigation as a sheet and says editors need a larger screen 
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+// Card #655: on a record whose own title is the h1 (the page header's h1
+// is left out), the phone notice follows the record's visible header.
+it("puts the phone notice under a record's own title", () => {
+  stubWidth(true);
+  try {
+    render(
+      <MemoryRouter initialEntries={["/admin/shop/abc"]}>
+        <PageTitleProvider>
+          <AdminShell session={sessionSchema.parse(base)} title="Product">
+            <main>
+              <PageHeader title="Product" concealed />
+              <RecordShell
+                id="abc"
+                title="Product"
+                heading="Weekly Diamond Pass"
+                workspace="Admin workspace"
+                status={<span>Published</span>}
+                sections={[{ id: "overview", label: "Overview" }]}
+              >
+                {() => <p>Editor</p>}
+              </RecordShell>
+            </main>
+          </AdminShell>
+        </PageTitleProvider>
+      </MemoryRouter>,
+    );
+    const notes = screen.getAllByRole("note");
+    expect(notes).toHaveLength(1);
+    const title = screen.getByRole("heading", {
+      level: 1,
+      name: "Weekly Diamond Pass",
+    });
+    expect(notes[0]?.previousElementSibling).toBe(title.closest("header"));
+    expect(document.querySelector(".page-heading")).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+// Card #655: under a record's bordered header the notice keeps its own
+// 20 px; the discount record's grid gap spaces it instead.
+it("spaces the phone notice from a record's bordered header", () => {
+  const css = readFileSync("app/admin/shell.css", "utf8");
+  expect(css).toMatch(
+    /\.record-heading:not\(\.discount-record-heading\) \+ \.admin-small-screen \{\s*margin-block-start: var\(--space-5\);/,
+  );
+  // Grid items keep margins: the discount grid's gap alone spaces it.
+  expect(css).toMatch(
+    /\.discount-record > \.admin-small-screen \{\s*margin-block-end: 0;/,
+  );
+  // One text size wherever it sits, records' .staff-page included.
+  expect(css).toMatch(
+    /\.admin-small-screen > p \{[^}]*font-size: var\(--fs-control\);/,
+  );
 });
 
 it("keeps the module search a field below 768, with no separate toggle", () => {

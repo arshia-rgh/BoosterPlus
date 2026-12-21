@@ -8,7 +8,7 @@ import { createTranslator, type Translator } from "../i18n/runtime";
 import { Icon } from "../ui/icon";
 import { useI18n } from "../i18n/provider";
 import { RecordReturn } from "../ui/record-return";
-import { OwnedPageTitle } from "../ui/page-header";
+import { OwnedHeaderNote, OwnedPageTitle } from "../ui/page-header";
 import { EditorLock, useEditorLock } from "../ui/editor-lock";
 import { useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { APIError, errorMessage } from "../identity/api";
@@ -505,6 +505,7 @@ export function DiscountRecord() {
             <Icon name="arrow-left" size="sm" directional /> {back.label}
           </RecordReturn>
         </header>
+        <OwnedHeaderNote />
         <EditorLock>
           <RecordActions
             rule={rule}
