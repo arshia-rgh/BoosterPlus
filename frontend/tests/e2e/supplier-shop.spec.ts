@@ -34,27 +34,36 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await server.close();
 });
+// Card #561: the product page opens on Options; Continue reaches Delivery.
+async function toDelivery(page: Page) {
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Where should we deliver?" }),
+  ).toBeFocused();
+}
 test("fresh quote, keyboard validation and uncertain reservation retain one request", async ({
   page,
 }, info) => {
   await page.goto(
     origin + "/games/example/shop/synthetic-product?stage=uncertain",
   );
+  // The quantity is chosen on Options, before the delivery details.
+  await page.getByLabel("Quantity", { exact: true }).fill("1.5");
+  await toDelivery(page);
   await page.getByRole("button", { name: "Review order" }).click();
   await expect(page.getByLabel("Player ID")).toBeFocused();
   await page.getByLabel("Player ID").fill("synthetic-player");
   await page.getByLabel("Server", { exact: true }).selectOption("eu");
   await page.getByLabel("Game password").fill("synthetic-password");
-  await page.getByLabel("Quantity", { exact: true }).fill("1.5");
   await page.getByRole("button", { name: "Review order" }).focus();
   await page.keyboard.press("Enter");
   await expect(
-    page.getByRole("heading", { name: "Review your order" }),
+    page.getByRole("heading", { name: "Review your purchase" }),
   ).toBeFocused();
   await expect(page.getByText("USD 17.25", { exact: true })).toBeVisible();
   expect(
     await page
-      .getByRole("button", { name: "Edit details" })
+      .getByRole("button", { name: "Back", exact: true })
       .evaluate((el) => getComputedStyle(el).backgroundColor),
   ).not.toBe(
     await page
@@ -108,9 +117,10 @@ test("fresh quote, keyboard validation and uncertain reservation retain one requ
   ).toBeVisible();
   await expect(page.getByRole("alert")).toBeFocused();
   await expect(page.getByRole("alert")).toHaveCount(1);
+  // While the reservation is uncertain the review offers no way back.
   await expect(
-    page.getByRole("button", { name: "Edit details" }),
-  ).toBeDisabled();
+    page.getByRole("button", { name: "Back", exact: true }),
+  ).toHaveCount(0);
   await page.screenshot({
     path: info.outputPath("uncertain.png"),
     fullPage: true,
@@ -148,6 +158,7 @@ test("expiry blocks payment and session loss clears private values and late rese
   await page.goto(
     origin + "/games/example/shop/synthetic-product?stage=expiry&method=code",
   );
+  await toDelivery(page);
   await page.getByRole("button", { name: "Review order" }).click();
   await page.getByRole("checkbox").check();
   await page.clock.fastForward(3000);
@@ -162,6 +173,7 @@ test("expiry blocks payment and session loss clears private values and late rese
   await page.goto(
     origin + "/games/example/shop/synthetic-product?stage=delayed",
   );
+  await toDelivery(page);
   await page.getByLabel("Player ID").fill("synthetic-private");
   await page.getByLabel("Server", { exact: true }).selectOption("eu");
   await page.getByLabel("Game password").fill("synthetic-secret");
@@ -482,24 +494,25 @@ test("combined storefront filters preserve manual products and returning shop co
   page,
 }, info) => {
   await page.goto(origin + "/games/example/shop");
-  await expect(page.locator(".shop-card")).toHaveCount(4);
+  await expect(page.locator(".shop-tile")).toHaveCount(4);
   await expect(
     page.getByRole("heading", { name: "PLAYORA manual product" }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Regional digital code" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: /^Filters/ }).click();
+  // Card #561: the filters sit inline and each applies as it changes.
   await page.getByLabel("Region", { exact: true }).selectOption("Türkiye");
-  await page.getByLabel("Product type").selectOption("Upgrades");
+  await expect(page).toHaveURL(/region=T/);
+  await page.getByRole("button", { name: "Upgrades", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Upgrades", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/category=Upgrades/);
   await page
     .getByLabel("Delivery method", { exact: true })
     .selectOption("account");
-  await expect(
-    page.getByRole("dialog", { name: "Shop filters" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Apply filters" }).click();
-  await expect(page.locator(".shop-card")).toHaveCount(1);
+  await expect(page.locator(".shop-tile")).toHaveCount(1);
   expect(
     await page.evaluate(
       () =>
@@ -512,24 +525,25 @@ test("combined storefront filters preserve manual products and returning shop co
     fullPage: true,
   });
   await page
-    .getByRole("link", { name: /^View details for Example game/ })
+    .getByRole("link", { name: /^Example game · Regional upgrade/ })
     .click();
   await page
     .getByRole("navigation", { name: "Breadcrumb" })
     .getByRole("link", { name: "Shop", exact: true })
     .click();
-  await page.getByRole("button", { name: /^Filters/ }).click();
   await expect(page.getByLabel("Delivery method", { exact: true })).toHaveValue(
     "account",
   );
   await expect(page.getByLabel("Region", { exact: true })).toHaveValue(
     "Türkiye",
   );
+  await expect(
+    page.getByRole("button", { name: "Upgrades", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await page
     .getByLabel("Delivery method", { exact: true })
     .selectOption("manual");
-  await page.getByRole("button", { name: "Apply filters" }).click();
-  await expect(page.locator(".shop-card")).toHaveCount(1);
+  await expect(page.locator(".shop-tile")).toHaveCount(1);
   await expect(
     page.getByRole("heading", { name: "PLAYORA manual product" }),
   ).toBeVisible();
@@ -674,11 +688,11 @@ test("manual products retain recipient checkout and staff claim and proof submis
   page,
 }, info) => {
   await page.goto(origin + "/games/example/shop/manual-product");
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByLabel("Player ID (required)").fill("synthetic-manual-player");
+  await toDelivery(page);
+  await page.getByLabel("Player ID").fill("synthetic-manual-player");
   await page.getByRole("button", { name: "Review order" }).click();
   await expect(
-    page.getByRole("heading", { name: "Review your order" }),
+    page.getByRole("heading", { name: "Review your purchase" }),
   ).toBeFocused();
   await page.screenshot({
     path: info.outputPath("manual-purchase.png"),
@@ -799,26 +813,12 @@ test("published detail prices stay clear before quote and while buying is unavai
     );
     for (const width of [1440, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
-      // The buy panel's price; on phones the mobile action bar repeats it
-      // (04 §6.2), checked separately below.
+      // Card #561: the published price sits under the title (no mobile
+      // action bar repeats it any more).
       const price = page.locator(
-        ".shop-detail-summary > .shop-published-price strong",
+        ".shop-pd-price > .shop-published-price strong",
       );
       await expect(price).toHaveText("USD 5.75");
-      const barPrice = page.locator(
-        ".mobile-action-bar .shop-published-price strong",
-      );
-      if (await barPrice.isVisible())
-        await expect(barPrice).toHaveText("USD 5.75");
-      const badge = page.locator(".shop-product-intro .shop-region-badge");
-      await expect(badge.locator('[data-region="tr"]')).toBeVisible();
-      expect(
-        await badge
-          .locator("img")
-          .evaluate((el) => (el as HTMLImageElement).naturalWidth > 0),
-      ).toBe(true);
-      const flagBox = await badge.locator("img").boundingBox();
-      expect(flagBox && flagBox.width <= 26 && flagBox.height <= 20).toBe(true);
       await price.scrollIntoViewIfNeeded();
       // Money is weight 600, the heaviest weight in use (DESIGN §2.2).
       expect(
@@ -834,6 +834,29 @@ test("published detail prices stay clear before quote and while buying is unavai
         path: info.outputPath(`price-${stage}-${String(width)}.png`),
         fullPage: true,
       });
+    }
+    // The region flag now marks the product's shop tile, not its page.
+    // No method filter: the list would drop the manual product.
+    await page.goto(origin + `/games/example/shop?stage=${stage}`);
+    const tile = page
+      .locator(".shop-tile")
+      .filter({ has: page.locator(`a[href$="/shop/${id}"]`) });
+    for (const width of [1440, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      const badge = tile.locator(".shop-tile-region .shop-region-badge");
+      await expect(badge.locator('[data-region="tr"]')).toBeVisible();
+      await expect
+        .poll(() =>
+          badge
+            .locator("img")
+            .evaluate((el) => (el as HTMLImageElement).naturalWidth),
+        )
+        .toBeGreaterThan(0);
+      const flagBox = await badge.locator("img").boundingBox();
+      expect(flagBox && flagBox.width <= 26 && flagBox.height <= 20).toBe(true);
+      await expect(tile.locator(".shop-published-price strong")).toHaveText(
+        "USD 5.75",
+      );
     }
   }
 });
@@ -854,24 +877,24 @@ test("region badges retain artwork and readable region names on desktop and phon
     );
     for (const width of [1440, 320]) {
       await page.setViewportSize({ width, height: 900 });
-      const intro = page.locator(".shop-product-intro");
-      // The buy panel now also holds the delivery form (04 §6.2), whose
-      // Server options can repeat a region name: read it in the region notice.
-      await expect(
-        intro.locator(".shop-compatibility").getByText(region, { exact: true }),
-      ).toBeVisible();
-      await expect(
-        intro.locator(".shop-region-badge [data-region]"),
-      ).toHaveCount(flags.length);
-      for (const flag of flags)
-        await expect(intro.locator(`[data-region="${flag}"]`)).toBeVisible();
-      const art = intro.getByRole("img", { name: "Mobile Legends artwork" });
+      // Card #561: the product page names the region in its region note
+      // (shown on Options while ordering is unavailable); the flags mark
+      // the shop tile (below).
+      const note = page.locator(".shop-pd .ui-note");
+      await expect(note).toBeVisible();
+      await expect(note).toContainText(
+        region === "Global"
+          ? "Check your account region. This is a Global pack."
+          : `Check your account region. This pack works only in ${region}.`,
+      );
+      const art = page
+        .locator(".shop-pd-art")
+        .getByRole("img", { name: "Mobile Legends artwork" });
       await expect(art).toBeVisible();
       await expect
         .poll(() => art.evaluate((el) => (el as HTMLImageElement).naturalWidth))
         .toBeGreaterThan(0);
-      const frame = intro.locator(".shop-artwork-frame");
-      await frame.scrollIntoViewIfNeeded();
+      await page.locator(".shop-pd-art").scrollIntoViewIfNeeded();
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
@@ -884,6 +907,29 @@ test("region badges retain artwork and readable region names on desktop and phon
         fullPage: true,
       });
     }
+    await page.goto(
+      origin +
+        "/games/example/shop?stage=unavailable&method=id&badge=" +
+        encodeURIComponent(region),
+    );
+    const pill = page
+      .locator(".shop-tile")
+      .filter({ has: page.locator('a[href$="/shop/synthetic-product"]') })
+      .locator(".shop-tile-region");
+    for (const width of [1440, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(pill).toContainText(region);
+      await expect(
+        pill.locator(".shop-region-badge [data-region]"),
+      ).toHaveCount(flags.length);
+      for (const flag of flags)
+        await expect(pill.locator(`[data-region="${flag}"]`)).toBeVisible();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+    }
   }
 });
 
@@ -891,7 +937,7 @@ test("manual option price ranges remain readable", async ({ page }, info) => {
   await page.goto(origin + "/games/example/shop/manual-product?stage=range");
   for (const width of [1440, 320]) {
     await page.setViewportSize({ width, height: 900 });
-    const price = page.locator(".shop-product-intro .shop-published-price");
+    const price = page.locator(".shop-pd-price .shop-published-price");
     await expect(price.locator("strong")).toHaveText("USD 5.75 – 12.34");
     await expect(price.locator("small")).toHaveText("By option");
     await price.scrollIntoViewIfNeeded();
@@ -918,23 +964,33 @@ for (const width of [320, 390, 1440]) {
         "/games/example/shop/synthetic-product?method=code&restriction=mlbb-global-voucher",
     );
     const notice = page.getByRole("note", { name: "Account restrictions" });
+    // Card #561: the restriction shows on the Delivery step, then again in
+    // the inline review (the delivery card is hidden there).
+    await toDelivery(page);
     await expect(notice).toContainText(
       "accounts registered in Russia, Singapore, Philippines, Brazil, Malaysia and Indonesia.",
     );
     await expect(notice).toBeVisible();
+    const titleSize = () =>
+      notice
+        .locator("strong")
+        .evaluate((node) => getComputedStyle(node).fontSize);
+    const deliverySize = await titleSize();
     await page.getByRole("button", { name: "Review order" }).click();
     await expect(
-      page.getByRole("heading", { name: "Review your order" }),
+      page.getByRole("heading", { name: "Review your purchase" }),
     ).toBeVisible();
-    await expect(notice).toHaveCount(2);
-    const titleSizes = await notice
-      .locator("strong")
-      .evaluateAll((nodes) =>
-        nodes.map((node) => getComputedStyle(node).fontSize),
-      );
-    expect(titleSizes).toHaveLength(2);
-    expect(titleSizes[0]).toBe(titleSizes[1]);
-    expect(Number.parseFloat(titleSizes[1] ?? "99")).toBeLessThanOrEqual(16);
+    await expect(
+      page
+        .getByRole("region", { name: "Review your purchase" })
+        .getByRole("note", { name: "Account restrictions" }),
+    ).toContainText(
+      "accounts registered in Russia, Singapore, Philippines, Brazil, Malaysia and Indonesia.",
+    );
+    await expect(notice).toHaveCount(1);
+    const reviewSize = await titleSize();
+    expect(reviewSize).toBe(deliverySize);
+    expect(Number.parseFloat(reviewSize)).toBeLessThanOrEqual(16);
     const consent = page.getByLabel(
       "I confirm the delivery details, region, price and product terms",
     );
@@ -968,12 +1024,16 @@ test("Global voucher restriction remains visible while purchases are disabled", 
     origin +
       "/games/example/shop/synthetic-product?method=code&restriction=mlbb-global-voucher&stage=unavailable",
   );
+  // Options keeps the restriction in view when Delivery can't be reached.
   await expect(
     page.getByRole("note", { name: "Account restrictions" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Review order" }),
+    page.getByRole("button", { name: "Continue", exact: true }),
   ).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Review order" })).toHaveCount(
+    0,
+  );
   expect(
     await page.evaluate(
       () =>
@@ -1028,6 +1088,7 @@ for (const width of [320, 768, 1440]) {
   }, info) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(origin + "/games/example/shop/synthetic-product");
+    await toDelivery(page);
     await page.getByLabel("Player ID").fill("synthetic-player");
     await page.getByLabel("Server", { exact: true }).selectOption("eu");
     await page.getByLabel("Game password").fill("synthetic-secret");
@@ -1035,15 +1096,20 @@ for (const width of [320, 768, 1440]) {
       name: "Review order",
     });
     await checkPrice.click();
-    const summary = page.getByLabel("Delivery destination");
-    await expect(summary).toContainText("Player ID••••er");
-    await expect(summary).toContainText("ServerEurope");
+    // Card #561: one labelled review row per field, masked.
+    const summary = page.getByRole("region", { name: "Review your purchase" });
+    await expect(
+      summary.getByRole("row", { name: /^Player ID/ }),
+    ).toContainText("••••er");
+    await expect(summary.getByRole("row", { name: /^Server/ })).toContainText(
+      "Europe",
+    );
     await expect(summary).not.toContainText(
       /Game password|synthetic-player|synthetic-secret/,
     );
     await expect(page.getByLabel("Player ID")).toBeHidden();
     await expect(
-      page.getByRole("heading", { name: "Review your order" }),
+      page.getByRole("heading", { name: "Review your purchase" }),
     ).toBeFocused();
     expect(
       await page.evaluate(
@@ -1054,8 +1120,9 @@ for (const width of [320, 768, 1440]) {
       path: info.outputPath("supplier-destination.png"),
       fullPage: true,
     });
-    await page.getByRole("button", { name: "Edit details" }).click();
-    await expect(page.getByLabel("Quantity", { exact: true })).toBeFocused();
+    // Back returns to Delivery: its first field (Quantity is on Options now).
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await expect(page.getByLabel("Player ID")).toBeFocused();
     await expect(page.getByLabel("Player ID")).toHaveValue("synthetic-player");
   });
   test(`FORMS217 stock guidance and refreshed manual shop total at ${String(width)}px`, async ({
@@ -1067,23 +1134,28 @@ for (const width of [320, 768, 1440]) {
         "/games/example/shop/manual-product?stage=manual-expiry" +
         (width === 320 ? "&retry=1" : ""),
     );
-    // R-066: the manual shop quantity is a "Packs" stepper.
-    const qty = page.getByLabel("Packs", { exact: true });
-    const total = page.getByRole("complementary", { name: "Purchase total" });
+    // R-066: the manual shop quantity is a stepper labelled "Quantity".
+    const qty = page.getByLabel("Quantity", { exact: true });
+    const options = page.getByRole("group", { name: "Purchase total" });
     await qty.fill("4");
-    await expect(total).toContainText("Enter a whole number from 1 to 3.");
-    await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
+    await expect(options).toContainText("Enter a whole number from 1 to 3.");
+    await expect(
+      page.getByRole("button", { name: "Continue", exact: true }),
+    ).toBeDisabled();
     await qty.fill("1");
-    await expect(total).toContainText("USD 5.25");
-    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(options).toContainText("USD 5.25");
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(
       page.getByRole("heading", { name: "Where should we deliver?" }),
     ).toBeInViewport();
-    await page.getByLabel("Player ID (required)").fill("synthetic-player");
+    await page.getByLabel("Player ID").fill("synthetic-player");
     await page.getByRole("button", { name: "Review order" }).click();
     await expect(
-      page.getByRole("heading", { name: "Review your order" }),
+      page.getByRole("heading", { name: "Review your purchase" }),
     ).toBeInViewport();
+    // The inline review repeats the total under its table.
+    const total = page.locator(".shop-review-total");
+    await expect(total).toContainText("USD 5.25");
     const reserve = page.getByRole("button", {
       name: "Continue to payment",
     });
@@ -1149,7 +1221,8 @@ test("FORMS217 editing a single code product returns focus to its quote action",
       "/games/example/shop/synthetic-product?stage=fixed-price&method=code",
   );
   const checkPrice = page.getByRole("button", { name: "Review order" });
+  await toDelivery(page);
   await checkPrice.click();
-  await page.getByRole("button", { name: "Edit details" }).click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
   await expect(checkPrice).toBeFocused();
 });

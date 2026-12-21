@@ -203,9 +203,7 @@ test("shop availability and reviewed product offers preserve named catalog retur
   // amount as a typed tile, so a failing shared file can't blank the page or
   // show "Artwork unavailable" (that fallback is for an item's own art,
   // shop/artwork.test.tsx).
-  await expect(
-    page.locator(".shop-detail-art .shop-amount-tile"),
-  ).toBeVisible();
+  await expect(page.locator(".shop-pd-art .shop-amount-tile")).toBeVisible();
   await expect(
     page.getByText("Artwork unavailable", { exact: true }),
   ).toHaveCount(0);

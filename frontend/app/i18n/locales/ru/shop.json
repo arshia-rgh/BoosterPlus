@@ -88,7 +88,11 @@
     "sandboxProductSimulatedDelivery": "Тестовый товар · имитация доставки",
     "supportedCountries": "Поддерживаемые страны аккаунта: {{countries}}.",
     "topUpDeliveryStarts": "Пополнение начинается после подтверждения оплаты и получения полных данных для доставки.",
-    "topUpPrice": "Цена пополнения"
+    "topUpPrice": "Цена пополнения",
+    "priceKindDelivery": "{{kind}} · Доставка: {{delivery}}",
+    "globalPack": "Проверьте регион аккаунта. Это глобальный пак.",
+    "packWorksOnlyIn": "Проверьте регион аккаунта. Этот пак работает только в регионе {{region}}.",
+    "deliveryAndRefundTerms": "Условия доставки и возврата"
   },
   "editor": {
     "adminSignIn": "Вход для администратора",
@@ -583,7 +587,7 @@
     "shopPurchase": "Покупка в магазине",
     "signInToAddRecipientDetailsYour": "Войдите, чтобы добавить данные получателя. Выбранные параметры сохраняются.",
     "signInToContinue": "Войдите, чтобы продолжить",
-    "sortBy": "Сортировать по",
+    "sortBy": "Сортировка",
     "staffDelivery": "Доставка сотрудниками PLAYORA",
     "stayWithPurchase": "Остаться с покупкой",
     "stockRange": "{{range}} пак. · в наличии {{stock}}",
@@ -610,7 +614,22 @@
     "deliveryMethodLine": "Доставка: {{method}}",
     "enterYourField": "Заполните поле «{{label}}».",
     "packs": "Паки",
-    "packsLower": "паки"
+    "packsLower": "паки",
+    "all": "Все",
+    "anyDelivery": "Любой способ доставки",
+    "back": "Назад",
+    "breadcrumb": "Навигационная цепочка",
+    "categoryDiamonds": "Алмазы",
+    "categoryPasses": "Пропуски",
+    "categoryBundles": "Наборы",
+    "clearFilters": "Сбросить фильтры",
+    "reviewYourPurchase": "Проверьте покупку",
+    "searchPlaceholder": "Алмазы, пропуски, наборы",
+    "tryAnotherSearch": "Попробуйте другой запрос или сбросьте фильтры.",
+    "heldForMinutes_one": "Резервируется на {{amount}} минуту после продолжения",
+    "heldForMinutes_few": "Резервируется на {{amount}} минуты после продолжения",
+    "heldForMinutes_many": "Резервируется на {{amount}} минут после продолжения",
+    "heldForMinutes_other": "Резервируется на {{amount}} минуты после продолжения"
   },
   "publishedPrice": {
     "atEachOptionSMinimumQuantity": "При минимальном количестве каждого варианта",
@@ -925,7 +944,8 @@
     "weHavenTConfirmedWhetherYourOrderWas": "Мы ещё не подтвердили, сохранён ли заказ. Проверьте его тем же запросом, прежде чем начинать другую покупку.",
     "weHavenTConfirmedYourOrder": "Ваш заказ ещё не подтверждён",
     "youPayFromYourPLAYORAWalletOn": "Оплатите из кошелька PLAYORA на следующей странице до указанного там срока. Деньги спишутся только при оплате. Если средств недостаточно, сначала пополните кошелёк.",
-    "chooseField": "Выберите значение в поле «{{label}}»."
+    "chooseField": "Выберите значение в поле «{{label}}».",
+    "price": "Цена"
   },
   "supplierRecipient": {
     "close": "Закрыть",
@@ -1067,5 +1087,16 @@
     "viewTheLatestWalletCredit": "Посмотреть последнее зачисление в кошелёк",
     "walletActivity": "История кошелька",
     "remainingRefundable": "Остаток к возврату:"
+  },
+  "steps": {
+    "checkoutSteps": "Шаги покупки",
+    "options": "Параметры",
+    "delivery": "Доставка",
+    "review": "Проверка"
+  },
+  "review": {
+    "detail": "Пункт",
+    "value": "Значение",
+    "whatHappensNext": "Что дальше"
   }
 }

@@ -88,7 +88,11 @@
     "sandboxProductSimulatedDelivery": "テスト商品 · 模擬納品",
     "supportedCountries": "対応するアカウントの国：{{countries}}。",
     "topUpDeliveryStarts": "支払確認と納品情報の入力が完了すると、チャージが始まります。",
-    "topUpPrice": "チャージ価格"
+    "topUpPrice": "チャージ価格",
+    "priceKindDelivery": "{{kind}} · 受け渡し: {{delivery}}",
+    "globalPack": "アカウントの地域を確認してください。これはグローバル版のパックです。",
+    "packWorksOnlyIn": "アカウントの地域を確認してください。このパックは {{region}} でのみ使えます。",
+    "deliveryAndRefundTerms": "配送と返金の条件"
   },
   "editor": {
     "adminSignIn": "管理者ログイン",
@@ -598,7 +602,20 @@
     "deliveryMethodLine": "受け渡し: {{method}}",
     "enterYourField": "{{label}} を入力してください。",
     "packs": "パック数",
-    "packsLower": "パック数"
+    "packsLower": "パック数",
+    "all": "すべて",
+    "anyDelivery": "すべての受け渡し方法",
+    "back": "戻る",
+    "breadcrumb": "パンくずリスト",
+    "categoryDiamonds": "ダイヤ",
+    "categoryPasses": "パス",
+    "categoryBundles": "バンドル",
+    "clearFilters": "絞り込みを解除",
+    "reviewYourPurchase": "購入内容を確認",
+    "searchPlaceholder": "ダイヤ、パス、バンドル",
+    "tryAnotherSearch": "別のキーワードで検索するか、絞り込みを解除してください。",
+    "heldForMinutes_one": "続行後 {{amount}} 分間確保されます",
+    "heldForMinutes_other": "続行後 {{amount}} 分間確保されます"
   },
   "publishedPrice": {
     "atEachOptionSMinimumQuantity": "各オプションの最小数量の場合",
@@ -909,7 +926,8 @@
     "weHavenTConfirmedWhetherYourOrderWas": "注文が保存されたかどうか、まだ確認できていません。別の購入を始める前に、同じリクエストでこの注文を確認してください。",
     "weHavenTConfirmedYourOrder": "注文はまだ確認されていません",
     "youPayFromYourPLAYORAWalletOn": "次のページに表示される期限までに、PLAYORAウォレットからお支払いください。支払いを行うまで残高は引かれません。残高が足りない場合は先にチャージしてください。",
-    "chooseField": "{{label}} を選択してください。"
+    "chooseField": "{{label}} を選択してください。",
+    "price": "価格"
   },
   "supplierRecipient": {
     "close": "閉じる",
@@ -1051,5 +1069,16 @@
     "viewTheLatestWalletCredit": "ウォレットへの最新の入金を表示",
     "walletActivity": "ウォレットの履歴",
     "remainingRefundable": "返金可能な残額："
+  },
+  "steps": {
+    "checkoutSteps": "購入の手順",
+    "options": "オプション",
+    "delivery": "受け渡し",
+    "review": "確認"
+  },
+  "review": {
+    "detail": "項目",
+    "value": "内容",
+    "whatHappensNext": "今後の流れ"
   }
 }

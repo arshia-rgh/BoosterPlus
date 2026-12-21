@@ -34,7 +34,7 @@ async function settled(page: Page) {
 async function capture(page: Page, name: string, width: number) {
   for (const size of width === 1440 ? [1440, 768] : [393, 320]) {
     await page.setViewportSize({ width: size, height: 900 });
-    // The review is a modal, so the header panel is checked on the step before it.
+    // The header panel is checked once, on the delivery step.
     if (name === "shop-recipient") {
       // Signed in, the storefront header shows the wallet chip and, at 1024+,
       // the "Your account" avatar menu; below 1024 the "Open menu" sheet
@@ -56,7 +56,9 @@ async function capture(page: Page, name: string, width: number) {
       await expect(trigger).toBeFocused();
     }
     if (["shop-review", "shop-payment"].includes(name)) {
-      const review = page.locator("dialog.purchase-review[open]");
+      const review = page.getByRole("region", {
+        name: "Review your purchase",
+      });
       const targets =
         name === "shop-review"
           ? [
@@ -171,11 +173,11 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
       width = info.project.name === "desktop" ? 1440 : 393;
     await buyer.goto(`/games/${slug}/shop`);
     await expect(
-      buyer.getByRole("article").getByText("USD 12.34", { exact: true }),
+      buyer.locator(".shop-tile").getByText("USD 12.34", { exact: true }),
     ).toBeVisible();
     await capture(buyer, "shop-browse", width);
     await buyer
-      .getByRole("link", { name: "View details for Synthetic fixture item" })
+      .getByRole("link", { name: "Synthetic fixture item", exact: true })
       .click();
     await expect(
       buyer.getByRole("heading", { name: "Choose your options" }),
@@ -183,7 +185,7 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
     await capture(buyer, "shop-options", width);
     await buyer.getByRole("button", { name: "Continue" }).click();
     await buyer
-      .getByLabel("Player identifier (required)")
+      .getByLabel("Player identifier", { exact: true })
       .fill("synthetic-player-only");
     await capture(buyer, "shop-recipient", width);
     await measuredInteraction(
@@ -192,8 +194,10 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
       async () => {
         await buyer.getByRole("button", { name: "Review order" }).click();
         await expect(
-          buyer.locator("dialog.purchase-review[open] .shop-review-total"),
-        ).toContainText(/Total.*USD 12\.34/);
+          buyer
+            .getByRole("region", { name: "Review your purchase" })
+            .locator(".shop-review-total"),
+        ).toContainText(/Purchase total.*USD 12\.34/);
       },
     );
     await capture(buyer, "shop-review", width);

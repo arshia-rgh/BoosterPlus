@@ -60,22 +60,29 @@ function ItemPictureImage({
   placement,
   className,
   onError,
+  priority = false,
 }: {
   picture: ItemPicture;
   alt: string;
   lazy: boolean;
-  placement: "card" | "content" | "complete";
+  placement: "card" | "content" | "complete" | "tile";
   className: string;
   onError: () => void;
+  /** The page's LCP image (the product page's picture). */
+  priority?: boolean;
 }) {
   const settled = useImageFailureRef(onError);
   const path = (size: 480 | 960, type: "avif" | "webp") =>
     `/artwork/shop-items/${picture}-${String(size)}.${type}`;
-  // On a card the cut-out is drawn at about 62% of the plate (§6.7).
+  // On a card the cut-out is drawn at about 62% of the plate (§6.7); a
+  // shop tile (canvas Shop) fills its 4:3 box less 14 px; the product page's
+  // square is at most about 37rem wide.
   const sizes =
     placement === "card"
       ? "(min-width: 1024px) 12rem, (min-width: 768px) 13rem, 60vw"
-      : "(min-width: 1024px) 40rem, 100vw";
+      : placement === "tile"
+        ? "(min-width: 1440px) 18rem, (min-width: 768px) 22vw, 45vw"
+        : "(min-width: 1024px) 37rem, 100vw";
   return (
     <picture>
       <source
@@ -94,6 +101,7 @@ function ItemPictureImage({
         width="640"
         height="400"
         loading={lazy ? "lazy" : "eager"}
+        fetchPriority={priority ? "high" : undefined}
         decoding="async"
         ref={settled}
         onError={onError}
@@ -128,6 +136,7 @@ export default function ShopArtwork({
   source,
   alt,
   lazy = false,
+  priority = false,
   placement = "content",
   className = "",
   regions,
@@ -136,6 +145,8 @@ export default function ShopArtwork({
   source: string;
   alt: string;
   lazy?: boolean;
+  /** The page's largest image (its LCP): fetched first. */
+  priority?: boolean;
   placement?: "card" | "content" | "complete";
   className?: string;
   regions?: string[];
@@ -201,6 +212,7 @@ export default function ShopArtwork({
       width="640"
       height="400"
       loading={lazy ? "lazy" : "eager"}
+      {...(priority ? { fetchPriority: "high" as const } : {})}
       onError={() => {
         setFailed(source);
       }}
@@ -294,5 +306,56 @@ export function ShopPlate({
         />
       )}
     </TilePlate>
+  );
+}
+
+/**
+ * A shop item's picture as the canvas Shop and ShopProduct boards draw it:
+ * the item's cut-out (asset 2) on the game's glow when its title names one,
+ * else the item's own artwork. Decorative: the title beside it names it.
+ */
+export function ShopItemArt({
+  title,
+  source,
+  alt,
+  placement,
+  lazy = false,
+  priority = false,
+}: {
+  title: string;
+  source: string;
+  alt: string;
+  placement: "tile" | "content";
+  lazy?: boolean;
+  priority?: boolean;
+}) {
+  const [failed, setFailed] = useState(false);
+  // The item's own art wins; the cut-out stands in only for the shared
+  // game art or no art at all (as before card #561).
+  const ownArt = validArtwork(source) && !sharedGameArt(source);
+  const picture = failed || ownArt ? undefined : itemPicture(title);
+  return picture ? (
+    <ItemPictureImage
+      picture={picture}
+      alt=""
+      lazy={lazy}
+      priority={priority}
+      placement={placement}
+      className="shop-item-cutout"
+      onError={() => {
+        setFailed(true);
+      }}
+    />
+  ) : (
+    <ShopArtwork
+      source={source}
+      alt={alt}
+      lazy={lazy}
+      priority={priority}
+      placement={placement === "tile" ? "card" : "content"}
+      className="shop-item-own-art"
+      // R-066: shared or missing art shows the typed amount, never a blank.
+      {...(ownArt ? {} : { amountTile: title })}
+    />
   );
 }

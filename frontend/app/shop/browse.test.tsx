@@ -69,16 +69,11 @@ function mount(search = "") {
   render(<RouterProvider router={router} />);
   return router;
 }
-it("defaults to ascending diamonds and submits sorting with filters, clearing the old cursor", async () => {
+it("defaults to ascending diamonds and applies a sort change with the filters, clearing the old cursor", async () => {
   const router = mount("?after=old&q=Diamonds&region=Global&method=id");
-  fireEvent.click(await screen.findByRole("button", { name: /^Filters/ }));
-  expect(await screen.findByLabelText("Sort by", { exact: true })).toHaveValue(
-    "diamonds_asc",
-  );
-  fireEvent.change(screen.getByLabelText("Sort by", { exact: true }), {
-    target: { value: "price_asc" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+  const sort = await screen.findByLabelText("Sort", { exact: true });
+  expect(sort).toHaveValue("diamonds_asc");
+  fireEvent.change(sort, { target: { value: "price_asc" } });
   await waitFor(() => {
     expect(router.state.location.search).toContain("sort=price_asc");
   });
@@ -97,27 +92,61 @@ it("defaults to ascending diamonds and submits sorting with filters, clearing th
   });
 });
 it.each(["diamonds_desc", "price_asc", "price_desc"])(
-  "restores %s from the URL and clears to the default",
+  "restores %s from the URL and returns to the default sort",
   async (sort) => {
     const router = mount("?sort=" + sort + "&region=Indonesia");
-    fireEvent.click(await screen.findByRole("button", { name: /^Filters/ }));
-    expect(
-      await screen.findByLabelText("Sort by", { exact: true }),
-    ).toHaveValue(sort);
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
+    const select = await screen.findByLabelText("Sort", { exact: true });
+    expect(select).toHaveValue(sort);
+    expect(screen.getByLabelText("Region")).toHaveValue("Indonesia");
+    // Clear filters (the empty state) resets the filters, not the order,
+    // and drops search text that was typed but never searched (#561).
+    fireEvent.change(screen.getByLabelText("Search shop"), {
+      target: { value: "abc" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("Region")).toHaveValue("");
+    });
+    // Focus stays in the filters, not lost with the button (#561).
+    expect(screen.getByLabelText("Search shop")).toHaveFocus();
+    expect(screen.getByLabelText("Search shop")).toHaveValue("");
+    expect(new URLSearchParams(router.state.location.search).get("sort")).toBe(
+      sort,
+    );
+    // The default order leaves the URL clean.
+    fireEvent.change(select, { target: { value: "diamonds_asc" } });
     await waitFor(() => {
       expect(
-        new URLSearchParams(router.state.location.search).get("sort"),
-      ).toBe("diamonds_asc");
+        new URLSearchParams(router.state.location.search).has("sort"),
+      ).toBe(false);
     });
-    fireEvent.click(await screen.findByRole("button", { name: /^Filters/ }));
-    expect(screen.getByLabelText("Sort by", { exact: true })).toHaveValue(
-      "diamonds_asc",
-    );
-    expect(screen.getByLabelText("Region")).toHaveValue("");
+    expect(select).toHaveValue("diamonds_asc");
   },
 );
+
+it("filters by product type and searches on submit (canvas Shop board)", async () => {
+  const router = mount();
+  fireEvent.click(await screen.findByRole("button", { name: "Passes" }));
+  await waitFor(() => {
+    expect(
+      new URLSearchParams(router.state.location.search).get("category"),
+    ).toBe("Passes");
+  });
+  const search = screen.getByRole("searchbox", { name: "Search shop" });
+  fireEvent.change(search, { target: { value: "weekly" } });
+  fireEvent.submit(screen.getByRole("search", { name: "Shop filters" }));
+  await waitFor(() => {
+    expect(new URLSearchParams(router.state.location.search).get("q")).toBe(
+      "weekly",
+    );
+  });
+  expect(
+    new URLSearchParams(router.state.location.search).get("category"),
+  ).toBe("Passes");
+  expect(
+    screen.getByRole("heading", { name: "No matching products" }),
+  ).toBeInTheDocument();
+});
 
 it("keeps a failed filter-options read quiet: a note above the filters with a text button (R-067)", async () => {
   const reload = vi.fn();
@@ -154,7 +183,7 @@ it("keeps a failed filter-options read quiet: a note above the filters with a te
   expect(view.container.querySelector(".error-notice")).toBeNull();
   // The note comes before the filters, and the support code waits behind
   // "Details".
-  const filters = screen.getByRole("button", { name: /Filters/ });
+  const filters = screen.getByRole("search", { name: "Shop filters" });
   expect(
     note.compareDocumentPosition(filters) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
