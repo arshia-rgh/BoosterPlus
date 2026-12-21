@@ -12,6 +12,8 @@ import { command } from "../identity/api";
 import { activePortal } from "../identity/portal";
 import { activityReadEvent } from "../account/activity-count";
 import { useResource } from "../orders/resource";
+import { announce } from "../ui/primitives/toast";
+import { focusHeading } from "../ui/route-focus";
 import { moneyText } from "../ui/money-text";
 import { z } from "../validation";
 import "./activity.css";
@@ -30,6 +32,8 @@ const noticesSchema = z.object({
     }),
   ),
   next: z.string(),
+  // Card #659: the portal's unread total, older pages included.
+  unread: z.number().int().nonnegative().optional(),
 });
 type Notice = z.infer<typeof noticesSchema>["notifications"][number];
 function noticeFallbacks(t: Translator) {
@@ -132,20 +136,36 @@ export default function Notifications() {
       noticesSchema,
     ),
     [error, setError] = useState<unknown>(null),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [done, setDone] = useState(false);
   useRefreshOnReturn(resource.reload);
   const notices = resource.data?.notifications ?? [];
-  const unread = notices.some((notice) => !notice.read);
+  const unread =
+    (resource.data?.unread ?? notices.filter((notice) => !notice.read).length) >
+    0;
   // Card #557: one call marks every notice up to the newest one listed here;
   // a notice that arrives meanwhile stays unread.
   async function readAll(upTo: string) {
     setBusy(true);
+    setDone(false);
     setError(null);
     try {
       await command(
         "/me/notifications/read-all?up_to=" + encodeURIComponent(upTo),
       );
       window.dispatchEvent(new Event(activityReadEvent));
+      // The list may not change (#659: the unread were on older pages) and
+      // the button goes away, so show and say it worked and keep focus on the
+      // page. Never on a page the person has moved on to.
+      if (!left.current) {
+        setDone(true);
+        announce(
+          t("support:notifications.allMarkedRead", {
+            defaultValue: "All notices marked as read",
+          }),
+        );
+        focusHeading();
+      }
     } catch (cause) {
       setError(cause);
     } finally {
@@ -171,8 +191,8 @@ export default function Notifications() {
     defaultValue: "Marking as read…",
   });
   // "All" is honest only on the newest page: up_to marks this notice and every
-  // older one, never the newer ones before it. Unread notices only on older
-  // pages need an unread total from the API (card #659).
+  // older one, never the newer ones before it. The unread total counts older
+  // pages too, so the button shows while any notice is unread (card #659).
   const markAllButton =
     unread && !after ? (
       staff ? (
@@ -230,6 +250,16 @@ export default function Notifications() {
         <p className="activity-busy" role="status">
           <PortalLoader className="activity-spinner" />
           {marking}
+        </p>
+      )}
+      {/* Seen, not announced: announce() above says it once. Jade, as other
+          inline confirmations: green is a status dot only (R-004). */}
+      {done && !busy && !unread && !after && (
+        <p className="activity-busy activity-done">
+          <Icon name="check" size="sm" />
+          {t("support:notifications.allMarkedRead", {
+            defaultValue: "All notices marked as read",
+          })}
         </p>
       )}
       {/* Mark all read lives on the newest page only, and so does its error. */}

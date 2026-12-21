@@ -324,8 +324,7 @@ it("drops a failed Mark all read error on older pages", async () => {
 });
 
 // Designer review r11 (card #568): with nothing unread in sight, the button
-// would contradict the empty bell and come back after every use. Unread notices
-// only on older pages wait for an unread total from the API (card #659).
+// would contradict the empty bell and come back after every use.
 it.each([
   ["more pages follow", "next"],
   ["this is the only page", ""],
@@ -348,6 +347,104 @@ it.each([
     expect(screen.queryByRole("button", { name: /Mark all read/ })).toBeNull();
   },
 );
+
+// Card #659: unread notices on older pages still offer Mark all read on the
+// newest page, and the button goes once the total says nothing is unread.
+it("offers Mark all read while older pages hold unread notices", async () => {
+  vi.mocked(get)
+    .mockResolvedValueOnce({
+      notifications: [{ ...notice, read: true }],
+      next: "older",
+      unread: 2,
+    })
+    .mockResolvedValue({
+      notifications: [{ ...notice, read: true }],
+      next: "older",
+      unread: 0,
+    });
+  vi.mocked(command).mockResolvedValue(undefined);
+  render(
+    <MemoryRouter>
+      <main>
+        <Header>
+          <Notifications />
+        </Header>
+      </main>
+      <div className="toast-region">
+        <p data-announcer aria-live="polite" />
+      </div>
+    </MemoryRouter>,
+  );
+  fireEvent.click(await screen.findByRole("button", { name: /Mark all read/ }));
+  await waitFor(() => {
+    expect(command).toHaveBeenCalledWith(
+      "/me/notifications/read-all?up_to=one",
+    );
+  });
+  await waitFor(() => {
+    expect(screen.queryByRole("button", { name: /Mark all read/ })).toBeNull();
+  });
+  // The list looks the same, so the result is said and focus stays on the page.
+  await waitFor(() => {
+    expect(document.querySelector("[data-announcer]")?.textContent).toBe(
+      "All notices marked as read",
+    );
+  });
+  expect(document.activeElement).toBe(
+    screen.getByRole("heading", { level: 1 }),
+  );
+  // Sighted people see it too: the list may look the same as before.
+  expect(document.querySelector(".activity-done")?.textContent).toBe(
+    "All notices marked as read",
+  );
+});
+
+it("says nothing and keeps focus once the person has left the page", async () => {
+  vi.mocked(get).mockResolvedValue({
+    notifications: [{ ...notice, read: true }],
+    next: "older",
+    unread: 2,
+  });
+  let finish = () => {};
+  vi.mocked(command).mockReturnValue(
+    new Promise((resolve) => {
+      finish = () => {
+        resolve(undefined);
+      };
+    }),
+  );
+  const view = render(
+    <MemoryRouter>
+      <main>
+        <Header>
+          <Notifications />
+        </Header>
+      </main>
+    </MemoryRouter>,
+  );
+  fireEvent.click(await screen.findByRole("button", { name: /Mark all read/ }));
+  view.unmount();
+  const other = document.createElement("div");
+  other.innerHTML =
+    '<main><h1>Elsewhere</h1><input aria-label="typing" /></main><div class="toast-region"><p data-announcer></p></div>';
+  document.body.append(other);
+  try {
+    screen.getByLabelText("typing").focus();
+    await act(async () => {
+      finish();
+      await Promise.resolve();
+    });
+    await new Promise((done) =>
+      window.requestAnimationFrame(() => {
+        done(null);
+      }),
+    );
+    expect(other.querySelector("[data-announcer]")?.textContent).toBe("");
+    expect(document.activeElement).toBe(screen.getByLabelText("typing"));
+  } finally {
+    other.remove();
+  }
+});
 
 // Speed check (card #568): staff headers wrap differently per language and
 // width, so Mark all read arrives with the list instead of pushing it down.

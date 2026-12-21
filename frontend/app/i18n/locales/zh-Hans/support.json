@@ -76,6 +76,7 @@
     "loadFailed": "无法加载您的动态。",
     "markingAllRead": "正在标记为已读…",
     "markAllRead": "全部标为已读",
+    "allMarkedRead": "已将所有通知标为已读",
     "reviewReference": "评价 {{id}}",
     "orderLine": "订单 {{id}}",
     "submissionReference": "提交 {{id}}",

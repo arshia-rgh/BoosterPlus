@@ -76,6 +76,7 @@
     "loadFailed": "Nous n’avons pas pu charger votre activité.",
     "markingAllRead": "Marquage comme lu…",
     "markAllRead": "Tout marquer comme lu",
+    "allMarkedRead": "Toutes les notifications sont marquées comme lues",
     "reviewReference": "Avis {{id}}",
     "orderLine": "Commande {{id}}",
     "submissionReference": "Soumission {{id}}",

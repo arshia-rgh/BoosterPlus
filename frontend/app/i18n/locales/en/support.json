@@ -76,6 +76,7 @@
     "loadFailed": "We couldn’t load your activity.",
     "markingAllRead": "Marking as read…",
     "markAllRead": "Mark all read",
+    "allMarkedRead": "All notices marked as read",
     "reviewReference": "Review {{id}}",
     "orderLine": "Order {{id}}",
     "submissionReference": "Submission {{id}}",

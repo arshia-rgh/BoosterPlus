@@ -154,6 +154,34 @@ it("names unread account activity on the bell without polling the overview", asy
     vi.mocked(get).mock.calls.some(([path]) => path === "/me/overview"),
   ).toBe(false);
 });
+// Card #659: the bell counts the API's unread total, older pages included,
+// up to 99.
+it.each([
+  [3, "3"],
+  [120, "99+"],
+])(
+  "counts %i unread notices on older pages on the bell",
+  async (unread, label) => {
+    desktop();
+    vi.mocked(get).mockImplementation((path) =>
+      Promise.resolve(
+        path.startsWith("/me/notifications")
+          ? { notifications: [{ read: true }], next: "older", unread }
+          : session,
+      ),
+    );
+    render(
+      <MemoryRouter>
+        <CustomerActivity session={session} workspace />
+      </MemoryRouter>,
+    );
+    expect(
+      await screen.findByRole("link", {
+        name: `Account activity, ${label} unread`,
+      }),
+    ).toBeInTheDocument();
+  },
+);
 it("signs out of the customer portal from the avatar menu", async () => {
   desktop();
   vi.mocked(get).mockResolvedValue(empty);

@@ -15,6 +15,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/conversation"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/notification"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/predicate"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/user"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/emailtemplate"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
@@ -131,6 +132,9 @@ type View struct {
 type Listing struct {
 	Notifications []View `json:"notifications"`
 	Next          string `json:"next"`
+	// Unread counts the portal's unread notices on every page, older pages
+	// included, so Mark all read and the bell agree (card #659).
+	Unread int `json:"unread"`
 }
 
 // portalKinds keeps staff notices out of customer pagination and read mutations.
@@ -156,12 +160,16 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, after string) (
 	if len(after) > 36 {
 		return result, identity.ErrInvalid
 	}
-	q := s.client.Notification.Query().Where(notification.UserIDEQ(p.User.ID), notification.KindIn(portalKinds(identity.Portal(p.Session.Portal))...)).Order(ent.Desc(notification.FieldID)).Limit(51)
+	owned := []predicate.Notification{notification.UserIDEQ(p.User.ID), notification.KindIn(portalKinds(identity.Portal(p.Session.Portal))...)}
+	q := s.client.Notification.Query().Where(owned...).Order(ent.Desc(notification.FieldID)).Limit(51)
 	if after != "" {
 		q.Where(notification.IDLT(after))
 	}
 	rows, err := q.All(ctx)
 	if err != nil {
+		return result, err
+	}
+	if result.Unread, err = s.client.Notification.Query().Where(append(owned, notification.ReadAtIsNil())...).Count(ctx); err != nil {
 		return result, err
 	}
 	if len(rows) > 50 {

@@ -36592,7 +36592,7 @@
       "ActivityNotices": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["notifications", "next"],
+        "required": ["notifications", "next", "unread"],
         "properties": {
           "notifications": {
             "type": "array",
@@ -36602,6 +36602,11 @@
           },
           "next": {
             "type": "string"
+          },
+          "unread": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Unread notices of the signed-in portal on every page, older pages included."
           }
         }
       },

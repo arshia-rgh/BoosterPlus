@@ -76,6 +76,7 @@
     "loadFailed": "Kami tidak dapat memuat aktivitas Anda.",
     "markingAllRead": "Menandai sebagai dibaca…",
     "markAllRead": "Tandai semua dibaca",
+    "allMarkedRead": "Semua pemberitahuan ditandai sudah dibaca",
     "reviewReference": "Ulasan {{id}}",
     "orderLine": "Pesanan {{id}}",
     "submissionReference": "Pengajuan {{id}}",

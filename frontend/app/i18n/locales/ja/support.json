@@ -76,6 +76,7 @@
     "loadFailed": "アクティビティを読み込めませんでした。",
     "markingAllRead": "既読にしています…",
     "markAllRead": "すべて既読にする",
+    "allMarkedRead": "すべての通知を既読にしました",
     "reviewReference": "レビュー {{id}}",
     "orderLine": "注文 {{id}}",
     "submissionReference": "申請 {{id}}",
