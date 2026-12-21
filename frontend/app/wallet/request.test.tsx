@@ -69,11 +69,7 @@ it("shows the funding terms in the consent box and names a missing tick on it", 
   const next = screen.getByRole("button", { name: "Continue to NOWPayments" });
   expect(next).toBeEnabled();
   fireEvent.click(next);
-  expect(
-    await screen.findByText(
-      "Tick this to accept the funding terms before you continue.",
-    ),
-  ).toBeVisible();
+  expect(await screen.findByText("Tick this box to continue.")).toBeVisible();
   await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
   expect(consent).toHaveFocus();
   expect(post).not.toHaveBeenCalled();

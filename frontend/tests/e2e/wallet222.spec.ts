@@ -882,9 +882,7 @@ for (const width of [390, 1440]) {
     await capture(page, `checkout-funding-${String(width)}`);
     // Pay stays pressable; without the tick it names the box and sends nothing.
     await page.getByRole("button", { name: /^Pay USD 12\.34$/ }).click();
-    await expect(
-      page.getByText("Tick this to agree before paying."),
-    ).toBeVisible();
+    await expect(page.getByText("Tick this box to continue.")).toBeVisible();
     await page.goto(origin + "/orders/synthetic-order?scene=shop-failed");
     await expect(
       page

@@ -164,9 +164,7 @@ it("separates inspection from explicit purchase acceptance without creating an o
   fireEvent.click(reserve);
   const consent = screen.getByRole("checkbox");
   await waitFor(() => expect(consent).toHaveFocus());
-  expect(consent).toHaveAccessibleDescription(
-    "Accept the price and terms to reserve this account.",
-  );
+  expect(consent).toHaveAccessibleDescription("Tick this box to continue.");
   expect(post).not.toHaveBeenCalled();
   expect(
     screen.queryByRole("button", { name: "Back to account listing" }),

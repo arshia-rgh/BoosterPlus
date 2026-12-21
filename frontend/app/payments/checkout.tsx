@@ -1,4 +1,3 @@
-import { localizedText } from "../i18n/message";
 import type { Locale } from "../i18n/locale";
 import type { Translator } from "../i18n/runtime";
 import { Trans } from "react-i18next";
@@ -391,14 +390,7 @@ function PayFromWallet({
     if (blocked || lock.current) return;
     // Pay stays pressable; a missing tick is named on the checkbox.
     if (!accepted) {
-      setConsentMissing(
-        consentIssue(
-          "accept_policy",
-          localizedText("payments:checkout.tickThisToAgreeBeforePaying", {
-            defaultValue: "Tick this to agree before paying.",
-          }),
-        ),
-      );
+      setConsentMissing(consentIssue("accept_policy"));
       return;
     }
     lock.current = true;

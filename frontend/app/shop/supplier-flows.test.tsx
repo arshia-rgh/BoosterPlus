@@ -564,11 +564,7 @@ it("shows the Global voucher restriction before quote and again before payment c
   expect(confirm).toBeEnabled();
   // Without the tick it names the checkbox and sends nothing (§6.9).
   fireEvent.click(confirm);
-  expect(
-    await screen.findByText(
-      "Tick the box to accept these terms before you continue.",
-    ),
-  ).toBeVisible();
+  expect(await screen.findByText("Tick this box to continue.")).toBeVisible();
   expect(
     screen.getByRole("checkbox", {
       name: /^I confirm the delivery details, region, price and product terms/,

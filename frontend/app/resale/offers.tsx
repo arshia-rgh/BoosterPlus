@@ -48,6 +48,7 @@ import { denied } from "../support/chat-state";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { PhoneEditNote } from "../ui/editor-lock";
 import { ConsentCheckbox } from "../ui/consent-checkbox";
+import { consentMissing } from "../orders/consent-issue";
 
 import "./marketplace.css";
 /** The payout network's name, with PLAYORA's own wallet translated. */
@@ -568,9 +569,7 @@ function OfferRecord({
     if (!accept) {
       issues.push({
         path: "accept",
-        message: localizedText("resale:offers.confirmTheTermsAndYourDecision", {
-          defaultValue: "Confirm the terms and your decision.",
-        }),
+        message: consentMissing(),
       });
     }
     if (!decision.check(issues)) return;

@@ -54,7 +54,8 @@
     "openFullTermsInANewTab": "在新标签页打开完整条款",
     "version": "版本{{version}}",
     "terms": "条款",
-    "priceChanged": "价格已更改，请重新查看并同意。"
+    "priceChanged": "价格已更改，请重新查看并同意。",
+    "tickThisBoxToContinue": "请勾选此框以继续。"
   },
   "dataTable": {
     "rows": "行",

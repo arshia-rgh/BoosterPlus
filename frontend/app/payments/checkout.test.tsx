@@ -409,9 +409,7 @@ it("keeps Pay pressable and points at the empty consent box", async () => {
     expect(consent).toHaveFocus();
   });
   expect(consent).toHaveAttribute("aria-invalid", "true");
-  expect(consent).toHaveAccessibleDescription(
-    "Tick this to agree before paying.",
-  );
+  expect(consent).toHaveAccessibleDescription("Tick this box to continue.");
   expect(post).not.toHaveBeenCalled();
   fireEvent.click(consent);
   expect(consent).not.toHaveAttribute("aria-invalid");

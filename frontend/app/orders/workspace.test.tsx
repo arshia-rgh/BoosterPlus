@@ -380,9 +380,7 @@ it("compares the previous and offered scope, amount and timing without accepting
     "I accept this quote and its terms (version terms-v2)",
   );
   await waitFor(() => expect(consent).toHaveFocus());
-  expect(consent).toHaveAccessibleDescription(
-    /Accept this price and its terms/,
-  );
+  expect(consent).toHaveAccessibleDescription("Tick this box to continue.");
   expect(post).not.toHaveBeenCalled();
 });
 it("explains saved custom requests without claiming payment or confusing package purchases", async () => {

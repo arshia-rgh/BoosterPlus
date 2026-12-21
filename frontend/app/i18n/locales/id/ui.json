@@ -54,7 +54,8 @@
     "openFullTermsInANewTab": "Buka ketentuan lengkap di tab baru",
     "version": "versi {{version}}",
     "terms": "Ketentuan",
-    "priceChanged": "Harga berubah. Tinjau dan setujui kembali."
+    "priceChanged": "Harga berubah. Tinjau dan setujui kembali.",
+    "tickThisBoxToContinue": "Centang kotak ini untuk melanjutkan."
   },
   "dataTable": {
     "rows": "Baris",

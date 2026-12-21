@@ -203,11 +203,7 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     await buyer
       .getByRole("button", { name: "Request a quote", exact: true })
       .click();
-    await expect(
-      buyer.getByText(
-        "Tick this to accept the order terms and request a quote.",
-      ),
-    ).toBeVisible();
+    await expect(buyer.getByText("Tick this box to continue.")).toBeVisible();
     await expect(buyer).not.toHaveURL(/request=/);
     await buyer.goto(`/games/${slug}/boosting/custom`);
     await buyer.getByLabel("Play mode (required)").selectOption("solo");

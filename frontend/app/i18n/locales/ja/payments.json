@@ -59,7 +59,6 @@
     "cantBePaidHereMessageSupport": "この注文はここではお支払いいただけません。お支払いについてはサポートにメッセージを送ってください。",
     "loadingYourPayment": "支払いを読み込み中…",
     "weCouldnTCheckForRefunds": "返金を確認できませんでした。",
-    "tickThisToAgreeBeforePaying": "支払う前にチェックを入れて同意してください。",
     "weCouldnTCheckYourWallet": "ウォレットを確認できませんでした。",
     "messageSupport": "サポートに連絡",
     "topUp": "入金 ",

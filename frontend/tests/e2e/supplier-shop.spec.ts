@@ -1113,9 +1113,7 @@ for (const width of [320, 768, 1440]) {
       "aria-invalid",
       "true",
     );
-    await expect(
-      page.getByText("Tick the box to accept these terms before you continue."),
-    ).toBeVisible();
+    await expect(page.getByText("Tick this box to continue.")).toBeVisible();
     expect(
       await page.evaluate(() =>
         window.nexusUIRequests

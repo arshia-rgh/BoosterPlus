@@ -54,7 +54,8 @@
     "openFullTermsInANewTab": "利用規約の全文を新しいタブで開く",
     "version": "バージョン {{version}}",
     "terms": "利用規約",
-    "priceChanged": "価格が変更されました。内容を確認して再度同意してください。"
+    "priceChanged": "価格が変更されました。内容を確認して再度同意してください。",
+    "tickThisBoxToContinue": "続行するにはこのボックスにチェックを入れてください。"
   },
   "dataTable": {
     "rows": "行",

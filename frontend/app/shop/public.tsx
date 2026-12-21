@@ -1,10 +1,10 @@
-import { localizedText } from "../i18n/message";
 import { OwnedTerm } from "../i18n/owned-term";
 import { priceLineLabels, reviewDiscountLabel } from "../ui/price-line-label";
 import { makeMessage } from "./messages";
 import { useI18n } from "../i18n/provider";
 import { PurchaseSteps, paymentPage } from "../orders/purchase-steps";
 import { ConsentCheckbox } from "../ui/consent-checkbox";
+import { consentMissing } from "../orders/consent-issue";
 import { termsPage } from "../orders/consent-terms";
 import { DetailBreadcrumb } from "../catalog/detail-breadcrumb";
 import { ShopDetailIntro } from "./detail-intro";
@@ -861,10 +861,7 @@ function ProductFlow({
       setRecipientIssues([
         {
           path: "accept_terms",
-          message: localizedText("shop:public.tickTheBoxToAcceptTheseTerms", {
-            defaultValue:
-              "Tick the box to accept these terms before you continue.",
-          }),
+          message: consentMissing(),
         },
       ]);
       return;

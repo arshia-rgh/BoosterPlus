@@ -80,9 +80,7 @@ it("requires explicit price acceptance and reuses the idempotency key after an u
   ).toHaveFocus();
   // Pressing without the tick names the checkbox and sends nothing.
   fireEvent.click(submit);
-  expect(
-    await screen.findByText("Tick this to accept the order terms and price."),
-  ).toBeVisible();
+  expect(await screen.findByText("Tick this box to continue.")).toBeVisible();
   expect(post).not.toHaveBeenCalled();
   fireEvent.click(
     screen.getByLabelText(
@@ -522,7 +520,7 @@ it("reviews an estimate as provisional and gives quote-specific consent feedback
   );
   await waitFor(() =>
     expect(within(review).getByRole("checkbox")).toHaveAccessibleDescription(
-      "Tick this to accept the order terms and request a quote.",
+      "Tick this box to continue.",
     ),
   );
   expect(post).not.toHaveBeenCalled();
@@ -634,9 +632,7 @@ it("keeps Continue pressable and points at the empty consent box", async () => {
     expect(consent).toHaveFocus();
   });
   expect(consent).toHaveAttribute("aria-invalid", "true");
-  expect(consent).toHaveAccessibleDescription(
-    "Tick this to accept the order terms and price.",
-  );
+  expect(consent).toHaveAccessibleDescription("Tick this box to continue.");
   expect(post).not.toHaveBeenCalled();
   expect(get).not.toHaveBeenCalledWith(
     expect.stringContaining("/me/order-requests/"),

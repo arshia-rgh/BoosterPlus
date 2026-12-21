@@ -226,7 +226,7 @@ for (const width of [390, 1440]) {
           .getByRole("button", { name: "Pay USD 50.00", exact: true })
           .click();
         await expect(
-          page.getByText("Tick this to agree before paying."),
+          page.getByText("Tick this box to continue."),
         ).toBeVisible();
         await page.getByLabel(consent).check();
         await expect(
@@ -326,9 +326,7 @@ for (const kind of ["custom", "package", "account", "shop"]) {
     await page
       .getByRole("button", { name: "Pay USD 50.00", exact: true })
       .click();
-    await expect(
-      page.getByText("Tick this to agree before paying."),
-    ).toBeVisible();
+    await expect(page.getByText("Tick this box to continue.")).toBeVisible();
     expect(state.posts).toBe(1);
   });
 }
