@@ -40,6 +40,18 @@ class ScannerPreflightTest(unittest.TestCase):
             scanner_ready(Path("/isolated/fixture"), {})
         self.assertEqual(run.call_count, 1)
 
+    def test_fixture_definitions_survive_stack_teardown(self):
+        # Card #796: a per-run volume re-downloads the full daily.cvd and can
+        # miss the 5-minute readiness budget; `down -v` must not remove it.
+        compose = Path(__file__).parents[1] / "backend/compose.yaml"
+        volumes = compose.read_text().split("\nvolumes:\n", 1)[1]
+        entry = volumes.split("  scanner-data:\n", 1)[1].splitlines()
+        entry = [line.strip() for line in entry[:2]]
+        self.assertEqual(entry, ["name: boosterplus-local-scanner-definitions", "external: true"])
+        dev_up = (compose.parent / "Makefile").read_text().split("\ndev-up:", 1)[1]
+        self.assertLess(dev_up.index("docker volume create boosterplus-local-scanner-definitions"),
+                        dev_up.index("--profile storage up"))
+
     def test_failed_preflight_never_starts_browser_population(self):
         spec = importlib.util.spec_from_file_location(
             "scanner_browser_fixture", Path(__file__).with_name("browser-tests.py"))
