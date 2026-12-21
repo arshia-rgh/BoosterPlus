@@ -475,18 +475,27 @@ export function SellerRequestReview() {
   }`;
   if (!request) {
     if (resource.error)
+      // DESIGN §8.5: the page keeps its title; a danger note with Try again.
       return (
-        <section className="discount-panel" role="alert">
-          <h2>
-            {t("sellerRequests.thisRequestDidnTLoad", {
-              defaultValue: "This request didn’t load.",
-            })}
-          </h2>
-          <p>{errorMessage(resource.error, t, locale)}</p>
-          <div className="discount-action-row">
-            <Button onClick={resource.reload}>
-              {t("sellerRequests.tryAgain", { defaultValue: "Try again" })}
-            </Button>
+        // staff-page: the notice's buttons and text take the staff sizes, as
+        // on the other failed loads (#654).
+        <div className="staff-page">
+          <section className="record-shell discount-record">
+            <header className="record-heading discount-record-heading">
+              <OwnedPageTitle className="discount-record-title">
+                {t("sellerRequests.sellerDiscountRequest", {
+                  defaultValue: "Seller discount request",
+                })}
+              </OwnedPageTitle>
+            </header>
+            <RegionError
+              error={resource.error}
+              message={t("sellerRequests.thisRequestDidnTLoad", {
+                defaultValue: "This request didn’t load.",
+              })}
+              retry={resource.reload}
+              busy={resource.loading}
+            />
             <RecordReturn
               className="ui-button"
               data-variant="secondary"
@@ -496,8 +505,8 @@ export function SellerRequestReview() {
                 defaultValue: "Back to seller requests",
               })}
             </RecordReturn>
-          </div>
-        </section>
+          </section>
+        </div>
       );
     return (
       <Skeleton

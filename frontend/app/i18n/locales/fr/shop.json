@@ -127,7 +127,6 @@
     "publishThisProductAndEnableTheGameS": "Publiez ce produit et activez d’abord le service Boutique du jeu. Enregistrez ou abandonnez les modifications du produit avant de passer au catalogue du jeu. Publiez séparément le catalogue vérifié pour activer ses offres.",
     "refreshProduct": "Actualiser le produit",
     "reserved": "Réservé",
-    "retryProduct": "Réessayer de charger le produit",
     "retryPublicationHistory": "Réessayer de charger l’historique des publications",
     "reviewAndPublish": "Vérifier et publier",
     "reviewedCommitmentsFor": "J’ai vérifié les engagements de stock pour {{variant}}",

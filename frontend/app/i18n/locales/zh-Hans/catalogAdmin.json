@@ -274,7 +274,8 @@
     "editLineLatest": "编辑{{code}} · {{status}} · 修订版本 {{revision}} · 您的草稿基于最新保存的修订版本。",
     "nameStatus": "{{name}} · {{status}}",
     "codeCannotBeRenamed": "代码无法重命名或重复使用。",
-    "chooseACoupon": "选择一张优惠券以查看或编辑。"
+    "chooseACoupon": "选择一张优惠券以查看或编辑。",
+    "couponListDidntLoad": "最新的优惠券列表未能加载。"
   },
   "couponValidation": {
     "chooseAtLeastOneCategory": "请至少选择一个类别。",

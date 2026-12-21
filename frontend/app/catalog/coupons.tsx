@@ -24,6 +24,7 @@ import { Disclosure } from "../ui/primitives/disclosure";
 import { SegmentedControl } from "../ui/primitives/segmented-control";
 import { Switch } from "../ui/primitives/switch";
 import { Note } from "../ui/note";
+import { RegionError } from "../ui/feedback";
 import { Icon } from "../ui/icon";
 import { CardHead, Pill, StaffEmpty } from "../admin/staff-page";
 import "../admin/catalog-pages.css";
@@ -269,6 +270,8 @@ export default function Coupons() {
     // Only a save says "Saving…"; other actions share `busy` to lock it.
     [saving, setSaving] = useState(false),
     [error, setError] = useState<unknown>(null),
+    // The list's own load failure (DESIGN §8.5), apart from action errors.
+    [loadError, setLoadError] = useState<unknown>(null),
     [notice, setNotice] = useState<
       "" | "newer" | "latest" | "saved" | "loaded"
     >(""),
@@ -293,6 +296,16 @@ export default function Coupons() {
     if (row && !row.matches(":disabled")) row.focus();
     else listCard.current?.focus();
   }, [selected, items]);
+  // A Try again that succeeds removes itself with its notice: focus the list
+  // card, unless staff moved on while it loaded (#654).
+  const retried = useRef(false);
+  useLayoutEffect(() => {
+    if (loading || !retried.current) return;
+    retried.current = false;
+    const focus = document.activeElement;
+    if (!loadError && (!focus || focus === document.body))
+      listCard.current?.focus();
+  }, [loading, loadError]);
   // The last page removes the pressed button: keep focus in the list.
   const historyList = useRef<HTMLUListElement>(null);
   const olderPressed = useRef(false);
@@ -322,10 +335,11 @@ export default function Coupons() {
         if (active) {
           setItems(result.coupons);
           setNext(result.next);
+          setLoadError(null);
         }
       })
       .catch((cause: unknown) => {
-        if (active) setError(cause);
+        if (active) setLoadError(cause);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -630,7 +644,7 @@ export default function Coupons() {
             </CardHead>
             {/* Painted only when nothing is listed yet: a refresh is
                 announced, so the list never moves (main round 12, L3). */}
-            {loading && (
+            {loading && !loadError && (
               <p
                 role="status"
                 className={
@@ -642,7 +656,23 @@ export default function Coupons() {
                 })}
               </p>
             )}
-            {!loading && !error && items.length === 0 && (
+            {!!loadError && (
+              <RegionError
+                error={loadError}
+                message={t("coupons.couponListDidntLoad", {
+                  defaultValue: "The latest coupon list didn’t load.",
+                })}
+                retry={() => {
+                  retried.current = true;
+                  setLoading(true);
+                  setLoadVersion((v) => v + 1);
+                }}
+                // Like Refresh: a reload must not overwrite what an action
+                // in flight is merging into the list.
+                busy={loading || busy}
+              />
+            )}
+            {!loading && !error && !loadError && items.length === 0 && (
               <p className="staff-panel-line">
                 {t("coupons.noCouponsHaveBeenConfigured", {
                   defaultValue: "No coupons have been configured.",

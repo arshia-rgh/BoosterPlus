@@ -1602,10 +1602,12 @@ function ConfigurationForm({
                           key={`${field.key}:${String(uploadEpoch)}`}
                           presentation={
                             presentation ??
-                            // Play mode reads as radio cards (04 §5.2).
-                            (field.key === service.fulfillment?.field &&
-                            field.type === "select" &&
-                            stage === "estimate"
+                            // Play mode reads as radio cards (04 §5.2), and so
+                            // does every other single choice here (#643).
+                            ((field.key === service.fulfillment?.field &&
+                              field.type === "select" &&
+                              stage === "estimate") ||
+                            field.type === "radio"
                               ? { kind: "choice-cards" }
                               : undefined)
                           }

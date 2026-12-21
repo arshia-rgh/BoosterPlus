@@ -53,12 +53,20 @@ for (const width of [390, 1280]) {
     });
     await expect(win.getByRole("radio")).toHaveCount(3);
     await expect(delivery.getByRole("radio")).toHaveCount(3);
+    // Card #643: every single choice is the same radio card as the play mode.
+    await expect(win.locator("label.choice-card")).toHaveCount(3);
+    await expect(delivery.locator("label.choice-card")).toHaveCount(3);
     await win
       .getByRole("radio", { name: "Exactly 100% · +200%", exact: true })
       .check();
     await delivery
       .getByRole("radio", { name: "Within 24 hours · +25%", exact: true })
       .check();
+    // #643: a chosen card has one jade border and no second outline ring.
+    await expect(delivery.locator("label.choice-card[data-checked]")).toHaveCSS(
+      "outline-style",
+      "none",
+    );
     await expect(
       page.getByLabel(/Minimum delivery hours|Maximum delivery hours/),
     ).toHaveCount(0);

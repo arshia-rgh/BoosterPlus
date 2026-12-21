@@ -274,7 +274,8 @@
     "editLineLatest": "Изменить {{code}} · {{status}} · редакция {{revision}} · Ваш черновик основан на последней сохранённой редакции.",
     "nameStatus": "{{name}} · {{status}}",
     "codeCannotBeRenamed": "Коды нельзя переименовывать или использовать повторно.",
-    "chooseACoupon": "Выберите купон, чтобы посмотреть или изменить его."
+    "chooseACoupon": "Выберите купон, чтобы посмотреть или изменить его.",
+    "couponListDidntLoad": "Не удалось загрузить актуальный список купонов."
   },
   "couponValidation": {
     "chooseAtLeastOneCategory": "Выберите хотя бы одну категорию.",

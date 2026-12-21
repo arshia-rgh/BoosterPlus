@@ -124,8 +124,15 @@ export function RegionError({
           className="btn"
           data-variant="secondary"
           data-size="sm"
-          disabled={busy || waiting}
-          onClick={retry}
+          // Busy stays focusable (#637 pattern): a disabled focused button
+          // loses focus to the body, and a failed retry would leave it there
+          // (#654). Only the rate-limit wait disables (its time is not shown yet: #769).
+          disabled={waiting}
+          aria-disabled={busy || undefined}
+          aria-busy={busy || undefined}
+          onClick={() => {
+            if (!busy) retry();
+          }}
         >
           {t("feedback.tryAgain", { defaultValue: "Try again" })}
         </button>

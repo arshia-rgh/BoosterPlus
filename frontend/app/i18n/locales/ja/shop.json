@@ -127,7 +127,6 @@
     "publishThisProductAndEnableTheGameS": "まずこの商品を公開し、ゲームのショップサービスを有効にしてください。ゲームカタログに移る前に、商品の編集を保存または破棄してください。オファーを有効にするには、確認済みのゲームカタログを別途公開してください。",
     "refreshProduct": "商品を更新",
     "reserved": "予約済み",
-    "retryProduct": "商品の読み込みを再試行",
     "retryPublicationHistory": "公開履歴の読み込みを再試行",
     "reviewAndPublish": "確認して公開",
     "reviewedCommitmentsFor": "{{variant}} の在庫引当を確認しました",
