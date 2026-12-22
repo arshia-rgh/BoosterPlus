@@ -16,10 +16,6 @@
     font-size: 1em;
     margin-block: 1.33em;
   }
-  .catalog-editor .catalog-edit-section:focus {
-    outline: 2px solid var(--action);
-    outline-offset: 4px;
-  }
 
   /* FEATURED207: keep the stock hint attached to its own checkbox. The shared
    44px target keeps its height; its unused space moves above the label, so

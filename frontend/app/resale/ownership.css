@@ -146,15 +146,6 @@
     border-radius: var(--radius-md);
     background: var(--surface-2);
   }
-  .ownership-new legend:focus,
-  .ownership-success:focus {
-    outline: none;
-  }
-  .ownership-new legend:focus-visible,
-  .ownership-success:focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: 4px;
-  }
 }
 /* stylelint-enable playora/token-values, selector-max-specificity */
 

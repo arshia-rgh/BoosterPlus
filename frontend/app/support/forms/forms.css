@@ -171,10 +171,6 @@
     font: inherit;
     cursor: pointer;
   }
-  .chat-form-dialog :is(button, input, textarea, select):focus-visible {
-    outline: 3px solid var(--action-hover);
-    outline-offset: 3px;
-  }
   .chat-form-dialog button:is(:disabled, [aria-disabled="true"]) {
     opacity: 0.5;
     cursor: default;
@@ -323,10 +319,6 @@
   .form-choice:has(input:checked) {
     border-color: var(--action-hover);
     background: var(--line);
-  }
-  .form-choice:has(input:focus-visible) {
-    outline: 3px solid var(--action-hover);
-    outline-offset: 2px;
   }
   .chat-form-dialog .form-choice input {
     width: auto;

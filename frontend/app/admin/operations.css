@@ -105,10 +105,6 @@
     border-top: 1px solid var(--line);
     scroll-margin-top: 2rem;
   }
-  .catalog-edit-section:focus {
-    outline: 2px solid var(--action);
-    outline-offset: 5px;
-  }
   .admin-app .catalog-editor-fields > .catalog-edit-section {
     margin: 1rem 0 2rem;
   }

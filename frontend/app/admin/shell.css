@@ -19,7 +19,7 @@
   }
   .admin-finder-field:focus-within {
     outline: 2px solid var(--focus);
-    outline-offset: 1px;
+    outline-offset: 2px;
   }
   .admin-finder-field input {
     flex: 1;

@@ -84,13 +84,6 @@
   .wanted-row-heading strong {
     overflow-wrap: anywhere;
   }
-  .wanted-row-heading strong:focus {
-    outline: none;
-  }
-  .wanted-row-heading strong:focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: 4px;
-  }
   .wanted-chip {
     padding: 0.1rem 0.6rem;
     border-radius: 999px;
