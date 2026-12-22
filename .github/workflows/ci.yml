@@ -14,6 +14,8 @@ concurrency:
   cancel-in-progress: true
 # Owner policy, 5 October 2026: hosted CI is service-free. Heavy database,
 # browser and production runtime qualification is explicit on the server.
+# Owner, 22 December 2026 (card #812): the portal browser test, which starts
+# its own API stub, runs here too.
 jobs:
   # A merge of an up-to-date branch gives main the file tree its branch run
   # already passed. Then every check is skipped and the run still succeeds.
@@ -206,6 +208,16 @@ jobs:
       - name: Frontend static, security, component tests and builds
         if: matrix.area == 'frontend' && steps.skip.outputs.skip != 'true'
         run: make -C frontend stage-check
+      - name: Install the portal test's browser
+        if: matrix.area == 'frontend' && steps.skip.outputs.skip != 'true'
+        timeout-minutes: 5
+        working-directory: frontend
+        run: node_modules/.bin/playwright install --with-deps --only-shell chromium
+      - name: Portal browser test on the built apps
+        if: matrix.area == 'frontend' && steps.skip.outputs.skip != 'true'
+        timeout-minutes: 10
+        working-directory: frontend
+        run: npm run test:portals
 
       # Implicit success(): a failed or cancelled check never records a pass.
       - name: Record the pass

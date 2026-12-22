@@ -66,7 +66,7 @@ async function chooseLanguage(page, locale) {
 // The footer's language button opens a list of language links (crawlable,
 // working before hydration) with the current language focused.
 async function openFooterLanguage(page) {
-  const trigger = page.getByRole("contentinfo").locator(".header-language");
+  const trigger = page.getByRole("contentinfo").locator(".footer-language");
   await trigger.click();
   const menu = page.locator("#footer-language-menu");
   await expect(menu).toBeVisible();
@@ -251,6 +251,14 @@ export async function localizationJourney(
         await termsPage.close();
         await expect(page).toHaveURL(origin + "/login");
       }
+      if (portal === "customer" && !usesStorefrontSheet(page)) {
+        // Signed out, the header's globe opens the language list.
+        await page.goto(`${origin}/contact`);
+        await hydrated(page);
+        await chooseFromHeader(page, "fr");
+        await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+        assert.equal(new URL(page.url()).pathname, "/fr/contact");
+      }
       await context.addCookies([
         {
           name: cookieName(portal),
@@ -263,8 +271,14 @@ export async function localizationJourney(
       if (portal !== "customer") {
         await page.goto(`${origin}/orders/${orderID}?lang=ar`);
         await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+        // The admin h1 carries the order ID; the Pro page (card #567) has it
+        // in the record's region name.
         await expect(
-          page.getByRole("heading", { name: new RegExp(orderID) }).first(),
+          page
+            .getByRole(portal === "admin" ? "heading" : "region", {
+              name: new RegExp(orderID),
+            })
+            .first(),
         ).toBeVisible();
         // The staff shells keep the language at the foot of the side menu
         // (from 1024) or of the "Open navigation" sheet (DESIGN §7.3).
@@ -316,15 +330,21 @@ export async function localizationJourney(
         `${portal === "customer" ? "/ru" : ""}/account/${tab}`,
       );
       if (portal === "customer") {
-        // Workspace pages have no footer (card #558): the header's globe
-        // from 1024, the "Open menu" sheet's select below.
+        // Workspace pages have no footer (card #558): the page's own
+        // setting from 1024, the "Open menu" sheet's select below.
         await hydrated(page);
         if (usesStorefrontSheet(page))
           await inStorefrontSheet(page, async (selector) => {
             await expect(selector).toHaveValue("ru");
             await selector.selectOption("fr");
           });
-        else await chooseFromHeader(page, "fr");
+        else {
+          // Signed in, the header has no globe (DESIGN §7.2).
+          await expect(
+            page.getByRole("banner").locator(".header-language"),
+          ).toBeHidden();
+          await preference.selectOption("fr");
+        }
         await expect(page.locator("html")).toHaveAttribute("lang", "fr");
         await expect(preference).toHaveValue("fr");
       }
