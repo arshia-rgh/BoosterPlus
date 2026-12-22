@@ -8,7 +8,8 @@ import "../../../app/ui/site-chrome.css";
 // Mobile Legends is open (the prepared MLBB catalog), Dota 2 is not open and
 // World of Warcraft is paused. `?game=` selects as the loader does, `?lang=`
 // picks the language and `?priced` lets the ranks alone price the climb
-// (R-044). `?footer` adds the site footer (card #639). "Build this climb"
+// (R-044). `?games=none` lists no game and `?games=new` one without a short
+// name (card #810). `?footer` adds the site footer (card #639). "Build this climb"
 // lands on the real configurator. No network:
 // the spec answers every API read.
 import { createRoot } from "react-dom/client";
@@ -100,6 +101,9 @@ const catalog = {
     game("world-of-warcraft", "World of Warcraft", "off", true),
   ],
 };
+if (query.get("games") === "none") catalog.games = [];
+if (query.get("games") === "new")
+  catalog.games = [game("new-game", "Mobile Legends", "off")];
 
 /** As routes/home.tsx: the selected game, its ladder and its services. */
 function homeData(request: Request): HomeData {
@@ -107,7 +111,16 @@ function homeData(request: Request): HomeData {
     catalog,
     new URL(request.url).searchParams.get("game"),
   );
-  if (!selected) throw new Error("The fixture lists games");
+  if (!selected)
+    return {
+      ...defaultHome,
+      defaultContent: true,
+      catalog,
+      ladder: null,
+      offers: null,
+      priced: null,
+      homeGame: null,
+    };
   const own = selected.slug === release.slug ? release : null;
   return {
     ...defaultHome,

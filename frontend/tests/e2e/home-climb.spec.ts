@@ -381,6 +381,151 @@ for (const lang of ["en", "ar"] as const)
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     });
 
+// Card #810: a long word must never widen the portal, and Pause with it, past
+// the screen. Dota 2 is not open here, so its state label is the longest one.
+for (const lang of ["en", "ar", "ru", "ja"] as const)
+  test(`the hero and ladder fit phones and enlarged text (${lang})`, async ({
+    page,
+    browserName,
+  }) => {
+    await isolate(page);
+    for (const game of ["mobile-legends", "dota-2"]) {
+      await page.goto(`${origin}/?lang=${lang}&game=${game}`);
+      await expect(page.locator("#home-title")).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const normal = new Map<number, number>();
+      for (const [width, size] of [
+        [320, "100%"],
+        [352, "100%"],
+        [360, "100%"],
+        [375, "100%"],
+        [384, "100%"],
+        [390, "100%"],
+        [768, "100%"],
+        [768, "130%"],
+        [768, "175%"],
+        [360, "130%"],
+        [390, "150%"],
+        [1440, "130%"],
+        [320, "200%"],
+        [390, "200%"],
+        [768, "200%"],
+      ] as const) {
+        await page.setViewportSize({ width, height: 900 });
+        const checkWords =
+          lang === "ja"
+            ? size === "100%" && browserName === "chromium"
+            : size !== "200%";
+        const problems = await page.evaluate(
+          ({ fontSize, checkWords }) => {
+            document.documentElement.style.fontSize = fontSize;
+            const issues: string[] = [];
+            // The layout viewport itself: a phone's innerWidth grows with an
+            // overflowing page and would hide it.
+            const edge = document.documentElement.clientWidth;
+            if (document.documentElement.scrollWidth > edge + 1)
+              issues.push("Page overflows viewport");
+            const find = (selector: string) => {
+              const node = document.querySelector(selector);
+              if (!node) throw new Error(`Missing ${selector}`);
+              return node;
+            };
+            const words = (selector: string) => {
+              const range = document.createRange();
+              range.selectNodeContents(find(selector));
+              return range.getBoundingClientRect();
+            };
+            const title = words("#home-title");
+            const state = words(".home-hero-state");
+            const pause = find(".home-pause").getBoundingClientRect();
+            for (const [name, rect] of Object.entries({ title, pause }))
+              if (rect.left < -1 || rect.right > edge + 1)
+                issues.push(`${name} leaves the screen`);
+            if (
+              Math.min(state.right, pause.right) >
+                Math.max(state.left, pause.left) &&
+              Math.min(state.bottom, pause.bottom) >
+                Math.max(state.top, pause.top)
+            )
+              issues.push("Pause covers the state");
+            // Whole words below 200%. Japanese has no spaces: there a run of
+            // katakana ("アイテム") stays whole at normal text size, in Chromium
+            // only: WebKit may break a line between any two katakana.
+            const ja = document.documentElement.lang === "ja";
+            if (checkWords) {
+              const words = ja ? /[ァ-ヶー]+/gu : /[\p{L}\p{N}]+/gu;
+              const range = document.createRange();
+              const walk = document.createTreeWalker(find("#home-title"), 4);
+              while (walk.nextNode()) {
+                const text = walk.currentNode.textContent ?? "";
+                for (const word of text.matchAll(words)) {
+                  range.setStart(walk.currentNode, word.index);
+                  range.setEnd(walk.currentNode, word.index + word[0].length);
+                  const lines = [...range.getClientRects()].map((r) => r.top);
+                  if (Math.max(...lines) - Math.min(...lines) > 5)
+                    issues.push(`"${word[0]}" is split`);
+                }
+              }
+            }
+            return issues;
+          },
+          { fontSize: size, checkWords },
+        );
+        expect(problems, `${game} ${String(width)}px ${size}`).toEqual([]);
+        // The approved size holds wherever the longest word fits it, and
+        // larger text never makes the headline smaller.
+        const fontSize = await page
+          .locator("#home-title")
+          .evaluate((title) => parseFloat(getComputedStyle(title).fontSize));
+        const approved = width < 768 ? 36 : 72;
+        if (size !== "100%")
+          expect(
+            fontSize,
+            `${game} ${String(width)}px ${size}`,
+          ).toBeGreaterThan((normal.get(width) ?? approved) - 0.1);
+        else {
+          normal.set(width, fontSize);
+          if (width >= { en: 320, ar: 320, ru: 375, ja: 390 }[lang])
+            expect(fontSize).toBe(approved);
+        }
+      }
+    }
+  });
+
+// Card #810: with no game to show, the headline stands outside the portal; a
+// game without a short name shows its full name, which wraps.
+test("the headline keeps its size without a game and wraps a full game name", async ({
+  page,
+}) => {
+  await isolate(page);
+  const title = page.locator("#home-title");
+  for (const lang of ["en", "ar", "ru", "ja"]) {
+    await page.goto(`${origin}/?lang=${lang}&games=none`);
+    for (const [width, size] of [
+      [390, 36],
+      [1440, 72],
+    ] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(title).toHaveCSS("font-size", `${String(size)}px`);
+    }
+    await page.goto(`${origin}/?lang=${lang}&games=new`);
+    for (const [width, size] of [
+      [320, "100%"],
+      [390, "150%"],
+    ] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      const outside = await title.evaluate((heading, value) => {
+        document.documentElement.style.fontSize = value;
+        const portal = heading.closest(".home-portal")?.getBoundingClientRect();
+        const name = heading.querySelector("bdi")?.getBoundingClientRect();
+        if (!portal || !name) return "no portal or name";
+        return name.left < portal.left || name.right > portal.right;
+      }, size);
+      expect(outside, `${lang} ${String(width)}px ${size}`).toBe(false);
+    }
+  }
+});
+
 // The footer horizon picture went with the redesign (R21 footer). What it
 // guarded stays: with every picture failing, the footer's links work by
 // keyboard. Card #558: the four columns are always open, each a navigation

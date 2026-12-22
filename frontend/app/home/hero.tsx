@@ -223,7 +223,16 @@ export function HomeHero({
               i18nKey="hero.title"
               defaults="Boosts, in‑game items and accounts for <game>{{game}}</game>."
               values={{ game: shortName(game) }}
-              components={{ game: <bdi className="home-nowrap" /> }}
+              components={{
+                // A full name, unlike a short one, may be wider than a phone.
+                game: (
+                  <bdi
+                    className={
+                      picturesFor(game.slug) ? "home-nowrap" : undefined
+                    }
+                  />
+                ),
+              }}
             />
           </h1>
           <p className="home-lead">

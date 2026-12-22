@@ -3,6 +3,10 @@
    Section heights are natural; nothing is pinned or scroll-linked. */
 @layer features {
   .home-page {
+    /* For .home-display, which stands outside the portal when no game shows. */
+    --home-display: var(--fs-display);
+    --home-copy-pad: var(--space-4);
+
     display: block;
   }
   .home-page :is(h2, h3, p, ol, ul) {
@@ -18,6 +22,15 @@
     font-stretch: 106%;
     line-height: 1.15;
     letter-spacing: -0.02em;
+    /* "Рекомендуемые" at enlarged text is wider than a small phone (#810). */
+    overflow-wrap: anywhere;
+  }
+  /* Without the limit Safari would hyphenate short words too (#810). */
+  @supports (hyphenate-limit-chars: 13) {
+    .home-page h2 {
+      hyphens: auto;
+      hyphenate-limit-chars: 13;
+    }
   }
   .home-h3 {
     font-size: var(--fs-h3);
@@ -191,7 +204,8 @@
   }
   .home-rail li {
     flex: none;
-    inline-size: 200px;
+    /* 200 px, and wider with enlarged text (#810). */
+    inline-size: min(12.5rem, 85%);
   }
   .home-rail-item {
     display: flex;
@@ -268,8 +282,11 @@
     position: relative;
     display: flex;
     flex: 1 1 100%;
+    min-inline-size: 0;
   }
   .home-portal {
+    /* Sized by the page, never by its longest word (WCAG 1.4.10, #810). */
+    container-type: inline-size;
     position: relative;
     display: flex;
     flex: 1 1 auto;
@@ -362,9 +379,12 @@
     display: flex;
     flex-direction: column;
     gap: 18px;
-    /* The board's 640 px copy column, 40 px in from the portal's edges. */
-    max-inline-size: calc(640px + 2 * 40px);
-    padding: 40px;
+    /* The board's 640 px copy column, 40 px in from the portal's edges. In
+       rem, so enlarged text keeps whole words (#810). */
+    --home-copy-pad: 40px;
+
+    max-inline-size: calc(40rem + 2 * 40px);
+    padding: var(--home-copy-pad);
   }
   .home-hero-state {
     display: flex;
@@ -379,6 +399,12 @@
     background: var(--game-color);
   }
   .home-display {
+    /* The approved size, or the largest at which the longest word still fits
+       the portal (#810). --home-word is that word's width in em. */
+    --home-word: 5.75;
+    --home-fit: calc((100cqi - 2 * var(--home-copy-pad)) / var(--home-word));
+    --fs-display: max(var(--fs-h3), min(var(--home-display), var(--home-fit)));
+
     font-size: var(--fs-display);
     font-weight: 560;
     font-stretch: 118%;
@@ -386,8 +412,53 @@
     letter-spacing: -0.045em;
     overflow-wrap: break-word;
   }
+  .home-display:lang(ru) {
+    --home-word: 7.18;
+  }
+  /* Where Japanese breaks only between phrases, the longest must fit too. It
+     ends in a half-blank "、", which may hang into the end padding by as much
+     as it needs. Other browsers break anywhere and keep the approved size. */
+  @supports (word-break: auto-phrase) {
+    .home-display:lang(ja) {
+      --home-word: 8.82;
+      --home-fit: calc((100cqi - var(--home-copy-pad)) / var(--home-word));
+
+      margin-inline-end: clamp(
+        -1 * var(--home-copy-pad),
+        100cqi - 2 * var(--home-copy-pad) - var(--home-word) *
+          var(--home-display),
+        0px
+      );
+    }
+  }
   .home-portal .ui-note {
     align-self: flex-start;
+  }
+  /* #810: below these portal widths (in rem, so enlarged text counts) the
+     copy moves to 20 px from the edges and clear of Pause, which a long
+     state label would run under. */
+  @container (width < 21.1rem) {
+    .home-portal-copy:lang(ru) {
+      --home-copy-pad: 20px;
+
+      padding-block-start: calc(20px + max(44px, 1.75rem) + var(--space-3));
+    }
+  }
+  @container (width < 18rem) {
+    .home-portal-copy {
+      --home-copy-pad: 20px;
+
+      padding-block-start: calc(20px + max(44px, 1.75rem) + var(--space-3));
+    }
+  }
+  /* Only here can the longest Russian word still be too wide. */
+  @supports (hyphenate-limit-chars: 13) {
+    @container (width < 13rem) {
+      .home-display {
+        hyphens: auto;
+        hyphenate-limit-chars: 13;
+      }
+    }
   }
 
   /* §10.3: the drift (24 s) and the float (7 s), with the Pause. The
@@ -480,6 +551,7 @@
     gap: var(--space-6);
   }
   .home-ladder {
+    container-type: inline-size;
     flex: 3 1 100%;
     gap: var(--space-5);
   }
@@ -506,6 +578,13 @@
     margin: 0;
     padding: var(--space-3) 0 0;
     border: 0;
+  }
+  /* #810: with enlarged text a phone fits one whole "Grandmaster" a row.
+     A 320 px phone at normal text size keeps its two columns. */
+  @container (width < 14.5rem) {
+    .home-ladder-tiles {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
   .home-ladder-ramp,
   .home-ladder-span {
@@ -872,7 +951,9 @@
     flex: 1 1 420px;
     flex-direction: column;
     gap: 18px;
+    min-inline-size: 0;
     padding-block-start: var(--space-12);
+    overflow-wrap: break-word;
   }
   .home-tags {
     display: flex;
@@ -1064,6 +1145,8 @@
     cursor: pointer;
   }
   .home-faq-trigger bdi {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
     transition: color var(--dur-fast) var(--ease-out);
   }
   .home-faq-trigger:hover bdi {
@@ -1097,6 +1180,9 @@
 
   /* ---- 768 and wider ---- */
   @media (min-width: 768px) {
+    .home-page {
+      --home-copy-pad: var(--space-8);
+    }
     .home-sell {
       --home-dim: transparent;
     }
@@ -1178,12 +1264,6 @@
        never wraps: a rail alone on its line would have no height to show. */
     .home-hero-wrap {
       flex-wrap: nowrap;
-    }
-    /* A long game name must not push the portal past the page edge
-       (#497 tracks the name itself). */
-    .home-stage,
-    .home-portal {
-      min-inline-size: 0;
     }
     .home-rail {
       flex: 0 1 272px;
