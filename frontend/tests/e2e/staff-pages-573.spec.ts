@@ -252,9 +252,7 @@ test("owner filters the audit and approves a reviewed account recovery", async (
     const lost = await visitor.newPage();
     const destination = `recovered-${randomUUID()}@example.test`;
     await lost.goto("/login");
-    await lost
-      .getByRole("button", { name: "Lost access to your email?" })
-      .click();
+    await lost.getByRole("button", { name: "Can’t sign in?" }).click();
     const recovery = lost.getByRole("dialog", { name: "Recover your account" });
     await recovery
       .getByLabel("Current account email", { exact: true })

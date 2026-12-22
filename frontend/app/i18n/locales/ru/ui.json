@@ -306,7 +306,7 @@
     "pro": "Pro"
   },
   "signIn": {
-    "pauseBackground": "Приостановить анимацию фона",
-    "playBackground": "Возобновить анимацию фона"
+    "pause": "Остановить <hidden>анимацию фона</hidden>",
+    "play": "Запустить <hidden>анимацию фона</hidden>"
   }
 }

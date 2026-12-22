@@ -1,5 +1,11 @@
 import "../../tests/dialog";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import PortalPage from "../routes/portal";
@@ -65,6 +71,8 @@ function open(
               created_at: "2026-10-08T00:00:00Z",
               last_seen_at: "2026-10-08T01:00:00Z",
               expires_at: "2026-10-09T00:00:00Z",
+              browser_family: "Firefox",
+              os_family: "Linux",
             },
           ],
         }),
@@ -146,19 +154,22 @@ it.each(["admin", "booster"] as const)(
   "focuses the %s one-time replacement codes and returns focus after acknowledgment",
   async (portal) => {
     open(portal, "recovery");
-    const button = await screen.findByRole("button", {
-      name: "Replace recovery codes",
-    });
     fireEvent.click(
-      screen.getByLabelText("Replace my existing recovery codes"),
+      await screen.findByRole("button", { name: "Replace recovery codes" }),
     );
-    const form = button.closest("form");
+    // A confirmation replaces the old checkbox; the server still asks for a
+    // recent factor through the Confirm it's you dialog.
+    const dialog = await screen.findByRole("dialog", {
+      name: "Replace recovery codes?",
+    });
+    const form = dialog.querySelector("form");
     if (!form) throw new Error("Missing recovery form");
     fireEvent.submit(form);
     const heading = await screen.findByRole("heading", {
-      name: "Save your recovery codes",
+      name: "Recovery codes ready",
     });
     await waitFor(() => expect(heading).toHaveFocus());
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByText("SYNTHETIC-RECOVERY-ONE")).toBeVisible();
     // "Done" stays enabled; without the acknowledgement it explains and
     // moves focus to the checkbox (DESIGN §6.9, §8.1).
@@ -181,11 +192,195 @@ it.each(["admin", "booster"] as const)(
   },
 );
 
+// Card #564: unsaved codes outlive the Recovery tab, never the sign-in.
+type Server = (url: string, options?: RequestInit) => Promise<Response>;
+async function replaceCodes(portal: "admin" | "booster") {
+  const fetcher = open(portal, "recovery");
+  const answer = fetcher.getMockImplementation() as Server;
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Replace recovery codes" }),
+  );
+  const form = (
+    await screen.findByRole("dialog", { name: "Replace recovery codes?" })
+  ).querySelector("form");
+  if (!form) throw new Error("Missing recovery form");
+  return {
+    form,
+    /** Session reads get `reply` from now on, or once Sign out has landed. */
+    session(
+      reply: () => Response | Promise<Response>,
+      afterSignOut = false,
+      signOutStatus = 204,
+    ) {
+      let ended = !afterSignOut;
+      fetcher.mockImplementation((url: string, options?: RequestInit) => {
+        if (url.endsWith("/logout") || url.endsWith("/sessions/revoke")) {
+          ended = true;
+          return Promise.resolve(new Response(null, { status: signOutStatus }));
+        }
+        return ended && url.endsWith("/session")
+          ? Promise.resolve(reply())
+          : answer(url, options);
+      });
+      if (ended)
+        fireEvent(
+          window,
+          new CustomEvent("boosterplus:session-changed", {
+            detail: { portal },
+          }),
+        );
+    },
+  };
+}
+const unavailable = () => new Response(null, { status: 503 });
+const signedOut = () =>
+  Response.json({ ...session("booster"), user: null, capabilities: [] });
+function another(portal: "admin" | "booster") {
+  const next = session(portal);
+  next.user.id = "another-identity";
+  next.user.display_name = "Another person";
+  return () => Response.json(next);
+}
+const code = () => screen.queryByText("SYNTHETIC-RECOVERY-ONE");
+/** Lets every queued reply, effect and re-render finish. */
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+
+it.each([
+  ["booster", "Sign out", signedOut],
+  ["booster", "Sign out", unavailable],
+  ["admin", "Sign out", unavailable],
+  ["booster", "Sign out this device", unavailable],
+  ["booster", "Sign out everywhere", unavailable],
+] as const)(
+  "drops unsaved %s recovery codes on %s, whatever the next session read says",
+  async (portal, name, reply) => {
+    const page = await replaceCodes(portal);
+    fireEvent.submit(page.form);
+    await screen.findByText("SYNTHETIC-RECOVERY-ONE");
+    page.session(reply, true);
+    const control = { name, hidden: true };
+    if (name === "Sign out")
+      fireEvent.click(
+        screen.getByRole(portal === "admin" ? "button" : "menuitem", control),
+      );
+    else {
+      // The codes follow the person to the Sessions tab.
+      const [tab] = screen.getAllByRole("link", { name: "Sessions" });
+      if (!tab) throw new Error("Missing Sessions tab");
+      fireEvent.click(tab);
+      const button = await screen.findByRole("button", control);
+      expect(code()).toBeVisible();
+      fireEvent.click(button);
+      if (name === "Sign out everywhere") {
+        const form = (
+          await screen.findByRole("dialog", { name: /everywhere/ })
+        ).querySelector("form");
+        if (!form) throw new Error("Missing confirmation form");
+        fireEvent.submit(form);
+      }
+    }
+    await settle();
+    expect(
+      screen.queryByRole("navigation", { name: "Account settings" }),
+    ).not.toBeInTheDocument();
+    expect(code()).not.toBeInTheDocument();
+    // Dropped, not hidden: the same account's next sign-in has none either.
+    page.session(() => Response.json(session(portal)));
+    await screen.findByRole("navigation", { name: "Account settings" });
+    await settle();
+    expect(code()).not.toBeInTheDocument();
+  },
+);
+
+it("drops unsaved recovery codes before a slow session read answers", async () => {
+  const page = await replaceCodes("booster");
+  fireEvent.submit(page.form);
+  await screen.findByText("SYNTHETIC-RECOVERY-ONE");
+  let answer: (response: Response) => void = () => undefined;
+  const slow = new Promise<Response>((resolve) => {
+    answer = resolve;
+  });
+  page.session(() => slow, true);
+  fireEvent.click(
+    screen.getByRole("menuitem", { name: "Sign out", hidden: true }),
+  );
+  await settle();
+  expect(code()).not.toBeInTheDocument();
+  answer(signedOut());
+  await settle();
+});
+
+it("keeps unsaved recovery codes when sign-out itself fails", async () => {
+  // Still signed in, and the server has already replaced the old set.
+  const page = await replaceCodes("booster");
+  fireEvent.submit(page.form);
+  await screen.findByText("SYNTHETIC-RECOVERY-ONE");
+  page.session(() => Response.json(session("booster")), true, 503);
+  fireEvent.click(
+    screen.getByRole("menuitem", { name: "Sign out", hidden: true }),
+  );
+  await settle();
+  expect(code()).toBeVisible();
+});
+
+it("keeps unsaved recovery codes through a failed session read, but not in front of the authenticator step", async () => {
+  const page = await replaceCodes("booster");
+  fireEvent.submit(page.form);
+  await screen.findByText("SYNTHETIC-RECOVERY-ONE");
+  page.session(unavailable);
+  await settle();
+  expect(code()).toBeVisible();
+  page.session(() =>
+    Response.json({ ...session("booster"), mfa_required: true }),
+  );
+  await settle();
+  expect(code()).not.toBeInTheDocument();
+  page.session(() => Response.json(session("booster")));
+  expect(await screen.findByText("SYNTHETIC-RECOVERY-ONE")).toBeVisible();
+});
+
+it("drops recovery codes that arrive after another account signed in", async () => {
+  const page = await replaceCodes("booster");
+  let arrive: (response: Response) => void = () => undefined;
+  const late = new Promise<Response>((resolve) => {
+    arrive = resolve;
+  });
+  const fetcher = vi.mocked(fetch);
+  const answer = fetcher.getMockImplementation() as unknown as Server;
+  fetcher.mockImplementation(((url: string, options?: RequestInit) =>
+    url.endsWith("/mfa/recovery-codes")
+      ? late
+      : answer(url, options)) as unknown as typeof fetch);
+  fireEvent.submit(page.form);
+  await settle();
+  page.session(another("booster"));
+  await settle();
+  arrive(
+    Response.json({
+      recovery_codes: ["SYNTHETIC-RECOVERY-ONE", "SYNTHETIC-RECOVERY-TWO"],
+    }),
+  );
+  await settle();
+  expect(
+    screen.getByRole("heading", { name: "Recovery for this account" }),
+  ).toBeVisible();
+  expect(code()).not.toBeInTheDocument();
+});
+
 it.each(["admin", "booster"] as const)(
   "keeps %s sessions and recovery management inside the staff shell",
   async (portal) => {
     open(portal, "sessions");
     await screen.findByRole("button", { name: "Sign out this device" });
+    expect(screen.getByRole("cell", { name: /Current/ })).toBeVisible();
+    // Card #564: the coarse browser and OS families under the session name.
+    expect(screen.getByText("Firefox · Linux")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Sign out everywhere" }),
+    ).toBeVisible();
     expect(
       screen.getByRole("heading", { level: 1, name: "Your sessions" }),
     ).toBeVisible();
@@ -195,7 +390,7 @@ it.each(["admin", "booster"] as const)(
       expect(link).toHaveAttribute("href", "/account/recovery");
     expect(
       screen.getByText(
-        `These sessions belong only to your ${portal} account. Separate PLAYORA accounts have their own sessions.`,
+        `These sessions belong only to your ${portal === "admin" ? "Admin" : "Booster"} account. Customer and other staff sessions are separate.`,
       ),
     ).toBeVisible();
   },
@@ -256,8 +451,12 @@ it.each(["admin", "booster"] as const)(
     expect(
       screen.queryByRole("button", { name: "Disable authenticator" }),
     ).not.toBeInTheDocument();
+    // The server refuses to turn staff MFA off (DisableMFA is customer-only).
     expect(
-      screen.getByRole("link", { name: "Manage recovery codes" }),
+      screen.getByText("Authenticator enabled for this account."),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Recovery codes" }),
     ).toHaveAttribute("href", "/account/recovery");
     expect(
       screen.getByRole("navigation", {

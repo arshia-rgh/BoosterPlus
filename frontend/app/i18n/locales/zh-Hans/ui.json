@@ -303,7 +303,7 @@
     "pro": "Pro"
   },
   "signIn": {
-    "pauseBackground": "暂停背景动画",
-    "playBackground": "播放背景动画"
+    "pause": "暂停<hidden>背景动画</hidden>",
+    "play": "播放<hidden>背景动画</hidden>"
   }
 }

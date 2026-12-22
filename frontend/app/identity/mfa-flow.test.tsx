@@ -136,6 +136,10 @@ it.each(["customer", "admin", "booster"] as const)(
     expect(
       screen.getByLabelText("Six-digit authenticator code"),
     ).toHaveAttribute("inputmode", "numeric");
+    // The setup board's "123456", as on the staff sign-in step (card #564).
+    expect(
+      screen.getByLabelText("Six-digit authenticator code"),
+    ).toHaveAttribute("placeholder", "123456");
     fixture.failVerification();
     fireEvent.change(screen.getByLabelText("Six-digit authenticator code"), {
       target: { value: "000000" },

@@ -12,17 +12,19 @@ export function PrivateCopy({
   value,
   label,
   subject,
+  variant = "secondary",
 }: {
   value: string;
   label: string;
   subject: string;
+  variant?: "secondary" | "text";
 }) {
   const { t, locale } = useI18n("identity");
   const [message, setMessage] = useState<LocalizedText>("");
   return (
     <div className="mfa-copy">
       <Button
-        variant="secondary"
+        variant={variant}
         onClick={() => {
           void (async () => {
             try {

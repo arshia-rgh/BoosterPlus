@@ -129,8 +129,10 @@ async function healthySignInScene(page) {
       panel.y + panel.height <= outer.y + outer.height - 8,
     `Login controls stay inset within the sign-in layout on every viewport: ${JSON.stringify({ outer, panel })}`,
   );
+  // Admin draws "Request account recovery"; SignIn and ProLogin "Can’t sign in?" (card #564).
   const recoveryTrigger = scene.getByRole("button", {
-    name: "Lost access to your email?",
+    name: portal === "admin" ? "Request account recovery" : "Can’t sign in?",
+    exact: true,
   });
   const documentBounds = () =>
     scene.locator(".sign-in-panel").evaluate((element) => {
@@ -493,8 +495,8 @@ test(
             );
             await expect(page.getByLabel("Work email address")).toBeVisible();
             await expect(
-              page.getByRole("link", { name: "Visit the PLAYORA website ↗" }),
-            ).toHaveAttribute("href", origins.customer + "/");
+              page.getByRole("link", { name: /Visit the PLAYORA website/ }),
+            ).toHaveCount(0);
             await expect(
               page.getByRole("link", { name: "account terms" }).first(),
             ).toHaveAttribute("href", origins.customer + "/terms");

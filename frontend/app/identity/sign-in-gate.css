@@ -2,10 +2,19 @@
    2026, card #556). Customers: six game pictures cross-fade behind the page
    under a dark overlay, the steel plate on the stage at the inline start
    (sign-in-layout.tsx draws it, sign-in-light.ts lights it) and the card at
-   the inline end from 1024; below that the plate sits above the card. The
-   card's top edge is pinned, never centred, so a step, an error line or the
-   Google button arriving grows it downward and nothing shifts (audit §5,
-   R-010). Staff: a centred column, no art. */
+   the inline end from 1024; below that the plate sits above the card. From
+   768 the card's top edge is pinned, never centred, so a step, an error line
+   or the Google button arriving grows it downward and nothing shifts (audit
+   §5, R-010); phones centre it as the 390 board does. Staff: a centred
+   column, no art. */
+@layer base {
+  /* A focused field never scrolls under the fixed Pause control. */
+  html:has(.sign-in-layout[data-layout="scene"]) {
+    scroll-padding-block-end: calc(
+      var(--control-h-md) + var(--space-6) + var(--space-4)
+    );
+  }
+}
 @layer features {
   body:has(.sign-in-layout) {
     background: var(--canvas);
@@ -186,7 +195,7 @@
        plus rem text; wrapped onto two rows at 390). */
     padding: var(--space-4);
     padding-block-end: calc(
-      var(--sign-in-controls-h, calc(29px + 4.375rem)) + var(--space-6) +
+      var(--sign-in-controls-h, var(--control-h-md)) + var(--space-6) +
         var(--space-4)
     );
   }
@@ -201,19 +210,26 @@
     background: var(--sign-in-card);
     box-shadow: inset 0 0 0 1px var(--line);
   }
+  /* Pause at the viewport's start corner (SignIn board: 24 px in), so it
+     stays in view however tall the card grows (DESIGN §9). The form's
+     padding keeps the card clear of it at the end of the page, and the
+     scroll padding keeps a focused control clear of it while scrolling. */
   .sign-in-controls {
-    position: absolute;
+    position: fixed;
     inset-block-end: var(--space-6);
-    inset-inline: var(--space-6);
+    inset-inline-start: var(--space-6);
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
   }
   .sign-in-pause {
     position: relative;
+    gap: var(--space-2);
     border-radius: var(--radius-pill);
+  }
+  .sign-in-pause svg {
+    flex: none;
+    inline-size: 18px;
+    block-size: 18px;
+    fill: currentColor;
   }
   /* Looks 38 px tall; taps land on 44 px (owner, 13 December 2026). */
   .sign-in-pause::after {
@@ -222,9 +238,14 @@
     inset-inline: 0;
     content: "";
   }
-  /* At the end whether or not Pause shows. */
-  .sign-in-controls .sign-in-language {
-    margin-inline-start: auto;
+  /* Phones: the plate and card sit in the middle of the screen (SignIn
+     390 board). Placed from the email step's drawn height (730 px), not the
+     live one, so nothing above moves when Google, an error or the next step
+     changes it; on a shorter screen they start at the top. */
+  @media not (min-width: 768px) {
+    .sign-in-layout[data-layout="scene"] {
+      padding-block-start: max(0px, (100svh - 45.625rem) / 2);
+    }
   }
   @media (min-width: 768px) {
     .sign-in-brand {
@@ -235,7 +256,7 @@
       flex: 0 1 560px;
       padding: var(--space-12) var(--space-16);
       padding-block-end: calc(
-        var(--sign-in-controls-h, calc(4px + 2.875rem)) + var(--space-6) +
+        var(--sign-in-controls-h, var(--control-h-md)) + var(--space-6) +
           var(--space-4)
       );
     }
@@ -325,6 +346,12 @@
     }
     :where(html:not([data-motion="reduce"]))
       .sign-in-brand[data-brand="play"]
+      .brand-letters {
+      /* stylelint-disable-next-line playora/token-values -- literal on purpose: the tokens are zeroed until hydration */
+      animation: brand-fade 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    :where(html:not([data-motion="reduce"]))
+      .sign-in-brand[data-brand="play"]
       .brand-shard {
       animation-name: brand-shard;
       animation-delay: 120ms;
@@ -350,6 +377,11 @@
       .brand-arc-b {
       transform-origin: 18px 20px;
       animation-name: brand-arc-b;
+    }
+  }
+  @keyframes brand-fade {
+    from {
+      opacity: 0;
     }
   }
   @keyframes brand-reveal {

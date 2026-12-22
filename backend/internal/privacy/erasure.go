@@ -23,7 +23,7 @@ func (s *Store) erase(ctx context.Context, tx *ent.Tx, target *ent.User) error {
 	if _, e := tx.User.UpdateOne(target).SetEmail(id + "@deleted.invalid").SetDisplayName("").SetStaffAlias("").SetNotifyUpdates(false).SetNotifyAvailability(false).SetTimeZone("").SetSuspended(true).AddAuthVersion(1).SetDeletedAt(s.now()).ClearEmailVerifiedAt().ClearMfaSecret().ClearMfaPending().ClearMfaPendingExpires().ClearMfaRecoveryHashes().SetMfaEnabled(false).Save(ctx); e != nil {
 		return e
 	}
-	if _, e := tx.AuthSession.Update().Where(authsession.UserIDEQ(id)).SetRevokedAt(s.now()).Save(ctx); e != nil {
+	if _, e := tx.AuthSession.Update().Where(authsession.UserIDEQ(id)).SetRevokedAt(s.now()).SetBrowserFamily("").SetOsFamily("").Save(ctx); e != nil {
 		return e
 	}
 	if _, e := tx.AuthIdentity.Delete().Where(authidentity.UserIDEQ(id)).Exec(ctx); e != nil {

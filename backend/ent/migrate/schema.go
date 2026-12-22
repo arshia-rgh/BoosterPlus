@@ -542,6 +542,8 @@ var (
 		{Name: "last_seen_at", Type: field.TypeTime},
 		{Name: "expires_at", Type: field.TypeTime},
 		{Name: "revoked_at", Type: field.TypeTime, Nullable: true},
+		{Name: "browser_family", Type: field.TypeString, Size: 24, Default: ""},
+		{Name: "os_family", Type: field.TypeString, Size: 24, Default: ""},
 	}
 	// AuthSessionsTable holds the schema information for the "auth_sessions" table.
 	AuthSessionsTable = &schema.Table{

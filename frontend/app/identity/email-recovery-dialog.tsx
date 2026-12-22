@@ -3,7 +3,20 @@ import { useId, useRef, useState, type ReactNode } from "react";
 import { Dialog } from "../ui/primitives/dialog";
 import "./email-recovery-dialog.css";
 
-export function EmailRecoveryDialog({ children }: { children: ReactNode }) {
+/**
+ * Account recovery from the sign-in card: "Can’t sign in?" in the footer row
+ * (SignIn, ProLogin) or the admin board's "Request account recovery" ghost
+ * button (AdmLogin).
+ */
+export function EmailRecoveryDialog({
+  children,
+  label,
+  ghost = false,
+}: {
+  children: ReactNode;
+  label: string;
+  ghost?: boolean;
+}) {
   const { t } = useI18n("identity");
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -14,15 +27,15 @@ export function EmailRecoveryDialog({ children }: { children: ReactNode }) {
       <button
         ref={trigger}
         type="button"
-        className="email-recovery-trigger"
+        className={ghost ? "btn" : "email-recovery-trigger"}
+        data-variant={ghost ? "text" : undefined}
+        data-size={ghost ? "sm" : undefined}
         aria-haspopup="dialog"
         onClick={() => {
           setOpen(true);
         }}
       >
-        {t("emailRecoveryDialog.lostAccessToYourEmail", {
-          defaultValue: "Lost access to your email?",
-        })}
+        {label}
       </button>
       <Dialog
         ref={dialog}

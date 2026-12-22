@@ -54,9 +54,16 @@ it("keeps role identity visible and blocks both methods during a server cooldown
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
     "Sign in to PLAYORA Admin",
   );
+  // AdmLogin's foot: the access help and its recovery ghost; no website link.
+  expect(screen.getByText("Need access to this workspace?")).toBeVisible();
   expect(
-    screen.getByRole("link", { name: "Visit the PLAYORA website ↗" }),
-  ).toHaveAttribute("href", "/");
+    screen.getByText(
+      "Ask the owner to add your invited Admin account in People → Staff.",
+    ),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("link", { name: /Visit the PLAYORA website/ }),
+  ).toBeNull();
   fireEvent.change(screen.getByLabelText("Work email address"), {
     target: { value: "staff@example.test" },
   });
@@ -77,7 +84,7 @@ it("keeps role identity visible and blocks both methods during a server cooldown
   fireEvent.click(googleWait);
   expect(fetcher).toHaveBeenCalledTimes(count);
   expect(
-    screen.getByRole("link", { name: "Visit the PLAYORA website ↗" }),
+    screen.getByRole("button", { name: "Request account recovery" }),
   ).toBeEnabled();
 });
 it("moves focus from email verification into the staff authenticator step", async () => {
@@ -160,8 +167,47 @@ it("moves focus from email verification into the staff authenticator step", asyn
     screen.queryByRole("button", { name: "Save profile" }),
   ).not.toBeInTheDocument();
   expect(
-    screen.getByRole("link", { name: "Visit the PLAYORA website ↗" }),
+    screen.getByRole("button", { name: "Request account recovery" }),
   ).toBeInTheDocument();
+});
+it("stops the sign-in spinner when a verified code yields no session", async () => {
+  // A suspended account's code verifies but issues no session: the card must
+  // not stay on "Loading your workspace…" (engineer review r1, card #564).
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((url: string) => {
+      if (url.endsWith("/session"))
+        return Promise.resolve(new Response(JSON.stringify(anonymous)));
+      if (url.endsWith("/email/request"))
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              challenge_id: "challenge",
+              retry_after_seconds: 60,
+              expires_in_seconds: 600,
+            }),
+          ),
+        );
+      if (url.endsWith("/email/verify"))
+        return Promise.resolve(
+          new Response(JSON.stringify({ purpose: "login" })),
+        );
+      return Promise.resolve(new Response(null, { status: 404 }));
+    }),
+  );
+  entry();
+  await screen.findByLabelText("Work email address");
+  fireEvent.change(screen.getByLabelText("Work email address"), {
+    target: { value: "staff@example.test" },
+  });
+  fireEvent.click(screen.getByRole("checkbox", { name: /account terms/ }));
+  submit("Continue with email");
+  fireEvent.change(await screen.findByLabelText("Email verification code"), {
+    target: { value: "123456" },
+  });
+  submit("Verify email code");
+  await screen.findByText("Email verified.");
+  expect(screen.queryByText("Loading your workspace…")).toBeNull();
 });
 it("blocks Google while email issuance is still in flight", async () => {
   let release: ((value: Response) => void) | undefined;
@@ -199,9 +245,10 @@ it("blocks Google while email issuance is still in flight", async () => {
     );
   });
   await screen.findByLabelText("Email verification code");
+  // The code step no longer offers Google (card #564).
   expect(
-    screen.getByRole("button", { name: "Continue with Google" }),
-  ).toBeEnabled();
+    screen.queryByRole("button", { name: "Continue with Google" }),
+  ).toBeNull();
 });
 
 it("gives customer MFA recovery public help without a staff contact or inbox loop", async () => {

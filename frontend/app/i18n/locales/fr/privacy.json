@@ -19,7 +19,8 @@
     "ownerHoldReason": "Motif du blocage du propriétaire",
     "iReviewedThisActionCurrentPolicyAnd": "J’ai examiné cette action, la politique actuelle et les enregistrements conservés.",
     "cancelMyPendingRequestBeforeErasureBegins": "Annuler ma demande avant le début de l’effacement",
-    "couldNotLoadPrivacyRequests": "Impossible de charger vos demandes de confidentialité."
+    "couldNotLoadPrivacyRequests": "Impossible de charger les demandes de confidentialité.",
+    "couldNotLoadRetentionPolicy": "Impossible de charger la politique de conservation."
   },
   "copy": {
     "profile": "Profil",
@@ -81,24 +82,37 @@
     "confirmOnlyAfterPrivateObjectPurgesAreVerifiedRetainedEvidenceAndBackupsRemainGovernedByThePublished": "Confirmez uniquement après vérification de la purge des objets privés. Les preuves conservées et sauvegardes restent soumises à la politique publiée.",
     "recheckCurrentHoldsAndPolicyBeforeProceeding": "Revérifiez les blocages actuels et la politique avant de continuer.",
     "retentionPolicy": "Politique de conservation",
-    "loadingRetentionPolicy": "Chargement de la politique de conservation…"
+    "loadingRetentionPolicy": "Chargement de la politique de conservation…",
+    "readPrivacyPolicy": "Lire notre politique de confidentialité",
+    "owner": "Propriétaire",
+    "lead": "Téléchargez vos données ou demandez-nous de supprimer votre compte.",
+    "retentionSummary": "Nous conservons les enregistrements de commandes et de portefeuille pendant les durées prévues par notre politique de conservation.",
+    "columnRequest": "Demande",
+    "columnStatus": "État",
+    "columnDate": "Date",
+    "columnAction": "Action",
+    "accountDeletion": "Suppression du compte",
+    "customer": "Client",
+    "applying": "Application…",
+    "recentCheck": "Les actions exigent une vérification récente par authentificateur ou par e-mail.",
+    "keepRequest": "Conserver la demande",
+    "close": "Fermer"
   },
   "messages": {
     "dataCategory": "Catégorie de données",
     "retentionPolicy": "Politique de conservation · {{label}}",
     "backupPolicy": "Politique de sauvegarde : {{policy}}",
     "minimumDays": "Durées minimales en jours : finances {{financial}} ; litiges {{disputes}} ; audit {{audit}} ; assistance {{support}} ; délai de grâce {{grace}}.",
-    "request": "Demande {{id}}",
-    "customer": "Client {{id}}",
-    "status": "État : {{state}}",
     "earliest": "Date de conservation minimale : <time/>. Les opérations actives sont revérifiées avant l’effacement.",
     "action": "Action",
-    "selectedAction": "Action choisie : {{action}}",
     "downloadMore_one": "{{countLabel}} enregistrement téléchargé. Audit {{audit}}. D’autres enregistrements restent dans cette catégorie.",
     "downloadMore_many": "{{countLabel}} enregistrements téléchargés. Audit {{audit}}. D’autres enregistrements restent dans cette catégorie.",
     "downloadMore_other": "{{countLabel}} enregistrements téléchargés. Audit {{audit}}. D’autres enregistrements restent dans cette catégorie.",
     "downloadComplete_one": "{{countLabel}} enregistrement téléchargé. Audit {{audit}}. Catégorie terminée ; choisissez-en une autre pour continuer.",
     "downloadComplete_many": "{{countLabel}} enregistrements téléchargés. Audit {{audit}}. Catégorie terminée ; choisissez-en une autre pour continuer.",
-    "downloadComplete_other": "{{countLabel}} enregistrements téléchargés. Audit {{audit}}. Catégorie terminée ; choisissez-en une autre pour continuer."
+    "downloadComplete_other": "{{countLabel}} enregistrements téléchargés. Audit {{audit}}. Catégorie terminée ; choisissez-en une autre pour continuer.",
+    "requestId": "Demande <id>{{id}}</id>",
+    "customerStatus": "Client <id>{{id}}</id> · État : {{state}}",
+    "actionResult": "Action choisie : {{action}}. État : {{state}}"
   }
 }

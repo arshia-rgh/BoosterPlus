@@ -279,35 +279,43 @@ test("@global-policy owner publishes content and retention, customer exports dat
     const body = z
       .object({ id: z.string() })
       .parse(await (await requested).json());
+    // Card #564: "Your requests" is a table; the status is the row's pill.
     await expect(
-      customer.getByText("Status: Requested", { exact: true }),
-    ).toBeVisible();
+      // Lists show the id's first 8 characters; the detail keeps it whole.
+      customer.getByRole("row").filter({ hasText: body.id.slice(0, 8) }),
+    ).toContainText("Requested");
     await accessible(customer);
     await customer.screenshot({
       path: info.outputPath("customer-privacy.png"),
       fullPage: true,
     });
     await page.goto("/admin/privacy");
-    const card = page.getByRole("article").filter({
+    // Card #564: a request list beside the selected request's detail.
+    await page
+      .getByRole("button")
+      .filter({ hasText: body.id.slice(0, 8) })
+      .click();
+    const card = page.locator("section").filter({
       has: page.getByRole("heading", {
-        name: "Request " + body.id,
+        name: "Review privacy request",
         exact: true,
       }),
     });
+    await expect(card).toContainText(body.id);
     await card
       .getByLabel(
         "I reviewed this action, current policy and retained records.",
       )
       .check();
     await card
-      .getByRole("button", { name: "Recheck holds and retention", exact: true })
+      .locator('button[type="submit"]')
+      .filter({ hasText: "Recheck holds and retention" })
       .click();
-    await expect(
-      card.getByText("Status: Reviewed", { exact: true }),
-    ).toBeVisible();
+    await expect(card.getByText(/Status: Reviewed$/)).toBeVisible();
     await card
-      .getByRole("combobox", { name: "Action", exact: true })
-      .selectOption("erase");
+      .getByRole("group", { name: "Action", exact: true })
+      .getByRole("button", { name: "Erase eligible data", exact: true })
+      .click();
     await expect(
       card.getByLabel(
         "I reviewed this action, current policy and retained records.",
@@ -320,14 +328,14 @@ test("@global-policy owner publishes content and retention, customer exports dat
       )
       .check();
     await card
-      .getByRole("button", { name: "Erase eligible data", exact: true })
+      .locator('button[type="submit"]')
+      .filter({ hasText: "Erase eligible profile and private data" })
       .click();
-    await expect(
-      card.getByText("Status: Erased pending files", { exact: true }),
-    ).toBeVisible();
+    await expect(card.getByText(/Status: Erased pending files$/)).toBeVisible();
     await card
-      .getByRole("combobox", { name: "Action", exact: true })
-      .selectOption("finalize");
+      .getByRole("group", { name: "Action", exact: true })
+      .getByRole("button", { name: "Confirm file purge", exact: true })
+      .click();
     await expect(
       card.getByLabel(
         "I reviewed this action, current policy and retained records.",
@@ -340,11 +348,10 @@ test("@global-policy owner publishes content and retention, customer exports dat
       )
       .check();
     await card
-      .getByRole("button", { name: "Confirm file purge", exact: true })
+      .locator('button[type="submit"]')
+      .filter({ hasText: "Confirm private files have been purged" })
       .click();
-    await expect(
-      card.getByText("Status: Completed", { exact: true }),
-    ).toBeVisible();
+    await expect(card.getByText(/Status: Completed$/)).toBeVisible();
     await customer.reload();
     await expect(
       customer.getByLabel("Email address", { exact: true }),

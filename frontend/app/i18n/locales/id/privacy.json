@@ -19,7 +19,8 @@
     "ownerHoldReason": "Alasan penahanan pemilik",
     "iReviewedThisActionCurrentPolicyAnd": "Saya telah meninjau tindakan ini, kebijakan saat ini, dan catatan yang disimpan.",
     "cancelMyPendingRequestBeforeErasureBegins": "Batalkan permintaan tertunda sebelum penghapusan dimulai",
-    "couldNotLoadPrivacyRequests": "Permintaan privasi Anda tidak dapat dimuat."
+    "couldNotLoadPrivacyRequests": "Permintaan privasi tidak dapat dimuat.",
+    "couldNotLoadRetentionPolicy": "Kebijakan retensi tidak dapat dimuat."
   },
   "copy": {
     "profile": "Profil",
@@ -81,20 +82,33 @@
     "confirmOnlyAfterPrivateObjectPurgesAreVerifiedRetainedEvidenceAndBackupsRemainGovernedByThePublished": "Konfirmasikan hanya setelah penghapusan objek pribadi diverifikasi. Bukti tersimpan dan cadangan tetap diatur oleh kebijakan yang diterbitkan.",
     "recheckCurrentHoldsAndPolicyBeforeProceeding": "Periksa ulang penahanan dan kebijakan saat ini sebelum melanjutkan.",
     "retentionPolicy": "Kebijakan retensi",
-    "loadingRetentionPolicy": "Memuat kebijakan retensi…"
+    "loadingRetentionPolicy": "Memuat kebijakan retensi…",
+    "readPrivacyPolicy": "Baca kebijakan privasi kami",
+    "owner": "Pemilik",
+    "lead": "Unduh data Anda atau minta kami menghapus akun Anda.",
+    "retentionSummary": "Kami menyimpan catatan pesanan dan dompet selama periode dalam kebijakan retensi kami.",
+    "columnRequest": "Permintaan",
+    "columnStatus": "Status",
+    "columnDate": "Tanggal",
+    "columnAction": "Tindakan",
+    "accountDeletion": "Penghapusan akun",
+    "customer": "Pelanggan",
+    "applying": "Menerapkan…",
+    "recentCheck": "Tindakan memerlukan pemeriksaan autentikator atau email terbaru.",
+    "keepRequest": "Pertahankan permintaan",
+    "close": "Tutup"
   },
   "messages": {
     "dataCategory": "Kategori data",
     "retentionPolicy": "Kebijakan retensi · {{label}}",
     "backupPolicy": "Kebijakan cadangan: {{policy}}",
     "minimumDays": "Hari minimum: keuangan {{financial}}; sengketa {{disputes}}; audit {{audit}}; dukungan {{support}}; tenggang permintaan {{grace}}.",
-    "request": "Permintaan {{id}}",
-    "customer": "Pelanggan {{id}}",
-    "status": "Status: {{state}}",
     "earliest": "Tanggal retensi paling awal: <time/>. Catatan aktif diperiksa ulang sebelum penghapusan.",
     "action": "Tindakan",
-    "selectedAction": "Tindakan terpilih: {{action}}",
     "downloadMore_other": "{{countLabel}} catatan diunduh. Audit {{audit}}. Masih ada catatan dalam kategori ini.",
-    "downloadComplete_other": "{{countLabel}} catatan diunduh. Audit {{audit}}. Kategori selesai; pilih kategori lain untuk melanjutkan."
+    "downloadComplete_other": "{{countLabel}} catatan diunduh. Audit {{audit}}. Kategori selesai; pilih kategori lain untuk melanjutkan.",
+    "requestId": "Permintaan <id>{{id}}</id>",
+    "customerStatus": "Pelanggan <id>{{id}}</id> · Status: {{state}}",
+    "actionResult": "Tindakan terpilih: {{action}}. Status: {{state}}"
   }
 }

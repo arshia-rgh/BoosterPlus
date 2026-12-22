@@ -71,3 +71,21 @@ it("downloads the codes as a text file only on an explicit click", async () => {
   URL.createObjectURL = original.create;
   URL.revokeObjectURL = original.revoke;
 });
+
+it("shows the codes in the page, not a dialog, for the Recovery codes tab", () => {
+  const acknowledge = vi.fn();
+  render(<RecoveryResult inline codes={codes} acknowledge={acknowledge} />);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  const panel = screen.getByRole("region", { name: "Recovery codes ready" });
+  expect(within(panel).getByText("SYNTHETIC-ONE").tagName).toBe("CODE");
+  expect(
+    within(panel).getByText("Save these somewhere safe. They are shown once."),
+  ).toBeVisible();
+  fireEvent.click(within(panel).getByRole("button", { name: "Done" }));
+  expect(acknowledge).not.toHaveBeenCalled();
+  fireEvent.click(
+    within(panel).getByRole("checkbox", { name: "I saved my recovery codes" }),
+  );
+  fireEvent.click(within(panel).getByRole("button", { name: "Done" }));
+  expect(acknowledge).toHaveBeenCalledOnce();
+});

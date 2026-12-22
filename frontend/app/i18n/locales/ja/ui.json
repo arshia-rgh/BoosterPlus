@@ -303,7 +303,7 @@
     "pro": "Pro"
   },
   "signIn": {
-    "pauseBackground": "背景の動きを一時停止",
-    "playBackground": "背景の動きを再生"
+    "pause": "一時停止<hidden>（背景アニメーション）</hidden>",
+    "play": "再生<hidden>（背景アニメーション）</hidden>"
   }
 }

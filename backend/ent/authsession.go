@@ -36,7 +36,11 @@ type AuthSession struct {
 	// ExpiresAt holds the value of the "expires_at" field.
 	ExpiresAt time.Time `json:"expires_at,omitempty"`
 	// RevokedAt holds the value of the "revoked_at" field.
-	RevokedAt    *time.Time `json:"revoked_at,omitempty"`
+	RevokedAt *time.Time `json:"revoked_at,omitempty"`
+	// BrowserFamily holds the value of the "browser_family" field.
+	BrowserFamily string `json:"browser_family,omitempty"`
+	// OsFamily holds the value of the "os_family" field.
+	OsFamily     string `json:"os_family,omitempty"`
 	selectValues sql.SelectValues
 }
 
@@ -47,7 +51,7 @@ func (*AuthSession) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case authsession.FieldAuthVersion:
 			values[i] = new(sql.NullInt64)
-		case authsession.FieldID, authsession.FieldPortal, authsession.FieldUserID, authsession.FieldTokenHash:
+		case authsession.FieldID, authsession.FieldPortal, authsession.FieldUserID, authsession.FieldTokenHash, authsession.FieldBrowserFamily, authsession.FieldOsFamily:
 			values[i] = new(sql.NullString)
 		case authsession.FieldAuthenticatedAt, authsession.FieldMfaVerifiedAt, authsession.FieldCreatedAt, authsession.FieldLastSeenAt, authsession.FieldExpiresAt, authsession.FieldRevokedAt:
 			values[i] = new(sql.NullTime)
@@ -134,6 +138,18 @@ func (_m *AuthSession) assignValues(columns []string, values []any) error {
 				_m.RevokedAt = new(time.Time)
 				*_m.RevokedAt = value.Time
 			}
+		case authsession.FieldBrowserFamily:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field browser_family", values[i])
+			} else if value.Valid {
+				_m.BrowserFamily = value.String
+			}
+		case authsession.FieldOsFamily:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field os_family", values[i])
+			} else if value.Valid {
+				_m.OsFamily = value.String
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -203,6 +219,12 @@ func (_m *AuthSession) String() string {
 		builder.WriteString("revoked_at=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
+	builder.WriteString(", ")
+	builder.WriteString("browser_family=")
+	builder.WriteString(_m.BrowserFamily)
+	builder.WriteString(", ")
+	builder.WriteString("os_family=")
+	builder.WriteString(_m.OsFamily)
 	builder.WriteByte(')')
 	return builder.String()
 }

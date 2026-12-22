@@ -90,8 +90,10 @@ it.each(["customer", "admin", "booster"])(
         <Login />
       </MemoryRouter>,
     );
+    // "Can’t sign in?" in the footer row (SignIn, ProLogin); the admin
+    // board's own "Request account recovery" ghost (AdmLogin).
     const trigger = await screen.findByRole("button", {
-      name: "Lost access to your email?",
+      name: portal === "admin" ? "Request account recovery" : "Can’t sign in?",
     });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(trigger.closest("details")).toBeNull();

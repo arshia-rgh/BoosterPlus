@@ -325,6 +325,12 @@ export function notifySession(
       new CustomEvent(sessionEvent, { detail: { portal, verification } }),
     );
 }
+/** This browser's own session has ended (not merely changed): drop secrets
+ * on screen or in memory now, before the next session read answers. */
+export const signedOutEvent = "boosterplus:signed-out";
+export function notifySignedOut(portal: Portal) {
+  window.dispatchEvent(new CustomEvent(signedOutEvent, { detail: { portal } }));
+}
 export function sessionVerificationReason(
   event: Event,
 ): VerificationReason | undefined {

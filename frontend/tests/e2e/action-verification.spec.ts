@@ -103,11 +103,14 @@ for (const portal of ["customer", "admin", "booster"] as const) {
         ? "/account/recovery"
         : `/${portal}/account/recovery`;
     await page.goto(path);
-    await page.getByLabel("Replace my existing recovery codes").check();
-    const trigger = page.getByRole("button", {
-      name: "Replace recovery codes",
-      exact: true,
-    });
+    // Card #564: a confirmation dialog replaces the checkbox; its button
+    // sends the request that asks for a recent factor.
+    await page
+      .getByRole("button", { name: "Replace recovery codes", exact: true })
+      .click();
+    const trigger = page
+      .getByRole("dialog", { name: "Replace recovery codes?" })
+      .getByRole("button", { name: "Replace recovery codes", exact: true });
     await trigger.click();
     const dialog = page.getByRole("dialog", {
       name: "Confirm it’s you",
@@ -116,9 +119,10 @@ for (const portal of ["customer", "admin", "booster"] as const) {
     await expect(page.getByLabel("Six-digit authenticator code")).toBeFocused();
     for (let i = 0; i < 9; i++) {
       await page.keyboard.press("Tab");
+      // Inside the top dialog, not the "Replace recovery codes?" one under it.
       expect(
-        await page.evaluate(() =>
-          Boolean(document.activeElement?.closest("dialog")),
+        await dialog.evaluate((element) =>
+          element.contains(document.activeElement),
         ),
       ).toBe(true);
     }
@@ -139,9 +143,6 @@ for (const portal of ["customer", "admin", "booster"] as const) {
     await expect(trigger).toBeEnabled();
     await expect(trigger).toBeFocused();
     expect(f.writes()).toBe(0);
-    await expect(
-      page.getByLabel("Replace my existing recovery codes"),
-    ).toBeChecked();
     await expect(page).toHaveURL(path);
     await trigger.click();
     if (portal === "customer") {

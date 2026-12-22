@@ -1,0 +1,571 @@
+/* Account settings (card #564): the Settings, Security, Sessions, Recovery
+   and Preferences boards of the customer, Pro and Admin portals at 1440,
+   768 and 390. Cards stack in one column under the tab row. */
+@layer features {
+  .settings {
+    display: grid;
+    gap: var(--space-6);
+    min-inline-size: 0;
+  }
+  /* The customer workspace column; staff cards run to the content edge. */
+  .settings[data-portal="customer"] {
+    max-inline-size: 60rem;
+  }
+  /* The lead sits under the page h1 (customer boards). */
+  .settings-lead {
+    margin: calc(-1 * var(--space-4)) 0 0;
+    color: var(--text-muted);
+  }
+  .settings-tabs .tab {
+    text-decoration: none;
+  }
+  .settings-tabs .tab[aria-current="page"] {
+    box-shadow: inset 0 -2px 0 var(--action);
+    color: var(--text);
+    font-weight: 600;
+  }
+  @media (min-width: 768px) {
+    .settings-tabs {
+      padding-inline-end: 0;
+      mask-image: none;
+    }
+  }
+
+  /* Cards: a 20 px title, then rows 16 px apart. */
+  .settings-card h2 {
+    margin: 0;
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+  .settings-card h2:focus {
+    outline: none;
+  }
+  .settings-card-head {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .settings-card-head[data-row] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-4);
+  }
+  .settings-muted {
+    margin: 0;
+    color: var(--text-muted);
+  }
+  .settings-meta {
+    margin: 0;
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .settings-label {
+    color: var(--text);
+    font-size: var(--fs-small);
+    font-weight: 500;
+  }
+  .settings-mono {
+    font-family: var(--font-mono);
+    font-size: var(--fs-small);
+    overflow-wrap: anywhere;
+  }
+  .settings-link {
+    display: inline-flex;
+    align-items: center;
+    /* DESIGN §4.5: 24 px for a pointer, 44 px for touch. */
+    min-block-size: 24px;
+    color: var(--action);
+    font-size: var(--fs-small);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  @media (hover: hover) {
+    .settings-link:hover {
+      color: var(--action-hover);
+    }
+  }
+  @media (pointer: coarse) {
+    .settings-link {
+      min-block-size: 44px;
+    }
+  }
+
+  /* A label and its value on one side, the row's action on the other. */
+  .settings-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    min-inline-size: 0;
+  }
+  .settings-card [data-rule] {
+    padding-block-start: var(--space-3);
+    border-block-start: 1px solid var(--line);
+  }
+  /* Account reference (every portal): "Show reference" stays beside the
+     value at 390 and drops below it when a translation needs the room; the
+     label never breaks inside a word. The customer's sits in a sunken panel. */
+  .settings-reference > .settings-row-text {
+    flex-basis: max-content;
+  }
+  /* Only the label decides: the 36-character id wraps in the room it has. */
+  .settings-reference .settings-mono {
+    inline-size: 0;
+    min-inline-size: 100%;
+  }
+  .settings-row[data-panel] {
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .settings-row-text {
+    display: grid;
+    flex: 1 1 14rem;
+    justify-items: start;
+    gap: var(--space-0-5);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .settings-inline,
+  .settings-status,
+  .settings-google {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    min-inline-size: 0;
+  }
+  /* The check stays beside its words; the customer's pill may wrap. */
+  .settings-status[data-rule] {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+  /* On the first line, as in a note (ui/note.css). */
+  .settings-status[data-rule] > .settings-ok {
+    margin-block-start: 2px;
+  }
+  /* The G stays inline before "Google" (Settings board). */
+  .settings-google {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+  }
+  .settings-google > .settings-row-text {
+    flex-basis: auto;
+  }
+  /* Switch rows: a rule under each (Preferences boards). */
+  .settings-switch {
+    padding-block-end: var(--space-4);
+    border-block-end: 1px solid var(--line);
+  }
+  .settings-ok {
+    flex: none;
+    color: var(--action);
+  }
+  /* The Motion track runs the card's width (Settings board). */
+  .settings-motion {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  /* Two fields side by side from 768; one column on phones. */
+  .settings-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  @media (min-width: 768px) {
+    .settings-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .settings :is(.settings-grid, .settings-card) > .catalog-label {
+    margin: 0;
+  }
+  .settings-field {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    min-inline-size: 0;
+    margin: 0;
+  }
+  .settings-field > :is(label, span:first-child) {
+    margin: 0;
+    color: var(--text);
+    font-size: var(--fs-small);
+    font-weight: 500;
+  }
+  .settings-field .language-select-control {
+    display: flex;
+    inline-size: 100%;
+  }
+  /* The Profile board's chevron: about 20 px in, at a lighter weight. */
+  .settings-field .language-select-control::after {
+    inset-inline-end: 20px;
+    border-right-width: 1.5px;
+    border-bottom-width: 1.5px;
+    color: var(--text-subtle);
+  }
+  .settings-field :is(select, input[readonly]) {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: var(--control-h-field);
+    padding-block: 0;
+    padding-inline: 14px;
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-sm);
+    background: var(--surface-sunken);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--fs-body);
+  }
+  /* Beats the field rule's 14 px end padding: text stops before the
+     chevron. */
+  .settings-field .language-select-control select {
+    appearance: none;
+    padding-inline-end: 44px;
+    background-image: none;
+  }
+  .settings-field input[readonly] {
+    flex: 1 1 12rem;
+    color: var(--text-muted);
+  }
+  @media (hover: hover) {
+    .settings-field select:hover {
+      border-color: var(--line-hover);
+    }
+  }
+  .settings-field select:focus-visible {
+    border-color: var(--action);
+    box-shadow: inset 0 0 0 1px var(--action);
+  }
+  .settings-field .ui-feedback {
+    margin: 0;
+  }
+
+  /* A form in a card: its fields, then the submit with its link and
+     result on one line. */
+  .settings-card .identity-session-action {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4) var(--space-3);
+    margin: 0;
+  }
+  .settings-card .identity-session-action > fieldset {
+    display: contents;
+  }
+  .settings-card
+    .identity-session-action
+    :is(.settings-grid, .settings-row, .settings-meta, .catalog-label) {
+    flex-basis: 100%;
+  }
+  .settings-card .identity-session-action > :empty {
+    /* Out of the layout but still a live region (ui/feedback.css). */
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* Legacy session-action padding (sign-in.css) would undo the sizes. */
+  .settings .ui-button {
+    padding-block: 0;
+    padding-inline: 18px;
+  }
+  .settings .ui-button[data-size="sm"] {
+    min-block-size: var(--control-h-sm);
+    padding-inline: var(--space-3);
+    font-size: var(--fs-small);
+  }
+  .settings .ui-button[data-size="lg"] {
+    padding-inline: var(--space-6);
+  }
+  /* The storefront draws a compact form's submit as secondary (controls.css
+     patterns); here it is the card's primary action. */
+  .settings .ui-button[data-variant="primary"] {
+    --btn-bg: var(--action);
+    --btn-fg: var(--on-action);
+    --btn-ring: transparent;
+    --btn-hover-bg: var(--action-hover);
+    --btn-hover-fg: var(--on-action);
+    --btn-hover-ring: transparent;
+    --btn-press-bg: var(--action-pressed);
+    font-weight: 600;
+  }
+  .settings-card .identity-session-action > .ui-feedback {
+    margin: 0;
+    font-size: var(--fs-small);
+  }
+  .settings-card .ui-feedback[data-kind="status"] {
+    color: var(--action);
+  }
+  /* Compact actions inside a row or a note keep their own width. */
+  :is(.settings-session, .settings-table, .ui-note) .identity-session-action {
+    flex-basis: auto;
+    gap: var(--space-2) 0;
+    margin: 0;
+  }
+  /* An error takes its own line under the button, as wide as the button, so
+     the button keeps its place and size. */
+  :is(.settings-session, .settings-table, .ui-note)
+    .identity-session-action
+    > .ui-feedback {
+    flex-basis: 100%;
+    inline-size: 0;
+    min-inline-size: 100%;
+    white-space: normal;
+  }
+
+  /* The email change and Google link keep their forms, without a second
+     card inside this one. */
+  .settings-email-change .identity-section {
+    margin: 0;
+  }
+  .settings-card :is(.settings-email-change, .settings-card) .identity-card,
+  .settings-card > .identity-card {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .settings-card .identity-card h2 {
+    font-size: var(--fs-control);
+  }
+
+  /* Customer sessions: one row each. */
+  .settings-sessions {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .settings-session {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
+    padding-block: var(--space-3);
+    border-block-start: 1px solid var(--line);
+  }
+  /* §3.5: the session's person mark is jade (Sessions board). */
+  .settings-session-icon {
+    flex: none;
+    color: var(--action);
+  }
+  /* The name with its pill inline after it (Sessions boards). */
+  .settings-session-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: var(--space-1);
+  }
+  .settings-session-name {
+    margin-inline-end: 10px;
+    font-weight: 600;
+  }
+  /* Sign out this device / session share one width at the row end (the
+     overrides layer resets a button's own min-inline-size). */
+  .settings-session > .identity-session-action {
+    min-inline-size: 12rem;
+  }
+  .settings-session > .identity-session-action .ui-button {
+    flex: 1 1 auto;
+  }
+  /* On a phone the action has a row of its own: its error takes the width,
+     the button only what its words need (Sessions board). */
+  @media not (min-width: 480px) {
+    .settings-session > .identity-session-action {
+      flex-basis: 100%;
+    }
+    .settings-session > .identity-session-action .ui-button {
+      flex-grow: 0;
+    }
+  }
+
+  /* Staff sessions (Pro and Admin boards): a table from 1280, label and
+     value rows below it. */
+  .settings-table {
+    inline-size: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: var(--radius-md);
+    box-shadow: inset 0 0 0 1px var(--line);
+    font-size: var(--fs-control);
+  }
+  .settings-table th {
+    padding: var(--space-3) var(--space-4);
+    border-block-end: 1px solid var(--line);
+    background: var(--surface-sunken);
+    color: var(--text-subtle);
+    font-size: var(--fs-micro);
+    font-weight: 500;
+    text-align: start;
+  }
+  .settings-table th:first-child {
+    border-start-start-radius: var(--radius-md);
+  }
+  .settings-table th:last-child {
+    border-start-end-radius: var(--radius-md);
+  }
+  .settings-table td {
+    padding: 14px var(--space-4);
+    border-block-end: 1px solid var(--line);
+    font-size: var(--fs-small);
+    font-variant-numeric: tabular-nums;
+    vertical-align: middle;
+  }
+  .settings-table tbody tr:last-child td {
+    border-block-end: 0;
+  }
+  .settings-table td:first-child {
+    font-size: var(--fs-control);
+  }
+  .settings-table-action .identity-session-action {
+    justify-content: flex-end;
+    text-align: end;
+  }
+  .settings-table-action .ui-button {
+    white-space: nowrap;
+  }
+  @media not (min-width: 1280px) {
+    .settings-table thead {
+      display: none;
+    }
+    .settings-table,
+    .settings-table tbody,
+    .settings-table tr,
+    .settings-table td {
+      display: block;
+    }
+    .settings-table tr {
+      padding-block: 10px;
+      border-block-end: 1px solid var(--line);
+    }
+    .settings-table tbody tr:last-child {
+      border-block-end: 0;
+    }
+    .settings-table td {
+      display: grid;
+      grid-template-columns: minmax(0, 45%) minmax(0, 1fr);
+      gap: var(--space-4);
+      padding: 5px var(--space-4);
+      border: 0;
+    }
+    .settings-table td:first-child {
+      display: block;
+      font-weight: 600;
+    }
+    .settings-table td[data-label]::before {
+      content: attr(data-label);
+      color: var(--text-subtle);
+      font-size: var(--fs-micro);
+    }
+    /* Beats `.settings-table td`: one column, so the button keeps one line
+       at the row's inline end (ProSessions 390 board). */
+    .settings-table .settings-table-action {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .settings-table-action .ui-button {
+      white-space: normal;
+    }
+  }
+  @media (min-width: 768px) and (not (min-width: 1280px)) {
+    .settings-table td {
+      grid-template-columns: 30% minmax(0, 1fr);
+    }
+  }
+
+  /* Confirmation dialogs: words, then Cancel and the action at the end. */
+  .settings-dialog p {
+    margin: 0;
+  }
+  .settings-dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    margin-block-start: var(--space-6);
+  }
+  .settings-dialog-actions .identity-session-action {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin: 0;
+  }
+  .settings-dialog-actions .ui-feedback {
+    flex-basis: 100%;
+    margin: 0;
+  }
+  /* Level with Cancel: no margin or padding of the form's own. */
+  .settings-dialog-actions .identity-session-action > fieldset {
+    padding: 0;
+  }
+  .settings-dialog-actions .identity-session-action .ui-button {
+    margin: 0;
+  }
+  /* DESIGN §6.4: dialog actions stack full width on phones. */
+  @media not (min-width: 480px) {
+    .settings-dialog-actions > *,
+    .settings-dialog-actions .identity-session-action > fieldset,
+    .settings-dialog-actions .identity-session-action .ui-button {
+      flex: 1 1 100%;
+      inline-size: 100%;
+    }
+  }
+
+  /* Recovery codes shown in the Recovery codes card: no panel of their
+     own, a two-column grid of code tiles (Recovery boards). */
+  .mfa-recovery-inline {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .mfa-recovery-inline .mfa-recovery-codes {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .mfa-recovery-inline .mfa-recovery-codes li {
+    padding: 10px var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .mfa-recovery-inline .mfa-recovery-ack {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .mfa-recovery-inline .mfa-dialog-actions {
+    justify-content: flex-start;
+    margin: 0;
+  }
+
+  /* Pro and Admin: "Account settings / Profile" above the h1; AdmPrivacy:
+     "Admin / Privacy" (settings-tab.tsx). */
+  .settings-crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .settings-crumbs a {
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+  @media (hover: hover) {
+    .settings-crumbs a:hover {
+      color: var(--action-hover);
+    }
+  }
+}

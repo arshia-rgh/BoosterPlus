@@ -273,7 +273,9 @@ test.describe("customer scene", () => {
     await expect(stage(page)).not.toHaveAttribute("data-brand", "wait");
     await unchanged();
     await page.getByLabel("Email verification code").fill("123456");
-    await page.getByRole("button", { name: "Verify email code" }).click();
+    await page
+      .getByRole("button", { name: "Verify email", exact: true })
+      .click();
     await unchanged();
   });
 
@@ -287,9 +289,7 @@ test.describe("customer scene", () => {
       );
     });
     await expect(stage(page)).toHaveAttribute("data-brand", "still");
-    await page
-      .getByRole("button", { name: "Lost access to your email?" })
-      .click();
+    await page.getByRole("button", { name: "Can’t sign in?" }).click();
     await expect(
       page.getByRole("dialog", { name: "Recover your account" }),
     ).toBeVisible();
@@ -358,7 +358,7 @@ test.describe("staff column", () => {
         await expect(mark.locator(".staff-pill")).toHaveText(
           portal === "admin" ? "Admin" : "Pro",
         );
-        // The language stays reachable under the card.
+        // The language stays reachable in the card's footer row.
         await expect(
           layout.locator(".sign-in-language").getByRole("combobox"),
         ).toBeVisible();
@@ -416,10 +416,10 @@ for (const { portal, path } of portals) {
         await open(page, path, width, height);
         const fit = await page.evaluate(() => {
           const layout = document.querySelector(".sign-in-layout");
-          // The customer card's column reserves room for Pause and the
-          // language; staff pages end with the language under the card.
+          // The customer card's column reserves room for Pause; staff
+          // pages end with the card (the language is in its footer row).
           const last = document.querySelector(
-            '[data-layout="scene"] .sign-in-form, [data-layout="column"] .sign-in-language',
+            '[data-layout="scene"] .sign-in-form, [data-layout="column"] .sign-in-panel',
           );
           if (!layout || !last) return { scroll: 0, needed: 0 };
           const end = parseFloat(getComputedStyle(layout).paddingBlockEnd);

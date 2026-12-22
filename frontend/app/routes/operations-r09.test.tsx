@@ -30,6 +30,7 @@ vi.mock("../privacy/pages", () => ({
   default: ({ admin = false }: { admin?: boolean }) => (
     <p>{admin ? "Owner review" : "Own privacy"}</p>
   ),
+  OwnerPill: () => null,
 }));
 vi.mock("../admin/directories", () => ({
   MediaDirectory: () => null,

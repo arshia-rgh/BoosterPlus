@@ -19,7 +19,8 @@
     "ownerHoldReason": "Owner hold reason",
     "iReviewedThisActionCurrentPolicyAnd": "I reviewed this action, current policy and retained records.",
     "cancelMyPendingRequestBeforeErasureBegins": "Cancel my pending request before erasure begins",
-    "couldNotLoadPrivacyRequests": "We couldn’t load your privacy requests."
+    "couldNotLoadPrivacyRequests": "We couldn’t load the privacy requests.",
+    "couldNotLoadRetentionPolicy": "We couldn’t load the retention policy."
   },
   "copy": {
     "profile": "Profile",
@@ -81,22 +82,35 @@
     "confirmOnlyAfterPrivateObjectPurgesAreVerifiedRetainedEvidenceAndBackupsRemainGovernedByThePublished": "Confirm only after private object purges are verified. Retained evidence and backups remain governed by the published policy.",
     "recheckCurrentHoldsAndPolicyBeforeProceeding": "Recheck current holds and policy before proceeding.",
     "retentionPolicy": "Retention policy",
-    "loadingRetentionPolicy": "Loading retention policy…"
+    "loadingRetentionPolicy": "Loading retention policy…",
+    "readPrivacyPolicy": "Read our privacy policy",
+    "owner": "Owner",
+    "lead": "Download your data or ask us to delete your account.",
+    "retentionSummary": "We keep order and wallet records for the periods in our retention policy.",
+    "columnRequest": "Request",
+    "columnStatus": "Status",
+    "columnDate": "Date",
+    "columnAction": "Action",
+    "accountDeletion": "Account deletion",
+    "customer": "Customer",
+    "applying": "Applying…",
+    "recentCheck": "Actions require a recent authenticator or email check.",
+    "keepRequest": "Keep request",
+    "close": "Close"
   },
   "messages": {
     "dataCategory": "Data category",
     "retentionPolicy": "Retention policy · {{label}}",
     "backupPolicy": "Backup policy: {{policy}}",
     "minimumDays": "Minimum days: financial {{financial}}; disputes {{disputes}}; audit {{audit}}; support {{support}}; request grace {{grace}}.",
-    "request": "Request {{id}}",
-    "customer": "Customer {{id}}",
-    "status": "Status: {{state}}",
     "earliest": "Earliest retention date: <time/>. Active records are rechecked before erasure.",
     "action": "Action",
-    "selectedAction": "Selected action: {{action}}",
     "downloadMore_one": "{{countLabel}} record downloaded. Audit {{audit}}. More records remain in this category.",
     "downloadMore_other": "{{countLabel}} records downloaded. Audit {{audit}}. More records remain in this category.",
     "downloadComplete_one": "{{countLabel}} record downloaded. Audit {{audit}}. Category complete; select another category to continue.",
-    "downloadComplete_other": "{{countLabel}} records downloaded. Audit {{audit}}. Category complete; select another category to continue."
+    "downloadComplete_other": "{{countLabel}} records downloaded. Audit {{audit}}. Category complete; select another category to continue.",
+    "requestId": "Request <id>{{id}}</id>",
+    "customerStatus": "Customer <id>{{id}}</id> · Status: {{state}}",
+    "actionResult": "Selected action: {{action}}. Status: {{state}}"
   }
 }

@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/authsession"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/conversations"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
@@ -78,6 +79,9 @@ func TestPrivacyPolicyHoldsErasureAndRevocation(t *testing.T) {
 	if _, e = f.auth.client.User.UpdateOneID(f.buyer.User.ID).SetTimeZone("Asia/Tokyo").Save(ctx); e != nil {
 		t.Fatal(e)
 	}
+	if n, labelErr := f.auth.client.AuthSession.Update().Where(authsession.UserIDEQ(f.buyer.User.ID)).SetBrowserFamily("Firefox").SetOsFamily("Linux").Save(ctx); labelErr != nil || n == 0 {
+		t.Fatal("label the customer's sessions", n, labelErr)
+	}
 	erased, e := s.Update(ctx, owner, reviewed.ID, true, privacy.Change{Version: reviewed.Version, Action: "erase", PolicyID: policy.ReleaseID})
 	if e != nil || erased.State != "erased_pending_files" {
 		t.Fatal("erase reviewed customer", e)
@@ -85,6 +89,10 @@ func TestPrivacyPolicyHoldsErasureAndRevocation(t *testing.T) {
 	target, e := f.auth.client.User.Get(ctx, f.buyer.User.ID)
 	if e != nil || target.DeletedAt == nil || !target.Suspended || target.Email == f.buyer.User.Email || target.NotifyUpdates || target.NotifyAvailability || target.TimeZone != "" {
 		t.Fatal("identity or email preferences retained", e)
+	}
+	// Card #564: the coarse device labels are erased too, before the revoked rows expire.
+	if n, countErr := f.auth.client.AuthSession.Query().Where(authsession.UserIDEQ(target.ID), authsession.Or(authsession.BrowserFamilyNEQ(""), authsession.OsFamilyNEQ(""))).Count(ctx); countErr != nil || n != 0 {
+		t.Fatal("session device labels retained", n, countErr)
 	}
 	if _, e = s.Export(ctx, f.buyer, privacy.ExportInput{Section: "profile"}); e == nil {
 		t.Fatal("erased session still authorized")

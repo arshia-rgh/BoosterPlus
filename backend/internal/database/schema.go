@@ -8,7 +8,7 @@ import (
 )
 
 // SchemaVersion is the runtime's expected forward-compatible schema version.
-const SchemaVersion = 66
+const SchemaVersion = 67
 
 // Ready validates version state and critical schema shape without DDL or repair.
 func Ready(ctx context.Context, db *sql.DB) error {
@@ -108,7 +108,7 @@ func checkColumns(ctx context.Context, db *sql.DB) (result error) {
 		"orders.id": "varchar", "orders.user_id": "varchar", "orders.version": "bigint", "orders.request_hash": "char", "orders.answers": "json", "orders.snapshot": "json", "orders.state": "varchar", "order_quotes.data": "json", "order_contracts.data": "json", "order_contracts.payment_state": "varchar", "order_contracts.active_order_id": "varchar", "order_contracts.capacity_held": "tinyint", "order_events.version": "bigint", "favorites.user_id": "varchar", "favorites.target": "varchar",
 		"coupons.id": "varchar", "coupons.code": "varchar", "coupons.version": "bigint", "coupons.definition": "json", "coupon_revisions.definition": "json", "coupon_revisions.version": "bigint", "coupon_claims.coupon_id": "varchar", "coupon_claims.contract_id": "varchar", "coupon_claims.user_id": "varchar", "coupon_claims.state": "varchar",
 		"users.email_verified_at": "datetime", "users.role": "varchar", "users.suspended": "tinyint", "users.auth_version": "bigint", "users.mfa_secret": "blob", "users.mfa_enabled": "tinyint",
-		"auth_sessions.token_hash": "char", "auth_sessions.auth_version": "bigint", "auth_sessions.mfa_verified_at": "datetime", "auth_challenges.code_digest": "char", "auth_challenges.browser_hash": "char", "auth_challenges.attempts": "int", "auth_challenges.consumed": "tinyint", "auth_messages.encrypted_payload": "blob", "auth_identities.subject": "varchar", "auth_flows.verifier": "blob", "auth_rates.count": "int", "auth_audits.metadata": "json", "auth_recoveries.new_email": "varchar", "auth_controls.version": "bigint",
+		"auth_sessions.token_hash": "char", "auth_sessions.auth_version": "bigint", "auth_sessions.mfa_verified_at": "datetime", "auth_sessions.browser_family": "varchar", "auth_sessions.os_family": "varchar", "auth_challenges.code_digest": "char", "auth_challenges.browser_hash": "char", "auth_challenges.attempts": "int", "auth_challenges.consumed": "tinyint", "auth_messages.encrypted_payload": "blob", "auth_identities.subject": "varchar", "auth_flows.verifier": "blob", "auth_rates.count": "int", "auth_audits.metadata": "json", "auth_recoveries.new_email": "varchar", "auth_controls.version": "bigint",
 		"users.id": "varchar", "users.email": "varchar", "users.display_name": "varchar", "users.created_at": "datetime",
 		"catalog_releases.id": "varchar", "catalog_releases.game_id": "varchar", "catalog_releases.configuration": "json", "catalog_releases.version": "bigint", "catalog_releases.created_by": "varchar", "catalog_releases.created_at": "datetime", "games.current_release": "varchar", "games.paused": "tinyint", "games.archived": "tinyint", "games.display_order": "int", "games.art_approved": "tinyint", "home_game_views.day": "date", "home_game_views.slug": "varchar", "home_game_views.views": "bigint", "orders.state_changed_at": "datetime", "conversations.state_changed_at": "datetime", "users.notify_availability": "tinyint", "users.time_zone": "varchar",
 		"games.id": "varchar", "games.slug": "varchar", "games.name": "varchar", "games.configuration": "json", "games.version": "bigint", "games.published": "tinyint", "games.created_at": "datetime",

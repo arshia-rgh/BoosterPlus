@@ -62,8 +62,14 @@ async function open(
   await page
     .getByRole("button", { name: "Set up authenticator", exact: true })
     .click();
+  // Customer Settings names it as the Security board does (card #564).
   await expect(
-    page.getByRole("dialog", { name: "Set up your authenticator" }),
+    page.getByRole("dialog", {
+      name:
+        account && portal === "customer"
+          ? "Set up authenticator"
+          : "Set up your authenticator",
+    }),
   ).toBeVisible();
 }
 const dialog = (page: Page) => page.locator("dialog[open]");
@@ -77,7 +83,7 @@ async function shot(page: Page, name: string) {
 async function verify(page: Page) {
   await page.getByLabel("Six-digit authenticator code").fill("123456");
   await page
-    .getByRole("button", { name: "Enable authenticator", exact: true })
+    .getByRole("button", { name: /^(Enable|Verify) authenticator$/ })
     .click();
 }
 async function scan(page: Page, expected: string) {
@@ -148,14 +154,18 @@ for (const width of [320, 344, 360])
       name: "Set up authenticator",
       exact: true,
     });
-    const heading = page.getByRole("heading", { name: "Set up authenticator" });
     await expect(button).toBeVisible();
+    // Card #564: no board titles the authenticator step, so its heading is
+    // not drawn; the button carries the word.
+    const heading = page.locator(".sign-in-auth h2");
+    await expect(heading).toHaveCount(1);
+    await expect(heading).toBeHidden();
     await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
     // Measure the real face: the fallback font is wider.
     await page.evaluate(async () => {
       await document.fonts.ready;
     });
-    for (const element of [button, heading])
+    for (const element of [button])
       expect(
         await element.evaluate((node) => {
           const range = document.createRange();

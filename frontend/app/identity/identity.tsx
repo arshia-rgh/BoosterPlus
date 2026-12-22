@@ -8,7 +8,6 @@ import { useI18n } from "../i18n/provider";
 import { SignInLayout } from "./sign-in-layout";
 import { Loading } from "../ui/loading";
 import { ListSkeleton } from "../ui/list-rows";
-import { Anchor } from "../portal-router";
 import { RecoveryResult } from "./recovery-result";
 import { countdownLabel, useCountdown } from "./countdown";
 import {
@@ -16,6 +15,7 @@ import {
   portalLogin,
   portalHome,
   sessionEventMatches,
+  signedOutEvent,
   type Portal,
 } from "./portal";
 import { Button } from "../ui/primitives";
@@ -118,6 +118,7 @@ export function Form({
   revealField,
   submitPosition = "end",
   icon,
+  size,
 }: {
   title: string;
   children?: ReactNode;
@@ -137,6 +138,9 @@ export function Form({
   submitPosition?: "start" | "end";
   /** Shown before the submit label (the admin avatar menu's Sign out). */
   icon?: ReactNode;
+  /** A small submit for actions inside a row (account settings), or the
+      large sign-in primary on a step after the first (SignIn boards). */
+  size?: "sm" | "lg" | undefined;
 }) {
   const { t, locale } = useI18n("identity");
   const entry = useContext(EntryProgress);
@@ -260,10 +264,13 @@ export function Form({
   }
   const submitButton = (
     <Button
+      // A new button per variant: fading from one to the other would pass
+      // through text the same tone as its ground.
+      key={variant}
       variant={variant}
       className={`button${google ? " google-sign-in" : ""}`}
       // The sign-in primary is large (SignIn boards); Google keeps its 48 px.
-      data-size={entryMethod && !google ? "lg" : undefined}
+      data-size={entryMethod && !google ? "lg" : size}
       type="submit"
       disabled={cooling}
       busy={busy}
@@ -491,17 +498,28 @@ function PortalIdentity({
     [retryAt, setRetryAt] = useState<number | undefined>(undefined),
     [refreshing, setRefreshing] = useState(false),
     [codes, setCodes] = useState<string[]>([]);
+  const revision = useRef(0);
+  const currentUser = useRef<string | null>(null);
   useEffect(() => {
     const leave = () => {
       setCodes([]);
     };
+    const signedOut = () => {
+      currentUser.current = null;
+      setCodes([]);
+    };
     window.addEventListener("pagehide", leave);
+    window.addEventListener(signedOutEvent, signedOut);
     return () => {
       window.removeEventListener("pagehide", leave);
+      window.removeEventListener(signedOutEvent, signedOut);
     };
   }, []);
-  const revision = useRef(0);
-  const currentUser = useRef<string | null>(null);
+  // Codes can arrive after the account has left (a late reply, or the
+  // Recovery tab closing on sign-out): keep them only for who is signed in.
+  const keepCodes = useCallback((next: string[], owner: string | undefined) => {
+    if (owner && owner === currentUser.current) setCodes(next);
+  }, []);
   const pending = useRef(false);
   const cooldown = useRef<number | undefined>(undefined);
   const refresh = useCallback(
@@ -613,7 +631,6 @@ function PortalIdentity({
                 await command("/auth/logout");
                 clearGoogleReturn(portal);
                 if (portal === "customer") clearConfigurationDraft();
-                setCodes([]);
                 await refresh();
               }}
             />
@@ -638,7 +655,6 @@ function PortalIdentity({
           submit={async () => {
             await command("/auth/logout");
             clearGoogleReturn(portal);
-            setCodes([]);
             await refresh();
           }}
         />
@@ -658,7 +674,9 @@ function PortalIdentity({
             codes.length === 0
           }
         />
-        {codes.length > 0 && (
+        {/* Kept through a failed session read (sign-out has already dropped
+            them), but never shown before the authenticator step. */}
+        {codes.length > 0 && !session?.mfa_required && (
           <RecoveryResult
             key={codes.join(":")}
             codes={codes}
@@ -702,7 +720,10 @@ function PortalIdentity({
                 {t("identity.staffSignInInstructions", {
                   defaultValue:
                     "Use your invited {{portal}} account. Email or Google verification is followed by your authenticator.",
-                  portal: t(`portal.${portal}`, { defaultValue: portal }),
+                  portal:
+                    portal === "admin"
+                      ? t("identity.admin", { defaultValue: "Admin" })
+                      : t("identity.booster", { defaultValue: "Booster" }),
                 })}
               </p>
             )}
@@ -779,14 +800,16 @@ function PortalIdentity({
                             },
                           )}
                         </p>
-                        <Suspense fallback={null}>
-                          <Security
-                            key={`${shown.portal}:${shown.user.id}:${shown.user.email}:${String(shown.user.mfa_enabled)}`}
-                            session={shown}
-                            refresh={refresh}
-                            onCodes={setCodes}
-                          />
-                        </Suspense>
+                        <div className={entry ? "sign-in-auth" : undefined}>
+                          <Suspense fallback={null}>
+                            <Security
+                              key={`${shown.portal}:${shown.user.id}:${shown.user.email}:${String(shown.user.mfa_enabled)}`}
+                              session={shown}
+                              refresh={refresh}
+                              onCodes={keepCodes}
+                            />
+                          </Suspense>
+                        </div>
                       </>
                     ) : !shown.capabilities.includes(capability) ? (
                       <p role="alert">
@@ -796,16 +819,12 @@ function PortalIdentity({
                         })}
                       </p>
                     ) : entry ? (
-                      <p role="status">
-                        {codes.length
-                          ? t("identity.saveYourRecoveryCodesToFinishSigning", {
-                              defaultValue:
-                                "Save your recovery codes to finish signing in.",
-                            })
-                          : t("identity.openingYourWorkspace", {
-                              defaultValue: "Opening your workspace…",
-                            })}
-                      </p>
+                      forms && (
+                        <forms.SignInDone
+                          portal={portal}
+                          saving={codes.length > 0}
+                        />
+                      )
                     ) : children ? (
                       <AuthorizedIdentity
                         key={`${portal}:${shown.user.id}`}
@@ -900,7 +919,7 @@ function PortalIdentity({
                             section={view}
                             session={shown}
                             refresh={refresh}
-                            onCodes={setCodes}
+                            onCodes={keepCodes}
                           />
                         </Suspense>
                       </>
@@ -911,7 +930,6 @@ function PortalIdentity({
                           await command("/auth/logout");
                           clearGoogleReturn(portal);
                           if (portal === "customer") clearConfigurationDraft();
-                          setCodes([]);
                           await refresh();
                         }}
                       />
@@ -920,14 +938,10 @@ function PortalIdentity({
                 )}
               </>
             )}
-            {entry && portal !== "customer" && (
-              <p className="portal-entry-help">
-                <Anchor href="/">
-                  {t("identity.visitThePLAYORAWebsite", {
-                    defaultValue: "Visit the PLAYORA website ↗",
-                  })}
-                </Anchor>
-              </p>
+            {/* With the form or the error, never under the loader: the form's
+                height would move it. */}
+            {entry && forms && (shown || failure != null) && (
+              <forms.SignInFooter portal={portal} refresh={refresh} />
             )}
           </SignInLayout>
         </PageTitleProvider>

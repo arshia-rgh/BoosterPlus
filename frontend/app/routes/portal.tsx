@@ -2,6 +2,7 @@ import { useI18n } from "../i18n/provider";
 import { portalFromPath } from "../identity/portal";
 import { useLocation } from "../portal-router";
 import Identity from "../identity/identity";
+import { SettingsCrumbs, settingsTab } from "../identity/settings-tab";
 export default function Portal() {
   const { t } = useI18n("metadata");
   const { pathname } = useLocation();
@@ -37,6 +38,22 @@ export default function Portal() {
     <Identity
       title={title}
       view={view}
+      {...(view !== "overview" && portalFromPath(pathname) !== "customer"
+        ? {
+            // Pro and Admin: "Account settings / <tab>" (ProProfile, AdmProfile).
+            before: (
+              <SettingsCrumbs
+                parent={{
+                  label: t("identity:identity.accountSettings", {
+                    defaultValue: "Account settings",
+                  }),
+                  href: `/${portalFromPath(pathname)}/account/settings`,
+                }}
+                current={settingsTab(pathname, t)}
+              />
+            ),
+          }
+        : {})}
       capability={
         pathname === "/booster"
           ? "booster"

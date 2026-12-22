@@ -19,7 +19,8 @@
     "ownerHoldReason": "所有者保留原因",
     "iReviewedThisActionCurrentPolicyAnd": "我已审核此操作、当前政策及保留记录。",
     "cancelMyPendingRequestBeforeErasureBegins": "在删除开始前取消待处理请求",
-    "couldNotLoadPrivacyRequests": "无法加载您的隐私请求。"
+    "couldNotLoadPrivacyRequests": "无法加载隐私请求。",
+    "couldNotLoadRetentionPolicy": "无法加载数据保留政策。"
   },
   "copy": {
     "profile": "个人资料",
@@ -81,20 +82,33 @@
     "confirmOnlyAfterPrivateObjectPurgesAreVerifiedRetainedEvidenceAndBackupsRemainGovernedByThePublished": "仅在核实私密对象已彻底清除后确认。保留的证据和备份仍遵循公布的政策。",
     "recheckCurrentHoldsAndPolicyBeforeProceeding": "继续前请重新检查当前限制和政策。",
     "retentionPolicy": "保留政策",
-    "loadingRetentionPolicy": "正在加载保留政策…"
+    "loadingRetentionPolicy": "正在加载保留政策…",
+    "readPrivacyPolicy": "阅读我们的隐私政策",
+    "owner": "所有者",
+    "lead": "下载你的数据，或申请删除你的账户。",
+    "retentionSummary": "我们会按照保留政策规定的期限保存订单和钱包记录。",
+    "columnRequest": "请求",
+    "columnStatus": "状态",
+    "columnDate": "日期",
+    "columnAction": "操作",
+    "accountDeletion": "删除账户",
+    "customer": "客户",
+    "applying": "正在应用…",
+    "recentCheck": "执行操作前需要近期完成验证器或邮箱验证。",
+    "keepRequest": "保留请求",
+    "close": "关闭"
   },
   "messages": {
     "dataCategory": "数据类别",
     "retentionPolicy": "保留政策 · {{label}}",
     "backupPolicy": "备份政策：{{policy}}",
     "minimumDays": "最少保留天数：财务 {{financial}}；争议 {{disputes}}；审计 {{audit}}；客服 {{support}}；请求宽限 {{grace}}。",
-    "request": "请求 {{id}}",
-    "customer": "客户 {{id}}",
-    "status": "状态：{{state}}",
     "earliest": "最早保留截止日期：<time/>。删除前会重新检查活跃记录。",
     "action": "操作",
-    "selectedAction": "所选操作：{{action}}",
     "downloadMore_other": "已下载 {{countLabel}} 条记录。审计 {{audit}}。此类别还有更多记录。",
-    "downloadComplete_other": "已下载 {{countLabel}} 条记录。审计 {{audit}}。此类别已完成；请选择其他类别继续。"
+    "downloadComplete_other": "已下载 {{countLabel}} 条记录。审计 {{audit}}。此类别已完成；请选择其他类别继续。",
+    "requestId": "请求 <id>{{id}}</id>",
+    "customerStatus": "客户 <id>{{id}}</id> · 状态：{{state}}",
+    "actionResult": "所选操作：{{action}}。状态：{{state}}"
   }
 }

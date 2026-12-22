@@ -114,6 +114,16 @@ func RevokedAt(v time.Time) predicate.AuthSession {
 	return predicate.AuthSession(sql.FieldEQ(FieldRevokedAt, v))
 }
 
+// BrowserFamily applies equality check predicate on the "browser_family" field. It's identical to BrowserFamilyEQ.
+func BrowserFamily(v string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldEQ(FieldBrowserFamily, v))
+}
+
+// OsFamily applies equality check predicate on the "os_family" field. It's identical to OsFamilyEQ.
+func OsFamily(v string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldEQ(FieldOsFamily, v))
+}
+
 // PortalEQ applies the EQ predicate on the "portal" field.
 func PortalEQ(v string) predicate.AuthSession {
 	return predicate.AuthSession(sql.FieldEQ(FieldPortal, v))
@@ -607,6 +617,136 @@ func RevokedAtIsNil() predicate.AuthSession {
 // RevokedAtNotNil applies the NotNil predicate on the "revoked_at" field.
 func RevokedAtNotNil() predicate.AuthSession {
 	return predicate.AuthSession(sql.FieldNotNull(FieldRevokedAt))
+}
+
+// BrowserFamilyEQ applies the EQ predicate on the "browser_family" field.
+func BrowserFamilyEQ(v string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldEQ(FieldBrowserFamily, v))
+}
+
+// BrowserFamilyNEQ applies the NEQ predicate on the "browser_family" field.
+func BrowserFamilyNEQ(v string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldNEQ(FieldBrowserFamily, v))
+}
+
+// BrowserFamilyIn applies the In predicate on the "browser_family" field.
+func BrowserFamilyIn(vs ...string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldIn(FieldBrowserFamily, vs...))
+}
+
+// BrowserFamilyNotIn applies the NotIn predicate on the "browser_family" field.
+func BrowserFamilyNotIn(vs ...string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldNotIn(FieldBrowserFamily, vs...))
+}
+
+// BrowserFamilyGT applies the GT predicate on the "browser_family" field.
+func BrowserFamilyGT(v string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldGT(FieldBrowserFamily, v))
+}
+
+// BrowserFamilyGTE applies the GTE predicate on the "browser_family" field.
+func BrowserFamilyGTE(v string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldGTE(FieldBrowserFamily, v))
+}
+
+// BrowserFamilyLT applies the LT predicate on the "browser_family" field.
+func BrowserFamilyLT(v string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldLT(FieldBrowserFamily, v))
+}
+
+// BrowserFamilyLTE applies the LTE predicate on the "browser_family" field.
+func BrowserFamilyLTE(v string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldLTE(FieldBrowserFamily, v))
+}
+
+// BrowserFamilyContains applies the Contains predicate on the "browser_family" field.
+func BrowserFamilyContains(v string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldContains(FieldBrowserFamily, v))
+}
+
+// BrowserFamilyHasPrefix applies the HasPrefix predicate on the "browser_family" field.
+func BrowserFamilyHasPrefix(v string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldHasPrefix(FieldBrowserFamily, v))
+}
+
+// BrowserFamilyHasSuffix applies the HasSuffix predicate on the "browser_family" field.
+func BrowserFamilyHasSuffix(v string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldHasSuffix(FieldBrowserFamily, v))
+}
+
+// BrowserFamilyEqualFold applies the EqualFold predicate on the "browser_family" field.
+func BrowserFamilyEqualFold(v string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldEqualFold(FieldBrowserFamily, v))
+}
+
+// BrowserFamilyContainsFold applies the ContainsFold predicate on the "browser_family" field.
+func BrowserFamilyContainsFold(v string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldContainsFold(FieldBrowserFamily, v))
+}
+
+// OsFamilyEQ applies the EQ predicate on the "os_family" field.
+func OsFamilyEQ(v string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldEQ(FieldOsFamily, v))
+}
+
+// OsFamilyNEQ applies the NEQ predicate on the "os_family" field.
+func OsFamilyNEQ(v string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldNEQ(FieldOsFamily, v))
+}
+
+// OsFamilyIn applies the In predicate on the "os_family" field.
+func OsFamilyIn(vs ...string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldIn(FieldOsFamily, vs...))
+}
+
+// OsFamilyNotIn applies the NotIn predicate on the "os_family" field.
+func OsFamilyNotIn(vs ...string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldNotIn(FieldOsFamily, vs...))
+}
+
+// OsFamilyGT applies the GT predicate on the "os_family" field.
+func OsFamilyGT(v string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldGT(FieldOsFamily, v))
+}
+
+// OsFamilyGTE applies the GTE predicate on the "os_family" field.
+func OsFamilyGTE(v string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldGTE(FieldOsFamily, v))
+}
+
+// OsFamilyLT applies the LT predicate on the "os_family" field.
+func OsFamilyLT(v string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldLT(FieldOsFamily, v))
+}
+
+// OsFamilyLTE applies the LTE predicate on the "os_family" field.
+func OsFamilyLTE(v string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldLTE(FieldOsFamily, v))
+}
+
+// OsFamilyContains applies the Contains predicate on the "os_family" field.
+func OsFamilyContains(v string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldContains(FieldOsFamily, v))
+}
+
+// OsFamilyHasPrefix applies the HasPrefix predicate on the "os_family" field.
+func OsFamilyHasPrefix(v string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldHasPrefix(FieldOsFamily, v))
+}
+
+// OsFamilyHasSuffix applies the HasSuffix predicate on the "os_family" field.
+func OsFamilyHasSuffix(v string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldHasSuffix(FieldOsFamily, v))
+}
+
+// OsFamilyEqualFold applies the EqualFold predicate on the "os_family" field.
+func OsFamilyEqualFold(v string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldEqualFold(FieldOsFamily, v))
+}
+
+// OsFamilyContainsFold applies the ContainsFold predicate on the "os_family" field.
+func OsFamilyContainsFold(v string) predicate.AuthSession {
+	return predicate.AuthSession(sql.FieldContainsFold(FieldOsFamily, v))
 }
 
 // And groups predicates with the AND operator between them.

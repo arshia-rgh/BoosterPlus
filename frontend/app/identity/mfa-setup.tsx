@@ -9,19 +9,46 @@ import "./mfa-setup.css";
  * "Can't scan? Show setup key" disclosure. The key is rendered only while the
  * disclosure is open, so it never sits hidden in the page.
  */
-export function MFASetup({ enrollment }: { enrollment: MFAEnrollment }) {
+export function MFASetup({
+  enrollment,
+  steps = false,
+}: {
+  enrollment: MFAEnrollment;
+  /** The customer Security tab numbers the three steps (Security board). */
+  steps?: boolean;
+}) {
   const { t } = useI18n("identity");
   const id = useId();
   const [manual, setManual] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   return (
     <div className="mfa-setup">
-      <p className="mfa-setup-lead">
-        {t("mfaSetup.scanThisCodeWithYourAuthenticatorApp", {
-          defaultValue:
-            "Scan this code with your authenticator app, then enter its six-digit code.",
-        })}
-      </p>
+      {steps ? (
+        <ol className="mfa-setup-steps">
+          <li>
+            {t("mfaSetup.openYourAuthenticatorApp", {
+              defaultValue: "Open your authenticator app.",
+            })}
+          </li>
+          <li>
+            {t("mfaSetup.scanThisCodeOrEnterTheSetupKey", {
+              defaultValue: "Scan this code, or enter the setup key.",
+            })}
+          </li>
+          <li>
+            {t("mfaSetup.typeTheSixDigitCodeItShows", {
+              defaultValue: "Type the six-digit code it shows.",
+            })}
+          </li>
+        </ol>
+      ) : (
+        <p className="mfa-setup-lead">
+          {t("mfaSetup.scanThisCodeWithYourAuthenticatorApp", {
+            defaultValue:
+              "Scan this code with your authenticator app, then enter its six-digit code.",
+          })}
+        </p>
+      )}
       {!imageFailed ? (
         <img
           className="mfa-setup-qr"
