@@ -868,7 +868,10 @@ it.each([
   const refusal = await screen.findByRole("alert");
   expect(pay).toBeDisabled();
   expect(refusal).toHaveTextContent("Your wallet funding changed.");
-  expect(refusal).toHaveFocus();
+  // Focus moves in an effect, just after the refusal is drawn (#851).
+  await waitFor(() => {
+    expect(refusal).toHaveFocus();
+  });
   if (after === "loading") return;
   setup("2000", "wallet", true, {
     ...(after === "wallet" && {

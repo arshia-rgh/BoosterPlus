@@ -413,10 +413,15 @@ it.each(["next page", "error"])(
       await waitFor(() => {
         expect(alert).toHaveFocus();
       });
-    } else
-      expect(
-        await screen.findByRole("heading", { name: /^Preview: 1 record/ }),
-      ).toHaveFocus();
+    } else {
+      const heading = await screen.findByRole("heading", {
+        name: /^Preview: 1 record/,
+      });
+      // Focus moves in an effect, just after the page is drawn (#851).
+      await waitFor(() => {
+        expect(heading).toHaveFocus();
+      });
+    }
   },
 );
 it("moves focus to the result when the download button gives way to it (#753)", async () => {
@@ -433,5 +438,7 @@ it("moves focus to the result when the download button gives way to it (#753)", 
   const result = await screen.findByText(
     "Report page downloaded. Audit reference: audit",
   );
-  expect(result.closest('[role="status"]')).toHaveFocus();
+  await waitFor(() => {
+    expect(result.closest('[role="status"]')).toHaveFocus();
+  });
 });
