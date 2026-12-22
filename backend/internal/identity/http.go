@@ -390,21 +390,17 @@ func (s *Service) me(w http.ResponseWriter, _ *http.Request, state requestState)
 }
 func (s *Service) profile(w http.ResponseWriter, r *http.Request, state requestState) error {
 	var input struct {
-		DisplayName   string `json:"display_name"`
-		StaffAlias    string `json:"staff_alias"`
-		NotifyUpdates *bool  `json:"notify_updates"`
-		// Optional: left out, the saved value stays.
-		NotifyAvailability *bool `json:"notify_availability"`
-		// Optional: left out keeps the saved zone; "" clears it.
-		TimeZone *string `json:"time_zone"`
+		// Each is optional: left out, the saved value stays; "" clears a text.
+		DisplayName        *string `json:"display_name"`
+		StaffAlias         *string `json:"staff_alias"`
+		NotifyUpdates      *bool   `json:"notify_updates"`
+		NotifyAvailability *bool   `json:"notify_availability"`
+		TimeZone           *string `json:"time_zone"`
 	}
 	if err := decode(r, &input); err != nil {
 		return err
 	}
-	if input.NotifyUpdates == nil {
-		return ErrInvalid
-	}
-	if err := s.UpdateProfile(r.Context(), state.principal, input.DisplayName, input.StaffAlias, *input.NotifyUpdates, input.NotifyAvailability, input.TimeZone); err != nil {
+	if err := s.UpdateProfile(r.Context(), state.principal, input.DisplayName, input.StaffAlias, input.NotifyUpdates, input.NotifyAvailability, input.TimeZone); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)

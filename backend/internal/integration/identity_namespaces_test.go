@@ -49,7 +49,7 @@ func TestIndependentAccountsInvitationsProfilesSessionsAndEmail(t *testing.T) {
 			t.Fatal("invited staff bypassed own authenticator", err)
 		}
 		_, _, tokens[portal], principals[portal] = f.enrollToken(t, pending)
-		if err = f.service.UpdateProfile(ctx, principals[portal], "Independent "+string(portal), "Staff "+string(portal), false, nil, nil); err != nil {
+		if err = f.service.UpdateProfile(ctx, principals[portal], new("Independent "+string(portal)), new("Staff "+string(portal)), new(false), nil, nil); err != nil {
 			t.Fatal(err)
 		}
 	}

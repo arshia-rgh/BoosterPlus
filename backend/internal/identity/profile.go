@@ -16,15 +16,23 @@ import (
 )
 
 // UpdateProfile allows only self-owned display and notification fields. A nil
-// availability or zone keeps the saved value; an empty zone clears it (card #557).
-func (s *Service) UpdateProfile(ctx context.Context, p *Principal, name, alias string, notify bool, availability *bool, zone *string) error {
+// field keeps the saved value, so saves sent together never undo each other
+// (card #807); an empty text clears it.
+func (s *Service) UpdateProfile(ctx context.Context, p *Principal, name, alias *string, notify, availability *bool, zone *string) error {
 	if err := Require(p, "self"); err != nil {
 		return err
 	}
-	name = strings.TrimSpace(name)
-	alias = strings.TrimSpace(alias)
-	if len(name) > 100 || len(alias) > 80 || strings.IndexFunc(name+alias, unicode.IsControl) >= 0 {
-		return ErrInvalid
+	for _, text := range []struct {
+		value *string
+		limit int
+	}{{name, 100}, {alias, 80}} {
+		if text.value == nil {
+			continue
+		}
+		*text.value = strings.TrimSpace(*text.value)
+		if len(*text.value) > text.limit || strings.IndexFunc(*text.value, unicode.IsControl) >= 0 {
+			return ErrInvalid
+		}
 	}
 	// Only a real IANA zone is stored, never "Local" (the server's own zone).
 	if zone != nil && *zone != "" {
@@ -34,14 +42,14 @@ func (s *Service) UpdateProfile(ctx context.Context, p *Principal, name, alias s
 	}
 	return s.AuthorizedTransaction(ctx, p, "self", false, func(tx *ent.Tx, current *Principal) error {
 		// Customer profiles have no staff alias.
-		if (current.User.Role == RoleCustomer || current.Session.Portal == string(PortalCustomer)) && alias != current.User.StaffAlias {
+		if alias != nil && *alias != current.User.StaffAlias && (current.User.Role == RoleCustomer || current.Session.Portal == string(PortalCustomer)) {
 			return ErrForbidden
 		}
 		// The time zone is a customer setting; staff dates follow their device.
 		if zone != nil && *zone != current.User.TimeZone && current.Session.Portal != string(PortalCustomer) {
 			return ErrForbidden
 		}
-		_, err := tx.User.UpdateOneID(current.User.ID).SetDisplayName(name).SetStaffAlias(alias).SetNotifyUpdates(notify).SetNillableNotifyAvailability(availability).SetNillableTimeZone(zone).Save(ctx)
+		_, err := tx.User.UpdateOneID(current.User.ID).SetNillableDisplayName(name).SetNillableStaffAlias(alias).SetNillableNotifyUpdates(notify).SetNillableNotifyAvailability(availability).SetNillableTimeZone(zone).Save(ctx)
 		return err
 	})
 }
