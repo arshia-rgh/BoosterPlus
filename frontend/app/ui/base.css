@@ -153,6 +153,11 @@
   textarea {
     caret-color: var(--action);
   }
+  /* Example text (§6.3). Firefox dims placeholders unless opacity is set. */
+  ::placeholder {
+    color: var(--text-subtle);
+    opacity: 1;
+  }
   code,
   kbd,
   samp {
