@@ -1,6 +1,6 @@
 ---
 version: 3.0
-name: PLAYORA — the Claude Design canvas and the PLAYORA design system (version 2.1)
+name: PLAYORA — the Claude Design canvas and the PLAYORA design system (version 2.2)
 description: "A dark green-black storefront for competitive-game services with two registers under one brand. The World (home, games, game hub, boosting, shop, accounts, news, reviews) uses the publishers' own game art, a rank ramp and each game's own colour. The Ledger (sign-in form, checkout, wallet, orders, messages, settings, booster and admin panels) is a calm, exact receipt with small game marks only, and nothing in it moves near money. Jade #5BE3A0 means 'you can act', 'you selected this', or 'done / active / discounted'. Champagne #E8C98A means money, and it also colours review stars. Each game keeps its own signature colour on its own marks and as a soft glow behind its art. Surfaces separate by tone and hairline; one shadow exists, for floating layers. Type is Playora Sans (a Latin subset of Mona Sans) with Geist Mono for identifiers."
 
 colors:
@@ -51,7 +51,7 @@ colors:
   rank-6: "#E8C98A"
 
 typography:
-  display: { fontFamily: Playora Sans, fontSize: "36px → 88px", fontWeight: 560, fontStretch: 118%, lineHeight: 1.02, letterSpacing: -0.045em }
+  display: { fontFamily: Playora Sans, fontSize: "36px (72px from 768)", fontWeight: 560, fontStretch: 118%, lineHeight: 1.02, letterSpacing: -0.045em }
   h1: { fontFamily: Playora Sans, fontSize: "32px → 48px", fontWeight: 560, fontStretch: 112%, lineHeight: 1.08, letterSpacing: -0.03em }
   numeral: { fontFamily: Playora Sans, fontSize: "40px → 56px", fontWeight: 560, lineHeight: 1, fontFeature: tnum }
   h2: { fontFamily: Playora Sans, fontSize: "24px → 32px", fontWeight: 560, fontStretch: 106%, lineHeight: 1.15, letterSpacing: -0.015em }
@@ -86,7 +86,7 @@ motion:
 
 # PLAYORA design specification — the canvas and the PLAYORA design system
 
-**13 December 2026 · version 3.** This file is the written form of the approved design: the Claude Design canvas **PLAYORA redesign** and the **PLAYORA design-system artifact** (version 2.1). The owner decided on 13 December 2026 that the canvas wins and that the design-system artifact is the design system (§15.16, `AGENTS.md` DESIGN554). This version replaces Direction C version 2 of 27 November 2026, which stays in Git history (`git show ab38fc79:DESIGN.md`).
+**13 December 2026 · version 3.** This file is the written form of the approved design: the Claude Design canvas **PLAYORA redesign** and the **PLAYORA design-system artifact** (now version 2.2). The owner decided on 13 December 2026 that the canvas wins and that the design-system artifact is the design system (§15.16, `AGENTS.md` DESIGN554). This version replaces Direction C version 2 of 27 November 2026, which stays in Git history (`git show ab38fc79:DESIGN.md`).
 
 **This file authorizes no commit, push, deployment or live test, and no page change.** Pages are rebuilt to the canvas by implementation cards, one area at a time. Until a page is rebuilt, the site shows the old version of that page, and the old rules for it are in the version 2 file above. Section numbers are kept from version 2, because source comments cite them; a section with nothing left to say keeps its number and says what replaced it.
 
@@ -96,8 +96,8 @@ motion:
 
 | Source | What it holds | Version read for this file |
 |---|---|---|
-| Canvas **PLAYORA redesign**, <https://claude.ai/artifact/VQYaFaqtKLV4UHpENpEwCN> | Every page and flow: 107 pages, each as a desktop (1440 px), tablet (768 px) and phone (390 px) board, plus the flows map, shared states and the colour-and-motion board. Press Play on a board to use it; dashed "Board state" strips are design-only switches. | `1797153248-209e` |
-| Design system **PLAYORA**, <https://claude.ai/artifact/7Tdq4h12Hw8rcxpRHAPYDK> | **The source of tokens and components**: `tokens.json`, the component previews and `components/bundle.css` (the rules the canvas is drawn with, class names on a `.pl` root), the logos, the game art index and its README. | `1797121160-f058` |
+| Canvas **PLAYORA redesign**, <https://claude.ai/artifact/VQYaFaqtKLV4UHpENpEwCN> | Every page and flow: 107 pages, each as a desktop (1440 px), tablet (768 px) and phone (390 px) board, plus the flows map, shared states and the colour-and-motion board. Press Play on a board to use it; dashed "Board state" strips are design-only switches. | `1797941981-8ac5` |
+| Design system **PLAYORA**, <https://claude.ai/artifact/7Tdq4h12Hw8rcxpRHAPYDK> | **The source of tokens and components**: `tokens.json`, the component previews and `components/bundle.css` (the rules the canvas is drawn with, class names on a `.pl` root), the logos, the game art index and its README. | `1797941955-c6bb` |
 
 Prices, balances, names, counts and terms on the canvas are placeholders in brackets (`USD [PRICE]`, `[COUNT]`, `[Booster name]`). They are never figures to ship: every amount, count, state and promise comes from application data or is not shown (§13.1).
 
@@ -105,7 +105,7 @@ Prices, balances, names, counts and terms on the canvas are placeholders in brac
 
 1. **The audit's non-negotiable invariants**, [00-audit.md](docs/redesign/00-audit.md) §5, and the rules in `CLAUDE.md`. A visual rule never overrides a behaviour invariant. Where the canvas breaks one, this file names the invariant and the invariant is built (for example §6.9: confirm buttons stay enabled and the consent error is on the checkbox, invariant 16).
 2. **The owner's decisions.** The 13 December 2026 decisions (the canvas wins; the identity colours of §3.5) and every earlier owner decision that the canvas does not redraw (§15). An earlier owner decision about a page the canvas draws differently ends when that page is rebuilt to the canvas.
-3. **The canvas and the design-system artifact.** Where the two differ, the canvas wins; the design system's README lags the canvas on three colour rules (§3.5) and `tokens.json` on the display minimum (§2.2). The interim rules of §15.17 are built even where the canvas differs, until the owner answers.
+3. **The canvas and the design-system artifact.** Where the two differ, the canvas wins. The interim rules of §15.17 are built even where the canvas differs, until the owner answers.
 4. **This file.** It describes 1–3 at implementation level. It introduces no product feature or business rule.
 
 **When the canvas changes.** The two artifacts are always kept up to date (owner, 22 December 2026). If a card needs something they do not have, or a decision makes the product differ from them, the design keeper session updates them first and the code is built after. `CLAUDE.md` §1.6 says what a request contains and when the owner must approve. The design keeper carries each approved or recorded change into this file, with the new version numbers in the table above, through a card; several changes may share one. Build to the current artifacts, except drawings marked **Proposed**; the table shows how far this file has caught up.
@@ -176,11 +176,12 @@ The design system's `tokens.json` (`type`) is the source. Fluid sizes are given 
 
 | Token | Size | Line height | Weight | Width | Tracking | Use |
 |---|---|---|---|---|---|---|
-| `--fs-display` | 36 → 88 px | 1.02 | 560 | 118% | −0.045em | Home and game hub h1 only. The canvas draws it at 72 px at 1440 and 36 px below 768; the design system's `tokens.json` says 44 → 88, and the canvas wins |
+| `--fs-display` | 36; 72 from 768 | 1.02 | 560 | 118% | −0.045em | Home and game hub h1 only |
 | `--fs-h1` | 32 → 48 | 1.08 | 560 | 112% | −0.03em | Storefront page h1 |
 | `--fs-numeral` | 40 → 56 | 1 | 560 | — | 0 | Tile plate numerals only (diamond amounts, skin counts), tabular |
 | `--fs-h2` | 24 → 32 | 1.15 | 560 | 106% | −0.015em | Section headings, record titles, buy-panel prices |
 | `--fs-title` | 24 | 1.25 | 600 | 100% | 0 | The games-directory row name only |
+| `--fs-kpi` | 28 | 1.2 | 600 | 100% | 0 | A key number in a figure tile, tabular (§6.6) |
 | `--fs-h3` | 20 | 1.3 | 600 | 100% | 0 | Card titles, panel and dialog headings |
 | `--fs-lead` | 18 | 1.6 | 400 | 100% | 0 | Lead paragraphs; reading body on news and policies |
 | `--fs-body` | 16 | 1.55 | 400 | 100% | 0 | Default text and inputs; buttons and labels at 500 |
@@ -197,13 +198,13 @@ Weights: 400 body, 500 labels and buttons, 560 display and headings, 600 emphasi
 - **Sentence case everywhere.** `text-transform: uppercase` is banned by lint. No letter-spaced kickers.
 - **Measure:** reading text at most 68ch; the lead at most 62ch.
 - `text-wrap: balance` on h1–h3; `text-wrap: pretty` on paragraphs.
-- **Rank names never break inside a word** (F-12): "Grandmaster" steps down a size rather than hyphenating. Two-word names may wrap between their words. The canvas's rank tiles allow `hyphens: auto` on `.lname`; which one rebuilt pages follow waits for the owner, and meanwhile F-12 is built (§15.17).
+- **Rank names** may hyphenate inside a rank tile ("Grand-master"), as the canvas draws them (owner, 18 December 2026, card #560). Everywhere else they never break inside a word (F-12); two-word names may wrap between their words.
 - **Long tokens** (URLs, addresses, user content, KPI values): `overflow-wrap: anywhere` on a shrinkable child. Never `word-break: break-all` on prose.
 - **Headings:** exactly one h1 per page, focused on route change; the visible product or record title is the h1; levels never skip.
 
 ### 2.4 Numbers, money and dates
 
-- Every money figure, count, timer, table number, KPI value and plate numeral uses `font-variant-numeric: tabular-nums`.
+- Every money figure, count, timer, table number, KPI value and plate numeral uses `font-variant-numeric: tabular-nums`. Counts stay in the text face; Geist Mono is for identifiers only (#642).
 - One locale-aware formatter per kind (`CLAUDE.md` §2.3). Argument-less `toLocale*()` is banned.
 - **Money** renders as `USD 24.90` (the currency code, then the amount) in `--money`, weight 600. Screen readers hear "USD 24.90". Crypto amounts name their asset (`USDT [AMOUNT]`).
 - **Dates:** one format, "15 Nov, 09:12"; the year only outside the current year; never seconds. Relative time ("2 h ago", absolute in `title`) only in activity feeds and "Waiting [AGE]" queue lines.
@@ -328,7 +329,7 @@ Other measured pairs: `--on-action` on `--action` **11.65**; `--text` on `--sele
 
 ### 3.5 Colour roles in practice (owner, 13 December 2026)
 
-The owner decided that the canvas's colours win over the earlier identity rules (`AGENTS.md` DESIGN554: "no based on canvas that claude design does it, change claude.md and design.md, add these to the 554 card"). Three rules changed: jade also marks success, active and discounts; each game keeps its own colour, Mobile Legends' violet included; champagne also colours review stars. The design system's README still states the older rules for these three points; this section wins.
+The owner decided that the canvas's colours win over the earlier identity rules (`AGENTS.md` DESIGN554: "no based on canvas that claude design does it, change claude.md and design.md, add these to the 554 card"). Three rules changed: jade also marks success, active and discounts; each game keeps its own colour, Mobile Legends' violet included; champagne also colours review stars.
 
 **Jade (`--action`, with `--action-tint`)**
 
@@ -421,7 +422,7 @@ The canvas's layout breakpoints are **768, 1024 and 1280 px** (the responsive ru
 | 1024 | Desktop navigation: the header links, workspace side list and staff side menu appear |
 | 1200 | The configurator's estimate column (BT-03, recorded in the lint file) |
 | 1280 | Tables become real tables (below it they are label/value cards, §6.9) |
-| 1440 | The discount price-preview table that stays cards until 1440 (`cards-xl`) and the finance tab row that loses its end fade; also version 2's ladder pitch (D2) on pages not yet rebuilt |
+| 1440 | The discount price-preview table that stays cards until 1440 (`cards-xl`) and the finance tab row, which fits and has no fade; also version 2's ladder pitch (D2) on pages not yet rebuilt |
 
 | Range | Page gutter | Typical grid |
 |---|---|---|
@@ -539,13 +540,13 @@ The canvas adds three effects that are not elevation: the hovered card's jade gl
 
 ### 5.6 The medallion coins
 
-The canvas draws every rank as a 2D emblem; it does not show the Three.js medallion coins that ship today on the Full tier (OA-2, version 2 §5.6 and §11). Whether they stay on the rebuilt pages is waiting for the owner (§15.17). Until then they stay where they ship, in the same box as the 2D emblem, and the admin and booster bundles contain no 3D code (`CLAUDE.md` §2.2).
+The canvas draws every rank as a 2D emblem; it does not show the Three.js medallion coins that ship today on the Full tier (OA-2, version 2 §5.6 and §11). The rebuilt home page has none (owner, 14 December 2026, card #559). Whether the other pages keep them is waiting for the owner (§15.17). Until then they stay where they ship, in the same box as the 2D emblem, and the admin and booster bundles contain no 3D code (`CLAUDE.md` §2.2).
 
 ---
 
 ## 6. Components: anatomy, variants and states
 
-The design system's component previews and `components/bundle.css` are the reference; the canvas pages use the same rules (class names on a `.pl` root). They are the reference for rebuilding the React components in `frontend/app/ui/`, not a library to import. Components use semantic tokens only, take state from real attributes (`:disabled`, `[aria-invalid="true"]`, `[aria-expanded]`, `[aria-current]`, `[aria-checked]`, `[aria-pressed]`, `[aria-busy]`) and use `class` + `data-*` for variants.
+The design system's component previews and `components/bundle.css` are the reference; the canvas pages use the same rules (class names on a `.pl` root). They are the reference for the React components in `frontend/app/ui/`, not a library to import. Components use semantic tokens only, take state from real attributes (`:disabled`, `[aria-invalid="true"]`, `[aria-expanded]`, `[aria-current]`, `[aria-checked]`, `[aria-pressed]`, `[aria-busy]`) and use `class` + `data-*` for variants.
 
 Universal rules: visible focus ring `outline: 2px solid var(--focus); outline-offset: 2px`, never removed; hover never the only carrier of information; targets per §4.5; transitions on `--duration-fast` (colour) or `--duration-base` (position) with `--ease-out`.
 
@@ -555,8 +556,8 @@ Universal rules: visible focus ring `outline: 2px solid var(--focus); outline-of
 |---|---|
 | **Variants** | `primary` (`.btn.p`): `--action` fill, `--on-action` text, weight 600; hover `--action-hover`. `secondary` (`.btn.s`): `--surface-1` fill, `--text`, 1 px `--line-strong` ring; hover `--surface-2` and `--line-hover`. `ghost` (`.btn.g`): transparent, `--text-muted`; hover `--surface-2` and `--text`; for toolbars and tertiary actions. `danger` (`.btn.d`): transparent, `--danger` text and 1 px ring; hover a 12% danger tint |
 | **Sizes** | `sm` 36 px (padding 12, 14 px text) · default 44 px (padding 18, 15 px) · `lg` 52 px (padding 24, 16 px, `--radius-md`). Icon buttons are square (44 × 44) with an accessible name |
-| **States** | hover (`--duration-fast`) · pressed `scale(0.98)` · focus-visible ring · disabled: `--surface-2` fill, `--text-subtle` text, no ring (ghost: 45% opacity), with the reason visible nearby · busy: the split-portal ring (§6.6), stable label and width, clicks ignored |
-| **Rules** | **One primary per view.** Labels follow §8.4. `<a>` for navigation, `<button>` for actions. There is no money variant: the header wallet button is a secondary button whose balance is champagne |
+| **States** | hover (`--duration-fast`) · pressed `scale(0.98)` · focus-visible ring · disabled: `--surface-2` fill, `--text-subtle` text, a 1 px `--line` edge on every page, so it still reads as a button on a dialog or panel of the same fill; ghost: no edge, `--text-muted` at 45% opacity (both: owner, 22 December 2026, #739; only the edge is built, on staff pages since #694), with the reason visible nearby · busy: the split-portal ring (§6.6) beside the words, `--surface-2` fill with a 1 px `--line-strong` edge, never jade (a busy ghost has no fill and no edge, at full opacity); same width, clicks ignored, keyboard focus kept (`aria-busy` and `aria-disabled`, not `disabled`) (#637, #681) |
+| **Rules** | **One primary per view.** `danger` is for destructive actions on a whole record and for "Discard" or "Leave" in a leave prompt; removing one row is `secondary` `sm` (#636, #695). Labels follow §8.4. `<a>` for navigation, `<button>` for actions. There is no money variant: the header wallet button is a secondary button whose balance is champagne |
 
 **Not-yet-valid primary** (invariant 16): where the form can explain what is missing (a consent box not ticked, a field not filled, a climb not valid), the button stays enabled; pressing it shows the error at the field and moves focus there. A button is disabled only when the action is truly impossible (short balance, paused checkout, frozen wallet), with the reason shown beside it.
 
@@ -564,7 +565,7 @@ Universal rules: visible focus ring `outline: 2px solid var(--focus); outline-of
 
 - **Link** (`.link`): `--action`, underlined with a 3 px offset; hover `--action-hover`. Standalone and in running text. Plain links (navigation, breadcrumbs, footer) are `--text` or `--text-muted` and turn `--action-hover` on hover.
 - **Navigation link** (`.navl`): at least 44 px tall (40 in staff menus), 15 px, `--text-muted`, `--radius-sm`; hover `--surface-2` + `--text`; current `--surface-2` + `--text` + weight 500 + `aria-current`. In a side list the current link also carries a 3 px `--action` bar at its inline start.
-- **Breadcrumbs** (`.crumbs`): 14 px `--text-subtle`, links `--text-muted`, wrap; on record pages and editors.
+- **Breadcrumbs** (`.crumbs`): 14 px `--text-subtle`, links `--text-muted`, wrap; on record pages and editors. Staff pages reached from the side menu have none; a staff record reads Admin / Module / Record, and phones show only "← Parent" (#573).
 - All links go through the portal-aware wrapper (`portal-router.tsx`, invariant 13). External links say they open a new tab.
 
 ### 6.3 Field family
@@ -580,6 +581,7 @@ Error                         ← 13 px --danger, under the control, in aria-des
 |---|---|
 | **Input / Textarea / Select** | 48 px (textarea at least 112 px, vertical resize); hover edge `--line-hover`; focus edge 2 px `--action` plus the focus ring from the keyboard; invalid edge 2 px `--danger`; placeholder `--text-subtle` and only an example. Correct `type`, `inputmode`, `autocomplete` always |
 | **Checkbox** (`.chk`) | A full-width row button with `role="checkbox"` and `aria-checked`: a 22 px box (`--radius-sm` 6 px, 2 px `--line-control` ring) and a 15 px label. Checked: `--action` fill with an `--on-action` tick |
+| **One choice of a few** (`.opt`), in the configurator and order forms (`DynamicForm`) | A native radio group drawn as outlined cards; the chosen card has a 2 px `--action` edge and a check, no radio dot (#643). Other forms, staff editors included, keep the standard radio |
 | **Switch** (`.sw`) | 48 × 28, `role="switch"`, `--surface-3` track with a `--line-control` ring and a `--text-muted` knob; on: `--action` track, `--on-action` knob moved 20 px. Only for settings that apply at once |
 | **Chip** (`.chip`) | 40 px pill, `--surface-2`, 1 px `--line`, 14 px `--text-muted`; hover `--surface-3`; selected (`aria-pressed`): `--action` fill, `--on-action`, 600. Filters only |
 | **Segmented control** (`.seg`) | A `--surface-sunken` track (`--radius-md`, 1 px `--line`, 4 px padding) of options at least 38 px tall, 15 px `--text-muted`; selected `--surface-3`, `--text`, 600, 1 px `--line-strong`. Switches a mode or view at once. **It wraps onto more rows instead of hiding options** (agreed responsive rule) |
@@ -599,11 +601,11 @@ Error                         ← 13 px --danger, under the control, in aria-des
 
 ### 6.5 Navigation-type components
 
-- **Tabs** (`.tabs`, `.tab`): switch sections of one record or page; each is a link with a URL. 48 px, 15 px `--text-muted`; hover `--text`; current `--text`, 600, a 2 px `--action` underline. A 1 px `--line` under the row. **Tab rows never wrap**: one scrolling row (no scrollbar) with a 40 px end fade (36 px below 768). **The selected tab is scrolled into view on load** (the static boards cannot show this; it is required). Where the full row fits (finance tabs from 1440) the fade is removed.
+- **Tabs** (`.tabs`, `.tab`): switch sections of one record or page; each is a link with a URL. 48 px, 15 px `--text-muted`; hover `--text`; current `--text`, 600, a 2 px `--action` underline. A 1 px `--line` under the row. **Tab rows never wrap**: one scrolling row (no scrollbar). Each edge with hidden tabs fades, 40 px wide (36 px below 768); an edge with nothing hidden has no fade, and a selected or focused tab stops clear of both (owner, 22 December 2026, #814; not built yet: the pages fade the end edge only). **The selected tab is scrolled into view on load** (the static boards cannot show this; it is required). Where the full row fits (finance tabs from 1440) there is no fade.
 - **Side list** (`.side`): the workspace and staff navigation (§7.3): group headings 13 px `--text-subtle`, navigation links as §6.2.
 - **Section picker** (`.ws-pick`, `.fin-pick`): below 1024 the side list (or a sub-navigation row such as the finance tabs) becomes one native select or menu button that names the current section.
 - **Steps** (`.steps`): Choose → Details → Review → Pay. 28 px numbered nodes (`--line-control` ring); current: `--action` fill, `--on-action` number, label 600; done: `--action` ring and number, label `--text-muted`; joined by 32 px `--line-strong` separators (12 px below 768). Below 768 the row scrolls and only the current step shows its label; a vertical variant (`.steps.vert`) for narrow panels. `aria-current="step"`.
-- **Pagination:** "Load more" on public grids; numbered Previous/Next on staff tables. Count lines are truthful.
+- **Pagination:** "Load more" on public grids; "Previous" / "Next" on staff tables; on histories, "Newest" and "Older" with the thing listed, such as "Newest activity" and "Older activity" in the wallet (#569). Count lines are truthful.
 - **FAQ rows** (`.faq`): whole-row buttons at least 64 px tall with `aria-expanded`; the question turns `--action-hover` on hover. Terms the user consents to are never hidden in a disclosure.
 
 ### 6.6 Status marks, badges and feedback
@@ -680,8 +682,8 @@ One component (`catalog/rank-ladder.tsx`) on the home climb band, the configurat
 - **Tiles** (`.rk`): one tile per rank of the game, in one row at 1024 and wider, **5 columns from 768 to 1023, 2 columns below 768** (where a tile becomes a row: emblem at the start, name and tag beside it). Each tile: the rank's emblem (smaller below 1024), its name (14 px / 500), on its tier's `--rank-tint-*`, `--radius-lg`. Built as a native radio group per endpoint; keyboard arrows move within it.
 - **Marks:** the Now tile has a 2 px `--rank-1` ring and a "Now" tag in `--rank-1`; the Goal tile a 2 px `--action` ring and a jade "Goal" tag; tiles between them a 1 px `--line-strong` ring. Above the tiles (from 1024) a ramp line at 25% and a span bar from `--rank-1` to `--action` light the climb. A rank at or below Now is disabled as a goal (38% opacity); the current Now tile is never a goal target.
 - **Hover:** an enabled tile rises 3 px and its ring draws over 200 ms (§10.3). Nothing moves under reduced motion.
-- **Summary card** ("Your climb"): From, To (jade), the estimate in champagne labelled "Estimate", "Not reserved. Price and availability are confirmed when you continue.", and "Build this climb". It never moves (§10.2).
-- **Names** break only between words (F-12) while the owner's answer on the canvas's `hyphens: auto` is waiting (§2.3, §15.17).
+- **Summary card** ("Your climb"): From, To (jade), "Estimate" in champagne; on the home page "Priced in the next step" (owner, 14 December 2026, card #559; open point in §15.17), "Not reserved. Price and availability are confirmed when you continue.", and "Build this climb". It never moves (§10.2).
+- **Names** may hyphenate inside a tile (§2.3).
 - **Closed game:** every tile disabled, with the hint "[Game] is not open yet."
 - **Medallions:** §5.6.
 
@@ -695,7 +697,7 @@ One component (`catalog/rank-ladder.tsx`) on the home climb band, the configurat
 |---|---|---|
 | **Storefront** | Skip link · header (§7.2) · `<main id="main" data-register>` · footer | World or Ledger per page |
 | **Customer workspace** | Storefront header · a 240 px side list "Your account" at 1024 and wider (sticky at 24 px from the top), with the main column beside it (flex basis 640) · **below 1024 the side list becomes a labelled select "Account section"** (at most 360 px) on its own row above the page | Ledger |
-| **Pro (booster) and admin** | A **sticky side menu** 248 px wide, full height, on `--surface-sunken` with a `--line` edge at the inline end: logo + "Pro" or "Admin" pill, then the grouped list, which **scrolls inside the menu with a 56 px fade at its bottom**. Beside it a 64 px top bar (search up to 520 px, Notifications, the avatar and name) and `main` (padding 28 / 32 / 64; 24 / 24 / 48 at 768–1023; 20 / 16 / 48 below 768; sections 24 apart) | Ledger, plain (invariant 21) |
+| **Pro (booster) and admin** | A **sticky side menu** 248 px wide, full height, on `--surface-sunken` with a `--line` edge at the inline end: logo + "Pro" or "Admin" pill, then the grouped list, which **scrolls inside the menu with a 56 px fade at its bottom**. Beside it a 64 px top bar (on admin pages "Find a module", up to 520 px; booster pages have no search; Notifications, the avatar and name) and `main` (padding 28 / 32 / 64; 24 / 24 / 48 at 768–1023; 20 / 16 / 48 below 768; sections 24 apart) | Ledger, plain (invariant 21) |
 | **Record** | §6.9 record header inside a workspace or staff shell | Ledger |
 | **Sign-in** | §7.4 | — |
 
@@ -713,14 +715,14 @@ One component (`catalog/rank-ladder.tsx`) on the home climb band, the configurat
 
 ### 7.3 Footer, side lists and staff menus
 
-- **Footer** (a sunken band with hairlines): logo, a one-line description, "Support answers 24/7" where the published terms say so, social tiles, the language button, and four link columns: Games, Buy and sell, Help, Policies. Help sits in the same place on every page (WCAG 3.2.6).
+- **Footer** (a sunken band with hairlines): logo, a one-line description, "Support answers 24/7" (owner, 13 December 2026), social tiles, the language button, and four link columns: Games, Buy and sell, Help, Policies. Help sits in the same place on every page (WCAG 3.2.6).
 - **Customer side list:** Overview, Orders, Messages, Wallet, Selling; "More": Saved items, Reviews, Availability alerts, Notifications, Settings, Your data & privacy. The current item: `--surface-2`, a 3 px jade bar at the inline start, `aria-current="page"`. A detail page marks its parent (an order marks Orders; Security, Sessions, Recovery codes and Preferences mark Settings). No bottom bar and no top workspace tabs: version 2's phone bottom bar (§7.5) ends with the rebuild.
 - **Settings group:** one tab row on both portals, Profile · Security · Sessions · Recovery codes · Preferences (link tabs, §6.5).
 - **Pro menu:** Today, Assigned work, Calendar, Earnings, Wallet, Activity; "Account": Profile, Security.
 - **Admin menu:** Work (Overview, Orders, Messages, Calendar, Activity) · People (Customers, Boosters, Staff) · Money (Finance, Refunds) · Catalog & shop (Catalog editor, Coupons, Discounts, Shop products, Shop deliveries, Suppliers, Accounts inventory, Wanted accounts, Submissions) · Content (News, Site content, Media, Reviews) · System (Reports, Jobs, Alerts, Privacy). No count badges in the menu.
 - **Owner-only modules are left out for everyone else, never shown disabled** (the canvas's own words on Wallet settings: "Only the owner sees this view; other roles never see it, not even disabled"). This covers the Staff and Privacy items, the "Wallet settings" finance tab and picker entry, the Overview audit tab, owner report types and owner content kinds. In an owner session, owner pages show a neutral "Owner" pill in their header.
 - **Staff menus below 1024:** the menu is hidden and "Open navigation" in the top bar opens the same grouped list as a modal sheet from the inline start (the canvas draws the button, not the sheet). The avatar opens a menu with Account settings and Sign out (the canvas draws only the avatar).
-- **Finance** (admin): ten link tabs (Order payments, Withdrawals, Deposits, Wallet activity, Refunds, Seller earnings, Booster earnings, Wallet settings, Payment policy, Reconciliation) under the one h1 "Finance"; below 1024 a labelled select "Finance section" (at most 360 px). From 1440 the row fits and loses its end fade.
+- **Finance** (admin): ten link tabs (Order payments, Withdrawals, Deposits, Wallet activity, Refunds, Seller earnings, Booster earnings, Wallet settings, Payment policy, Reconciliation) under the one h1 "Finance"; below 1024 a labelled select "Finance section" (at most 360 px). From 1440 the row fits and has no fade.
 
 ### 7.4 Page templates
 
@@ -799,7 +801,8 @@ Rank recaps use "Epic II ★1 → Mythic ★1"; plurals come from the locale (`I
 | Waiting on an action | Only after a press: the split-portal ring and a stable label ("Recording your payment…"); double submit blocked. Near money the ring is still (§10.2) |
 | Empty, first time | `.empty`: say what will appear and give one way forward ("No orders yet" · "Explore games"). Inside a card a one-line muted panel is enough |
 | Empty, filtered | Always offer "Clear filters" |
-| Could not load | A `bad` notice (`role="alert"`) with "Try again" and a mono reference; the page frame stays |
+| Could not load | The page keeps its title. One `bad` notice (`role="alert"`) has the page's own sentence ("This request didn't load."), a secondary small "Try again" and, where there is one, a mono reference (#654) |
+| Staff editor on a phone | Below 768 the forms are hidden and a warning notice under the record's own title says "Editing needs a larger screen. Open this page on a computer to make changes." Lists, search and history stay (R-088, #655) |
 | Paused by PLAYORA | An info notice ("Payments are paused. Your order is saved…"); never implies a payment went through; never simulated |
 | Needs your action | A warning notice with one action named for what it does ("You need USD [AMOUNT] more." · "Top up") |
 | Verify to continue | The verify dialog (§6.9) |
@@ -808,7 +811,8 @@ Rank recaps use "Epic II ★1 → Mythic ★1"; plurals come from the locale (`I
 | Connection lost | A warning notice with "Reconnect"; drafts kept |
 | Access removed | A `bad` notice and no record data |
 | Changed under you | A warning notice ("This request changed. Review the current status before acting.") with the refresh action; consent resets |
-| Staff refresh | "Refresh [thing]" (secondary) in staff headers; busy "Refreshing…" disabled. No refresh buttons on customer pages |
+| Customer deletion request | While the retention policy loads, "Loading retention policy…" stands in the space the notice will take, so nothing below it moves (owner, 22 December 2026, #564; not built yet) |
+| Staff refresh | "Refresh [thing]" (secondary) in staff headers; busy "Refreshing…" (§6.1). No refresh buttons on customer pages |
 
 ---
 
@@ -826,7 +830,7 @@ Rank recaps use "Epic II ★1 → Mythic ★1"; plurals come from the locale (`I
 | 2.2.2 | Anything that moves for longer than 5 s has a visible Pause: the home hero (drift and float), the sign-in crossfade. Reduced motion, the account's **Reduce motion** and "Animated scenes: Off" stop them all |
 | 2.3.3 | Pointer-following light and tilt are off under reduced motion |
 | 2.4.1 / 2.4.3 | Skip link to the single `<main>`; DOM order = visual order; route change focuses the h1 |
-| 2.4.7 / 2.4.11 | Focus ring never removed; sticky headers, sticky menus and end fades never cover the focused item; a focused tab scrolls into view |
+| 2.4.7 / 2.4.11 | Focus ring never removed; sticky headers, sticky menus and edge fades never cover the focused item; a focused tab scrolls into view |
 | 2.5.7 / 2.5.8 | No drag-only actions; targets per §4.5 |
 | 3.2.6 | Help in the same place on every page |
 | 3.3.1 / 3.3.3 | Specific inline errors under the field with the fix; the consent error under its box (§6.9) |
@@ -834,7 +838,7 @@ Rank recaps use "Epic II ★1 → Mythic ★1"; plurals come from the locale (`I
 | 3.3.8 | Passwordless; OTP paste and autofill allowed; Google option |
 | 4.1.2 / 4.1.3 | Checkbox rows `role="checkbox"` + `aria-checked`; switches `role="switch"`; status messages in a polite region |
 
-Seven languages including Arabic right to left: use logical properties (inline-start and inline-end; the canvas's `left`/`right`, `padding-right` fades and `margin-left: auto` are built with their logical forms), mirror end fades and the side-menu bar, and keep components working with text about 40% longer and mixed scripts. Publisher art never mirrors.
+Seven languages including Arabic right to left: use logical properties (inline-start and inline-end; the canvas's `left`/`right`, `padding-right` fades and `margin-left: auto` are built with their logical forms), mirror edge fades and the side-menu bar, and keep components working with text about 40% longer and mixed scripts. Publisher art never mirrors.
 
 Not covered by the canvas review (13 December 2026): Arabic and RTL, Safari, real devices, screen readers. Each implementation card checks them for its pages.
 
@@ -898,7 +902,7 @@ Version 2's per-game homepage hero motions (§15.15, cards #456–#465) and the 
 
 ## 11. 3D visual principles and performance constraints
 
-The canvas has no 3D. The Mobile Legends medallion coins that ship today stay where they are until the owner decides whether rebuilt pages keep them (§5.6, §15.17). Whatever the decision, these hold: the coins are the only 3D; they never appear near money; the admin and booster builds contain no 3D scene code (`CLAUDE.md` §2.2), checked by `check-scene-budget.mjs --boundary`; reduced motion, the account's Reduce motion and "Animated scenes: Off" show the 2D emblems; the depth map is never published.
+The canvas has no 3D. The Mobile Legends medallion coins that ship today stay where they are, but not on the rebuilt home page (#559), until the owner decides whether the other rebuilt pages keep them (§5.6, §15.17). Whatever the decision, these hold: the coins are the only 3D; they never appear near money; the admin and booster builds contain no 3D scene code (`CLAUDE.md` §2.2), checked by `check-scene-budget.mjs --boundary`; reduced motion, the account's Reduce motion and "Animated scenes: Off" show the 2D emblems; the depth map is never published.
 
 ### 11.1 Principles
 
@@ -906,7 +910,7 @@ Version 2 §11.1 (`ab38fc79:DESIGN.md`) stands for the coins on the pages that s
 
 ### 11.2 The moments
 
-Version 2 §11.2 stands on the pages that ship it until they are rebuilt: the hero pair on the home page, the ladder endpoints on the configurator and package page, and the rank-up block on a completed boost's order page (the goal emblem in a ringed box, the target rank as data, "Your order is finished.", the coin turning once on the first view at Full tier, everything still by 600 ms, no amount in the card). The canvas draws the rank-up as the order's step track and rank emblems with a progress bar; a card that rebuilds the order page carries the moment across or asks the owner.
+Version 2 §11.2 stands on the pages that ship it until they are rebuilt: the ladder endpoints on the configurator and package page, and the rank-up block on a completed boost's order page (the goal emblem in a ringed box, the target rank as data, "Your order is finished.", the coin turning once on the first view at Full tier, everything still by 600 ms, no amount in the card). The canvas draws the rank-up as the order's step track and rank emblems with a progress bar; a card that rebuilds the order page carries the moment across or asks the owner.
 
 ### 11.3 Budgets and performance rules
 
@@ -938,9 +942,9 @@ Breakpoints: **768, 1024 and 1280** carry the agreed rules; 480, 1200 and 1440 a
 | Storefront header | Logo 20 px, "Open menu", wallet balance without icon | Logo 20 px, "Open menu" | Full navigation | |
 | Customer workspace | "Account section" select above the page | Same | 240 px sticky side list | |
 | Staff shell | "Open navigation" sheet; main padding 20 / 16 / 48 | Same; padding 24 / 24 / 48 | Sticky 248 px menu, list scrolling inside with a bottom fade | |
-| Finance sections | "Finance section" select | Same | Tab row with end fade | Fade removed from 1440 |
+| Finance sections | "Finance section" select | Same | Tab row with edge fades (§6.5) | No fade from 1440 |
 | **Tables** | Cards: label at the start, value at the end | Cards: **30% label column**, values start-aligned | Cards | Tables; cells 10 px at 1280–1439 (`cards-xl` stays cards to 1439) |
-| **Tab rows** | One row, scrolls, 36 px end fade, selected tab scrolled into view on load | One row, 40 px fade, same | Same | Same |
+| **Tab rows** | One row, scrolls, 36 px fade at each edge with hidden tabs, selected tab scrolled into view on load | One row, 40 px fades, same | Same | Same |
 | **Segmented controls** | Wrap onto more rows; never hide options | Wrap | Wrap | Wrap |
 | Steps | One scrolling row, only the current step's label, 12 px separators | Full | | |
 | **Consent confirm** | Always enabled; error under the box (§6.9) | Same | Same | Same |
@@ -963,7 +967,7 @@ The rules in bold are the responsive rules the designer reviewers agreed on #554
 - Recolouring the logo in `--action` or `--money`, stretching it, or setting the wordmark on game art other than the sign-in stage.
 - Jade or champagne outside the places §3.5 lists; a game colour on an action, a money figure, body text or another game's content; violet or lavender anywhere but Mobile Legends' own marks and publisher art; neon, HUD, terminal or glitch styling.
 - Glass panels and `backdrop-filter` blur (the canvas's sign-in card blur waits for the owner, §15.17); gradients on buttons or chrome surfaces.
-- Uppercase letter-spaced kickers or labels; `text-transform: uppercase`; hyphenated rank names.
+- Uppercase letter-spaced kickers or labels; `text-transform: uppercase`; rank names hyphenated outside a rank tile.
 - Motion near money: no count-up, slide, fade, float or glow on a price, balance or total, and no floating card that shows a price.
 - Loops without a visible Pause; motion that ignores reduced motion; scroll-linked or pinned content; scroll-reveal; motion of text; auto-advancing carousels; confetti; flashing.
 - Any 3D other than the medallion coins (§5.6); any 3D in the admin or booster apps.
@@ -1002,7 +1006,7 @@ The canvas is drawn with inline styles and `!important` overrides; the build use
 - One primary button per view; labels match §8.4.
 - Statuses follow §3.6: a word in a pill or beside a dot.
 - Spacing comes from §4.1; World pages alternate bands (§4.2).
-- Tab rows scroll in one row with an end fade and show the selected tab; segmented controls wrap; tables become cards below 1280.
+- Tab rows scroll in one row, fade at each edge with hidden tabs, and show the selected tab; segmented controls wrap; tables become cards below 1280.
 - Loops have a visible Pause and stop under reduced motion.
 - Cold loads measure CLS 0 at 390 and 1440 on the changed routes.
 
@@ -1047,7 +1051,7 @@ Decisions keep their numbers because source comments cite them. The full text of
 | 15.5 | Independent design review (14 November 2026): Playora Sans 400–600 / 100–118, the selection colour, failed pictures without a mark | Stand (§2.1, §3.3, §5.5) |
 | 15.6 | Unslop review (14 November 2026): the stepper, skeletons and the ring loader, **no card lift** | Stepper and loaders stand (§6.5, §6.6). **Card lift returns on World pages** as the canvas draws it, never on a card that shows a price (§6.7, §10.2) |
 | 15.7 | One build (15 November 2026); the depth map never published | Stand |
-| 15.8 | The 15–27 November review (D1–D17, F-12, OA-1 to OA-3, P-1 to P-6) | D2, D3, D14–D16 and P-1/P-4 describe the version 2 ladder and home portal and end with the rebuild (§6.11). F-12 (rank names never split) against the canvas's `hyphens: auto` waits for the owner (§15.17). D5 (no price line in the hero but the visitor's own estimate), D8/D9 (still checks except the payment check, §10.3), D10 and OA-1 to OA-3 (3D limits) stand |
+| 15.8 | The 15–27 November review (D1–D17, F-12, OA-1 to OA-3, P-1 to P-6) | D2, D3, D14–D16 and P-1/P-4 describe the version 2 ladder and home portal and end with the rebuild (§6.11). F-12 (rank names never split) stands outside rank tiles (§2.3). D5 (no price line in the hero but the visitor's own estimate), D8/D9 (still checks except the payment check, §10.3), D10 and OA-1 to OA-3 (3D limits) stand |
 | 15.9 | The split sign-in page (4 December 2026) | The canvas draws the customer sign-in on game art with a crossfade (§7.4); admin and Pro sign-in stay plain |
 | 15.10 | The home hero picture and pair (4 December 2026) | Ends with the home rebuild: the canvas draws a game rail and one hero portal of the selected game's art |
 | 15.11 | The steel sign-in logo (5 December 2026, STEEL255) | The steel plate with pointer light stands on the customer sign-in stage (§10.3) |
@@ -1060,31 +1064,30 @@ Decisions keep their numbers because source comments cite them. The full text of
 
 - **Authority.** "the canva design wich claude design did this will win, we should update the design.md to match it, the design system is playora artifact design system". The canvas and the PLAYORA design-system artifact are the approved design; this file is their written form (§0).
 - **Identity colours.** "no based on canvas that claude design does it, change claude.md and design.md, add these to the 554 card". Jade also marks success and active status labels and discount badges; each game keeps its own colour, the violet Mobile Legends dot and the glows behind game art included; champagne also colours review stars. §3.5 says exactly where. The other identity rules stand: deep green-black ground, dark only, no motion near money, staff panels plain.
-- **Responsive rules** agreed by the designer reviewers on the canvas (ui-ux-pro-max and design-taste-frontend, PASS in round 5): tables become label/value cards below 1280 with the first field as the title and a 30% label column from 768; tab rows never wrap (one scrolling row, end fade, selected tab in view on load); segmented controls wrap; consent confirms stay enabled with the error under the box; the staff side menu is sticky with its list scrolling inside and a bottom fade; breakpoints 768, 1024, 1280 (§4.3, §6.9, §12).
+- **Responsive rules** agreed by the designer reviewers on the canvas (ui-ux-pro-max and design-taste-frontend, PASS in round 5): tables become label/value cards below 1280 with the first field as the title and a 30% label column from 768; tab rows never wrap (one scrolling row, end fade, selected tab in view on load; a fade at both edges since the owner's decision of 22 December 2026, #814, not built yet); segmented controls wrap; consent confirms stay enabled with the error under the box; the staff side menu is sticky with its list scrolling inside and a bottom fade; breakpoints 768, 1024, 1280 (§4.3, §6.9, §12).
 - Where the canvas breaks an audit invariant or a `CLAUDE.md` rule, this file says so in place and the invariant is built: the consent pattern (§6.9), the verify dialog wherever the server asks (§6.9), motion near money (§10.2), the focus ring on inputs (§6.3), no inline styles (§13.2), closed games greyed and not orderable (§5.5, §7.4), no code purchases in the shop filter (§7.4, `CLAUDE.md` §2.2), owner modules left out (§7.3).
 
 ### 15.17 Waiting for the owner
 
-The one list of open owner decisions (it replaces version 2's §15.2, the open items of §15.8, §15.10 and §15.12, and FLOAT256's "Left open" in `docs/progress.md`). The rule applied meanwhile is not an approved decision; it stays the default, and is built even where the canvas differs, until the owner answers.
+The one list of open owner decisions (it replaces version 2's §15.2, the open items of §15.8, §15.10 and §15.12, and FLOAT256's "Left open" in `docs/progress.md`). The rule applied meanwhile is not an approved decision; it stays the default, and is built even where the canvas differs, until the owner answers. Numbers are not reused; answered: 6 (the home rebuild, card #559), 7 (the design system's README, card #821) and 9 (hyphens in rank tiles, card #560, §2.3).
 
 | # | Question | Since | Rule applied meanwhile |
 |---|---|---|---|
-| 1 | Do rebuilt pages keep the Mobile Legends 3D medallion coins? The canvas draws 2D emblems | 13 December 2026 | The coins stay where they ship; a card that rebuilds a page with coins asks the owner first |
+| 1 | Do rebuilt pages keep the Mobile Legends 3D medallion coins? The canvas draws 2D emblems | 13 December 2026 | The coins stay where they ship; a card that rebuilds a page with coins asks the owner first. Answered for the home page: none (14 December 2026, card #559) |
 | 2 | Header search (version 2 item 7) | 12 November 2026 | No header search |
 | 3 | Placeholder game pages indexing (item 8) | 12 November 2026 | Published and indexed, as now |
-| 4 | Final copy review (item 9); the canvas's contact page says "Support hours" where its footer says "Support answers 24/7" | 12 November 2026; 13 December 2026 | Working copy as shipped; amounts, states and promises always from real data; the footer line only where the published terms say so |
+| 4 | Final copy review (item 9) | 12 November 2026 | Working copy as shipped; amounts, states and promises always from real data. Answered for the support line: "Support answers 24/7" on the contact page and in the footer (22 December 2026, card #821). The footer has it; the contact page still prints "Support hours" (card #838) |
 | 5 | The rank-up layout shift on slow networks (§15.8) | 27 November 2026 | As shipped |
-| 6 | On the shipped home page: coins turning on a hover preview and the pair without rank names (§15.10); the plate showing below 1024 (§15.12, FLOAT256) | 4–5 December 2026 | As shipped; the questions end when the home page is rebuilt to the canvas |
-| 7 | The design system's README still states the older colour rules (jade only for action, success as a dot only, champagne only for money) | 13 December 2026 | §3.5 wins; updating the artifact is a separate card |
 | 8 | The canvas's sign-in card uses a 14 px backdrop blur; version 2's "no glass" and the lint ban on `backdrop-filter: blur()` (§13.2) forbid it | 13 December 2026 | No blur: the card is `--surface-2` at 92% |
-| 9 | The canvas's rank tiles allow `hyphens: auto` on rank names; F-12 (27 November 2026) said names never split inside a word | 13 December 2026 | F-12: names break only between words (§2.3, §6.11) |
+| 10 | May the home page's "Your climb" card show an amount? The owner's answer on #559 is "Priced in the next step" instead of a price; the merged page shows the estimate when the ranks alone price the climb, and D5 (§15.8) allows the visitor's own estimate | 22 December 2026 | As merged: the estimate when there is one, otherwise the words |
 
 ---
 
 ## Appendix — sources
 
-- The canvas **PLAYORA redesign**, version `1797153248-209e`, and the **PLAYORA design-system artifact**, version `1797121160-f058` (§0).
+- The canvas **PLAYORA redesign**, version `1797941981-8ac5`, and the **PLAYORA design-system artifact**, version `1797941955-c6bb` (§0).
 - Version 2 of this file, Direction C (27 November 2026): `git show ab38fc79:DESIGN.md`. Version 1: [review-2026-11-15/retired/DESIGN-2026-11-15.md](docs/redesign/review-2026-11-15/retired/DESIGN-2026-11-15.md).
 - Invariants: [00-audit.md](docs/redesign/00-audit.md) §5. Process: [DESIGN_CHANGE_GATE.md](docs/redesign/DESIGN_CHANGE_GATE.md); owner decisions and releases in [AGENTS.md](AGENTS.md); the card for this version: #554.
 - Owner and review records of version 2: [owner-answers.md](docs/redesign/review-2026-11-15/owner-answers.md), [owner-decisions.md](docs/redesign/review-2026-11-15/owner-decisions.md), [register.md](docs/redesign/review-2026-11-15/register.md).
+- Brought up to date with the merged pages up to `main` 820b890a and the owner's answers up to 22 December 2026 (card #821).
 - Contrast values in §3.4 come from the design-system token hex values with the WCAG 2.x relative-luminance formula (13 December 2026).
