@@ -1,9 +1,10 @@
 import type { Translator } from "../i18n/runtime";
 import { useI18n } from "../i18n/provider";
-import { type ReactNode, type Ref } from "react";
+import { useRef, type ReactNode, type Ref } from "react";
 import { APIError, errorMessage } from "../identity/api";
 import { Icon, type IconName } from "./icon";
 import { PortalLoader } from "./loading";
+import { useRecoverFocus } from "./recover-focus";
 import { useRetryPending } from "./retry-button";
 import "./feedback.css";
 
@@ -112,9 +113,12 @@ export function RegionError({
   const waiting = useRetryPending(
     error instanceof APIError ? error.retryAt : undefined,
   );
+  const alert = useRef<HTMLParagraphElement>(null);
+  // The wait disables the pressed button: focus goes to the error (#753).
+  useRecoverFocus(waiting, () => (waiting ? alert.current : null));
   return (
     <div className="ui-region-error">
-      <p role="alert">
+      <p role="alert" ref={alert}>
         <Icon name="warning" />
         <span>{regionErrorMessage(error, message, t)}</span>
       </p>

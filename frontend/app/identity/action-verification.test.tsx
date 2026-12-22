@@ -442,3 +442,114 @@ it("keeps focus on the busy Send email code (#681)", async () => {
   verify("123456", "Email verification code");
   await expect(pending).resolves.toEqual({ saved: true });
 });
+
+// Card #753: a cooldown disables the button that was pressed, so focus goes to
+// the code field (older effects already do that; these cases guard it), or to
+// the error while there is no field yet.
+function limit(f: ReturnType<typeof fixture>, path: string) {
+  const real = f.fetcher.getMockImplementation();
+  if (!real) throw new Error("Expected the fixture fetcher");
+  f.fetcher.mockImplementation((url, options) =>
+    url.endsWith(path)
+      ? Promise.resolve(
+          Response.json(
+            { code: "rate_limited" },
+            { status: 429, headers: { "Retry-After": "60" } },
+          ),
+        )
+      : real(url, options),
+  );
+  return () => {
+    f.fetcher.mockImplementation(real);
+  };
+}
+async function dismiss(pending: Promise<unknown>) {
+  const rejected = expect(pending).rejects.toMatchObject({
+    code: "verification_cancelled",
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Cancel and keep editing" }),
+  );
+  await rejected;
+}
+it("moves focus to the error when the first code request must wait (#753)", async () => {
+  const f = fixture("customer", false);
+  limit(f, "/email/request");
+  mount();
+  const pending = action();
+  const send = await screen.findByRole("button", { name: "Send email code" });
+  send.focus();
+  fireEvent.click(send);
+  const alert = await screen.findByRole("alert");
+  await waitFor(() => {
+    expect(alert).toHaveFocus();
+  });
+  expect(
+    screen.getByRole("button", { name: /Request code in/ }),
+  ).toBeDisabled();
+  await dismiss(pending);
+});
+it.each([
+  ["starts a cooldown", false],
+  ["is refused with a wait", true],
+])(
+  "moves focus to the code field when a resend %s (#753)",
+  async (_, refused) => {
+    const f = fixture("customer", false);
+    const real = f.fetcher.getMockImplementation();
+    if (!real) throw new Error("Expected the fixture fetcher");
+    // The first code may be resent at once.
+    f.fetcher.mockImplementationOnce(real);
+    f.fetcher.mockImplementation((url, options) =>
+      url.endsWith("/email/request")
+        ? Promise.resolve(
+            Response.json({
+              challenge_id: "first-challenge",
+              retry_after_seconds: 0,
+              expires_in_seconds: 600,
+            }),
+          )
+        : real(url, options),
+    );
+    mount();
+    const pending = action();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Send email code" }),
+    );
+    const resend = await screen.findByRole("button", { name: "Resend code" });
+    await waitFor(() => {
+      expect(resend).toBeEnabled();
+    });
+    f.fetcher.mockImplementation(real);
+    if (refused) limit(f, "/email/request");
+    resend.focus();
+    fireEvent.click(resend);
+    expect(
+      await screen.findByRole("button", { name: /Resend code in/ }),
+    ).toBeDisabled();
+    await waitFor(() => {
+      expect(screen.getByLabelText("Email verification code")).toHaveFocus();
+    });
+    await dismiss(pending);
+  },
+);
+it.each([
+  ["a wrong code", false],
+  ["a wait before the next try", true],
+])("moves focus to the code field after %s (#753)", async (_, wait) => {
+  const f = fixture();
+  if (wait) limit(f, "/mfa/verify");
+  mount();
+  const pending = action();
+  const input = await screen.findByLabelText("Six-digit authenticator code");
+  fireEvent.change(input, { target: { value: "000000" } });
+  const submit = screen.getByRole("button", { name: "Verify and continue" });
+  submit.focus();
+  fireEvent.click(submit);
+  await screen.findByRole("alert");
+  await waitFor(() => {
+    expect(input).toHaveFocus();
+  });
+  if (wait) expect(submit).toBeDisabled();
+  await dismiss(pending);
+});

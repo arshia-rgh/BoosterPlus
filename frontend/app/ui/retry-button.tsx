@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { nearestAlert, useRecoverFocus } from "./recover-focus";
 
 export function useRetryPending(deadline: number | undefined) {
   // A deterministic first render avoids server/browser clock hydration differences.
@@ -31,8 +32,14 @@ export function RetryButton({
   secondary?: boolean;
 }) {
   const pending = useRetryPending(deadline);
+  const button = useRef<HTMLButtonElement>(null);
+  // The wait disables the pressed button: focus goes to its error (#753).
+  useRecoverFocus(pending, () =>
+    pending ? nearestAlert(button.current) : null,
+  );
   return (
     <button
+      ref={button}
       className={secondary ? "button compact secondary" : "button"}
       type="button"
       // Busy stays focusable and ignores presses (#681).

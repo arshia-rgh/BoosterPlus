@@ -382,3 +382,56 @@ it("keeps focus on the busy Download and ignores a second press (#681)", async (
   finish({ report, audit_id: "audit" });
   await screen.findByText("Report page downloaded. Audit reference: audit");
 });
+
+// Card #753: the pager goes away while the next page loads, so focus follows
+// the work: the loading line, then the new page's heading or the error.
+it.each(["next page", "error"])(
+  "keeps focus on the report when the pager loads the %s (#753)",
+  async (result) => {
+    await preview();
+    let finish: () => void = () => undefined;
+    vi.mocked(post).mockReturnValueOnce(
+      new Promise<Report>((resolve, reject) => {
+        finish = () => {
+          if (result === "error") reject(new APIError("Reports are down."));
+          else
+            resolve({
+              ...report,
+              next: "",
+              query: { ...report.query, after: report.next },
+            });
+        };
+      }),
+    );
+    const next = screen.getByRole("button", { name: "Next report page" });
+    next.focus();
+    fireEvent.click(next);
+    expect(await screen.findByRole("status")).toHaveFocus();
+    finish();
+    if (result === "error") {
+      const alert = await screen.findByRole("alert");
+      await waitFor(() => {
+        expect(alert).toHaveFocus();
+      });
+    } else
+      expect(
+        await screen.findByRole("heading", { name: /^Preview: 1 record/ }),
+      ).toHaveFocus();
+  },
+);
+it("moves focus to the result when the download button gives way to it (#753)", async () => {
+  await preview();
+  fireEvent.change(screen.getByLabelText("Reason for export"), {
+    target: { value: "Review operations" },
+  });
+  vi.mocked(post).mockResolvedValueOnce({ report, audit_id: "audit" });
+  const download = screen.getByRole("button", {
+    name: "Download this page (.json)",
+  });
+  download.focus();
+  fireEvent.click(download);
+  const result = await screen.findByText(
+    "Report page downloaded. Audit reference: audit",
+  );
+  expect(result.closest('[role="status"]')).toHaveFocus();
+});
