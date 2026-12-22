@@ -495,6 +495,7 @@
     border: 1px solid var(--line-control);
     background: transparent;
     color: var(--text-muted);
+    box-shadow: none;
     opacity: 1;
     cursor: pointer;
   }

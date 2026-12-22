@@ -17,7 +17,7 @@ it("draws a disabled admin button on surface-2 with subtle text", () => {
   const fill = sheet.indexOf('[data-variant="primary"]) {');
   const disabled = block(
     sheet,
-    '.admin-app .button:is(:disabled, [aria-disabled="true"])',
+    '.admin-app\n    .button:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"])',
   );
   expect(fill).toBeGreaterThan(-1);
   expect(disabled.start).toBeGreaterThan(fill);
@@ -28,6 +28,8 @@ it("draws a disabled admin button on surface-2 with subtle text", () => {
   expect(disabled.body).toContain("color: var(--text-subtle);");
   // A faint edge, so it keeps its shape on surface-2 admin panels.
   expect(disabled.body).toContain("border-color: var(--line);");
+  // The border is that edge, so the shared inset one (#739) must not add to it.
+  expect(disabled.body).toContain("box-shadow: none;");
   expect(disabled.body).not.toContain("opacity");
   // Busy keeps its own #637 rule, which must still come after.
   expect(
@@ -50,4 +52,42 @@ it("keeps the storefront dimming below the shared disabled look", () => {
   );
   expect(shared.body).toContain("background: var(--surface-2);");
   expect(shared.body).toContain("opacity: 1;");
+});
+
+// Card #739: a disabled button had the same fill as a surface-2 dialog or menu
+// and vanished; a disabled ghost was dimmed twice.
+it("keeps a disabled button's edge, and dims a disabled ghost once", () => {
+  const controls = readFileSync("app/ui/controls.css", "utf8");
+  expect(
+    block(
+      controls,
+      ':is(.btn, .ui-button, .button):is(:disabled, [aria-disabled="true"])',
+    ).body,
+  ).toContain("box-shadow: inset 0 0 0 1px var(--line);");
+  expect(controls).toMatch(
+    /\[data-variant="text"\]\s*\):is\(:disabled, \[aria-disabled="true"\]\) \{\s*background: transparent;\s*opacity: 0\.45;\s*color: var\(--text-muted\);\s*box-shadow: none;/,
+  );
+  // A busy ghost is aria-disabled too, but keeps its own colour.
+  expect(controls).toMatch(
+    /\[data-variant="text"\]\s*\)\[aria-busy="true"\] \{\s*box-shadow: none;\s*opacity: 1;\s*color: var\(--text-subtle\);/,
+  );
+  expect(readFileSync("app/admin/shell.css", "utf8")).toMatch(
+    /\):not\(\[aria-busy="true"\]\) \{\s*border-color: transparent;\s*background: transparent;\s*opacity: 0\.45;\s*color: var\(--text-muted\);/,
+  );
+  // The boosting "Continue" outline draws its own border: one edge, not two.
+  expect(
+    block(
+      readFileSync("app/catalog/configurator.css", "utf8"),
+      '.selection-card-continue[aria-disabled="true"]',
+    ).body,
+  ).toContain("box-shadow: none;");
+  // Danger-text buttons share the disabled look instead of staying red.
+  block(
+    readFileSync("app/reviews/form.css", "utf8"),
+    ".btn.review-withdraw:not(:disabled)",
+  );
+  block(
+    readFileSync("app/ui/leave-prompt.css", "utf8"),
+    ".leave-prompt .leave-prompt-leave:not(:disabled)",
+  );
 });

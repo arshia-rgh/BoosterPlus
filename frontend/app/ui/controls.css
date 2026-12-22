@@ -396,17 +396,19 @@
   :is(.btn, .ui-button, .button):is(:disabled, [aria-disabled="true"]) {
     background: var(--surface-2);
     color: var(--text-subtle);
-    box-shadow: none;
+    box-shadow: inset 0 0 0 1px var(--line);
     opacity: 1;
     cursor: not-allowed;
   }
-  /* A disabled ghost keeps no ground. */
+  /* A disabled ghost keeps no ground and no edge. */
   :is(.btn, .ui-button, .button):is(
       [data-variant="quiet"],
       [data-variant="text"]
     ):is(:disabled, [aria-disabled="true"]) {
     background: transparent;
     opacity: 0.45;
+    color: var(--text-muted);
+    box-shadow: none;
   }
   /* A busy ghost keeps focus, so it keeps its ring at full strength, and
      like an idle ghost it draws no edge (#681). */
@@ -416,6 +418,7 @@
     )[aria-busy="true"] {
     box-shadow: none;
     opacity: 1;
+    color: var(--text-subtle);
   }
   /* Busy keeps the disabled fill but holds its shape on a surface-2 ground
      (dialogs, admin cards), where that fill alone would vanish (#637). */
