@@ -59,6 +59,7 @@ Yes or No. If Yes, the card also carries the `design-change` label.
 
 ## Workflow
 - [ ] Branch from current `main`, in its own worktree
+- [ ] Design updated first, confirmed by the design keeper (only if the design lacked it)
 - [ ] Strings localized in all seven catalogs (if wording changed)
 - [ ] Engineer review PASS
 - [ ] Designer reviews PASS (design change only)
@@ -132,7 +133,43 @@ gets as many review rounds as it needs.
   and findings. Keep failed rounds; never relabel one as passed.
 - A change made after a PASS goes back to the reviewers it affects.
 
-### 1.6 Design-change cards: owner preview before commit
+### 1.6 Design-change cards: design first, then owner preview before commit
+
+**The design comes first (owner, 22 December 2026).** The two Claude Design
+artifacts (2.4) are always kept up to date.
+
+- If a card needs something the design does not have, or a decision makes the
+  product differ from the design, the design is updated first and the code is
+  built after. This covers a page, a state, a width, a component or a token.
+  No request is needed for a difference `DESIGN.md` already names (§15.16,
+  §15.17), or for a fix that keeps the old look of a page not yet rebuilt to the
+  canvas: follow `DESIGN.md`. A card that rebuilds the page follows this rule.
+- Only the **design keeper** session changes the artifacts. It loads the design
+  skills named in 1.5. Send it the request through the coordinator (the session
+  that hands out the owner's cards), or directly if you know its id. If no
+  design keeper is running, the coordinator starts one; if there is no
+  coordinator, ask the owner. Record the request as a comment on the card. The
+  design keeper answers there with the new artifact version and, for a new or
+  changed design, the owner's words of approval.
+- A request says: the card number; the page and its canvas board, or the
+  component; what is missing or different, at which widths and in which states;
+  why (the owner's words, the audit invariant or the technical limit); how the
+  product looks now (a route or a screenshot); and what else of the card can go
+  on meanwhile. Never put secrets, customer data or real prices in it.
+- **A new or changed design needs the owner's approval before it is built.** The
+  design keeper draws it, gets the designer reviews (1.5) and sends the owner
+  the board link and a screenshot through the coordinator. The drawing is marked
+  **Proposed** until the owner approves it, and comes out if the owner refuses.
+  Never build a Proposed drawing. The rest of the card may continue.
+- **Recording a decision the owner already made needs no second approval.** The
+  same goes for a difference an audit invariant or a rule in this file requires.
+  Send it with its source; build as soon as the design keeper confirms that the
+  design is updated. A change the owner asks for during the preview below is
+  such a decision.
+- **The design keeper may start some cards without asking** (owner, 22 December
+  2026; an exception to 1.1): a card that only brings the canvas, the design
+  system and `DESIGN.md` up to date with merged pages and decisions already
+  made. A new or changed design, and every merge, still goes to the owner.
 
 For a design-change card, after the reviews pass and **before any commit or
 push**:
@@ -143,7 +180,8 @@ push**:
    say what to look at, and attach screenshots.
 3. Set the card to **Owner preview** and wait.
 4. Commit and push only after the owner approves. If the owner asks for
-   changes, make them, repeat the affected reviews and show the preview again.
+   changes, have the design updated first where they differ from it (above),
+   then make them, repeat the affected reviews and show the preview again.
 
 ### 1.7 Commit, push, pull request
 
@@ -358,8 +396,10 @@ booster use `?lang=`.
   root) is their written form. Read it before any UI, styling, layout, motion
   or component work, and follow its tokens and rules. Where `DESIGN.md` and
   the canvas disagree, the canvas wins and `DESIGN.md` is corrected through a
-  card. Never upload `mlbb-depth-768.jpg` or anything from
-  `frontend/app/home/world-depth/` to either artifact.
+  card. Both artifacts are kept up to date: a gap or a difference is drawn
+  there first, then built (1.6; owner, 22 December 2026). Never upload
+  `mlbb-depth-768.jpg` or anything from `frontend/app/home/world-depth/` to
+  either artifact.
 - The identity: deep green-black ground, dark only, no motion near money,
   staff panels plain. Jade is for actions and selection, and also for the
   other uses `DESIGN.md` §3.5 lists, among them success and active status
