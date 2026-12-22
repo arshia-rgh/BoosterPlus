@@ -113,7 +113,8 @@ func (s *Service) issueSessionAt(ctx context.Context, tx *ent.Tx, account *ent.U
 	}
 	token := randomToken()
 	lifetime := sessionLifetime(portal)
-	_, err := tx.AuthSession.Create().SetID(randomToken()).SetPortal(string(portal)).SetUserID(account.ID).SetTokenHash(s.sessionDigest(portal, token)).SetAuthVersion(account.AuthVersion).SetAuthenticatedAt(authenticatedAt).SetCreatedAt(now).SetLastSeenAt(now).SetExpiresAt(now.Add(lifetime)).Save(ctx)
+	label := deviceFrom(ctx)
+	_, err := tx.AuthSession.Create().SetID(randomToken()).SetPortal(string(portal)).SetUserID(account.ID).SetTokenHash(s.sessionDigest(portal, token)).SetAuthVersion(account.AuthVersion).SetAuthenticatedAt(authenticatedAt).SetCreatedAt(now).SetLastSeenAt(now).SetExpiresAt(now.Add(lifetime)).SetBrowserFamily(label.browser).SetOsFamily(label.os).Save(ctx)
 	return token, err
 }
 

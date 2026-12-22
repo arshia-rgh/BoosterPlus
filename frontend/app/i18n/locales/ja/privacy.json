@@ -19,7 +19,8 @@
     "ownerHoldReason": "オーナー保留の理由",
     "iReviewedThisActionCurrentPolicyAnd": "この操作、現行ポリシー、保持される記録を確認しました。",
     "cancelMyPendingRequestBeforeErasureBegins": "消去開始前に保留中の申請を取り消す",
-    "couldNotLoadPrivacyRequests": "プライバシーに関するリクエストを読み込めませんでした。"
+    "couldNotLoadPrivacyRequests": "プライバシーに関するリクエストを読み込めませんでした。",
+    "couldNotLoadRetentionPolicy": "保存ポリシーを読み込めませんでした。"
   },
   "copy": {
     "profile": "プロフィール",
@@ -81,20 +82,33 @@
     "confirmOnlyAfterPrivateObjectPurgesAreVerifiedRetainedEvidenceAndBackupsRemainGovernedByThePublished": "非公開オブジェクトの完全削除を検証した後にのみ確認してください。保持する証拠とバックアップには引き続き公開ポリシーが適用されます。",
     "recheckCurrentHoldsAndPolicyBeforeProceeding": "続行前に現在の保留とポリシーを再確認してください。",
     "retentionPolicy": "保存ポリシー",
-    "loadingRetentionPolicy": "保存ポリシーを読み込み中…"
+    "loadingRetentionPolicy": "保存ポリシーを読み込み中…",
+    "readPrivacyPolicy": "プライバシーポリシーを読む",
+    "owner": "オーナー",
+    "lead": "データをダウンロードするか、アカウントの削除を申請できます。",
+    "retentionSummary": "注文とウォレットの記録は、保存ポリシーで定めた期間保管します。",
+    "columnRequest": "申請",
+    "columnStatus": "状態",
+    "columnDate": "日付",
+    "columnAction": "操作",
+    "accountDeletion": "アカウント削除",
+    "customer": "顧客",
+    "applying": "適用中…",
+    "recentCheck": "操作には、認証アプリまたはメールによる直近の確認が必要です。",
+    "keepRequest": "申請を残す",
+    "close": "閉じる"
   },
   "messages": {
     "dataCategory": "データカテゴリ",
     "retentionPolicy": "保存ポリシー · {{label}}",
     "backupPolicy": "バックアップポリシー: {{policy}}",
     "minimumDays": "最低保存日数: 財務 {{financial}}、紛争 {{disputes}}、監査 {{audit}}、サポート {{support}}、申請の猶予 {{grace}}。",
-    "request": "申請 {{id}}",
-    "customer": "顧客 {{id}}",
-    "status": "状態: {{state}}",
     "earliest": "最も早い保存期限: <time/>。消去前に進行中の記録を再確認します。",
     "action": "操作",
-    "selectedAction": "選択した操作: {{action}}",
     "downloadMore_other": "{{countLabel}}件の記録をダウンロードしました。監査 {{audit}}。このカテゴリにはまだ記録があります。",
-    "downloadComplete_other": "{{countLabel}}件の記録をダウンロードしました。監査 {{audit}}。カテゴリは完了しました。続けるには別のカテゴリを選んでください。"
+    "downloadComplete_other": "{{countLabel}}件の記録をダウンロードしました。監査 {{audit}}。カテゴリは完了しました。続けるには別のカテゴリを選んでください。",
+    "requestId": "申請 <id>{{id}}</id>",
+    "customerStatus": "顧客 <id>{{id}}</id> · 状態: {{state}}",
+    "actionResult": "選択した操作: {{action}}。状態: {{state}}"
   }
 }

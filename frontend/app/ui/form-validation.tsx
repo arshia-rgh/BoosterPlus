@@ -280,6 +280,7 @@ export function TextField({
   help,
   defaultValue,
   missing,
+  placeholder,
 }: {
   name: string;
   label: string;
@@ -293,6 +294,8 @@ export function TextField({
   defaultValue?: string | undefined;
   /** The inline message when the field is left empty ("Enter your email address"). */
   missing?: string;
+  /** An example value (the sign-in boards); never instead of the label. */
+  placeholder?: string | undefined;
 }) {
   const { t, locale } = useI18n("ui");
   const id = useId();
@@ -325,6 +328,7 @@ export function TextField({
         maxLength={maxLength}
         inputMode={inputMode}
         pattern={pattern}
+        placeholder={placeholder}
         data-missing={missing}
         aria-invalid={error ? true : undefined}
         aria-describedby={described}

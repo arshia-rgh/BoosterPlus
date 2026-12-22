@@ -68,14 +68,17 @@ it("opens the customer card first, with the picture and wordmark stage hidden fr
   expect(panel).toHaveAttribute("data-register", "ledger");
   expect(panel).toContainElement(screen.getByRole("heading", { level: 1 }));
   expect(controls).toHaveClass("sign-in-controls");
-  expect(
-    within(controls as HTMLElement).getByRole("button", {
-      name: "Pause background motion",
-    }),
-  ).toBeInTheDocument();
-  expect(
-    within(controls as HTMLElement).getByRole("combobox", { name: "Language" }),
-  ).toBeInTheDocument();
+  // The board's pill: an icon and "Pause", named in full; the language is
+  // in the card's footer row (sign-in-forms.tsx), not on the stage.
+  const pause = within(controls as HTMLElement).getByRole("button", {
+    name: "Pause background motion",
+  });
+  expect(pause).toHaveTextContent("Pause background motion");
+  expect(pause.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  expect(pause.querySelector(".visually-hidden")).toHaveTextContent(
+    "background motion",
+  );
+  expect(screen.queryByRole("combobox", { name: "Language" })).toBeNull();
   expect(container.querySelector("aside, section, figure")).toBeNull();
   expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
 });
@@ -95,17 +98,14 @@ it.each([
     );
     const layout = container.querySelector(".sign-in-layout");
     expect(layout).toHaveAttribute("data-layout", "column");
-    const [mark, panel, language] = Array.from(layout?.children ?? []);
-    expect(layout?.children).toHaveLength(3);
+    const [mark, panel] = Array.from(layout?.children ?? []);
+    expect(layout?.children).toHaveLength(2);
     expect(mark).toHaveClass("sign-in-mark");
     expect(mark?.querySelector("img")).toHaveAttribute("alt", "PLAYORA");
     expect(mark?.querySelector(".staff-pill")).toHaveTextContent(pill);
     expect(panel).toHaveClass("sign-in-panel");
     expect(panel).toHaveAttribute("data-register", "ledger");
     expect(panel).toContainElement(screen.getByRole("heading", { level: 1 }));
-    expect(language).toContainElement(
-      screen.getByRole("combobox", { name: "Language" }),
-    );
     // No game art, no steel plate and no motion control for staff.
     expect(
       container.querySelector(".sign-in-art, .sign-in-brand, picture, svg"),
@@ -158,9 +158,6 @@ it("holds the pictures still and hides the Pause control with Animated scenes: O
   expect(
     screen.getByRole("button", { name: "Pause background motion" }),
   ).toHaveAttribute("data-still", "true");
-  expect(
-    screen.getByRole("combobox", { name: "Language" }),
-  ).toBeInTheDocument();
 });
 
 it("waits during the loader, plays once, then settles still", () => {
@@ -234,7 +231,7 @@ it("draws no art and no Pause where the root provides no scene (the staff builds
   expect(screen.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });
 
-it("keeps the measured height of Pause and the language free under the card, so larger text never covers it", () => {
+it("keeps the measured height of Pause free under the card, so larger text never covers it", () => {
   vi.stubGlobal(
     "ResizeObserver",
     class {

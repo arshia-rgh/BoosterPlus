@@ -47,3 +47,10 @@ it("reveals the accessible same-device fallback only on request and removes it w
   unmount();
   expect(container.innerHTML).toBe("");
 });
+
+it("numbers the setup steps for Settings and still hides the key until asked", () => {
+  const { container } = render(<MFASetup enrollment={enrollment} steps />);
+  expect(screen.getAllByRole("listitem")).toHaveLength(3);
+  expect(screen.getByText("Open your authenticator app.")).toBeVisible();
+  expect(container.innerHTML).not.toContain(secret);
+});

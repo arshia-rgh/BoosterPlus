@@ -41,7 +41,7 @@ async function inStorefrontSheet(page, check) {
 }
 
 // Sign-in pages have no header (card #558, DESIGN §7.4): every portal's
-// language control there is the select beside the card.
+// language control there is the select in the card's footer row.
 function signInLanguage(page) {
   return page.locator(".sign-in-language").getByRole("combobox");
 }
@@ -196,7 +196,7 @@ export async function localizationJourney(
         ) {
           await page
             .getByRole("button", {
-              name: catalog.emailRecoveryDialog.lostAccessToYourEmail,
+              name: catalog.emailRecoveryDialog.cantSignIn,
             })
             .click();
           const dialog = page.getByRole("dialog", {
@@ -299,12 +299,13 @@ export async function localizationJourney(
         }
       }
       // Old `?lang=` links still work: the storefront moves them to the path.
-      await page.goto(`${origin}/account/preferences?lang=ar`);
+      // The account language picker is on Profile for customers and on
+      // Preferences for staff (card #564).
+      const tab = portal === "customer" ? "settings" : "preferences";
+      await page.goto(`${origin}/account/${tab}?lang=ar`);
       if (portal === "customer")
-        assert.equal(new URL(page.url()).pathname, "/ar/account/preferences");
-      const preference = page
-        .locator('[aria-labelledby="display-preferences-title"]')
-        .getByRole("combobox");
+        assert.equal(new URL(page.url()).pathname, `/ar/account/${tab}`);
+      const preference = page.locator("#settings-language");
       await expect(preference).toHaveValue("ar");
       await fits(page, preference);
       await hydrated(page);
@@ -312,7 +313,7 @@ export async function localizationJourney(
       await expect(page.locator("html")).toHaveAttribute("lang", "ru");
       assert.equal(
         new URL(page.url()).pathname,
-        `${portal === "customer" ? "/ru" : ""}/account/preferences`,
+        `${portal === "customer" ? "/ru" : ""}/account/${tab}`,
       );
       if (portal === "customer") {
         // Workspace pages have no footer (card #558): the header's globe

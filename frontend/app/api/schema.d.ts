@@ -7909,6 +7909,10 @@ export interface components {
         expires_at: string;
         current: boolean;
         portal: components["schemas"]["AuthPortal"];
+        /** @description Optional (card #564). Browser family derived from the User-Agent when the session was issued: Chrome, Safari, Firefox, Edge, Opera, Samsung Internet or Other. Empty or absent means unknown. Never a version or the raw header. */
+        browser_family?: string;
+        /** @description Optional (card #564). OS family derived the same way: Windows, macOS, iOS, iPadOS, Android, Linux, ChromeOS or Other. Empty or absent means unknown. */
+        os_family?: string;
       }[];
     };
     Users: {

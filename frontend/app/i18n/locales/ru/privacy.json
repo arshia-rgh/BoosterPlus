@@ -19,7 +19,8 @@
     "ownerHoldReason": "Причина ограничения владельца",
     "iReviewedThisActionCurrentPolicyAnd": "Я проверил это действие, действующую политику и сохраняемые записи.",
     "cancelMyPendingRequestBeforeErasureBegins": "Отменить мой ожидающий запрос до начала удаления",
-    "couldNotLoadPrivacyRequests": "Не удалось загрузить ваши запросы о конфиденциальности."
+    "couldNotLoadPrivacyRequests": "Не удалось загрузить запросы о конфиденциальности.",
+    "couldNotLoadRetentionPolicy": "Не удалось загрузить политику хранения данных."
   },
   "copy": {
     "profile": "Профиль",
@@ -81,19 +82,29 @@
     "confirmOnlyAfterPrivateObjectPurgesAreVerifiedRetainedEvidenceAndBackupsRemainGovernedByThePublished": "Подтверждайте только после проверки окончательного удаления личных объектов. Сохранённые доказательства и резервные копии по-прежнему регулируются опубликованной политикой.",
     "recheckCurrentHoldsAndPolicyBeforeProceeding": "Перед продолжением повторно проверьте действующие ограничения и политику.",
     "retentionPolicy": "Политика хранения",
-    "loadingRetentionPolicy": "Загрузка политики хранения…"
+    "loadingRetentionPolicy": "Загрузка политики хранения…",
+    "readPrivacyPolicy": "Прочитать нашу политику конфиденциальности",
+    "owner": "Владелец",
+    "lead": "Скачайте свои данные или попросите нас удалить ваш аккаунт.",
+    "retentionSummary": "Мы храним записи о заказах и кошельке в течение сроков, указанных в нашей политике хранения.",
+    "columnRequest": "Запрос",
+    "columnStatus": "Статус",
+    "columnDate": "Дата",
+    "columnAction": "Действие",
+    "accountDeletion": "Удаление аккаунта",
+    "customer": "Клиент",
+    "applying": "Применение…",
+    "recentCheck": "Для действий нужна недавняя проверка через приложение-аутентификатор или по электронной почте.",
+    "keepRequest": "Оставить запрос",
+    "close": "Закрыть"
   },
   "messages": {
     "dataCategory": "Категория данных",
     "retentionPolicy": "Политика хранения · {{label}}",
     "backupPolicy": "Политика резервного копирования: {{policy}}",
     "minimumDays": "Минимум дней: финансы {{financial}}; споры {{disputes}}; аудит {{audit}}; поддержка {{support}}; льготный срок запроса {{grace}}.",
-    "request": "Запрос {{id}}",
-    "customer": "Клиент {{id}}",
-    "status": "Статус: {{state}}",
     "earliest": "Самая ранняя дата окончания хранения: <time/>. Перед удалением активные записи проверяются повторно.",
     "action": "Действие",
-    "selectedAction": "Выбранное действие: {{action}}",
     "downloadMore_one": "Скачано записей: {{countLabel}}. Аудит {{audit}}. В этой категории остались записи.",
     "downloadMore_few": "Скачано записей: {{countLabel}}. Аудит {{audit}}. В этой категории остались записи.",
     "downloadMore_many": "Скачано записей: {{countLabel}}. Аудит {{audit}}. В этой категории остались записи.",
@@ -101,6 +112,9 @@
     "downloadComplete_one": "Скачано записей: {{countLabel}}. Аудит {{audit}}. Категория завершена; выберите другую для продолжения.",
     "downloadComplete_few": "Скачано записей: {{countLabel}}. Аудит {{audit}}. Категория завершена; выберите другую для продолжения.",
     "downloadComplete_many": "Скачано записей: {{countLabel}}. Аудит {{audit}}. Категория завершена; выберите другую для продолжения.",
-    "downloadComplete_other": "Скачано записей: {{countLabel}}. Аудит {{audit}}. Категория завершена; выберите другую для продолжения."
+    "downloadComplete_other": "Скачано записей: {{countLabel}}. Аудит {{audit}}. Категория завершена; выберите другую для продолжения.",
+    "requestId": "Запрос <id>{{id}}</id>",
+    "customerStatus": "Клиент <id>{{id}}</id> · Статус: {{state}}",
+    "actionResult": "Выбранное действие: {{action}}. Статус: {{state}}"
   }
 }

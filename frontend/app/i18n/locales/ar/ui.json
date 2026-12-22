@@ -308,7 +308,7 @@
     "pro": "Pro"
   },
   "signIn": {
-    "pauseBackground": "إيقاف حركة الخلفية مؤقتًا",
-    "playBackground": "تشغيل حركة الخلفية"
+    "pause": "إيقاف <hidden>حركة الخلفية</hidden>",
+    "play": "تشغيل <hidden>حركة الخلفية</hidden>"
   }
 }

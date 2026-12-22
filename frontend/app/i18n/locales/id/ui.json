@@ -303,7 +303,7 @@
     "pro": "Pro"
   },
   "signIn": {
-    "pauseBackground": "Jeda gerakan latar",
-    "playBackground": "Putar gerakan latar"
+    "pause": "Jeda <hidden>animasi latar</hidden>",
+    "play": "Putar <hidden>animasi latar</hidden>"
   }
 }

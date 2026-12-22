@@ -19,6 +19,10 @@
   .identity-session-action p:empty {
     display: none;
   }
+  /* The site and Pro take this from .experience; admin has no such rule. */
+  .admin-app .identity-page :is([role="alert"], .field-error) {
+    color: var(--danger);
+  }
   .account-entry.customer-entry:has(.sign-in-layout) {
     max-width: none;
     width: 100%;
@@ -37,7 +41,7 @@
 
 /* Sign-in panel (DESIGN §6.9): portal mark + name · Continue with Google ·
    "or" · Email + Send code · consent sentence below · OTP in the same panel ·
-   staff authenticator step · "Lost access to your email" → Dialog. One
+   staff authenticator step · "Can’t sign in?" → Dialog. One
    anatomy for the customer, admin and booster portals (§7.1). */
 @layer features {
   /* Full bleed: the layout sets its own gutters. */
@@ -49,14 +53,24 @@
   .sign-in-panel .page-heading .eyebrow {
     display: none;
   }
+  /* The card's rhythm: customer 24 px (SignIn), staff 8 px to the
+     instructions and 22 px on (ProLogin, AdmLogin). */
   .sign-in-panel .page-heading {
-    margin: 0 0 var(--space-4);
+    margin: 0 0 var(--space-6);
     padding: 0;
   }
+  .sign-in-layout[data-layout="column"] .page-heading {
+    margin-block-end: var(--space-2);
+  }
+  /* The --fs-h2 step whole (DESIGN §2.2: 106%, -0.015em; no tracking
+     tokens exist), not the legacy .experience h1 tracking. Script rules in
+     locale-scripts.css (overrides layer) still reset Arabic and CJK. */
   .sign-in-panel .page-heading h1 {
     margin: 0;
     font-size: var(--fs-h2);
+    font-stretch: 106%;
     line-height: 1.15;
+    letter-spacing: -0.015em;
   }
   .sign-in-panel > p {
     margin: 0 0 var(--space-4);
@@ -68,7 +82,7 @@
   .sign-in-panel .sign-in-portal {
     margin: 0 0 var(--space-6);
     color: var(--text-muted);
-    font-size: var(--fs-small);
+    font-size: var(--fs-body);
     line-height: 1.5;
   }
   .sign-in-panel .sign-in-note,
@@ -95,34 +109,36 @@
      then Google (AdmLogin, ProLogin). The line and "or" sit between. */
   /* While the session is read the wait holds the sign-in step's height, so
      nothing under the card moves when the forms arrive (DESIGN §10.2: CLS
-     0). The step, from the steps or Google to "Lost access" (staff: and
-     "Need access"), is its controls (px) plus its text, which scales with
+     0). The step, from the steps or Google to the card's footer row (staff:
+     with "Need access"), is its controls (px) plus its text, which scales with
      the reader's text size (rem; 48 px fields): measured in English at 100% and 200%
-     text, wrapping more below 768. Arabic matches; longer languages may
+     text; only staff wrap more below 768. Arabic matches; longer languages may
      add a line. */
   .sign-in-layout {
-    --sign-in-step-h: calc(84px + 19.875rem);
+    --sign-in-step-h: calc(116px + 16.0625rem);
   }
   .sign-in-layout[data-portal="admin"] {
-    --sign-in-step-h: calc(127px + 24.4375rem);
+    --sign-in-step-h: calc(34px + 31.5625rem);
   }
   .sign-in-layout[data-portal="booster"] {
-    --sign-in-step-h: calc(111px + 24.6875rem);
+    --sign-in-step-h: calc(33.3125rem - 34px);
   }
   @media (min-width: 768px) {
-    .sign-in-layout {
-      --sign-in-step-h: calc(127px + 17.1875rem);
-    }
     .sign-in-layout[data-portal="admin"] {
-      --sign-in-step-h: calc(246px + 17rem);
+      --sign-in-step-h: calc(101px + 24.625rem);
     }
     .sign-in-layout[data-portal="booster"] {
-      --sign-in-step-h: calc(224px + 17.625rem);
+      --sign-in-step-h: calc(82px + 26.0625rem);
     }
   }
-  .sign-in-panel .playora-loading {
+  .sign-in-panel > .playora-loading {
     min-block-size: var(--sign-in-step-h);
     margin-block: 0;
+  }
+  /* "Signing you in" after a verified code: a centred row (SignIn). */
+  .sign-in-panel .identity-section > .playora-loading {
+    margin-block: 0;
+    padding-block: var(--space-8);
   }
   .sign-in-panel .identity-grid {
     display: flex;
@@ -199,9 +215,14 @@
     min-block-size: var(--control-h-md);
     margin: 0;
   }
-  /* "Continue with email" is large, 52 px (SignIn boards). */
-  .sign-in-method .button[data-size="lg"] {
+  /* Every step's primary is large, 52 px (SignIn, AdmLogin and ProLogin
+     boards). */
+  .sign-in-panel .button[data-size="lg"] {
     min-block-size: var(--control-h-lg);
+    /* Full width: room for the busy ring beside the Arabic words at 390. */
+    padding-inline: var(--space-2);
+    /* The admin build's buttons are 500; every sign-in board draws 600. */
+    font-weight: 600;
   }
   .sign-in-panel .identity-card .ui-field {
     margin: 0;
@@ -223,29 +244,24 @@
     line-height: 1.5;
   }
 
-  /* The terms checkbox sits above the primary (R-010): a 24 px box in a
-     44 px row. */
+  /* The terms checkbox sits above the primary (R-010): the 22 px box
+     primitive in a 44 px row, 15 px text (SignIn board). */
   .sign-in-consent {
     margin: 0;
-    font-size: var(--fs-small);
+    font-size: var(--fs-control);
     line-height: 1.5;
   }
   .sign-in-consent label {
     display: flex;
+    margin: 0;
     gap: var(--space-3);
     align-items: center;
     min-block-size: var(--control-h-md);
     cursor: pointer;
   }
-  .sign-in-consent input {
-    flex-shrink: 0;
-    inline-size: var(--icon-lg);
-    block-size: var(--icon-lg);
-    margin: 0;
-    accent-color: var(--action);
-  }
   .sign-in-consent .field-error {
     margin: 0;
+    font-size: var(--fs-small);
   }
   /* The email field keeps one error line reserved, so an empty submit shows
      its inline error without moving the terms or the primary (R-011). */
@@ -256,11 +272,19 @@
     min-block-size: var(--sign-in-error-line);
     margin: 0;
   }
-  /* The reserve is the field's own row gap plus one error line. */
+  /* The reserve is the field's own row gap plus one error line, less the
+     16 px the board puts between the field and the terms; the error then
+     takes that gap too, so the terms stay put either way. */
   .sign-in-method .ui-field:not(:has(.field-error)) {
-    padding-block-end: calc(var(--sign-in-error-line) + 0.55rem);
+    padding-block-end: calc(
+      var(--sign-in-error-line) + 0.55rem - var(--space-4)
+    );
+  }
+  .sign-in-method .ui-field:has(.field-error) {
+    margin-block-end: calc(-1 * var(--space-4));
   }
   .sign-in-consent a {
+    color: var(--action);
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
@@ -296,10 +320,11 @@
     /* stylelint-enable selector-max-specificity */
   }
 
-  /* Sign-in help (Disclosure, §6.5) and the website link: quiet text under
-     the form, in the action colour, never champagne (D1). */
+  /* "Can’t use your authenticator?" (Disclosure, §6.5): quiet text in the
+     action colour, never champagne (D1), about 24 px under Verify
+     (AdmLogin and ProLogin authenticator boards). */
   .portal-sign-in .sign-in-panel .disclosure {
-    margin-block-start: var(--space-1);
+    margin-block-start: var(--space-6);
     border: 0;
     font-size: var(--fs-small);
   }
@@ -307,10 +332,273 @@
     color: var(--action);
     font-size: var(--fs-small);
   }
-  .sign-in-panel .portal-entry-help {
-    margin: var(--space-5) 0 0;
-    padding: var(--space-4) 0 0;
+
+  /* The code step (SignIn, ProLogin, AdmLogin). The customer board has no
+     "Check your inbox" heading; no board titles the authenticator step,
+     whose sentence sits above it. */
+  :where(.sign-in-layout[data-portal="customer"])
+    .sign-in-code
+    .identity-card
+    > h2,
+  .sign-in-auth .identity-card > h2 {
+    display: none;
+  }
+  .sign-in-panel .sign-in-sent,
+  .sign-in-panel > p[role="status"] {
+    color: var(--text-muted);
+  }
+  .sign-in-panel > p[role="status"] {
+    font-size: var(--fs-body);
+  }
+  /* The Google error, above the forms. */
+  .sign-in-panel > p[role="alert"] {
+    color: var(--danger);
+  }
+  :where(.sign-in-layout[data-portal="customer"])
+    .sign-in-panel
+    .identity-card
+    .sign-in-sent {
+    font-size: var(--fs-body);
+  }
+  .sign-in-code input {
+    font-family: var(--font-mono);
+  }
+  .sign-in-code .identity-card [role="timer"] {
+    color: var(--text-subtle);
+  }
+  .sign-in-address {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .sign-in-panel .identity-resend {
+    display: grid;
+    gap: var(--space-2);
+    margin-block-start: var(--space-3);
+    font-size: var(--fs-small);
+  }
+  .sign-in-panel .identity-resend p {
+    margin: 0;
+  }
+  .sign-in-panel .identity-resend .quiet {
+    color: var(--text-subtle);
+  }
+  .identity-resend-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  /* "Resend code in [TIME]" reads as quiet text until it can act, its words
+     on the column's edge (SignIn board; staff too, card #564). */
+  :where(.sign-in-layout) .identity-resend-row [data-variant="text"] {
+    /* Even, so its words line up with "Change email" beside it. */
+    margin-block: var(--space-3);
+    padding-inline: 0;
+    font-size: var(--fs-small);
+  }
+  /* While it counts down the countdown stays legible: --text-subtle at full
+     opacity (SignIn board); only the action is disabled. */
+  :where(.sign-in-layout) .identity-resend-row [data-variant="text"]:disabled {
+    color: var(--text-subtle);
+    opacity: 1;
+  }
+  /* The admin build dims disabled ghosts to 0.45 (shell.css); the AdmLogin
+     board draws the countdown like the others. */
+  /* stylelint-disable-next-line selector-max-specificity -- must outrank the admin build's disabled-ghost rule in shell.css */
+  .admin-app
+    .sign-in-layout
+    .identity-resend-row
+    .button[data-variant="text"]:disabled:not([aria-busy="true"]) {
+    color: var(--text-subtle);
+    opacity: 1;
+  }
+  /* During the countdown the button cannot turn busy, so the busy label takes
+     no room and "Change email" fits beside it. */
+  :where(.sign-in-layout)
+    .identity-resend-row
+    [data-variant="text"]:where(:disabled)
+    > .ui-button-busy {
+    flex-wrap: nowrap;
+    inline-size: 0;
+    min-inline-size: 100%;
+    white-space: nowrap;
+  }
+  /* The words start at the button's edge rather than centred in it. */
+  :where(.sign-in-layout)
+    .identity-resend-row
+    [data-variant="text"]
+    > .ui-button-label {
+    justify-content: flex-start;
+  }
+  /* "Can’t use your authenticator?" reads as a plain link (AdmLogin and
+     ProLogin authenticator steps); it still opens its help in place. */
+  .auth-recovery-help {
+    border-block-end: 0;
+  }
+  .auth-recovery-help > .disclosure-trigger {
+    justify-content: flex-start;
+    inline-size: auto;
+    min-block-size: 24px;
+    padding: 0;
+    color: var(--action);
+    font: inherit;
+    font-size: var(--fs-small);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .auth-recovery-help > .disclosure-trigger > .icon {
+    display: none;
+  }
+  @media (pointer: coarse) {
+    .auth-recovery-help > .disclosure-trigger {
+      min-block-size: 44px;
+    }
+  }
+  .auth-recovery-help > .disclosure-panel {
+    padding-block-start: var(--space-2);
+  }
+  .identity-resend-row .account-text-action {
+    min-block-size: var(--control-h-md);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--action);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+
+  /* Signed in. Customer: the drawn check, "You are signed in" and
+     "Continue", centred (SignIn). Staff: "Opening your workspace…" and
+     "Open PLAYORA Pro" (ProLogin, AdmLogin). */
+  .sign-in-done {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding-block: var(--space-6);
+    text-align: center;
+  }
+  .sign-in-layout:not([data-portal="customer"]) .sign-in-done {
+    padding-block: var(--space-3);
+  }
+  /* "Not you? Sign out" under the staff boards' "Open PLAYORA …". */
+  :where(.sign-in-layout[data-layout="column"])
+    .sign-in-done
+    + .sign-in-switch {
+    text-align: center;
+  }
+  .sign-in-panel .sign-in-done h2 {
+    margin: 0;
+    font-size: var(--fs-h3);
+  }
+  .sign-in-panel .sign-in-done p {
+    margin: 0;
+    color: var(--text-muted);
+  }
+  .sign-in-check {
+    inline-size: 48px;
+    block-size: 48px;
+    fill: none;
+    stroke: var(--action);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  /* The check draws once; still under every reduced-motion setting. */
+  @media (prefers-reduced-motion: no-preference) {
+    :where(html:not([data-motion="reduce"])) .sign-in-check path {
+      stroke-dasharray: 40;
+      stroke-dashoffset: 40;
+      animation-name: sign-in-draw;
+      animation-duration: var(--dur-value);
+      animation-timing-function: var(--ease-out);
+      animation-delay: var(--dur-fast);
+      animation-fill-mode: forwards;
+    }
+  }
+  @keyframes sign-in-draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  /* The card's foot. Staff: a rule, then "Need access to this workspace?"
+     (ProLogin, AdmLogin). */
+  .sign-in-access {
+    display: grid;
+    gap: 6px;
+    justify-items: start;
+    margin-block-start: 22px;
+    padding-block-start: calc(22px + var(--space-1));
     border-block-start: 1px solid var(--line);
     font-size: var(--fs-small);
+  }
+  .sign-in-panel .sign-in-access p {
+    margin: 0;
+    color: var(--text-subtle);
+  }
+  .sign-in-panel .sign-in-access .sign-in-access-title {
+    color: var(--text);
+    font-weight: 500;
+  }
+  /* The row: "Account terms", "Can’t sign in?" (admin: "Request account
+     recovery") and the language. */
+  .sign-in-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    margin-block-start: var(--space-6);
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .sign-in-footer > a,
+  .sign-in-footer > .email-recovery-trigger {
+    margin: 0;
+    padding: 0;
+    color: var(--action);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  /* Hit area (DESIGN §4.5): the links beside it already have it. */
+  .sign-in-footer > a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 24px;
+  }
+  @media (pointer: coarse) {
+    .sign-in-footer > a {
+      min-block-size: 44px;
+    }
+  }
+  /* Admin's "Request account recovery" ghost: its words on the column's
+     edge, like the rows above it. */
+  .sign-in-footer > .btn[data-variant="text"] {
+    padding-inline: 0;
+  }
+  /* Text links brighten under the pointer (DESIGN §6.2 Link). */
+  @media (hover: hover) {
+    .sign-in-consent a:hover,
+    .sign-in-footer > a:hover,
+    .sign-in-footer > .email-recovery-trigger:hover,
+    .sign-in-panel .disclosure-trigger:hover,
+    .auth-recovery-help > .disclosure-trigger:hover,
+    .identity-resend-row .account-text-action:hover:where(:enabled),
+    :where(.sign-in-panel)
+      .sign-in-switch
+      .account-text-action:hover:where(:enabled) {
+      color: var(--action-hover);
+    }
+  }
+  /* The recovery dialog opens from the footer but keeps its own text size. */
+  .sign-in-footer .email-recovery-dialog {
+    font-size: var(--fs-body);
+  }
+  .sign-in-footer .sign-in-language {
+    margin-inline-start: auto;
   }
 }

@@ -173,6 +173,34 @@ func (_u *AuthSessionUpdate) ClearRevokedAt() *AuthSessionUpdate {
 	return _u
 }
 
+// SetBrowserFamily sets the "browser_family" field.
+func (_u *AuthSessionUpdate) SetBrowserFamily(v string) *AuthSessionUpdate {
+	_u.mutation.SetBrowserFamily(v)
+	return _u
+}
+
+// SetNillableBrowserFamily sets the "browser_family" field if the given value is not nil.
+func (_u *AuthSessionUpdate) SetNillableBrowserFamily(v *string) *AuthSessionUpdate {
+	if v != nil {
+		_u.SetBrowserFamily(*v)
+	}
+	return _u
+}
+
+// SetOsFamily sets the "os_family" field.
+func (_u *AuthSessionUpdate) SetOsFamily(v string) *AuthSessionUpdate {
+	_u.mutation.SetOsFamily(v)
+	return _u
+}
+
+// SetNillableOsFamily sets the "os_family" field if the given value is not nil.
+func (_u *AuthSessionUpdate) SetNillableOsFamily(v *string) *AuthSessionUpdate {
+	if v != nil {
+		_u.SetOsFamily(*v)
+	}
+	return _u
+}
+
 // Mutation returns the AuthSessionMutation object of the builder.
 func (_u *AuthSessionUpdate) Mutation() *AuthSessionMutation {
 	return _u.mutation
@@ -215,6 +243,16 @@ func (_u *AuthSessionUpdate) check() error {
 	if v, ok := _u.mutation.TokenHash(); ok {
 		if err := authsession.TokenHashValidator(v); err != nil {
 			return &ValidationError{Name: "token_hash", err: fmt.Errorf(`ent: validator failed for field "AuthSession.token_hash": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.BrowserFamily(); ok {
+		if err := authsession.BrowserFamilyValidator(v); err != nil {
+			return &ValidationError{Name: "browser_family", err: fmt.Errorf(`ent: validator failed for field "AuthSession.browser_family": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.OsFamily(); ok {
+		if err := authsession.OsFamilyValidator(v); err != nil {
+			return &ValidationError{Name: "os_family", err: fmt.Errorf(`ent: validator failed for field "AuthSession.os_family": %w`, err)}
 		}
 	}
 	return nil
@@ -267,6 +305,12 @@ func (_u *AuthSessionUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if _u.mutation.RevokedAtCleared() {
 		_spec.ClearField(authsession.FieldRevokedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.BrowserFamily(); ok {
+		_spec.SetField(authsession.FieldBrowserFamily, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.OsFamily(); ok {
+		_spec.SetField(authsession.FieldOsFamily, field.TypeString, value)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -433,6 +477,34 @@ func (_u *AuthSessionUpdateOne) ClearRevokedAt() *AuthSessionUpdateOne {
 	return _u
 }
 
+// SetBrowserFamily sets the "browser_family" field.
+func (_u *AuthSessionUpdateOne) SetBrowserFamily(v string) *AuthSessionUpdateOne {
+	_u.mutation.SetBrowserFamily(v)
+	return _u
+}
+
+// SetNillableBrowserFamily sets the "browser_family" field if the given value is not nil.
+func (_u *AuthSessionUpdateOne) SetNillableBrowserFamily(v *string) *AuthSessionUpdateOne {
+	if v != nil {
+		_u.SetBrowserFamily(*v)
+	}
+	return _u
+}
+
+// SetOsFamily sets the "os_family" field.
+func (_u *AuthSessionUpdateOne) SetOsFamily(v string) *AuthSessionUpdateOne {
+	_u.mutation.SetOsFamily(v)
+	return _u
+}
+
+// SetNillableOsFamily sets the "os_family" field if the given value is not nil.
+func (_u *AuthSessionUpdateOne) SetNillableOsFamily(v *string) *AuthSessionUpdateOne {
+	if v != nil {
+		_u.SetOsFamily(*v)
+	}
+	return _u
+}
+
 // Mutation returns the AuthSessionMutation object of the builder.
 func (_u *AuthSessionUpdateOne) Mutation() *AuthSessionMutation {
 	return _u.mutation
@@ -488,6 +560,16 @@ func (_u *AuthSessionUpdateOne) check() error {
 	if v, ok := _u.mutation.TokenHash(); ok {
 		if err := authsession.TokenHashValidator(v); err != nil {
 			return &ValidationError{Name: "token_hash", err: fmt.Errorf(`ent: validator failed for field "AuthSession.token_hash": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.BrowserFamily(); ok {
+		if err := authsession.BrowserFamilyValidator(v); err != nil {
+			return &ValidationError{Name: "browser_family", err: fmt.Errorf(`ent: validator failed for field "AuthSession.browser_family": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.OsFamily(); ok {
+		if err := authsession.OsFamilyValidator(v); err != nil {
+			return &ValidationError{Name: "os_family", err: fmt.Errorf(`ent: validator failed for field "AuthSession.os_family": %w`, err)}
 		}
 	}
 	return nil
@@ -557,6 +639,12 @@ func (_u *AuthSessionUpdateOne) sqlSave(ctx context.Context) (_node *AuthSession
 	}
 	if _u.mutation.RevokedAtCleared() {
 		_spec.ClearField(authsession.FieldRevokedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.BrowserFamily(); ok {
+		_spec.SetField(authsession.FieldBrowserFamily, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.OsFamily(); ok {
+		_spec.SetField(authsession.FieldOsFamily, field.TypeString, value)
 	}
 	_node = &AuthSession{config: _u.config}
 	_spec.Assign = _node.assignValues

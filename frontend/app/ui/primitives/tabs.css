@@ -7,6 +7,8 @@
   }
   .tabs-list {
     display: flex;
+    /* Beats the legacy global nav wrap (base.css). */
+    flex-wrap: nowrap;
     gap: var(--space-1);
     overflow-x: auto;
     border-block-end: 1px solid var(--line);

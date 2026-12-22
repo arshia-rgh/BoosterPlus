@@ -172,7 +172,8 @@ func (s *Service) handleWith(next endpoint, bodyLimit int64, publicRead, mintBro
 			}
 			r.Body = http.MaxBytesReader(w, r.Body, bodyLimit)
 		}
-		if err := next(w, r.WithContext(i18n.WithLocale(r.Context(), i18n.Request(r))), state); err != nil {
+		// Only the derived session label families enter the context (card #564).
+		if err := next(w, r.WithContext(withDevice(i18n.WithLocale(r.Context(), i18n.Request(r)), r.UserAgent())), state); err != nil {
 			respondError(w, r, err)
 		}
 	}
@@ -416,7 +417,7 @@ func (s *Service) sessions(w http.ResponseWriter, r *http.Request, state request
 	}
 	output := make([]map[string]any, 0, len(entries))
 	for _, entry := range entries {
-		output = append(output, map[string]any{"id": entry.ID, "portal": entry.Portal, "created_at": entry.CreatedAt, "last_seen_at": entry.LastSeenAt, "expires_at": entry.ExpiresAt, "current": entry.ID == state.principal.Session.ID})
+		output = append(output, map[string]any{"id": entry.ID, "portal": entry.Portal, "created_at": entry.CreatedAt, "last_seen_at": entry.LastSeenAt, "expires_at": entry.ExpiresAt, "current": entry.ID == state.principal.Session.ID, "browser_family": entry.BrowserFamily, "os_family": entry.OsFamily})
 	}
 	return respond(w, http.StatusOK, map[string]any{"sessions": output})
 }

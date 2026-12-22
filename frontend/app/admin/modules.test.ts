@@ -88,9 +88,11 @@ it("builds breadcrumbs from the module and page", () => {
     { label: "Booster earnings", href: "/admin/finance/booster-earnings" },
     { label: "Booster pay" },
   ]);
-  expect(adminBreadcrumbs("/admin/account/security", "Security")).toEqual([
+  // Settings draw their own plain trail (SettingsCrumbs); the shell's needs three.
+  expect(
+    adminBreadcrumbs("/admin/account/security", "Account security"),
+  ).toEqual([
     { label: "Admin", href: "/admin" },
-    { label: "Account", href: "/admin/account/settings" },
-    { label: "Security" },
+    { label: "Account security" },
   ]);
 });

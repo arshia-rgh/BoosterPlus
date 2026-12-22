@@ -424,7 +424,7 @@ func TestNotifyAvailabilityMigrationStartupReadiness(t *testing.T) {
 	}
 	id := uuid.NewString()
 	insertBare(t, db, "users", map[string]any{"id": id, "email": "existing@example.test"})
-	if err := r.Apply(ctx, 0); err != nil {
+	if err := r.Apply(ctx, 65); err != nil {
 		t.Fatal(err)
 	}
 	var enabled bool
@@ -432,11 +432,164 @@ func TestNotifyAvailabilityMigrationStartupReadiness(t *testing.T) {
 	if err := db.QueryRowContext(ctx, "SELECT notify_availability, time_zone FROM users WHERE id=?", id).Scan(&enabled, &zone); err != nil || !enabled || zone != "" {
 		t.Fatal("existing accounts must keep availability emails on and have no time zone", enabled, zone, err)
 	}
+	// Refused at schema 65 itself, where migration 65 is the newest applied.
+	if err := r.Down(ctx, 1); err == nil || !strings.Contains(err.Error(), "account preferences are forward-only") {
+		t.Fatal("availability preference rollback must be refused:", err)
+	}
+	if err := r.Apply(ctx, 0); err != nil {
+		t.Fatal(err)
+	}
 	if err := database.Ready(ctx, db); err != nil {
 		t.Fatal("migrated schema must pass actual API/worker startup readiness:", err)
 	}
-	if err := r.Down(ctx, 1); err == nil || !strings.Contains(err.Error(), "account preferences are forward-only") {
-		t.Fatal("availability preference rollback must be refused:", err)
+}
+
+// Card #564: an existing session keeps working at the new schema with an
+// unknown label; an older schema never starts the new application.
+func TestSessionDeviceMigrationStartupReadiness(t *testing.T) {
+	ctx := t.Context()
+	db := testDB(t)
+	r := runner(t, db)
+	if err := r.Apply(ctx, 66); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.Ready(ctx, db); err == nil {
+		t.Fatal("the previous schema must not start this application")
+	}
+	insertBare(t, db, "auth_sessions", map[string]any{"id": "existing-session", "portal": "customer", "user_id": uuid.NewString(), "token_hash": strings.Repeat("a", 64)})
+	if err := r.Apply(ctx, 67); err != nil {
+		t.Fatal(err)
+	}
+	var browser, os string
+	if err := db.QueryRowContext(ctx, "SELECT browser_family, os_family FROM auth_sessions WHERE id='existing-session'").Scan(&browser, &os); err != nil || browser != "" || os != "" {
+		t.Fatal("existing sessions must stay unlabelled", browser, os, err)
+	}
+	// Refused at schema 67 itself, where migration 67 is the newest applied.
+	if err := r.Down(ctx, 1); err == nil || !strings.Contains(err.Error(), "session device labels are forward-only") {
+		t.Fatal("session label rollback must be refused:", err)
+	}
+	if err := r.Apply(ctx, 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.Ready(ctx, db); err != nil {
+		t.Fatal("migrated schema must pass actual API/worker startup readiness:", err)
+	}
+}
+
+// Card #564 (owner, 21 December 2026): a session signed in over HTTP carries
+// only a browser family and an OS family from its User-Agent, listed on
+// /me/sessions. The raw header and the client address are stored nowhere on
+// the session row or in its audit entry.
+func TestSessionListsCoarseDeviceFamilies(t *testing.T) {
+	f := authDB(t, nil)
+	server := mediaServer(t, f)
+	const userAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+	const email = "session-device@example.test"
+	anonymousClient := newPortalClient(t, server, identity.PortalCustomer, "")
+	post := func(path string, body map[string]any) httpResult {
+		t.Helper()
+		raw, err := json.Marshal(body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return anonymousClient.do(http.MethodPost, path, raw, "application/json", map[string]string{"User-Agent": userAgent})
+	}
+	requested := post("/api/v1/auth/email/request", map[string]any{"email": email, "purpose": "login", "accept_terms": true})
+	if requested.status != http.StatusAccepted {
+		t.Fatal("email request", requested.status, string(requested.body))
+	}
+	challenge := decodeJSON[struct {
+		ID string `json:"challenge_id"`
+	}](t, requested).ID
+	verified := post("/api/v1/auth/email/verify", map[string]any{"challenge_id": challenge, "code": f.deliver(t, email)})
+	if verified.status != http.StatusOK {
+		t.Fatal("email verify", verified.status, string(verified.body))
+	}
+	token := ""
+	for _, line := range verified.header.Values("Set-Cookie") {
+		if cookie, err := http.ParseSetCookie(line); err == nil && cookie.Name == "bp-customer-session" && cookie.Value != "" {
+			token = cookie.Value
+		}
+	}
+	if token == "" {
+		t.Fatal("no session cookie after sign-in")
+	}
+	// A second session without a browser header stays unknown (past the
+	// two-minute resend cooldown).
+	f.clock.Add(121)
+	_, other := f.login(t, email)
+
+	client := newPortalClient(t, server, identity.PortalCustomer, token)
+	listed := client.do(http.MethodGet, "/api/v1/me/sessions", nil, "", nil)
+	var value any
+	if err := json.Unmarshal(listed.body, &value); err != nil || listed.status != http.StatusOK {
+		t.Fatal("sessions", listed.status, err)
+	}
+	if err := contractSchema(t, "SessionList").Validate(value); err != nil {
+		t.Fatal("sessions contract", err)
+	}
+	type row struct {
+		ID      string `json:"id"`
+		Current bool   `json:"current"`
+		Browser string `json:"browser_family"`
+		OS      string `json:"os_family"`
+	}
+	rows := decodeJSON[struct {
+		Sessions []row `json:"sessions"`
+	}](t, listed).Sessions
+	if len(rows) != 2 {
+		t.Fatal("want both sessions", rows)
+	}
+	for _, item := range rows {
+		switch {
+		case item.Current && (item.Browser != "Chrome" || item.OS != "macOS"):
+			t.Fatal("signed-in session label", item)
+		case item.ID == other.Session.ID && (item.Browser != "" || item.OS != ""):
+			t.Fatal("a session without a User-Agent must stay unknown", item)
+		}
+	}
+
+	// Nothing but the families: no column of either row or of the user's
+	// audit entries holds the raw header, a version or the client address.
+	stored, err := f.db.QueryContext(t.Context(), "SELECT * FROM auth_sessions WHERE user_id=?", other.User.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if closeErr := stored.Close(); closeErr != nil {
+			t.Error(closeErr)
+		}
+	}()
+	columns, err := stored.Columns()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cells := make([]any, len(columns))
+	for i := range cells {
+		cells[i] = new(any)
+	}
+	leaks := func(text string) bool {
+		return strings.Contains(text, "Mozilla") || strings.Contains(text, "Chrome/") || strings.Contains(text, "AppleWebKit") || strings.Contains(text, "10_15_7") || strings.Contains(text, "127.0.0.1")
+	}
+	for stored.Next() {
+		if err = stored.Scan(cells...); err != nil {
+			t.Fatal(err)
+		}
+		for i, cell := range cells {
+			if text, ok := (*cell.(*any)).([]byte); ok && leaks(string(text)) {
+				t.Fatal("session column stores request detail:", columns[i])
+			}
+		}
+	}
+	if err = stored.Err(); err != nil {
+		t.Fatal(err)
+	}
+	var audits string
+	if err = f.db.QueryRowContext(t.Context(), "SELECT IFNULL(GROUP_CONCAT(CAST(metadata AS CHAR)),'') FROM auth_audits WHERE actor_id=? OR target_id=?", other.User.ID, other.User.ID).Scan(&audits); err != nil {
+		t.Fatal(err)
+	}
+	if leaks(audits) || strings.Contains(audits, "Chrome") || strings.Contains(audits, "macOS") {
+		t.Fatal("audit entries carry the session label or request detail:", audits)
 	}
 }
 

@@ -305,7 +305,7 @@
     "pro": "Pro"
   },
   "signIn": {
-    "pauseBackground": "Mettre en pause l’animation d’arrière-plan",
-    "playBackground": "Reprendre l’animation d’arrière-plan"
+    "pause": "Pause <hidden>de l’animation d’arrière-plan</hidden>",
+    "play": "Lecture <hidden>de l’animation d’arrière-plan</hidden>"
   }
 }

@@ -96,6 +96,34 @@ func (_c *AuthSessionCreate) SetNillableRevokedAt(v *time.Time) *AuthSessionCrea
 	return _c
 }
 
+// SetBrowserFamily sets the "browser_family" field.
+func (_c *AuthSessionCreate) SetBrowserFamily(v string) *AuthSessionCreate {
+	_c.mutation.SetBrowserFamily(v)
+	return _c
+}
+
+// SetNillableBrowserFamily sets the "browser_family" field if the given value is not nil.
+func (_c *AuthSessionCreate) SetNillableBrowserFamily(v *string) *AuthSessionCreate {
+	if v != nil {
+		_c.SetBrowserFamily(*v)
+	}
+	return _c
+}
+
+// SetOsFamily sets the "os_family" field.
+func (_c *AuthSessionCreate) SetOsFamily(v string) *AuthSessionCreate {
+	_c.mutation.SetOsFamily(v)
+	return _c
+}
+
+// SetNillableOsFamily sets the "os_family" field if the given value is not nil.
+func (_c *AuthSessionCreate) SetNillableOsFamily(v *string) *AuthSessionCreate {
+	if v != nil {
+		_c.SetOsFamily(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *AuthSessionCreate) SetID(v string) *AuthSessionCreate {
 	_c.mutation.SetID(v)
@@ -109,6 +137,7 @@ func (_c *AuthSessionCreate) Mutation() *AuthSessionMutation {
 
 // Save creates the AuthSession in the database.
 func (_c *AuthSessionCreate) Save(ctx context.Context) (*AuthSession, error) {
+	_c.defaults()
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -131,6 +160,18 @@ func (_c *AuthSessionCreate) Exec(ctx context.Context) error {
 func (_c *AuthSessionCreate) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
 		panic(err)
+	}
+}
+
+// defaults sets the default values of the builder before save.
+func (_c *AuthSessionCreate) defaults() {
+	if _, ok := _c.mutation.BrowserFamily(); !ok {
+		v := authsession.DefaultBrowserFamily
+		_c.mutation.SetBrowserFamily(v)
+	}
+	if _, ok := _c.mutation.OsFamily(); !ok {
+		v := authsession.DefaultOsFamily
+		_c.mutation.SetOsFamily(v)
 	}
 }
 
@@ -174,6 +215,22 @@ func (_c *AuthSessionCreate) check() error {
 	}
 	if _, ok := _c.mutation.ExpiresAt(); !ok {
 		return &ValidationError{Name: "expires_at", err: errors.New(`ent: missing required field "AuthSession.expires_at"`)}
+	}
+	if _, ok := _c.mutation.BrowserFamily(); !ok {
+		return &ValidationError{Name: "browser_family", err: errors.New(`ent: missing required field "AuthSession.browser_family"`)}
+	}
+	if v, ok := _c.mutation.BrowserFamily(); ok {
+		if err := authsession.BrowserFamilyValidator(v); err != nil {
+			return &ValidationError{Name: "browser_family", err: fmt.Errorf(`ent: validator failed for field "AuthSession.browser_family": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.OsFamily(); !ok {
+		return &ValidationError{Name: "os_family", err: errors.New(`ent: missing required field "AuthSession.os_family"`)}
+	}
+	if v, ok := _c.mutation.OsFamily(); ok {
+		if err := authsession.OsFamilyValidator(v); err != nil {
+			return &ValidationError{Name: "os_family", err: fmt.Errorf(`ent: validator failed for field "AuthSession.os_family": %w`, err)}
+		}
 	}
 	if v, ok := _c.mutation.ID(); ok {
 		if err := authsession.IDValidator(v); err != nil {
@@ -255,6 +312,14 @@ func (_c *AuthSessionCreate) createSpec() (*AuthSession, *sqlgraph.CreateSpec) {
 		_spec.SetField(authsession.FieldRevokedAt, field.TypeTime, value)
 		_node.RevokedAt = &value
 	}
+	if value, ok := _c.mutation.BrowserFamily(); ok {
+		_spec.SetField(authsession.FieldBrowserFamily, field.TypeString, value)
+		_node.BrowserFamily = value
+	}
+	if value, ok := _c.mutation.OsFamily(); ok {
+		_spec.SetField(authsession.FieldOsFamily, field.TypeString, value)
+		_node.OsFamily = value
+	}
 	return _node, _spec
 }
 
@@ -276,6 +341,7 @@ func (_c *AuthSessionCreateBulk) Save(ctx context.Context) ([]*AuthSession, erro
 	for i := range _c.builders {
 		func(i int, root context.Context) {
 			builder := _c.builders[i]
+			builder.defaults()
 			var mut Mutator = MutateFunc(func(ctx context.Context, m Mutation) (Value, error) {
 				mutation, ok := m.(*AuthSessionMutation)
 				if !ok {

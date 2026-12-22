@@ -42,18 +42,16 @@ for (const [language, catalog] of Object.entries(catalogs)) {
       {
         portal: "admin",
         href: "/admin/team/staff",
-        signInRole: catalog.portal.admin,
         workspace: catalog.identity.admin,
       },
       {
         portal: "booster",
         href: "/admin/team/boosters",
-        signInRole: catalog.portal.booster,
         workspace: catalog.identity.booster,
       },
     ])(
       "names the owner’s current menu path on the $portal sign-in page",
-      async ({ portal, href, signInRole, workspace }) => {
+      async ({ portal, href, workspace }) => {
         const loginResources = await loadResources(locale, ["identity", "ui"]);
         const ownerResources = await loadResources(locale, ["admin", "ui"]);
         const groups = visibleGroups(
@@ -82,7 +80,7 @@ for (const [language, catalog] of Object.entries(catalogs)) {
           await screen.findByText(
             // Testing Library collapses the page's non-breaking spaces.
             catalog.identity.staffSignInInstructions
-              .replace("{{portal}}", signInRole)
+              .replace("{{portal}}", workspace)
               .replace(/\s+/g, " "),
           ),
         ).toBeVisible();
@@ -92,13 +90,13 @@ for (const [language, catalog] of Object.entries(catalogs)) {
             : catalog.identity.signInToPLAYORAPro;
         expect(document.title).toBe(`${heading} — PLAYORA`);
         // The sign-in forms load after the page (#558: off the order page).
-        fireEvent.click(
-          await screen.findByRole("button", {
-            name: catalog.identity.needAccessToThisWorkspace,
-          }),
-        );
+        expect(
+          await screen.findByText(
+            catalog.identity.needAccessToThisWorkspace.replace(/\s+/g, " "),
+          ),
+        ).toBeVisible();
         const help = screen.getByText(
-          catalog.identity.askWorkspaceAccess
+          catalog.identity.askOwnerToAddAccount
             .replace("{{group}}", group.label)
             .replace("{{section}}", section.label)
             .replace("{{portal}}", workspace)

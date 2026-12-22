@@ -74,7 +74,12 @@ test("shared layouts reflow with long labels, narrow screens and enlarged text",
         await expect(page.locator(".site-header .primary-nav")).toBeHidden();
     }
     await page.setViewportSize({ width: 320, height: 900 });
-    await page.getByText("Lost access to your email?", { exact: true }).click();
+    // Admin draws "Request account recovery"; the others "Can’t sign in?" (card #564).
+    const recoveryLabel =
+      route === "/admin" ? "Request account recovery" : "Can’t sign in?";
+    await page
+      .getByRole("button", { name: recoveryLabel, exact: true })
+      .click();
     await expect(
       page.getByRole("button", {
         name: "Send recovery verification code",
@@ -89,7 +94,7 @@ test("shared layouts reflow with long labels, narrow screens and enlarged text",
       .click();
     await expect(page.locator("dialog.email-recovery-dialog")).toBeHidden();
     await expect(
-      page.getByText("Lost access to your email?", { exact: true }),
+      page.getByRole("button", { name: recoveryLabel, exact: true }),
     ).toBeFocused();
     // Synthetic copy stress only: no auth/session or business state is replaced.
     await page.locator("main h1").evaluate((e) => {

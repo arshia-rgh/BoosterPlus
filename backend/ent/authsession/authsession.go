@@ -31,6 +31,10 @@ const (
 	FieldExpiresAt = "expires_at"
 	// FieldRevokedAt holds the string denoting the revoked_at field in the database.
 	FieldRevokedAt = "revoked_at"
+	// FieldBrowserFamily holds the string denoting the browser_family field in the database.
+	FieldBrowserFamily = "browser_family"
+	// FieldOsFamily holds the string denoting the os_family field in the database.
+	FieldOsFamily = "os_family"
 	// Table holds the table name of the authsession in the database.
 	Table = "auth_sessions"
 )
@@ -48,6 +52,8 @@ var Columns = []string{
 	FieldLastSeenAt,
 	FieldExpiresAt,
 	FieldRevokedAt,
+	FieldBrowserFamily,
+	FieldOsFamily,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -67,6 +73,14 @@ var (
 	UserIDValidator func(string) error
 	// TokenHashValidator is a validator for the "token_hash" field. It is called by the builders before save.
 	TokenHashValidator func(string) error
+	// DefaultBrowserFamily holds the default value on creation for the "browser_family" field.
+	DefaultBrowserFamily string
+	// BrowserFamilyValidator is a validator for the "browser_family" field. It is called by the builders before save.
+	BrowserFamilyValidator func(string) error
+	// DefaultOsFamily holds the default value on creation for the "os_family" field.
+	DefaultOsFamily string
+	// OsFamilyValidator is a validator for the "os_family" field. It is called by the builders before save.
+	OsFamilyValidator func(string) error
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
 	IDValidator func(string) error
 )
@@ -127,4 +141,14 @@ func ByExpiresAt(opts ...sql.OrderTermOption) OrderOption {
 // ByRevokedAt orders the results by the revoked_at field.
 func ByRevokedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRevokedAt, opts...).ToFunc()
+}
+
+// ByBrowserFamily orders the results by the browser_family field.
+func ByBrowserFamily(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBrowserFamily, opts...).ToFunc()
+}
+
+// ByOsFamily orders the results by the os_family field.
+func ByOsFamily(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOsFamily, opts...).ToFunc()
 }

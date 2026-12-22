@@ -64,8 +64,9 @@ it("covers the round-10 entries too: create links, create panels, moderation, pr
     // The heading text may be a localized t() call with its English default.
     /catalog-section" data-edit-entry>\s*<h2 className="section-heading">[\s\S]{0,120}Publication decision/,
   );
+  // Card #564: the form and its recent-check hint, with the phone note.
   expect(privacy).toMatch(
-    /admin \? <div data-edit-entry>\{form\}<\/div> : form/,
+    /<PhoneEditNote \/>\s*<div data-edit-entry>\s*\{form\}/,
   );
   // Card #567: Add availability and the staffing-profile column.
   expect(calendar).toMatch(/<div data-edit-entry>\s*<Card>/);

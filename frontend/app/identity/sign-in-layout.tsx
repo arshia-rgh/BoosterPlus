@@ -13,8 +13,8 @@ import { SignInSceneContext } from "./sign-in-scene";
 import { brandLight } from "./sign-in-light";
 import { motionReduced, useMotionReduced } from "../ui/reduced-motion";
 import { BrandLogo } from "../brand/brand";
+import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
-import { LanguageSelector } from "../i18n/selector";
 import "../ui/nav-link.css";
 import "./sign-in.css";
 import "./sign-in-gate.css";
@@ -326,7 +326,7 @@ export function SignInLayout({
   portal: Portal;
   children: ReactNode;
 }) {
-  const { t } = useI18n("ui");
+  const { t, i18n } = useI18n("ui");
   const [brand, setBrand] = useState<Brand>(() =>
     brandDecided ? "still" : "wait",
   );
@@ -341,9 +341,9 @@ export function SignInLayout({
   );
   const logo = useRef<HTMLDivElement>(null);
   const controls = useRef<HTMLDivElement>(null);
-  // Pause and the language sit at the stage's foot. The card's column keeps
-  // their measured height free, so larger text or a wrapped row never puts
-  // them over the card (WCAG 1.4.4).
+  // Pause sits at the viewport's foot (the language is in the card's footer
+  // row). The card's column keeps its measured height free, so larger text
+  // never puts it over the card (WCAG 1.4.4).
   useEffect(() => {
     const row = controls.current;
     const stage = row?.parentElement;
@@ -406,10 +406,6 @@ export function SignInLayout({
         <div className="sign-in-panel" data-register="ledger">
           {children}
         </div>
-        <LanguageSelector
-          className="language-selector sign-in-language"
-          showLabel
-        />
       </div>
     );
   return (
@@ -443,16 +439,35 @@ export function SignInLayout({
               setPaused(!paused);
             }}
           >
-            {paused
-              ? t("signIn.playBackground", {
-                  defaultValue: "Play background motion",
-                })
-              : t("signIn.pauseBackground", {
-                  defaultValue: "Pause background motion",
-                })}
+            <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+              {paused ? (
+                <path d="M8 5.5v13a1 1 0 0 0 1.5.9l10-6.5a1 1 0 0 0 0-1.8l-10-6.5A1 1 0 0 0 8 5.5z" />
+              ) : (
+                <>
+                  <rect x="6" y="5" width="4" height="14" rx="1" />
+                  <rect x="14" y="5" width="4" height="14" rx="1" />
+                </>
+              )}
+            </svg>
+            {paused ? (
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="signIn.play"
+                defaults="Play <hidden>background motion</hidden>"
+                components={{ hidden: <span className="visually-hidden" /> }}
+              />
+            ) : (
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="signIn.pause"
+                defaults="Pause <hidden>background motion</hidden>"
+                components={{ hidden: <span className="visually-hidden" /> }}
+              />
+            )}
           </button>
         )}
-        <LanguageSelector className="language-selector sign-in-language" />
       </div>
     </div>
   );

@@ -14,6 +14,7 @@ import {
   portalAPIPath,
   portalHeaders,
   notifySession,
+  notifySignedOut,
   sessionEvent,
   sessionEventMatches,
   type Portal,
@@ -35,6 +36,9 @@ export const userSchema = z.object({
   suspended: z.boolean(),
   mfa_enabled: z.boolean(),
   notify_updates: z.boolean(),
+  // Card #557: always sent; optional so older fixtures stay valid.
+  notify_availability: z.boolean().exactOptional(),
+  time_zone: z.string().exactOptional(),
 }) satisfies z.ZodType<components["schemas"]["User"]>;
 export type User = z.infer<typeof userSchema>;
 export const sessionSchema: z.ZodType<components["schemas"]["AuthSession"]> = z
@@ -68,6 +72,8 @@ export const sessionsSchema = z.object({
       last_seen_at: z.string(),
       expires_at: z.string(),
       current: z.boolean(),
+      browser_family: z.string().optional(),
+      os_family: z.string().optional(),
     }),
   ),
 });
@@ -617,6 +623,7 @@ export async function post<T>(
     );
   }
 
+  if (path === "/auth/logout") notifySignedOut(portal);
   if (path === "/auth/logout" || path === "/auth/sessions/revoke")
     notifySession(portal);
   return result;

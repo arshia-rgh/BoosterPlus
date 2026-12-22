@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import Login from "../routes/login";
+import { EmailForm } from "./sign-in-forms";
 import type { Portal } from "./portal";
 
 function submit(label: string) {
@@ -17,6 +18,18 @@ afterEach(() => {
   window.history.replaceState({}, "", "/");
   delete document.body.dataset.portal;
 });
+const session = (portal: Portal) =>
+  Response.json({
+    portal,
+    user: null,
+    csrf_token: "x".repeat(64),
+    google_enabled: false,
+    google_linked: false,
+    mfa_required: false,
+    capabilities: [],
+    terms_version: "test-v1",
+    terms_url: "/terms",
+  });
 async function open(
   portal: Portal,
   next?: () => Promise<Response>,
@@ -26,20 +39,7 @@ async function open(
   let requests = 0;
   const bodies: unknown[] = [];
   const fetcher = vi.fn((path: string, options?: RequestInit) => {
-    if (path.endsWith("/session"))
-      return Promise.resolve(
-        Response.json({
-          portal,
-          user: null,
-          csrf_token: "x".repeat(64),
-          google_enabled: false,
-          google_linked: false,
-          mfa_required: false,
-          capabilities: [],
-          terms_version: "test-v1",
-          terms_url: "/terms",
-        }),
-      );
+    if (path.endsWith("/session")) return Promise.resolve(session(portal));
     if (
       new URL(path, window.location.href).pathname.endsWith("/email/request")
     ) {
@@ -86,8 +86,11 @@ it.each(["customer", "admin", "booster"] as const)(
     expect(
       screen.getByRole("button", { name: "Resend code in 2:00" }),
     ).toBeDisabled();
+    // SignIn says "Verify email"; ProLogin and AdmLogin "Verify email code".
     expect(
-      screen.getByRole("button", { name: "Verify email code" }),
+      screen.getByRole("button", {
+        name: portal === "customer" ? "Verify email" : "Verify email code",
+      }),
     ).toBeEnabled();
     expect(screen.getByText("Code expires in 3:00.")).toBeVisible();
     fireEvent.change(screen.getByLabelText("Email verification code"), {
@@ -229,10 +232,8 @@ it("expires the old challenge and allows a fresh request without submitting an e
   expect(
     screen.getByText("This code has expired. Request a new code below."),
   ).toBeVisible();
-  expect(
-    screen.getByRole("button", { name: "Verify email code" }),
-  ).toBeDisabled();
-  submit("Verify email code");
+  expect(screen.getByRole("button", { name: "Verify email" })).toBeDisabled();
+  submit("Verify email");
   expect(
     fixture.fetcher.mock.calls.some(([path]) => path.endsWith("/email/verify")),
   ).toBe(false);
@@ -241,7 +242,7 @@ it("expires the old challenge and allows a fresh request without submitting an e
 
 it("does not bypass the current cooldown by changing the email form", async () => {
   const fixture = await open("customer");
-  fireEvent.click(screen.getByRole("button", { name: "Change email address" }));
+  fireEvent.click(screen.getByRole("button", { name: "Change email" }));
   expect(
     screen.getByRole("button", { name: "Continue with email" }),
   ).toBeDisabled();
@@ -289,4 +290,33 @@ it("uses the page's path language for the verification email when the saved pref
   } finally {
     document.cookie = "playora_locale=; Path=/; Max-Age=0";
   }
+});
+
+it("keeps Verify the only primary button outside sign-in", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((path: string) =>
+      Promise.resolve(
+        path.includes("/session")
+          ? session("customer")
+          : Response.json({ challenge_id: "one", ...timings }, { status: 202 }),
+      ),
+    ),
+  );
+  const { container } = render(
+    <MemoryRouter initialEntries={["/account/settings"]}>
+      <EmailForm purpose="email_change" refresh={() => Promise.resolve()} />
+    </MemoryRouter>,
+  );
+  for (const input of container.querySelectorAll('input[type="email"]'))
+    fireEvent.change(input, { target: { value: "same@example.test" } });
+  const form = container.querySelector("form");
+  if (!form) throw new Error("Missing email form");
+  fireEvent.submit(form);
+  expect(
+    await screen.findByRole("button", { name: /Resend code/ }),
+  ).toHaveAttribute("data-variant", "secondary");
+  expect(container.querySelectorAll('[data-variant="primary"]')).toHaveLength(
+    1,
+  );
 });

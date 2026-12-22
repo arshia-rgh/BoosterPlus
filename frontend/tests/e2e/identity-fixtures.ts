@@ -92,7 +92,15 @@ export async function signIn(
   await page
     .getByLabel("Email verification code")
     .fill(await mailCode(request, email));
-  await page.getByRole("button", { name: "Verify email code" }).click();
+  await page
+    .getByRole("button", {
+      name:
+        portalFromPath(new URL(page.url()).pathname) === "customer"
+          ? "Verify email"
+          : "Verify email code",
+      exact: true,
+    })
+    .click();
 }
 export async function accountDestination(page: Page, label: string) {
   if (
@@ -102,7 +110,6 @@ export async function accountDestination(page: Page, label: string) {
       "Sessions",
       "Recovery codes",
       "Preferences",
-      "Privacy",
     ].includes(label)
   ) {
     const settings = page.getByRole("navigation", {
@@ -186,7 +193,8 @@ export async function enroll(page: Page) {
     page
       .getByRole("button", { name: "Set up authenticator", exact: true })
       .or(page.getByRole("heading", { name: "Your account", level: 1 }))
-      .or(page.getByRole("button", { name: "Save profile", exact: true }))
+      // Any settings tab (card #564: each tab has its own heading).
+      .or(page.getByRole("navigation", { name: "Account settings" }))
       .first(),
   ).toBeVisible();
   if (
@@ -236,8 +244,9 @@ export async function enroll(page: Page) {
   const secret = new URL(payload.url).searchParams.get("secret");
   if (!secret) throw new Error("Missing fixture setup key");
   await page.getByLabel("Six-digit authenticator code").fill(totp(secret));
+  // "Verify authenticator" in Settings, "Enable authenticator" at sign-in.
   await page
-    .getByRole("button", { name: "Enable authenticator", exact: true })
+    .getByRole("button", { name: /^(Enable|Verify) authenticator$/ })
     .click();
   await expect(
     page.getByRole("heading", { name: "Save your recovery codes" }),

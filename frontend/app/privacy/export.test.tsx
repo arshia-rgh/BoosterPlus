@@ -79,14 +79,20 @@ it.each(SUPPORTED_LOCALES)(
 );
 
 // One primary per view: the booster wallet's Withdraw holds it (#636).
-it("draws the export submit primary on its own page, secondary on the booster wallet", async () => {
+// The Privacy board draws Download secondary with its icon; on the booster
+// wallet Withdraw is the view's one primary (#636).
+it("draws the export submit secondary, with its icon only on the customer page", async () => {
   const resources = await loadResources("en", ["privacy", "ui", "common"]);
   const view = render(
     <I18nProvider locale="en" resources={resources}>
       <DataExport />
     </I18nProvider>,
   );
-  expect(screen.getByRole("button")).toHaveAttribute("data-variant", "primary");
+  expect(screen.getByRole("button")).toHaveAttribute(
+    "data-variant",
+    "secondary",
+  );
+  expect(screen.getByRole("button").querySelector("svg.icon")).not.toBeNull();
   view.rerender(
     <I18nProvider locale="en" resources={resources}>
       <DataExport booster />
@@ -96,4 +102,5 @@ it("draws the export submit primary on its own page, secondary on the booster wa
     "data-variant",
     "secondary",
   );
+  expect(screen.getByRole("button").querySelector("svg.icon")).toBeNull();
 });

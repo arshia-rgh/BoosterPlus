@@ -6,8 +6,16 @@ import { useI18n } from "../i18n/provider";
 import { Confirmation } from "../ui/form-validation";
 import { EmailRecoveryDialog } from "./email-recovery-dialog";
 import { countdownLabel, useCountdown } from "./countdown";
-import { portalFromPath, portalSecurity, type Portal } from "./portal";
+import {
+  portalFromPath,
+  portalHome,
+  portalSecurity,
+  type Portal,
+} from "./portal";
+import { Loading } from "../ui/loading";
+import { LanguageSelector } from "../i18n/selector";
 import { Button } from "../ui/primitives";
+import { Icon } from "../ui/icon";
 import { TextField as Text } from "../ui/form-validation";
 import {
   VerificationLink,
@@ -24,7 +32,6 @@ import {
 } from "react";
 import { Link, useLocation } from "../portal-router";
 import { z } from "../validation";
-import { Disclosure } from "../ui/primitives/disclosure";
 import { post, errorMessage, APIError, type Session } from "./api";
 import { EntryProgress, Form, value, type Refresh } from "./identity";
 
@@ -93,9 +100,13 @@ function AuthEntryProgress({
       </label>
       {consentError && (
         <p className="field-error" id="sign-in-terms-error">
-          {t("identity.acceptTheAccountTermsToContinue", {
-            defaultValue: "Accept the account terms to continue.",
-          })}
+          {/* The same icon as every other field error (§6.3). */}
+          <Icon name="warning-circle" />
+          <span>
+            {t("identity.tickThisBoxToContinue", {
+              defaultValue: "Tick this box to continue.",
+            })}
+          </span>
         </p>
       )}
     </div>
@@ -134,6 +145,8 @@ type EmailFormProps = {
   refresh: Refresh;
   /** A note under the first step only, hidden once a code is sent (R-009). */
   note?: ReactNode;
+  /** Told whether a code has been sent (the sign-in card hides Google then). */
+  onCodeSent?: (sent: boolean) => void;
 };
 /** Staff sign-in: Email · Code · Authenticator (AdmLogin, ProLogin, §7.4). */
 export function StaffSignInSteps({ current }: { current: 0 | 1 | 2 }) {
@@ -168,12 +181,20 @@ function EmailFormFields({
   email = "",
   refresh,
   note,
+  onCodeSent,
 }: EmailFormProps) {
   const { t, locale, i18n } = useI18n("identity");
   const portal = portalFromPath(useLocation().pathname);
+  // The sign-in boards: SignIn (customer), ProLogin and AdmLogin (staff).
+  const signIn = purpose === "login";
+  const customerSignIn = signIn && portal === "customer";
   const entry = useContext(EntryProgress);
   const [challenge, setChallenge] = useState("");
   const [done, setDone] = useState(false);
+  // True only while the session read after a verified sign-in code runs; if
+  // it ends without a session (e.g. a suspended account) the card falls back
+  // to the "Email verified." status instead of spinning forever.
+  const [signingIn, setSigningIn] = useState(false);
   const [request, setRequest] = useState<EmailRequest | null>(null);
   const [retryAt, setRetryAt] = useState<number | undefined>();
   const [expiresAt, setExpiresAt] = useState<number | undefined>();
@@ -190,7 +211,8 @@ function EmailFormFields({
   const entryFeedback = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (challenge) codeContainer.current?.querySelector("input")?.focus();
-  }, [challenge]);
+    onCodeSent?.(!!challenge);
+  }, [challenge, onCodeSent]);
   useEffect(() => {
     if (!challenge && resendProblem) entryFeedback.current?.focus();
   }, [challenge, resendProblem]);
@@ -257,6 +279,28 @@ function EmailFormFields({
       ],
     ]).get(purpose) ??
     t("identity.verifyEmail", { defaultValue: "Verify email" });
+  // The sign-in boards put "Change email" beside the resend.
+  const changeEmail = !email && (
+    <button
+      className="account-text-action"
+      type="button"
+      disabled={sending || entry?.busy}
+      onClick={() => {
+        setChallenge("");
+        setDone(false);
+        setResendProblem(null);
+        setResent(false);
+      }}
+    >
+      {signIn
+        ? t("identity.changeEmail", {
+            defaultValue: "Change email",
+          })
+        : t("identity.changeEmailAddress", {
+            defaultValue: "Change email address",
+          })}
+    </button>
+  );
   return (
     <section className="identity-section">
       {purpose === "login" && portal !== "customer" && (
@@ -353,6 +397,17 @@ function EmailFormFields({
               }
               type="email"
               autoComplete="email"
+              placeholder={
+                !signIn
+                  ? undefined
+                  : customerSignIn
+                    ? t("identity.emailPlaceholder", {
+                        defaultValue: "you@example.com",
+                      })
+                    : t("identity.workEmailPlaceholder", {
+                        defaultValue: "name@company.com",
+                      })
+              }
               defaultValue={request?.email}
               missing={
                 purpose === "login" && portal !== "customer"
@@ -391,18 +446,26 @@ function EmailFormFields({
       )}
       {!challenge && note}
       {challenge && !done && (
-        <div ref={codeContainer}>
+        <div
+          ref={codeContainer}
+          className={signIn ? "sign-in-code" : undefined}
+        >
           <Form
             key={challenge}
+            size={signIn ? "lg" : undefined}
             title={t("identity.checkYourInbox", {
               defaultValue: "Check your inbox",
             })}
             success={t("identity.emailVerified", {
               defaultValue: "Email verified.",
             })}
-            label={t("identity.verifyEmailCode", {
-              defaultValue: "Verify email code",
-            })}
+            label={
+              customerSignIn
+                ? t("identity.verifyEmail", { defaultValue: "Verify email" })
+                : t("identity.verifyEmailCode", {
+                    defaultValue: "Verify email code",
+                  })
+            }
             disabled={expired || sending}
             submit={async (data) => {
               await post(
@@ -411,24 +474,56 @@ function EmailFormFields({
                 z.object({ purpose: z.string() }),
               );
               setDone(true);
-              await refresh();
+              setSigningIn(signIn);
+              try {
+                await refresh();
+              } finally {
+                setSigningIn(false);
+              }
             }}
           >
-            <p>
-              <Trans
-                i18n={i18n}
-                t={t}
-                i18nKey="identity.codeOnItsWay"
-                defaults="If eligible, a code is on its way to <email>{{email}}</email>."
-                values={{ email: request?.email }}
-                components={{ email: <bdi dir="ltr" /> }}
-              />
+            <p className={signIn ? "sign-in-sent" : undefined}>
+              {customerSignIn ? (
+                <Trans
+                  i18n={i18n}
+                  t={t}
+                  i18nKey="identity.weSentASixDigitCode"
+                  defaults="We sent a six-digit code to <email>{{email}}</email>."
+                  values={{ email: request?.email }}
+                  components={{
+                    email: <bdi dir="ltr" className="sign-in-address" />,
+                  }}
+                />
+              ) : signIn ? (
+                <Trans
+                  i18n={i18n}
+                  t={t}
+                  i18nKey="identity.weSentACodeCheckSpam"
+                  defaults="We sent a code to <email>{{email}}</email>. Not there? Check spam."
+                  values={{ email: request?.email }}
+                  components={{ email: <bdi dir="ltr" /> }}
+                />
+              ) : (
+                <Trans
+                  i18n={i18n}
+                  t={t}
+                  i18nKey="identity.codeOnItsWay"
+                  defaults="If eligible, a code is on its way to <email>{{email}}</email>."
+                  values={{ email: request?.email }}
+                  components={{ email: <bdi dir="ltr" /> }}
+                />
+              )}
             </p>
             <Text
               name="code"
               label={t("identity.emailVerificationCode", {
                 defaultValue: "Email verification code",
               })}
+              placeholder={
+                signIn
+                  ? t("identity.codePlaceholder", { defaultValue: "123456" })
+                  : undefined
+              }
               autoComplete="one-time-code"
               maxLength={6}
               inputMode="numeric"
@@ -451,23 +546,30 @@ function EmailFormFields({
             )}
           </Form>
           <div className="identity-resend">
-            <Button
-              className="button"
-              type="button"
-              busy={sending}
-              // Sending is busy (focusable, clicks ignored), not disabled (#637).
-              disabled={retrySeconds > 0 || (entry?.busy && !sending)}
-              onClick={() => {
-                void resend();
-              }}
-            >
-              {retrySeconds > 0
-                ? t("identity.resendCodeIn", {
-                    defaultValue: "Resend code in {{time}}",
-                    time: countdownLabel(retrySeconds, locale),
-                  })
-                : t("identity.resendCode", { defaultValue: "Resend code" })}
-            </Button>
+            <div className="identity-resend-row">
+              <Button
+                className="button"
+                type="button"
+                // A quiet ghost on the sign-in boards; elsewhere secondary, since
+                // Verify is the one primary (DESIGN §6.1).
+                variant={signIn ? "text" : "secondary"}
+                data-size={signIn ? "sm" : undefined}
+                busy={sending}
+                // Sending is busy (focusable, clicks ignored), not disabled (#637).
+                disabled={retrySeconds > 0 || (entry?.busy && !sending)}
+                onClick={() => {
+                  void resend();
+                }}
+              >
+                {retrySeconds > 0
+                  ? t("identity.resendCodeIn", {
+                      defaultValue: "Resend code in {{time}}",
+                      time: countdownLabel(retrySeconds, locale),
+                    })
+                  : t("identity.resendCode", { defaultValue: "Resend code" })}
+              </Button>
+              {signIn && changeEmail}
+            </div>
             {resent && (
               <p role="status">
                 {t("identity.newCodeRequestedUseTheNewestEmail", {
@@ -481,59 +583,60 @@ function EmailFormFields({
                 <VerificationLink error={resendProblem} />
               </>
             )}
-            <p className="quiet">
-              {t("identity.notThereCheckSpam", {
-                defaultValue: "Not there? Check spam.",
-              })}
-            </p>
-            {!email && (
-              <button
-                className="account-text-action"
-                type="button"
-                disabled={sending || entry?.busy}
-                onClick={() => {
-                  setChallenge("");
-                  setDone(false);
-                  setResendProblem(null);
-                  setResent(false);
-                }}
-              >
-                {t("identity.changeEmailAddress", {
-                  defaultValue: "Change email address",
+            {/* Staff boards say it in the code step's sentence. */}
+            {(!signIn || customerSignIn) && (
+              <p className="quiet">
+                {t("identity.notThereCheckSpam", {
+                  defaultValue: "Not there? Check spam.",
                 })}
-              </button>
+              </p>
             )}
+            {!signIn && changeEmail}
           </div>
         </div>
       )}
-      {done && (
-        <p role="status">
-          {purpose === "recovery"
-            ? t("identity.emailVerifiedAnOwnerWillReviewYour", {
-                defaultValue:
-                  "Email verified. An owner will review your request; no access has been granted yet.",
-              })
-            : purpose === "email_change"
-              ? t("identity.emailChangedSignInAgainWithYour", {
-                  defaultValue:
-                    "Email changed. Sign in again with your new email address.",
+      {done && signingIn ? (
+        // The session read that follows (SignIn "Signing you in", staff
+        // "Loading your workspace…").
+        <Loading
+          label={
+            customerSignIn
+              ? t("identity.signingYouIn", { defaultValue: "Signing you in" })
+              : t("identity.loadingYourWorkspace", {
+                  defaultValue: "Loading your workspace…",
                 })
-              : t("identity.emailVerified", {
-                  defaultValue: "Email verified.",
-                })}
-          {purpose === "reauth" && (
-            <button
-              className="account-text-action"
-              type="button"
-              onClick={() => {
-                setChallenge("");
-                setDone(false);
-              }}
-            >
-              {t("identity.verifyAgain", { defaultValue: "Verify again" })}
-            </button>
-          )}
-        </p>
+          }
+        />
+      ) : (
+        done && (
+          <p role="status">
+            {purpose === "recovery"
+              ? t("identity.emailVerifiedAnOwnerWillReviewYour", {
+                  defaultValue:
+                    "Email verified. An owner will review your request; no access has been granted yet.",
+                })
+              : purpose === "email_change"
+                ? t("identity.emailChangedSignInAgainWithYour", {
+                    defaultValue:
+                      "Email changed. Sign in again with your new email address.",
+                  })
+                : t("identity.emailVerified", {
+                    defaultValue: "Email verified.",
+                  })}
+            {purpose === "reauth" && (
+              <button
+                className="account-text-action"
+                type="button"
+                onClick={() => {
+                  setChallenge("");
+                  setDone(false);
+                }}
+              >
+                {t("identity.verifyAgain", { defaultValue: "Verify again" })}
+              </button>
+            )}
+          </p>
+        )
       )}
     </section>
   );
@@ -587,7 +690,11 @@ export function Google({
         rememberGoogleReturn(
           purpose === "login"
             ? (requested ?? location.pathname)
-            : portalSecurity(session.portal),
+            : purpose === "link"
+              ? // Linking starts from the tab that shows the Google row
+                // (Profile for customers, Security for staff; card #564).
+                location.pathname
+              : portalSecurity(session.portal),
           purpose === "login" ? undefined : (requested ?? undefined),
           session.portal,
         );
@@ -621,21 +728,26 @@ export function SignInEntry({
   portal: Portal;
 }) {
   const { t } = useI18n("identity");
+  // The code step draws neither Google nor its "or" (SignIn, AdmLogin and
+  // ProLogin code states).
+  const [codeSent, setCodeSent] = useState(false);
+  const google = shown.google_enabled && !codeSent && (
+    <Google session={shown} purpose="login" refresh={refresh} />
+  );
   return (
     <>
       {/* The boards' order (DESIGN §7.4). Customer (SignIn):
         Google, "or", email with the terms above its primary.
-        Staff (AdmLogin, ProLogin): the steps, email and its
-        primary, "or", Google. Then "Lost access to your
-        email?". */}
+        Staff (AdmLogin, ProLogin): the steps, email, the terms
+        (owner, 21 December 2026) and its primary, "or", Google.
+        The card's foot is SignInFooter. */}
       <AuthEntryProgress requireConsent>
         <div className="identity-grid">
-          {portal === "customer" && shown.google_enabled && (
-            <Google session={shown} purpose="login" refresh={refresh} />
-          )}
+          {portal === "customer" && google}
           <EmailForm
             purpose="login"
             refresh={refresh}
+            onCodeSent={setCodeSent}
             termsVersion={shown.terms_version}
             note={
               shown.google_enabled ? undefined : (
@@ -647,26 +759,60 @@ export function SignInEntry({
               )
             }
           />
-          {portal !== "customer" && shown.google_enabled && (
-            <Google session={shown} purpose="login" refresh={refresh} />
-          )}
+          {portal !== "customer" && google}
         </div>
       </AuthEntryProgress>
-      <EmailRecoveryDialog>
-        <EmailForm purpose="recovery" refresh={refresh} />
-      </EmailRecoveryDialog>
+    </>
+  );
+}
+
+/**
+ * The sign-in card's foot, under every step. Staff: the rule and "Need
+ * access to this workspace?". Then the row: customer "Account terms" and
+ * "Can’t sign in?", booster "Can’t sign in?", admin its board's "Request
+ * account recovery" ghost, and the language picker on all three (owner,
+ * 21 December 2026).
+ * Recovery is the email recovery dialog.
+ */
+export function SignInFooter({
+  portal,
+  refresh,
+}: {
+  portal: Portal;
+  refresh: Refresh;
+}) {
+  const { t } = useI18n("identity");
+  const recovery = (ghost: boolean) => (
+    <EmailRecoveryDialog
+      ghost={ghost}
+      label={
+        ghost
+          ? t("identity.requestAccountRecovery", {
+              defaultValue: "Request account recovery",
+            })
+          : t("emailRecoveryDialog.cantSignIn", {
+              defaultValue: "Can’t sign in?",
+            })
+      }
+    >
+      <EmailForm purpose="recovery" refresh={refresh} />
+    </EmailRecoveryDialog>
+  );
+  return (
+    <>
       {portal !== "customer" && (
-        <Disclosure
-          summary={t("identity.needAccessToThisWorkspace", {
-            defaultValue: "Need access to this workspace?",
-          })}
-        >
+        <div className="sign-in-access">
+          <p className="sign-in-access-title">
+            {t("identity.needAccessToThisWorkspace", {
+              defaultValue: "Need access to this workspace?",
+            })}
+          </p>
           <p>
             {/* Names the owner's actual menu path (People →
                 Boosters/Staff), not a stale label. */}
-            {t("identity.askWorkspaceAccess", {
+            {t("identity.askOwnerToAddAccount", {
               defaultValue:
-                "Ask the owner to add your email through {{group}} → {{section}}, selecting the {{portal}} workspace. An account in another workspace does not give access here.",
+                "Ask the owner to add your invited {{portal}} account in {{group}} → {{section}}.",
               group: t("ui:workspaceNavigation.people", {
                 defaultValue: "People",
               }),
@@ -680,16 +826,85 @@ export function SignInEntry({
                     }),
               portal:
                 portal === "booster"
-                  ? t("identity.booster", {
-                      defaultValue: "Booster",
-                    })
-                  : t("identity.admin", {
-                      defaultValue: "Admin",
-                    }),
+                  ? t("identity.booster", { defaultValue: "Booster" })
+                  : t("identity.admin", { defaultValue: "Admin" }),
             })}
           </p>
-        </Disclosure>
+        </div>
       )}
+      <div className="sign-in-footer">
+        {portal === "customer" && (
+          <Link to="/terms">
+            {t("identity.accountTerms", { defaultValue: "Account terms" })}
+          </Link>
+        )}
+        {recovery(portal === "admin")}
+        <LanguageSelector className="language-selector sign-in-language" />
+      </div>
     </>
+  );
+}
+
+/**
+ * Signed in on the sign-in page, until SignInReturn moves on. Customer
+ * (SignIn): the drawn check, "You are signed in" and "Continue". Staff
+ * (ProLogin, AdmLogin): "Opening your workspace…" and "Open PLAYORA Pro" or
+ * "Admin". A first sign-in waits for the recovery codes to be saved.
+ */
+export function SignInDone({
+  portal,
+  saving,
+}: {
+  portal: Portal;
+  saving: boolean;
+}) {
+  const { t } = useI18n("identity");
+  const { search } = useLocation();
+  if (saving)
+    return (
+      <p role="status">
+        {t("identity.saveYourRecoveryCodesToFinishSigning", {
+          defaultValue: "Save your recovery codes to finish signing in.",
+        })}
+      </p>
+    );
+  const target =
+    safeReturnPath(new URLSearchParams(search).get("returnTo"), portal) ??
+    portalHome(portal);
+  return portal === "customer" ? (
+    <div className="sign-in-done">
+      <svg
+        className="sign-in-check"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <circle cx="12" cy="12" r="9" />
+        <path d="M8 12.5l2.6 2.6L16 9.7" />
+      </svg>
+      <h2 role="status">
+        {t("identity.youAreSignedIn", { defaultValue: "You are signed in" })}
+      </h2>
+      <Link className="btn" data-variant="primary" data-size="lg" to={target}>
+        {t("identity.continue", { defaultValue: "Continue" })}
+      </Link>
+    </div>
+  ) : (
+    <div className="sign-in-done">
+      <p role="status">
+        {t("identity.openingYourWorkspace", {
+          defaultValue: "Opening your workspace…",
+        })}
+      </p>
+      <Link className="btn" data-variant="primary" to={target}>
+        {portal === "admin"
+          ? t("identity.openPLAYORAAdmin", {
+              defaultValue: "Open PLAYORA Admin",
+            })
+          : t("identity.openPLAYORAPro", {
+              defaultValue: "Open PLAYORA Pro",
+            })}
+      </Link>
+    </div>
   );
 }

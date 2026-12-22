@@ -874,6 +874,18 @@ func init() {
 	authsessionDescTokenHash := authsessionFields[3].Descriptor()
 	// authsession.TokenHashValidator is a validator for the "token_hash" field. It is called by the builders before save.
 	authsession.TokenHashValidator = authsessionDescTokenHash.Validators[0].(func(string) error)
+	// authsessionDescBrowserFamily is the schema descriptor for browser_family field.
+	authsessionDescBrowserFamily := authsessionFields[11].Descriptor()
+	// authsession.DefaultBrowserFamily holds the default value on creation for the browser_family field.
+	authsession.DefaultBrowserFamily = authsessionDescBrowserFamily.Default.(string)
+	// authsession.BrowserFamilyValidator is a validator for the "browser_family" field. It is called by the builders before save.
+	authsession.BrowserFamilyValidator = authsessionDescBrowserFamily.Validators[0].(func(string) error)
+	// authsessionDescOsFamily is the schema descriptor for os_family field.
+	authsessionDescOsFamily := authsessionFields[12].Descriptor()
+	// authsession.DefaultOsFamily holds the default value on creation for the os_family field.
+	authsession.DefaultOsFamily = authsessionDescOsFamily.Default.(string)
+	// authsession.OsFamilyValidator is a validator for the "os_family" field. It is called by the builders before save.
+	authsession.OsFamilyValidator = authsessionDescOsFamily.Validators[0].(func(string) error)
 	// authsessionDescID is the schema descriptor for id field.
 	authsessionDescID := authsessionFields[1].Descriptor()
 	// authsession.IDValidator is a validator for the "id" field. It is called by the builders before save.

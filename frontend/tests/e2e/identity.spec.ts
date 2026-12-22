@@ -110,28 +110,24 @@ test("email signup, profile, sessions, MFA enrollment and logout", async ({
       .locator("..")
       .getByRole("status"),
   ).toContainText("Profile saved.");
-  await accountDestination(page, "Security");
-  await page
-    .getByText("Active sessions and sign-out options", { exact: true })
-    .click();
+  await accountDestination(page, "Sessions");
   // R-013: no standing Refresh; the list re-reads on return and after
   // actions, so it shows this device once it has loaded.
-  await expect(
-    page.getByRole("heading", { name: "This device" }),
-  ).toBeVisible();
+  await expect(page.getByText("This device", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Refresh sessions" }),
   ).toHaveCount(0);
   await enroll(page);
   await accountDestination(page, "Recovery codes");
   await page
-    .getByRole("checkbox", { name: "Replace my existing recovery codes" })
-    .check();
+    .getByRole("button", { name: "Replace recovery codes", exact: true })
+    .click();
   await page
+    .getByRole("dialog", { name: "Replace recovery codes?" })
     .getByRole("button", { name: "Replace recovery codes", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Save your recovery codes" }),
+    page.getByRole("heading", { name: "Recovery codes ready" }),
   ).toBeVisible();
   expect((await page.request.get("/api/v1/me")).status()).toBe(200);
   await page

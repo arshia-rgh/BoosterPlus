@@ -166,6 +166,13 @@
   .mfa-setup-lead {
     color: var(--text-muted);
   }
+  .mfa-setup-steps {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding-inline-start: var(--space-5);
+    color: var(--text-muted);
+  }
   .mfa-setup-qr {
     display: block;
     inline-size: min(240px, 100%);
@@ -203,7 +210,8 @@
     text-align: start;
     cursor: pointer;
   }
-  /* Chevron drawn in CSS: the setup view renders no SVG (privacy test). */
+  /* Chevron drawn in CSS: the setup view renders no SVG (privacy test). Its
+     side is physical: rotated, a logical one points sideways in Arabic. */
   .mfa-setup-fallback::after {
     content: "";
     flex: none;
@@ -211,7 +219,7 @@
     block-size: 0.5em;
     margin-inline-end: var(--space-1);
     border-block-end: 2px solid currentColor;
-    border-inline-end: 2px solid currentColor;
+    border-right: 2px solid currentColor;
     rotate: 45deg;
     translate: 0 -0.15em;
     transition: rotate var(--dur-base) var(--ease-standard);

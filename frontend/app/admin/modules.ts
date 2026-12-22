@@ -394,15 +394,6 @@ export function adminBreadcrumbs(
   };
   if (isAdminOverview(pathname))
     return [{ label: t("admin:copy.overview", { defaultValue: "Overview" }) }];
-  if (path.startsWith("/admin/account/"))
-    return [
-      root,
-      {
-        label: t("admin:copy.account", { defaultValue: "Account" }),
-        href: "/admin/account/settings",
-      },
-      { label: title },
-    ];
   const module = currentModule(path, t);
   if (!module) return [root, { label: title }];
   if (module.href === path) return [root, { label: module.label }];

@@ -258,9 +258,10 @@ it.each(["admin", "booster"] as const)(
     );
     for (const link of screen.getAllByRole("link", { name: "account terms" }))
       expect(link).toHaveAttribute("href", origins.customer + "/terms");
+    // The staff boards draw no website link (owner, 21 December 2026).
     expect(
-      screen.getByRole("link", { name: "Visit the PLAYORA website ↗" }),
-    ).toHaveAttribute("href", origins.customer + "/");
+      screen.queryByRole("link", { name: /Visit the PLAYORA website/ }),
+    ).toBeNull();
   },
 );
 

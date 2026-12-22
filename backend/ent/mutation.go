@@ -14288,6 +14288,8 @@ type AuthSessionMutation struct {
 	last_seen_at     *time.Time
 	expires_at       *time.Time
 	revoked_at       *time.Time
+	browser_family   *string
+	os_family        *string
 	clearedFields    map[string]struct{}
 	done             bool
 	oldValue         func(context.Context) (*AuthSession, error)
@@ -14804,6 +14806,78 @@ func (m *AuthSessionMutation) ResetRevokedAt() {
 	delete(m.clearedFields, authsession.FieldRevokedAt)
 }
 
+// SetBrowserFamily sets the "browser_family" field.
+func (m *AuthSessionMutation) SetBrowserFamily(s string) {
+	m.browser_family = &s
+}
+
+// BrowserFamily returns the value of the "browser_family" field in the mutation.
+func (m *AuthSessionMutation) BrowserFamily() (r string, exists bool) {
+	v := m.browser_family
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBrowserFamily returns the old "browser_family" field's value of the AuthSession entity.
+// If the AuthSession object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AuthSessionMutation) OldBrowserFamily(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBrowserFamily is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBrowserFamily requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBrowserFamily: %w", err)
+	}
+	return oldValue.BrowserFamily, nil
+}
+
+// ResetBrowserFamily resets all changes to the "browser_family" field.
+func (m *AuthSessionMutation) ResetBrowserFamily() {
+	m.browser_family = nil
+}
+
+// SetOsFamily sets the "os_family" field.
+func (m *AuthSessionMutation) SetOsFamily(s string) {
+	m.os_family = &s
+}
+
+// OsFamily returns the value of the "os_family" field in the mutation.
+func (m *AuthSessionMutation) OsFamily() (r string, exists bool) {
+	v := m.os_family
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOsFamily returns the old "os_family" field's value of the AuthSession entity.
+// If the AuthSession object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AuthSessionMutation) OldOsFamily(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOsFamily is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOsFamily requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOsFamily: %w", err)
+	}
+	return oldValue.OsFamily, nil
+}
+
+// ResetOsFamily resets all changes to the "os_family" field.
+func (m *AuthSessionMutation) ResetOsFamily() {
+	m.os_family = nil
+}
+
 // Where appends a list predicates to the AuthSessionMutation builder.
 func (m *AuthSessionMutation) Where(ps ...predicate.AuthSession) {
 	m.predicates = append(m.predicates, ps...)
@@ -14838,7 +14912,7 @@ func (m *AuthSessionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AuthSessionMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 12)
 	if m.portal != nil {
 		fields = append(fields, authsession.FieldPortal)
 	}
@@ -14869,6 +14943,12 @@ func (m *AuthSessionMutation) Fields() []string {
 	if m.revoked_at != nil {
 		fields = append(fields, authsession.FieldRevokedAt)
 	}
+	if m.browser_family != nil {
+		fields = append(fields, authsession.FieldBrowserFamily)
+	}
+	if m.os_family != nil {
+		fields = append(fields, authsession.FieldOsFamily)
+	}
 	return fields
 }
 
@@ -14897,6 +14977,10 @@ func (m *AuthSessionMutation) Field(name string) (ent.Value, bool) {
 		return m.ExpiresAt()
 	case authsession.FieldRevokedAt:
 		return m.RevokedAt()
+	case authsession.FieldBrowserFamily:
+		return m.BrowserFamily()
+	case authsession.FieldOsFamily:
+		return m.OsFamily()
 	}
 	return nil, false
 }
@@ -14926,6 +15010,10 @@ func (m *AuthSessionMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldExpiresAt(ctx)
 	case authsession.FieldRevokedAt:
 		return m.OldRevokedAt(ctx)
+	case authsession.FieldBrowserFamily:
+		return m.OldBrowserFamily(ctx)
+	case authsession.FieldOsFamily:
+		return m.OldOsFamily(ctx)
 	}
 	return nil, fmt.Errorf("unknown AuthSession field %s", name)
 }
@@ -15004,6 +15092,20 @@ func (m *AuthSessionMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetRevokedAt(v)
+		return nil
+	case authsession.FieldBrowserFamily:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBrowserFamily(v)
+		return nil
+	case authsession.FieldOsFamily:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOsFamily(v)
 		return nil
 	}
 	return fmt.Errorf("unknown AuthSession field %s", name)
@@ -15113,6 +15215,12 @@ func (m *AuthSessionMutation) ResetField(name string) error {
 		return nil
 	case authsession.FieldRevokedAt:
 		m.ResetRevokedAt()
+		return nil
+	case authsession.FieldBrowserFamily:
+		m.ResetBrowserFamily()
+		return nil
+	case authsession.FieldOsFamily:
+		m.ResetOsFamily()
 		return nil
 	}
 	return fmt.Errorf("unknown AuthSession field %s", name)
