@@ -742,6 +742,17 @@
     "acknowledged": "penerimaan diakui",
     "unknown": "perlu ditinjau"
   },
+  "statusLabels": {
+    "offered": "Diajukan",
+    "accepted": "Diterima",
+    "declined": "Ditolak",
+    "withdrawn": "Ditarik",
+    "superseded": "Digantikan",
+    "pending": "Menunggu",
+    "delivered": "Terkirim",
+    "acknowledged": "Penerimaan diakui",
+    "unknown": "Perlu ditinjau"
+  },
   "inventoryFields": {
     "title": "Judul akun publik",
     "description": "Deskripsi akun publik",

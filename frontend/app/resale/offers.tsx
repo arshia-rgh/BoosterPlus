@@ -1,6 +1,6 @@
 import { localizedText } from "../i18n/message";
 import { AccountTerm } from "./owned-terms";
-import { resaleState } from "./labels";
+import { resaleStatus } from "./labels";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import type { Translator } from "../i18n/runtime";
@@ -532,7 +532,7 @@ function OfferRecord({
         : t("offers.awaitingYourDecision", {
             defaultValue: "Awaiting your decision",
           })
-      : resaleState(offer.state, t);
+      : resaleStatus(offer.state, t);
   const walletHeading =
     offer.state === "accepted"
       ? t("offers.agreedWalletProceeds", {
@@ -609,7 +609,7 @@ function OfferRecord({
         {admin
           ? t("offers.offerStatus", {
               defaultValue: "Offer: {{state}}",
-              state: resaleState(offer.state, t),
+              state: resaleStatus(offer.state, t),
             })
           : currentOfferStatus}
       </p>
@@ -1181,7 +1181,7 @@ export default function SellerOffers({
                               offer.terms.payout_deadline_hours,
                           })}
                         </td>
-                        <td>{resaleState(offer.state, t)}</td>
+                        <td>{resaleStatus(offer.state, t)}</td>
                       </tr>
                     ))}
                   </tbody>

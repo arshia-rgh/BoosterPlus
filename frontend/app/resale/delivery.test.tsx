@@ -110,6 +110,9 @@ it.each([false, true])(
     );
     const view = render(renderView());
     expect(screen.getByText(/Initial inspection ends:/)).toBeVisible();
+    expect(screen.queryAllByText("Transfer: Acknowledged")).toHaveLength(
+      admin ? 1 : 0,
+    );
     expect(
       screen.getByText(/Your protected refund and support rights continue/),
     ).toBeVisible();

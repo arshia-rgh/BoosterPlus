@@ -759,6 +759,17 @@
     "missing": "missing",
     "unknown": "needs review"
   },
+  "statusLabels": {
+    "offered": "Offered",
+    "accepted": "Accepted",
+    "declined": "Declined",
+    "withdrawn": "Withdrawn",
+    "superseded": "Superseded",
+    "pending": "Pending",
+    "delivered": "Delivered",
+    "acknowledged": "Acknowledged",
+    "unknown": "Needs review"
+  },
   "offerHistory": {
     "offer_proposed": "Offer proposed",
     "offer_accept": "Offer accepted",

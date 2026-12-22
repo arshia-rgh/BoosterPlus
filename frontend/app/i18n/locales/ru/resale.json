@@ -748,6 +748,17 @@
     "acknowledged": "получение подтверждено",
     "unknown": "требует проверки"
   },
+  "statusLabels": {
+    "offered": "Направлено",
+    "accepted": "Принято",
+    "declined": "Отклонено",
+    "withdrawn": "Отозвано",
+    "superseded": "Заменено",
+    "pending": "Ожидает",
+    "delivered": "Доставлено",
+    "acknowledged": "Получение подтверждено",
+    "unknown": "Требует проверки"
+  },
   "inventoryFields": {
     "title": "Публичное название аккаунта",
     "description": "Публичное описание аккаунта",

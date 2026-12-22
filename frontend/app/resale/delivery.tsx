@@ -1,6 +1,6 @@
 import { localizedText } from "../i18n/message";
 import { AccountTerm } from "./owned-terms";
-import { resaleState } from "./labels";
+import { resaleStatus } from "./labels";
 import type { Translator } from "../i18n/runtime";
 const copy = (t: Translator | undefined, key: string, value: string) =>
   t ? t(key, { defaultValue: value }) : value;
@@ -426,7 +426,7 @@ export default function AccountDelivery({
               {admin
                 ? t("delivery.transferStatus", {
                     defaultValue: "Transfer: {{state}}",
-                    state: resaleState(row.state, t),
+                    state: resaleStatus(row.state, t),
                   })
                 : status}
             </p>
