@@ -742,6 +742,17 @@
     "acknowledged": "已确认收货",
     "unknown": "待审核"
   },
+  "statusLabels": {
+    "offered": "已提出",
+    "accepted": "已接受",
+    "declined": "已拒绝",
+    "withdrawn": "已撤回",
+    "superseded": "已被替代",
+    "pending": "待处理",
+    "delivered": "已交付",
+    "acknowledged": "已确认收货",
+    "unknown": "待审核"
+  },
   "inventoryFields": {
     "title": "公开账号标题",
     "description": "公开账号描述",

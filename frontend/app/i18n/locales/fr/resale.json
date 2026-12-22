@@ -745,6 +745,17 @@
     "acknowledged": "réception confirmée",
     "unknown": "à examiner"
   },
+  "statusLabels": {
+    "offered": "Proposée",
+    "accepted": "Acceptée",
+    "declined": "Refusée",
+    "withdrawn": "Retirée",
+    "superseded": "Remplacée",
+    "pending": "En attente",
+    "delivered": "Livré",
+    "acknowledged": "Réception confirmée",
+    "unknown": "À examiner"
+  },
   "inventoryFields": {
     "title": "Titre public du compte",
     "description": "Description publique du compte",

@@ -304,13 +304,14 @@ it("keeps the payout trigger, duration and comparison status of each recorded of
     expect(payout).toHaveTextContent(duration);
     expect(payout).not.toHaveTextContent(/payout|handover|acknowledg|hours?/i);
     expect(
-      table.getByRole("cell", { name: t(`states.${state}`) }),
+      table.getByRole("cell", { name: t(`statusLabels.${state}`) }),
     ).toBeVisible();
   }
   const accepted = screen
     .getByText(t("offers.agreementAcceptedFollowOverviewForTheCurrent"))
     .closest("article");
   if (!accepted) throw new Error("Missing accepted offer");
+  expect(within(accepted).getByText(t("statusLabels.accepted"))).toBeVisible();
   expect(within(accepted).getByText(terms.proceeds_basis)).toBeVisible();
   expect(within(accepted).getAllByText("10,00000001 USDTBSC")[0]).toBeVisible();
   expect(

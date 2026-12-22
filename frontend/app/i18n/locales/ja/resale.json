@@ -742,6 +742,17 @@
     "acknowledged": "受取確認済み",
     "unknown": "要確認"
   },
+  "statusLabels": {
+    "offered": "提示済み",
+    "accepted": "承諾済み",
+    "declined": "辞退済み",
+    "withdrawn": "撤回済み",
+    "superseded": "更新により失効",
+    "pending": "保留中",
+    "delivered": "受け渡し済み",
+    "acknowledged": "受取確認済み",
+    "unknown": "要確認"
+  },
   "inventoryFields": {
     "title": "公開アカウント名",
     "description": "公開アカウント説明",

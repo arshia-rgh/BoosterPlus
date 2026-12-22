@@ -754,6 +754,17 @@
     "acknowledged": "مؤكد الاستلام",
     "unknown": "يحتاج إلى مراجعة"
   },
+  "statusLabels": {
+    "offered": "معروض",
+    "accepted": "مقبول",
+    "declined": "مرفوض",
+    "withdrawn": "مسحوب",
+    "superseded": "مستبدل",
+    "pending": "قيد الانتظار",
+    "delivered": "تم التسليم",
+    "acknowledged": "مؤكد الاستلام",
+    "unknown": "يحتاج إلى مراجعة"
+  },
   "inventoryFields": {
     "title": "عنوان الحساب العام",
     "description": "وصف الحساب العام",
