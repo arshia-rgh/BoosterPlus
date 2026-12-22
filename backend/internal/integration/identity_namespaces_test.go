@@ -61,6 +61,11 @@ func TestIndependentAccountsInvitationsProfilesSessionsAndEmail(t *testing.T) {
 		if directoryErr != nil || len(directory.Users) != 1 || directory.Users[0].ID != principal.User.ID || directory.Users[0].Portal != string(portal) {
 			t.Fatal("staff directory mixed same-email account namespaces", portal, directoryErr)
 		}
+		// The staff wallet's Manage access link finds the person by ID (#816).
+		directory, directoryErr = f.service.Directory(ctx, owner, identity.UserQuery{Portal: string(portal), Search: principal.User.ID})
+		if directoryErr != nil || len(directory.Users) != 1 || directory.Users[0].ID != principal.User.ID {
+			t.Fatal("staff directory did not find the account by its ID", portal, directoryErr)
+		}
 		rows, err := f.service.Sessions(ctx, principal)
 		if err != nil || len(rows) != 1 || rows[0].Portal != string(portal) || rows[0].UserID != principal.User.ID {
 			t.Fatal("account session directory mixed namespaces", portal, err)
