@@ -40,9 +40,10 @@ export default function Page() {
   const { view } = useParams();
   return (
     <Identity
-      title={financeTitle(view, t)}
+      title={financeTitle(undefined, t)}
       documentTitle={financeDocumentTitle(view, t)}
       capability="admin"
+      afterSlot
     >
       <Finance />
     </Identity>

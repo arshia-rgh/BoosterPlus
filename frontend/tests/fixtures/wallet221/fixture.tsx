@@ -14,10 +14,8 @@ import { SiteHeader } from "../../../app/ui/site-chrome";
 import AccountOverview from "../../../app/account/overview";
 import AccountNavigation from "../../../app/account/navigation";
 import WalletPage from "../../../app/wallet/page";
-import {
-  OwnerWalletSettings,
-  WithdrawalQueue,
-} from "../../../app/wallet/finance";
+import { OwnerWalletSettings } from "../../../app/wallet/finance";
+import { WithdrawalQueue } from "../../../app/wallet/finance-withdrawals";
 import "../../../app/styles.css";
 import "../../../app/ui/design-system.css";
 import "../../../app/ui/workspace.css";

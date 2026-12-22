@@ -93,6 +93,8 @@ export const walletSettings = z.object({
   fee_mode: z.enum(["customer", "merchant"]),
   min_topup_minor: minor,
   min_withdraw_minor: minor,
+  // The owner's last save (#570); null until the first save after migration 66.
+  updated_at: z.iso.datetime({ offset: true }).nullable().default(null),
 });
 export const topupSchema = z.object({
   policy_id: z.string(),
@@ -112,6 +114,7 @@ export const withdrawalSchema = z.object({
   id: z.string(),
   user_id: z.string(),
   claimed_by: z.string().optional(),
+  claimed_by_name: z.string().optional(),
   amount_minor: minor,
   state: z.string(),
   currency: z.string(),

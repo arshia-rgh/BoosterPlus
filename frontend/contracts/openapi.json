@@ -31076,6 +31076,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "assigned",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["me"]
+            },
+            "description": "Only requests claimed by the signed-in staff member."
           }
         ]
       }
@@ -39678,7 +39688,8 @@
           "published",
           "configured",
           "enabled",
-          "outgoing_enabled"
+          "outgoing_enabled",
+          "updated_at"
         ],
         "properties": {
           "version": {
@@ -39706,6 +39717,11 @@
           "outgoing_enabled": {
             "type": "boolean",
             "description": "Independent outgoing provider configuration and activation; does not follow checkout pause."
+          },
+          "updated_at": {
+            "description": "When the policy draft was last saved or published.",
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -39739,6 +39755,10 @@
           "checked_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "order_id": {
+            "type": "string",
+            "description": "The order of the record's checkout attempt; omitted when the attempt is unknown (card #570)."
           }
         }
       },
@@ -49850,6 +49870,18 @@
           },
           "version": {
             "type": "integer"
+          },
+          "updated_at": {
+            "description": "When the owner last saved these settings; null before the first save after migration 66. Ignored on save.",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -49930,6 +49962,14 @@
             "items": {
               "$ref": "#/components/schemas/WalletEntrySource"
             }
+          },
+          "actor_name": {
+            "type": "string",
+            "description": "The staff alias, else display name, when a staff account recorded the entry."
+          },
+          "actor_staff": {
+            "type": "boolean",
+            "description": "True when a staff account recorded the entry; the wallet holder's own purchases and requests are false."
           }
         }
       },
@@ -50083,9 +50123,11 @@
             "type": "string"
           },
           "address": {
+            "description": "Receiving address. Staff responses leave it empty unless the caller claimed this request and it is processing (card #570).",
             "type": "string"
           },
           "memo": {
+            "description": "Receiving memo. Staff responses leave it empty unless the caller claimed this request and it is processing (card #570).",
             "type": "string"
           },
           "state": {
@@ -50120,6 +50162,10 @@
           },
           "person": {
             "$ref": "#/components/schemas/WalletPerson"
+          },
+          "claimed_by_name": {
+            "type": "string",
+            "description": "The claiming staff member's alias, else display name."
           }
         },
         "additionalProperties": false

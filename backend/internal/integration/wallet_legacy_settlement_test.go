@@ -119,7 +119,7 @@ func TestWalletLegacyConsignmentConversionRequiresCurrentSellerSettlement(t *tes
 		t.Fatal("legacy credit lost its owned sale link or exposed staff attribution", wallet.Entries)
 	}
 	staffWallet, err := f.store.InspectWallet(ctx, f.base.admin, f.base.other.User.ID)
-	if err != nil || len(staffWallet.Activity.Entries) != 1 || staffWallet.Activity.Entries[0].ActorID != f.base.admin.User.ID || staffWallet.Activity.Entries[0].Reason != "Release only the exact reviewed accepted-conversion payable." {
+	if err != nil || len(staffWallet.Activity.Entries) != 1 || staffWallet.Activity.Entries[0].ActorID != f.base.admin.User.ID || !staffWallet.Activity.Entries[0].ActorStaff || staffWallet.Activity.Entries[0].Reason != "Release only the exact reviewed accepted-conversion payable." {
 		t.Fatal("legacy seller credit lost immutable staff decision", staffWallet, err)
 	}
 }

@@ -9,7 +9,8 @@ import { separator } from "../ui/separators";
 import { networkLabel } from "./routes";
 import { useEffect, useState } from "react";
 import { LocalTime } from "../ui/local-time";
-import { Link } from "../portal-router";
+import { Link, useSearchParams } from "../portal-router";
+import { financeViewLink } from "./finance-views";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { useResource } from "../orders/resource";
 import { transferHistorySchema, type Transfer } from "./cases-model";
@@ -29,6 +30,7 @@ export default function TransferHistory({
   visible?: boolean;
 }) {
   const { t, i18n, formatMinor, locale } = useI18n("payments");
+  const [params] = useSearchParams();
   const [after, setAfter] = useState(0);
   const noun = record.kind === "seller_payout" ? "payouts" : "refunds";
   const resource = useResource(
@@ -301,7 +303,10 @@ export default function TransferHistory({
               )}
               {admin && attempt.provider_id && (
                 <Link
-                  to={`/admin/finance/reconcile?direction=outgoing&reference=${encodeURIComponent(attempt.provider_id)}`}
+                  to={financeViewLink("reconcile", params, {
+                    direction: "outgoing",
+                    reference: attempt.provider_id,
+                  })}
                 >
                   {t("transferHistory.inspectOutgoingReference", {
                     defaultValue: "Inspect outgoing reference {{providerId}}",

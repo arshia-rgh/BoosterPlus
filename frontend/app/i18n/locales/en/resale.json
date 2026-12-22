@@ -219,12 +219,9 @@
     "noCurrentOffer": "No current offer."
   },
   "payoutQueue": {
-    "sellerSettlementNeedsASeparateStaffReview": "Seller settlement needs a separate staff review before proceeds can be released. Buyer refunds are handled independently.",
     "reviewSellerPayoutAndAgreement": "Review seller payout and agreement",
     "sellerPayoutObligations": "Seller payout obligations",
     "reviewTheAcceptedAmountAndDueConditions": "Review the accepted amount and due conditions before crediting the seller’s USD wallet.",
-    "checkingPayoutObligations": "Checking payout obligations…",
-    "yourPayoutDraftsAreKeptRefreshThe": "Your payout drafts are kept. Refresh the queue before recording a decision or releasing proceeds.",
     "noOutstandingSellerObligations": "No outstanding seller obligations.",
     "moreSellerObligations": "More seller obligations",
     "firstSellerObligations": "First seller obligations",
@@ -235,14 +232,19 @@
     "closePayoutReview": "Close payout review",
     "reviewPayout": "Review payout",
     "payoutConditions": "Payout conditions",
-    "wallet": "Wallet {{beneficiaryId}}",
-    "acceptedWalletAmountUSDReviewedPayable": "Accepted wallet amount: USD {{amount}} · Reviewed payable: USD {{amount1}} {{value}}",
-    "beneficiary": "Beneficiary: <link/>",
-    "due": "Due <time/>",
     "transferVersion": "Transfer <code/> · Version {{version}}",
     "uSD": "USD {{value}}",
     "uSD2": "USD {{amount}}",
-    "loadingSellerPayouts": "Loading seller payouts…"
+    "loadingSellerPayouts": "Loading seller payouts…",
+    "openSellerSubmission": "Open the seller submission",
+    "refreshSellerPayouts": "Refresh seller payouts",
+    "dueTransferVersion": "Due <time/> · Transfer <code>{{transfer}}</code> · Version {{version}}",
+    "acceptedWalletAmount": "Accepted wallet amount: <money>{{amount}}</money>",
+    "acceptedWalletAmountCancelledAfterReview": "Accepted wallet amount: <money>{{amount}}</money> · Cancelled after review",
+    "acceptedWalletAmountReviewedPayable": "Accepted wallet amount: <money>{{amount}}</money> · Reviewed payable: <money>{{payable}}</money>",
+    "payoutsCouldNotLoad": "We couldn't load the seller payouts.",
+    "walletReference": "Wallet <id/>",
+    "refreshFailedDraftsKept": "We couldn't refresh the seller payouts. Your payout drafts are kept. Try again before recording a decision or releasing proceeds."
   },
   "summaryFields": {
     "accountCardSummary": "Account card summary",

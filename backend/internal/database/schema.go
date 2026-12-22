@@ -8,7 +8,7 @@ import (
 )
 
 // SchemaVersion is the runtime's expected forward-compatible schema version.
-const SchemaVersion = 65
+const SchemaVersion = 66
 
 // Ready validates version state and critical schema shape without DDL or repair.
 func Ready(ctx context.Context, db *sql.DB) error {
@@ -59,7 +59,7 @@ func checkColumns(ctx context.Context, db *sql.DB) (result error) {
 		"wallet_grants.category_mask": "int", "wallet_grants.available_minor": "bigint", "wallet_entry_sources.amount_delta": "bigint",
 		"booster_legacy_assignments.order_id": "varchar", "booster_pay_assignments.current_agreement_id": "varchar", "booster_pay_assignments.work_approved_at": "datetime", "booster_pay_agreements.net_minor": "bigint", "booster_pay_releases.net_minor": "bigint", "booster_pay_events.action": "varchar",
 		"seller_wallet_settlements.payable_minor": "bigint", "seller_wallet_settlements.refund_fingerprint": "varchar",
-		"wallet_settings.min_topup_minor": "bigint", "wallets.held_minor": "bigint", "wallet_entries.available_delta": "bigint", "wallet_topups.credited_payment_id": "varchar", "wallet_withdrawals.decided_at": "datetime",
+		"wallet_settings.min_topup_minor": "bigint", "wallet_settings.updated_at": "datetime", "wallets.held_minor": "bigint", "wallet_entries.available_delta": "bigint", "wallet_topups.credited_payment_id": "varchar", "wallet_withdrawals.decided_at": "datetime",
 		"shop_public_identities.shop_product_id": "varchar", "shop_product_aliases.canonical_product_id": "varchar", "shop_deliveries.customer_message": "varchar", "supplier_purchases.create_claimed_at": "datetime",
 		"shop_automation_rules.templates": "json", "shop_automation_rules.version": "bigint", "shop_automation_rules.enabled": "tinyint", "shop_automation_rules.lease_until": "datetime", "shop_automation_products.shop_product_id": "varchar",
 		"supplier_native_attempts.request_secret_id": "varchar", "supplier_native_attempts.request_digest": "varchar", "supplier_native_attempts.scan": "json", "supplier_read_slots.next_at": "datetime",

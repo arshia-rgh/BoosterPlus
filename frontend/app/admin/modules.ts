@@ -418,7 +418,7 @@ export function adminBreadcrumbs(
           { label: view, href: `/admin/finance/${segment}` },
           { label: title },
         ]
-      : [root, { label: module.label, href: module.href }, { label: view }];
+      : [root, { label: module.label }];
   return [
     root,
     { label: module.label, href: module.href },

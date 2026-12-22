@@ -254,7 +254,7 @@ func parseEarningsCursor(value string) (earningsCursor, error) {
 // EarningsList separates pro-owned agreements from the staff release queue.
 func (s *Store) EarningsList(ctx context.Context, p *identity.Principal, admin bool, state, userID, orderID, after string) (EarningsPage, error) {
 	cursor, err := parseEarningsCursor(after)
-	if err != nil || userID != "" && !payID(userID) || orderID != "" && !payID(orderID) || !slices.Contains([]string{"", "unreleased", "released", "proposed"}, state) {
+	if err != nil || userID != "" && !payID(userID) || orderID != "" && !payID(orderID) || !slices.Contains([]string{"", "unreleased", "released", "proposed", "accepted", "declined", "cancelled"}, state) {
 		return EarningsPage{}, ErrInvalid
 	}
 	// A booster may filter only by status; person and order stay staff-only.
@@ -295,6 +295,10 @@ func (s *Store) EarningsList(ctx context.Context, p *identity.Principal, admin b
 			query += " AND r.assignment_id IS NOT NULL"
 		case "proposed":
 			query += " AND g.state='proposed' AND r.assignment_id IS NULL"
+		case "accepted", "declined", "cancelled":
+			// The current agreement's own state; released pay stays "accepted".
+			query += " AND g.state=?"
+			args = append(args, state)
 		}
 		if cursor.ID != "" {
 			query += " AND (a.created_at>? OR (a.created_at=? AND a.id>?))"

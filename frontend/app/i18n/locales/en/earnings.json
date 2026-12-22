@@ -37,7 +37,6 @@
     "filterBoosterEarnings": "Filter booster earnings",
     "loadingEarnings": "Loading earnings…",
     "wholeOrderBoosterPay": "Whole-order booster pay",
-    "allBoosterSharesForThisOrder": "All booster shares for this order",
     "openSourceOrder": "Open source order",
     "viewAllEarnings": "View all earnings",
     "acceptedNetAcrossAllShares": "Accepted net across all shares",
@@ -73,12 +72,10 @@
     "irreversibleWallet": "This can't be undone. The money goes to {{name}}'s wallet.",
     "payAmount": "Pay {{amount}}",
     "acceptAmount": "Accept {{amount}}",
-    "payBooster": "Pay {{name}} {{amount}}",
     "acceptNewPay": "{{name}} must accept the new pay. Until then the old pay stays.",
     "orderReference": "Order {{id}}",
     "agreedParenthesis": " (agreed {{amount}})",
     "newOffer": "New offer · {{amount}}",
-    "boosterWallet": "{{name}}'s wallet",
     "reference": "Reference {{id}}",
     "agreedNet": "{{amount}} agreed net",
     "proposedNet": "{{amount}} proposed net",
@@ -91,7 +88,8 @@
     "payRulesAgreedPay": "Each assignment has a pay you agreed to, in net USD. When the work is accepted, staff approve a separate release, and only then does that pay reach your wallet.",
     "payRulesFinalPay": "If an order is cancelled, refunded or reassigned, staff set your final pay, up to the amount you agreed, and tell you the amount and why.",
     "yourEarningsCouldntLoad": "Your earnings couldn’t load.",
-    "finalPay": "Final pay · <money>{{amount}}</money>"
+    "finalPay": "Final pay · <money>{{amount}}</money>",
+    "referenceId": "Reference <id/>"
   },
   "copy": {
     "alreadyPaidOut": "Already paid out.",
@@ -124,11 +122,8 @@
     "settlementReview": "Settlement review",
     "awaitingStaffRelease": "Awaiting staff release",
     "agreedAwaitingWorkReview": "Agreed · awaiting work review",
-    "boosterEarnings": "Booster earnings",
     "boosterID": "Booster ID",
     "earningsStatus": "Earnings status",
-    "allAgreements": "All agreements",
-    "awaitingAcceptance": "Awaiting acceptance",
     "agreedNotYetReleased": "Agreed, not yet released",
     "releasedClosed": "Released / closed",
     "booster": "Booster",
@@ -251,5 +246,35 @@
     "historyReference": "Reference <mono>{{id}}</mono>",
     "filterAll": "All agreements",
     "filterProposed": "Awaiting acceptance"
+  },
+  "staffAgreement": {
+    "openCase": "Open case",
+    "notSet": "Not set",
+    "notPaidYet": "Not paid yet",
+    "boosterWallet": "{{name}}'s wallet",
+    "openWallet": "Open wallet",
+    "payActions": "Pay actions",
+    "completionApprovalDoesNotRelease": "Completion approval does not release funds automatically.",
+    "events": "Events",
+    "orderTotals": "Order totals",
+    "title": "{{name}} · Agreement <code>{{id}}</code>",
+    "paidOn": "Paid <money>{{amount}}</money> on <time/>.",
+    "agreementCouldNotLoad": "We couldn't load the agreement.",
+    "orderPayCouldNotLoad": "We couldn't load the booster pay for this order.",
+    "refreshAgreement": "Refresh agreement"
+  },
+  "staffList": {
+    "orderColumn": "Order",
+    "agreementColumn": "Agreement",
+    "boosterColumn": "Booster",
+    "agreedNetColumn": "Agreed net",
+    "statusColumn": "Status",
+    "turnColumn": "Turn",
+    "refreshAgreements": "Refresh agreements",
+    "fullBoosterID": "Full booster ID",
+    "all": "All",
+    "orderReference": "Order {{id}}",
+    "proposedAmount": "Proposed: <money>{{amount}}</money> net",
+    "agreementsCouldNotLoad": "We couldn't load the booster agreements."
   }
 }

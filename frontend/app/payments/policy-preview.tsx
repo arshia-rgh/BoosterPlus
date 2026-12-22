@@ -4,10 +4,10 @@ export default function PolicyPreview({ policy }: { policy: Policy }) {
   const { t } = useI18n("payments");
   const remedies = policy.remedies;
   return (
-    <div className="payment-policy-preview">
-      <h4>{policy.label}</h4>
+    <div className="policy-preview">
+      <h3 className="staff-h4">{policy.label}</h3>
       <p className="payment-policy">{policy.text}</p>
-      <dl className="account-attributes">
+      <dl className="staff-facts">
         <div>
           <dt>
             {t("policyPreview.orderCurrencies", {
@@ -72,7 +72,7 @@ export default function PolicyPreview({ policy }: { policy: Policy }) {
           </dd>
         </div>
       </dl>
-      <p>
+      <p className="staff-small staff-subtle">
         {policy.method === "wallet"
           ? t("policyPreview.payFromYourWalletInUSDNOWPayments", {
               defaultValue:
@@ -84,12 +84,12 @@ export default function PolicyPreview({ policy }: { policy: Policy }) {
       </p>
       {remedies && (
         <>
-          <h4>
+          <h3 className="staff-h4">
             {t("policyPreview.serviceRemediesAndAppealTerms", {
               defaultValue: "Service remedies and appeal terms",
             })}
-          </h4>
-          <dl>
+          </h3>
+          <dl className="staff-facts">
             {getRemedyLabels(t).map(([key, label]) => (
               <div key={key}>
                 <dt>{label}</dt>
@@ -97,7 +97,7 @@ export default function PolicyPreview({ policy }: { policy: Policy }) {
               </div>
             ))}
           </dl>
-          <p>
+          <p className="staff-small staff-subtle">
             {t("policyPreview.disputeWindowHoursAppealWindowHoursMaximum", {
               defaultValue:
                 "Dispute window: {{disputeHours, number}} hours. Appeal window: {{appealHours, number}} hours. Maximum appeals: {{maxAppeals, number}}.",

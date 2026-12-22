@@ -38,7 +38,6 @@
     "filterBoosterEarnings": "Фильтровать заработок бустеров",
     "loadingEarnings": "Загрузка заработка…",
     "wholeOrderBoosterPay": "Оплата бустеров по всему заказу",
-    "allBoosterSharesForThisOrder": "Все доли бустеров в этом заказе",
     "openSourceOrder": "Открыть исходный заказ",
     "viewAllEarnings": "Открыть весь заработок",
     "acceptedNetAcrossAllShares": "Принятая чистая сумма по всем долям",
@@ -67,11 +66,9 @@
     "proposedRevision": "Предложенная редакция: {{amount}} чистыми",
     "irreversibleWallet": "Это действие нельзя отменить. Деньги поступят в кошелёк {{name}}.",
     "acceptAmount": "Принять {{amount}}",
-    "payBooster": "Выплатить {{name}} сумму {{amount}}",
     "acceptNewPay": "{{name}} должен согласиться на новую сумму вознаграждения. До этого действует прежняя сумма.",
     "agreedParenthesis": " (согласовано {{amount}})",
     "newOffer": "Новое предложение · {{amount}}",
-    "boosterWallet": "Кошелёк {{name}}",
     "reference": "Номер {{id}}",
     "agreedNet": "{{amount}} чистыми согласовано",
     "proposedNet": "{{amount}} чистыми предложено",
@@ -82,7 +79,8 @@
     "payRulesAgreedPay": "У каждого задания есть согласованная вами оплата в чистых USD. Когда работа принята, сотрудники отдельно одобряют её зачисление, и только после этого оплата поступает в ваш кошелёк.",
     "payRulesFinalPay": "Если заказ отменён, по нему оформлен возврат или он передан другому бустеру, сотрудники определяют вашу окончательную оплату — не больше согласованной суммы — и сообщают сумму и причину.",
     "yourEarningsCouldntLoad": "Не удалось загрузить ваш заработок.",
-    "finalPay": "Окончательная оплата · <money>{{amount}}</money>"
+    "finalPay": "Окончательная оплата · <money>{{amount}}</money>",
+    "referenceId": "Номер <id/>"
   },
   "copy": {
     "accepted": "Принято",
@@ -91,7 +89,6 @@
     "workApproved": "Работа одобрена",
     "declined2": "Отклонено.",
     "proposalCancelled": "Предложение отменено",
-    "boosterEarnings": "Заработок бустеров",
     "booster": "Бустер",
     "inProgress": "В работе",
     "onHold": "Приостановлен",
@@ -138,8 +135,6 @@
     "agreedAwaitingWorkReview": "Согласовано · ожидается проверка работы",
     "boosterID": "ID бустера",
     "earningsStatus": "Статус заработка",
-    "allAgreements": "Все соглашения",
-    "awaitingAcceptance": "Ожидается принятие",
     "releasedClosed": "Зачислено / закрыто",
     "currentAssignment": "Текущее назначение",
     "previousAssignmentShare": "Доля предыдущего назначения",
@@ -251,5 +246,35 @@
     "historyReference": "Номер <mono>{{id}}</mono>",
     "filterAll": "Все соглашения",
     "filterProposed": "Ожидается принятие"
+  },
+  "staffAgreement": {
+    "openCase": "Открыть обращение",
+    "notSet": "Не задано",
+    "notPaidYet": "Ещё не оплачен",
+    "boosterWallet": "Кошелёк {{name}}",
+    "openWallet": "Открыть кошелёк",
+    "payActions": "Действия с оплатой",
+    "completionApprovalDoesNotRelease": "Одобрение завершения не зачисляет средства автоматически.",
+    "events": "События",
+    "orderTotals": "Итоги по заказу",
+    "title": "{{name}} · Соглашение <code>{{id}}</code>",
+    "paidOn": "Выплачено <money>{{amount}}</money> — <time/>.",
+    "agreementCouldNotLoad": "Не удалось загрузить соглашение.",
+    "orderPayCouldNotLoad": "Не удалось загрузить оплату бустеров по этому заказу.",
+    "refreshAgreement": "Обновить соглашение"
+  },
+  "staffList": {
+    "orderColumn": "Заказ",
+    "agreementColumn": "Соглашение",
+    "boosterColumn": "Бустер",
+    "agreedNetColumn": "Согласованная сумма нетто",
+    "statusColumn": "Статус",
+    "turnColumn": "Очередь",
+    "refreshAgreements": "Обновить соглашения",
+    "fullBoosterID": "Полный ID бустера",
+    "all": "Все",
+    "orderReference": "Заказ {{id}}",
+    "proposedAmount": "Предложено: <money>{{amount}}</money> чистыми",
+    "agreementsCouldNotLoad": "Не удалось загрузить соглашения с бустерами."
   }
 }

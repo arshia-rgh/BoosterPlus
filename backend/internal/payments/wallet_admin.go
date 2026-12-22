@@ -53,6 +53,7 @@ func (s *Store) InspectWallet(ctx context.Context, p *identity.Principal, user s
 		if e != nil {
 			return e
 		}
+		forClaimer(out.Withdrawals, current.User.ID)
 		for i := range out.Withdrawals {
 			out.Withdrawals[i].Person = &out.Person
 		}

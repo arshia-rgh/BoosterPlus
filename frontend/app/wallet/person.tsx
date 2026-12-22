@@ -6,8 +6,8 @@ import {
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import { financeViewPath } from "../payments/finance-views";
-import { Disclosure } from "../ui/primitives/disclosure";
 import {
+  useCallback,
   useContext,
   useEffect,
   useId,
@@ -31,12 +31,14 @@ import {
 } from "../ui/form-validation";
 import { WorkspaceDialog } from "../ui/detail-dialog";
 import { PhoneEditNote } from "../ui/editor-lock";
-import {
-  WalletHistory,
-  WalletRecordLink,
-  walletReceiptHref,
-} from "./presentation";
-import WalletActivity from "./activity";
+import { walletReceiptHref } from "./presentation";
+import { SelectedEntry } from "./activity";
+import { PersonActivity } from "./staff-history";
+import { CardHead, Pill } from "../admin/staff-page";
+import { RegionError } from "../ui/feedback";
+import { Note } from "../ui/note";
+import { Icon } from "../ui/icon";
+import "../payments/finance.css";
 import { SpendingCreditSummary } from "./summary";
 import {
   balanceSchema,
@@ -67,10 +69,11 @@ const grantInput = z.object({
   customer_message: z.string(),
 });
 type GrantInput = z.infer<typeof grantInput>;
+// Board order (AdmFinWallet); none starts ticked (#570, Q5).
 const categoryLabels = {
+  boosting: "Boosting",
   shop: "Shop",
   accounts: "Accounts",
-  boosting: "Boosting",
 } as const;
 /** Report every missing grant detail so its first control can receive focus. */
 function grantIssues(
@@ -204,14 +207,21 @@ function GrantCredit({
     };
   }, [busy, error, notice]);
   async function submit() {
-    if (lock.current || !confirmed) return;
+    if (lock.current) return;
     setError(null);
     setNotice("");
     // A saved request is immutable: only the server can decide its outcome.
-    if (
-      !form.check(saved ? [] : grantIssues(amount, categories, reason, message))
-    )
-      return;
+    const issues = saved
+      ? []
+      : grantIssues(amount, categories, reason, message);
+    if (!confirmed)
+      issues.push({
+        path: "confirm_grant",
+        message: localizedText("ui:consentCheckbox.tickThisBoxToContinue", {
+          defaultValue: "Tick this box to continue.",
+        }),
+      });
+    if (!form.check(issues)) return;
     const input = saved ?? {
       request_key: crypto.randomUUID(),
       amount_minor: amount,
@@ -288,6 +298,7 @@ function GrantCredit({
             setOpen(true);
           }}
         >
+          <Icon name="plus" size="sm" />
           {t("person.grantSpendingCredit", {
             defaultValue: "Grant spending credit",
           })}
@@ -312,163 +323,178 @@ function GrantCredit({
           setOpen(false);
         }}
       >
-        <FieldValidation value={validation}>
-          <p>
-            {t("person.ownerOnlyCreditForOneSharedAmount", {
-              defaultValue:
-                "Owner-only credit for {{name}}. One shared amount across selected categories, with no expiry. It cannot be withdrawn.",
-              name: name,
-            })}
-          </p>
-          {saved && (
-            <p role="status">
-              {t("person.anEarlierRequestIsSavedCheckThis", {
-                defaultValue:
-                  "An earlier request is saved. Check this same request to recover its result; its amount and categories stay unchanged.",
-              })}
-            </p>
-          )}
-          <fieldset disabled={busy || !!saved}>
-            <MoneyInput
-              name="amount_minor"
-              label={t("person.sharedSpendingCreditAmount", {
-                defaultValue: "Shared spending-credit amount",
-              })}
-              currency="USD"
-              precision={2}
-              value={amount}
-              change={(value) => {
-                setAmount(value);
-                setConfirmed(false);
-              }}
-            />
-            <GrantCategories>
-              {(
-                Object.keys(categoryLabels) as Array<
-                  keyof typeof categoryLabels
-                >
-              ).map((key) => (
-                <Check
-                  key={key}
-                  name={`category_${key}`}
-                  label={creditCategoryLabel(key, t)}
-                  value={categories.includes(key)}
-                  change={(checked) => {
-                    setCategories(
-                      checked
-                        ? [...categories, key]
-                        : categories.filter((category) => category !== key),
-                    );
-                    setConfirmed(false);
-                    validation.correct("categories");
-                  }}
-                />
-              ))}
-            </GrantCategories>
-            <Text
-              name="reason"
-              label={t("person.internalReason", {
-                defaultValue: "Internal reason",
-              })}
-              multiline
-              value={reason}
-              change={setReason}
-              maxLength={2000}
-              help={t("person.enterAtLeast10CharactersThisReason", {
-                defaultValue:
-                  "Enter at least 10 characters. This reason is recorded for staff.",
-              })}
-            />
-            <Text
-              name="customer_message"
-              label={t("person.messageShownToTheCustomerOptional", {
-                defaultValue: "Message shown to the customer (optional)",
-              })}
-              multiline
-              value={message}
-              change={setMessage}
-              maxLength={300}
-              help={t("person.upTo300CharactersThisMessageAppears", {
-                defaultValue:
-                  "Up to 300 characters. This message appears with the credit grant.",
-              })}
-            />
-          </fieldset>
-          <div className="wallet-pending-notice">
-            <strong>
-              {t("person.reviewThisCreditGrant", {
-                defaultValue: "Review this credit grant",
-              })}
-            </strong>
+        <div className="finance-grant">
+          <FieldValidation value={validation}>
             <p>
-              {t("person.customerWallet2", {
-                defaultValue: "{{name}} · Customer wallet",
+              {t("person.ownerOnlyCreditForOneSharedAmount", {
+                defaultValue:
+                  "Owner-only credit for {{name}}. One shared amount across selected categories, with no expiry. It cannot be withdrawn.",
                 name: name,
               })}
             </p>
-            <p>
-              {t("person.sharedAcross", {
-                defaultValue: "{{value}} shared across {{value1}}.",
+            {saved && (
+              <p role="status">
+                {t("person.anEarlierRequestIsSavedCheckThis", {
+                  defaultValue:
+                    "An earlier request is saved. Check this same request to recover its result; its amount and categories stay unchanged.",
+                })}
+              </p>
+            )}
+            <fieldset disabled={busy || !!saved}>
+              <MoneyInput
+                name="amount_minor"
+                label={t("person.sharedSpendingCreditAmount", {
+                  defaultValue: "Shared spending-credit amount",
+                })}
+                currency="USD"
+                precision={2}
+                value={amount}
+                change={(value) => {
+                  setAmount(value);
+                  setConfirmed(false);
+                }}
+              />
+              <GrantCategories>
+                {(
+                  Object.keys(categoryLabels) as Array<
+                    keyof typeof categoryLabels
+                  >
+                ).map((key) => (
+                  <Check
+                    key={key}
+                    name={`category_${key}`}
+                    label={creditCategoryLabel(key, t)}
+                    value={categories.includes(key)}
+                    change={(checked) => {
+                      setCategories(
+                        checked
+                          ? [...categories, key]
+                          : categories.filter((category) => category !== key),
+                      );
+                      setConfirmed(false);
+                      validation.correct("categories");
+                    }}
+                  />
+                ))}
+              </GrantCategories>
+              <Text
+                name="reason"
+                label={t("person.internalReason", {
+                  defaultValue: "Internal reason",
+                })}
+                multiline
+                value={reason}
+                change={setReason}
+                maxLength={2000}
+                help={t("person.enterAtLeast10CharactersThisReason", {
+                  defaultValue:
+                    "Enter at least 10 characters. This reason is recorded for staff.",
+                })}
+              />
+              <Text
+                name="customer_message"
+                label={t("person.messageShownToTheCustomerOptional", {
+                  defaultValue: "Message shown to the customer (optional)",
+                })}
+                multiline
+                value={message}
+                change={setMessage}
+                maxLength={300}
+                help={t("person.upTo300CharactersThisMessageAppears", {
+                  defaultValue:
+                    "Up to 300 characters. This message appears with the credit grant.",
+                })}
+              />
+            </fieldset>
+            <div className="wallet-pending-notice">
+              <strong>
+                {t("person.reviewThisCreditGrant", {
+                  defaultValue: "Review this credit grant",
+                })}
+              </strong>
+              <p>
+                {t("person.customerWallet2", {
+                  defaultValue: "{{name}}\u00a0· Customer wallet",
+                  name: name,
+                })}
+              </p>
+              <p>
+                {t("person.sharedAcross", {
+                  defaultValue: "{{value}} shared across {{value1}}.",
+                  value: /^\d+$/.test(amount)
+                    ? usd(amount, locale)
+                    : t("person.enterAnAmount", {
+                        defaultValue: "Enter an amount",
+                      }),
+                  value1: categories.length
+                    ? categories
+                        .map((category) => creditCategoryLabel(category, t))
+                        .join(", ")
+                    : t("person.selectedCategories", {
+                        defaultValue: "the selected categories",
+                      }),
+                })}
+              </p>
+              <p>
+                {t("person.noExpiryCannotBeWithdrawn", {
+                  defaultValue: "No expiry · Cannot be withdrawn",
+                })}
+              </p>
+            </div>
+            <Check
+              name="confirm_grant"
+              value={confirmed}
+              change={setConfirmed}
+              disabled={busy}
+              label={t("person.iReviewedAndTheSelectedCategories", {
+                defaultValue:
+                  "I reviewed {{name}}, {{value}} and the selected categories",
+                name: name,
                 value: /^\d+$/.test(amount)
                   ? usd(amount, locale)
-                  : t("person.enterAnAmount", {
-                      defaultValue: "Enter an amount",
-                    }),
-                value1: categories.length
-                  ? categories
-                      .map((category) => creditCategoryLabel(category, t))
-                      .join(", ")
-                  : t("person.selectedCategories", {
-                      defaultValue: "the selected categories",
-                    }),
+                  : t("person.theAmount", { defaultValue: "the amount" }),
               })}
-            </p>
-            <p>
-              {t("person.noExpiryCannotBeWithdrawn", {
-                defaultValue: "No expiry · Cannot be withdrawn",
-              })}
-            </p>
-          </div>
-          <Check
-            name="confirm_grant"
-            value={confirmed}
-            change={setConfirmed}
-            disabled={busy}
-            label={t("person.iReviewedAndTheSelectedCategories", {
-              defaultValue:
-                "I reviewed {{name}}, {{value}} and the selected categories",
-              name: name,
-              value: /^\d+$/.test(amount)
-                ? usd(amount, locale)
-                : t("person.theAmount", { defaultValue: "the amount" }),
-            })}
-          />
-          {hasOutcome && (
-            <div ref={outcome} tabIndex={-1}>
-              <ErrorNotice error={error} />
-              {notice && (
-                <p role="status">{resolveLocalizedText(notice, t, locale)}</p>
-              )}
+            />
+            {hasOutcome && (
+              <div ref={outcome} tabIndex={-1}>
+                <ErrorNotice error={error} />
+                {notice && (
+                  <p role="status">{resolveLocalizedText(notice, t, locale)}</p>
+                )}
+              </div>
+            )}
+            <div className="finance-actions">
+              <button
+                type="button"
+                className="btn"
+                data-variant="ghost"
+                disabled={busy}
+                onClick={() => {
+                  setOpen(false);
+                }}
+              >
+                {t("ui:listFilters.cancel", { defaultValue: "Cancel" })}
+              </button>
+              <Action
+                variant="primary"
+                disabled={busy}
+                onClick={() => void submit()}
+              >
+                {busy
+                  ? t("person.recordingCredit", {
+                      defaultValue: "Recording credit…",
+                    })
+                  : saved
+                    ? t("person.checkTheSavedCreditRequest", {
+                        defaultValue: "Check the saved credit request",
+                      })
+                    : t("person.confirmSpendingCredit", {
+                        defaultValue: "Confirm spending credit",
+                      })}
+              </Action>
             </div>
-          )}
-          <Action
-            variant="primary"
-            disabled={busy || !confirmed}
-            onClick={() => void submit()}
-          >
-            {busy
-              ? t("person.recordingCredit", {
-                  defaultValue: "Recording credit…",
-                })
-              : saved
-                ? t("person.checkTheSavedCreditRequest", {
-                    defaultValue: "Check the saved credit request",
-                  })
-                : t("person.confirmSpendingCredit", {
-                    defaultValue: "Confirm spending credit",
-                  })}
-          </Action>
-        </FieldValidation>
+          </FieldValidation>
+        </div>
       </WorkspaceDialog>
     </div>
   );
@@ -476,90 +502,161 @@ function GrantCredit({
 export default function PersonWallet() {
   const { t, locale, i18n } = useI18n("wallet");
   const id = useParams().id ?? "";
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const identity = useContext(AuthorizedIdentity);
   const heading = useRef<HTMLHeadingElement>(null);
+  // Refresh wallet re-reads the activity too.
+  const [refreshes, setRefreshes] = useState(0);
+  // The wallet whose activity has answered; another person's wallet waits again.
+  const [answeredFor, setAnsweredFor] = useState("");
+  const activityAnswered = answeredFor === id;
+  const activityReady = useCallback(() => {
+    setAnsweredFor(id);
+  }, [id]);
   const resource = useResource(
     `/admin/finance/wallets/${id}`,
     personWalletSchema,
   );
-  const value = resource.data;
+  const value = resource.error ? null : resource.data;
+  const name = value ? value.person.display_name || value.person.email : "";
+  const booster = value?.person.portal === "booster";
+  const owner = identity?.session.user?.role === "owner";
+  const entry = params.get("entry") ?? "";
   return (
-    <div className="wallet-admin">
-      <Link to={financeViewPath("wallet-activity")}>
-        {t("person.financeWalletActivity", {
-          defaultValue: "← Finance wallet activity",
-        })}
-      </Link>
-      <ErrorNotice error={resource.error} />
-      <Action
-        variant="secondary"
-        onClick={resource.reload}
-        disabled={resource.loading}
-      >
-        {t("person.refreshWallet", { defaultValue: "Refresh wallet" })}
-      </Action>
-      {resource.loading && (
-        <p role="status">
-          {t("person.loadingWallet", { defaultValue: "Loading wallet…" })}
+    <div className="staff-page finance-page">
+      <div className="finance-toolbar">
+        <Link to={financeViewPath("wallet-activity")}>
+          <Icon name="arrow-left" directional />
+          {t("person.financeWalletActivity", {
+            defaultValue: "Finance wallet activity",
+          })}
+        </Link>
+      </div>
+      {resource.error ? (
+        <RegionError
+          error={resource.error}
+          message={t("person.walletCouldNotLoad", {
+            defaultValue: "We couldn't load this wallet.",
+          })}
+          retry={resource.reload}
+          busy={resource.loading}
+        />
+      ) : !value ? (
+        <p className="staff-panel-line finance-loading" role="status">
+          <Icon name="hourglass-medium" />
+          <span>
+            {t("person.loadingWallet", { defaultValue: "Loading wallet…" })}
+          </span>
         </p>
-      )}
-      {value && !resource.error && (
+      ) : (
         <>
-          <section className="catalog-section wallet-overview">
-            <h2 ref={heading} tabIndex={-1}>
-              {value.person.display_name || value.person.email}
-            </h2>
-            <p>
-              {value.person.portal === "booster"
-                ? t("person.boosterEarningsWallet", {
-                    defaultValue: "Booster earnings wallet",
-                  })
-                : t("person.customerWallet", {
-                    defaultValue: "Customer wallet",
-                  })}{" "}
-              · {value.person.email}
-              {/* D17: a phone or tablet card opens this wallet (G6), so the
-                  access record is reached from here. Searching the email
-                  (unique per portal) puts the person on the first page. */}
-              {identity?.session.capabilities.includes("admin") && (
-                <>
+          <section
+            className="ui-card finance-card"
+            aria-labelledby="finance-wallet-heading"
+          >
+            <div className="staff-card-head">
+              <div className="staff-card-title">
+                <h2
+                  id="finance-wallet-heading"
+                  className="staff-h3"
+                  ref={heading}
+                  tabIndex={-1}
+                >
+                  {booster
+                    ? t("person.boosterWalletOf", {
+                        defaultValue: "{{name}}\u00a0· Booster earnings wallet",
+                        name,
+                      })
+                    : t("person.customerWallet2", {
+                        defaultValue: "{{name}}\u00a0· Customer wallet",
+                        name,
+                      })}
+                </h2>
+                <p className="staff-small staff-subtle">
+                  <Trans
+                    i18n={i18n}
+                    t={t}
+                    i18nKey="person.identity"
+                    defaults="Identity <code/>"
+                    values={{}}
+                    components={{
+                      code: (
+                        <bdi dir="ltr" className="staff-mono">
+                          {value.person.id}
+                        </bdi>
+                      ),
+                    }}
+                  />
                   {" · "}
+                  <bdi dir="ltr">{value.person.email}</bdi>
+                </p>
+              </div>
+              <div className="staff-card-tools">
+                <button
+                  type="button"
+                  className="btn"
+                  data-variant="secondary"
+                  data-size="sm"
+                  disabled={resource.loading}
+                  onClick={() => {
+                    resource.reload();
+                    setRefreshes(refreshes + 1);
+                  }}
+                >
+                  {t("person.refreshWallet", {
+                    defaultValue: "Refresh wallet",
+                  })}
+                </button>
+                {/* D17: a phone or tablet card opens this wallet (G6), so the
+                    access record is reached from here. Searching the email
+                    (unique per portal) puts the person on the first page. */}
+                {identity?.session.capabilities.includes("admin") && (
                   <Link
-                    to={`${value.person.portal === "booster" ? "/admin/team/boosters" : "/admin/customers"}?${new URLSearchParams({ search: value.person.email, access: id }).toString()}`}
+                    className="btn"
+                    data-variant="secondary"
+                    data-size="sm"
+                    to={`${booster ? "/admin/team/boosters" : "/admin/customers"}?${new URLSearchParams({ search: value.person.email, access: id }).toString()}`}
                   >
                     {t("person.manageAccess", {
                       defaultValue: "Manage access",
                     })}
                   </Link>
-                </>
-              )}
-            </p>
-            <dl className="wallet-facts wallet-balance-grid">
-              <div>
-                <dt>
+                )}
+              </div>
+            </div>
+            {value.balance.frozen && (
+              <Note tone="warning">
+                {t("person.spendingAndWithdrawalsPausedForFinanceReview", {
+                  defaultValue:
+                    "Spending and withdrawals paused for Finance review.",
+                })}
+              </Note>
+            )}
+            <dl className="staff-kpis staff-kpis-2">
+              <div className="staff-kpi">
+                <dt className="staff-kpi-label">
                   {t("person.availableCash", {
                     defaultValue: "Available cash",
                   })}
                 </dt>
-                <dd className="wallet-figure">
+                <dd className="staff-kpi-value staff-money">
                   {usd(value.balance.available_minor, locale)}
                 </dd>
               </div>
-              <div>
-                <dt>
+              <div className="staff-kpi">
+                <dt className="staff-kpi-label">
                   {t("person.heldForWithdrawals", {
                     defaultValue: "Held for withdrawals",
                   })}
                 </dt>
-                <dd className="wallet-secondary-figure">
+                <dd className="staff-kpi-value staff-money">
                   {usd(value.balance.held_minor, locale)}
                 </dd>
               </div>
             </dl>
             <SpendingCreditSummary balance={value.balance} />
-            {value.person.portal === "booster" && (
-              <p className="wallet-pending-notice">
+            {booster && (
+              <p className="staff-small staff-muted finance-plain">
                 <Trans
                   i18n={i18n}
                   t={t}
@@ -568,85 +665,98 @@ export default function PersonWallet() {
                   values={{
                     amount: usd(value.balance.pending_earnings_minor, locale),
                   }}
-                  components={{ money: <span className="money" /> }}
+                  components={{ money: <span className="staff-money" /> }}
                 />
               </p>
             )}
-            <Disclosure
-              className="wallet-identity"
-              summary={t("person.walletIdentity", {
-                defaultValue: "Wallet identity",
+            <nav
+              className="staff-links finance-records"
+              aria-label={t("person.walletRecords", {
+                defaultValue: "Wallet records",
               })}
             >
-              <p>
-                <Trans
-                  i18n={i18n}
-                  t={t}
-                  i18nKey="person.identity"
-                  defaults="Identity <code/>"
-                  values={{}}
-                  components={{
-                    code: <code dir="ltr">{value.person.id}</code>,
-                  }}
-                />
-              </p>
-            </Disclosure>
-            {value.balance.frozen && (
-              <p role="status">
-                {t("person.spendingAndWithdrawalsPausedForFinanceReview", {
-                  defaultValue:
-                    "Spending and withdrawals paused for Finance review.",
-                })}
-              </p>
-            )}
-            <div className="catalog-actions">
               <Link
-                to={`${financeViewPath("withdrawals")}?portal=${value.person.portal}&user_id=${id}`}
+                className="btn"
+                data-variant="secondary"
+                data-size="sm"
+                to={`${financeViewPath("withdrawals")}?portal=${value.person.portal}&state=all&user_id=${id}`}
               >
                 {t("person.withdrawalHistory", {
                   defaultValue: "Withdrawal history",
                 })}
               </Link>
-              {value.person.portal === "customer" ? (
-                <>
-                  <Link to={`${financeViewPath("deposits")}?user_id=${id}`}>
-                    {t("person.deposits", { defaultValue: "Deposits" })}
-                  </Link>
-                  <Link to={`/admin/orders?customer=${id}`}>
-                    {t("person.orders", { defaultValue: "Orders" })}
-                  </Link>
-                  <Link to={`/admin/support?customer=${id}`}>
-                    {t("person.support", { defaultValue: "Support" })}
-                  </Link>
-                </>
-              ) : (
+              {booster ? (
                 <>
                   <Link
+                    className="btn"
+                    data-variant="secondary"
+                    data-size="sm"
                     to={`${financeViewPath("booster-earnings")}?user_id=${id}`}
                   >
                     {t("person.earningsAgreements", {
                       defaultValue: "Earnings agreements",
                     })}
                   </Link>
-                  <Link to={`/admin/orders?assigned=${id}`}>
+                  <Link
+                    className="btn"
+                    data-variant="secondary"
+                    data-size="sm"
+                    to={`/admin/orders?assigned=${id}`}
+                  >
                     {t("person.assignedWork", {
                       defaultValue: "Assigned work",
                     })}
                   </Link>
                 </>
+              ) : (
+                <>
+                  <Link
+                    className="btn"
+                    data-variant="secondary"
+                    data-size="sm"
+                    to={`${financeViewPath("deposits")}?user_id=${id}`}
+                  >
+                    {t("person.deposits", { defaultValue: "Deposits" })}
+                  </Link>
+                  <Link
+                    className="btn"
+                    data-variant="secondary"
+                    data-size="sm"
+                    to={`/admin/orders?customer=${id}`}
+                  >
+                    {t("person.orders", { defaultValue: "Orders" })}
+                  </Link>
+                  <Link
+                    className="btn"
+                    data-variant="secondary"
+                    data-size="sm"
+                    to={`/admin/support?customer=${id}`}
+                  >
+                    {t("person.support", { defaultValue: "Support" })}
+                  </Link>
+                </>
               )}
-            </div>
+            </nav>
           </section>
-          {value.person.portal === "customer" &&
-            identity?.session.user?.role === "owner" && (
-              <GrantCredit
-                key={id + identity.session.user.id}
-                id={id}
-                actor={identity.session.user.id}
-                name={value.person.display_name || value.person.email}
-                reload={resource.reload}
-              />
-            )}
+          {uuid.test(entry) && (
+            <SelectedEntry
+              key={entry}
+              endpoint={`/admin/finance/wallets/${id}/activity`}
+              id={entry}
+              fallbackFocus={heading}
+              onClose={() => {
+                setParams((next) => {
+                  next.delete("entry");
+                  return next;
+                });
+              }}
+            />
+          )}
+          <PersonActivity
+            key={refreshes}
+            person={{ id, portal: value.person.portal }}
+            onAnswered={activityReady}
+          />
           {uuid.test(params.get("grant") ?? "") && (
             <SelectedGrant
               key={params.get("grant")}
@@ -655,42 +765,92 @@ export default function PersonWallet() {
               fallbackFocus={heading}
             />
           )}
-          <WalletActivity endpoint={`/admin/finance/wallets/${id}/activity`} />
-          {value.grants.length > 0 && (
-            <WalletHistory
-              title={t("person.spendingCreditGrants", {
-                defaultValue: "Spending credit grants",
-              })}
-              count={value.grants.length}
-              description={t(
-                "person.sharedAmountsEligibleCategoriesAndReceipts",
-                {
+          {activityAnswered && !booster && (
+            <section
+              className="ui-card finance-card"
+              aria-labelledby="finance-grants-heading"
+            >
+              <CardHead
+                id="finance-grants-heading"
+                title={t("person.spendingCreditGrants", {
+                  defaultValue: "Spending credit grants",
+                })}
+                note={t("person.sharedAmountsEligibleCategoriesAndReceipts", {
                   defaultValue:
                     "Shared amounts, eligible categories and receipts",
-                },
+                })}
+              >
+                {owner && identity.session.user && (
+                  <>
+                    <Pill tone="closed">
+                      {t("person.ownerRole", { defaultValue: "Owner" })}
+                    </Pill>
+                    <GrantCredit
+                      key={id + identity.session.user.id}
+                      id={id}
+                      actor={identity.session.user.id}
+                      name={name}
+                      reload={resource.reload}
+                    />
+                  </>
+                )}
+              </CardHead>
+              {value.grants.length === 0 ? (
+                <p className="staff-panel-line">
+                  {t("person.noSpendingCreditGrants", {
+                    defaultValue: "No spending credit grants.",
+                  })}
+                </p>
+              ) : (
+                <div className="finance-list">
+                  {value.grants.map((grant) => (
+                    <div
+                      key={grant.id}
+                      className="finance-panel finance-payout"
+                    >
+                      <div className="finance-cell">
+                        <span>
+                          <Trans
+                            i18n={i18n}
+                            t={t}
+                            i18nKey="person.remainingOf"
+                            defaults="<money>{{amount}}</money> remaining of <money>{{amount1}}</money>"
+                            values={{
+                              amount: usd(grant.remaining_minor, locale),
+                              amount1: usd(grant.amount_minor, locale),
+                            }}
+                            components={{
+                              money: <span className="staff-money" />,
+                            }}
+                          />
+                        </span>
+                        <span className="staff-small staff-subtle">
+                          {t("person.noExpiryCannotBe", {
+                            defaultValue:
+                              "{{value}} · No expiry · Cannot be withdrawn",
+                            value: grant.categories
+                              .map((category) =>
+                                creditCategoryLabel(category, t),
+                              )
+                              .join(", "),
+                          })}
+                        </span>
+                      </div>
+                      <Link
+                        className="btn"
+                        data-variant="secondary"
+                        data-size="sm"
+                        to={walletReceiptHref(params, "grant", grant.id)}
+                      >
+                        {t("person.viewCreditGrant", {
+                          defaultValue: "View credit grant",
+                        })}
+                      </Link>
+                    </div>
+                  ))}
+                </div>
               )}
-            >
-              {value.grants.map((grant) => (
-                <WalletRecordLink
-                  key={grant.id}
-                  title={t("person.remainingOf", {
-                    defaultValue: "{{amount}} remaining of {{amount1}}",
-                    amount: usd(grant.remaining_minor, locale),
-                    amount1: usd(grant.amount_minor, locale),
-                  })}
-                  description={t("person.noExpiryCannotBe", {
-                    defaultValue: "{{value}} · No expiry · Cannot be withdrawn",
-                    value: grant.categories
-                      .map((category) => creditCategoryLabel(category, t))
-                      .join(", "),
-                  })}
-                  href={walletReceiptHref(params, "grant", grant.id)}
-                  action={t("person.viewCreditGrant", {
-                    defaultValue: "View credit grant",
-                  })}
-                />
-              ))}
-            </WalletHistory>
+            </section>
           )}
         </>
       )}

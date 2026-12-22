@@ -1,19 +1,23 @@
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
-import { ListSkeleton, pillText, StaffRefresh } from "../ui/list-rows";
 import { LocalTime } from "../ui/local-time";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Link, useSearchParams } from "../portal-router";
 import { z } from "../validation";
-import { Action, ErrorNotice } from "../catalog/controls";
 import { sessionSchema } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { transferSchema } from "../payments/cases-model";
 import { TransferRecord, type TransferReviewState } from "../payments/refunds";
 import { walletAmount } from "../payments/amount";
+import { paymentStateWords } from "../payments/labels";
 import { denied } from "../support/chat-state";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { CardHead, Pill } from "../admin/staff-page";
+import { RegionError } from "../ui/feedback";
+import { Note } from "../ui/note";
+import { Icon } from "../ui/icon";
 import "../orders/progressive-details.css";
+import "../payments/finance.css";
 const queueSchema = z.object({
   enabled: z.boolean(),
   items: z.array(
@@ -26,30 +30,215 @@ const queueSchema = z.object({
   ),
   next: z.string(),
 });
-function PayoutCard({
+type Item = z.infer<typeof queueSchema>["items"][number];
+/** USD amount the seller accepted, in the money style the queue always used. */
+function useAcceptedAmount(transfer: Item["transfer"]) {
+  const { t, locale, formatMinor } = useI18n("resale");
+  const wallet =
+    transfer.network === "wallet" && transfer.currency.toLowerCase() === "usd";
+  const converted = transfer.wallet_conversion?.accepted_at
+    ? transfer.wallet_conversion
+    : null;
+  if (converted && !wallet)
+    return t("payoutQueue.uSD2", {
+      defaultValue: "USD {{amount}}",
+      amount: formatMinor(converted.amount_minor),
+    });
+  // AA2: USD reads "USD 64.00" like the rest; walletAmount never rounds.
+  return transfer.currency.toLowerCase() === "usd"
+    ? t("payoutQueue.uSD", {
+        defaultValue: "USD {{value}}",
+        value: walletAmount(transfer.amount, locale),
+      })
+    : `${transfer.amount} ${transfer.currency.toUpperCase()}`;
+}
+/** One obligation as the board's panel row (AdmFinSellerEarnings). */
+function PayoutRow({
   item,
+  open,
+  busy,
+  review,
+  panel,
+}: {
+  item: Item;
+  open: boolean;
+  busy: boolean;
+  review: () => void;
+  panel: string;
+}) {
+  const { t, i18n, formatMinor } = useI18n("resale");
+  const transfer = item.transfer;
+  const settlement = transfer.seller_settlement;
+  const amount = useAcceptedAmount(transfer);
+  const reviewed = settlement?.decision_id ? settlement : null;
+  return (
+    <div className="finance-panel finance-payout">
+      <div className="finance-cell">
+        {transfer.beneficiary_id ? (
+          <Link to={`/admin/finance/wallets/${transfer.beneficiary_id}`}>
+            <span>
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="payoutQueue.walletReference"
+                defaults="Wallet <id/>"
+                components={{
+                  id: (
+                    <bdi dir="ltr" className="staff-mono">
+                      {transfer.beneficiary_id.slice(0, 8)}
+                    </bdi>
+                  ),
+                }}
+              />
+            </span>
+          </Link>
+        ) : null}
+        <span className="staff-small staff-muted">
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey={
+              !reviewed
+                ? "payoutQueue.acceptedWalletAmount"
+                : reviewed.decision === "cancel"
+                  ? "payoutQueue.acceptedWalletAmountCancelledAfterReview"
+                  : "payoutQueue.acceptedWalletAmountReviewedPayable"
+            }
+            defaults={
+              !reviewed
+                ? "Accepted wallet amount: <money>{{amount}}</money>"
+                : reviewed.decision === "cancel"
+                  ? "Accepted wallet amount: <money>{{amount}}</money> · Cancelled after review"
+                  : "Accepted wallet amount: <money>{{amount}}</money> · Reviewed payable: <money>{{payable}}</money>"
+            }
+            values={{
+              amount: reviewed
+                ? t("payoutQueue.uSD2", {
+                    defaultValue: "USD {{amount}}",
+                    amount: formatMinor(reviewed.original_minor),
+                  })
+                : amount,
+              payable: reviewed
+                ? t("payoutQueue.uSD2", {
+                    defaultValue: "USD {{amount}}",
+                    amount: formatMinor(reviewed.payable_minor),
+                  })
+                : "",
+            }}
+            components={{ money: <span className="staff-money" /> }}
+          />
+        </span>
+        <span className="staff-small staff-subtle">
+          {item.due_at ? (
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="payoutQueue.dueTransferVersion"
+              defaults="Due <time/> · Transfer <code>{{transfer}}</code> · Version {{version}}"
+              values={{
+                transfer: transfer.id.slice(0, 8),
+                version: transfer.version,
+              }}
+              components={{
+                time: <LocalTime value={item.due_at} style="date-time" />,
+                code: (
+                  <bdi
+                    id={`transfer-${transfer.id}`}
+                    dir="ltr"
+                    className="staff-mono"
+                  />
+                ),
+              }}
+            />
+          ) : (
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="payoutQueue.transferVersion"
+              defaults="Transfer <code/> · Version {{version}}"
+              values={{ version: transfer.version }}
+              components={{
+                code: (
+                  <bdi
+                    id={`transfer-${transfer.id}`}
+                    dir="ltr"
+                    className="staff-mono"
+                  >
+                    {transfer.id.slice(0, 8)}
+                  </bdi>
+                ),
+              }}
+            />
+          )}
+        </span>
+      </div>
+      <div className="finance-actions">
+        {/* The board draws no transfer state; without it a failed or submitted payout reads like a new one. */}
+        <span className="staff-small staff-subtle">
+          {settlement?.required
+            ? t("payoutQueue.settlementReviewNeeded", {
+                defaultValue: "Settlement review needed",
+              })
+            : paymentStateWords(transfer.state, t)}
+        </span>
+        <Pill tone={item.eligible ? "done" : "action"}>
+          {item.eligible
+            ? t("payoutQueue.currentlyEligibleForAuthorization", {
+                defaultValue: "Currently eligible for authorization",
+              })
+            : t("payoutQueue.conditionsRequireReviewBeforeAuthorization", {
+                defaultValue: "Conditions require review before authorization",
+              })}
+        </Pill>
+        <button
+          type="button"
+          className="btn"
+          data-variant="secondary"
+          data-size="sm"
+          id={`review-${transfer.id}`}
+          aria-labelledby={`review-${transfer.id} transfer-${transfer.id}`}
+          aria-expanded={open}
+          aria-controls={panel}
+          disabled={busy}
+          onClick={review}
+        >
+          {t("payoutQueue.reviewPayout", { defaultValue: "Review payout" })}
+        </button>
+      </div>
+    </div>
+  );
+}
+/**
+ * The board's "Review seller payout and agreement" card. It stays mounted
+ * (hidden) once visited, so a closed review keeps its drafts.
+ */
+function PayoutReview({
+  item,
+  open,
+  id,
   owner,
   reload,
   refreshing,
   financeSearch,
+  close,
   onReviewState,
 }: {
-  item: z.infer<typeof queueSchema>["items"][number];
+  item: Item;
+  open: boolean;
+  id: string;
   owner: boolean;
   reload: () => void;
   refreshing: boolean;
   financeSearch: string;
+  close: () => void;
   onReviewState: (id: string, state: TransferReviewState | null) => void;
 }) {
-  const { t, i18n, formatMinor } = useI18n("resale");
-  const [open, setOpen] = useState(false);
-  const [visited, setVisited] = useState(false);
+  const { t } = useI18n("resale");
+  const transfer = item.transfer;
   const [reviewState, setReviewState] = useState<TransferReviewState>({
     dirty: false,
     busy: false,
   });
-  const panel = useId();
-  const transfer = item.transfer;
   useEffect(() => {
     onReviewState(transfer.id, reviewState);
   }, [transfer.id, reviewState, onReviewState]);
@@ -59,163 +248,54 @@ function PayoutCard({
     },
     [transfer.id, onReviewState],
   );
-  const settlement = transfer.seller_settlement;
-  const wallet =
-    transfer.network === "wallet" && transfer.currency.toLowerCase() === "usd";
-  const converted = transfer.wallet_conversion?.accepted_at
-    ? transfer.wallet_conversion
-    : null;
-  const amount = wallet
-    ? t("payoutQueue.uSD", {
-        defaultValue: "USD {{value}}",
-        value: walletAmount(transfer.amount),
-      })
-    : converted
-      ? t("payoutQueue.uSD2", {
-          defaultValue: "USD {{amount}}",
-          amount: formatMinor(converted.amount_minor),
-        })
-      : // AA2: USD reads "USD 64.00" like the rest; walletAmount never rounds.
-        transfer.currency.toLowerCase() === "usd"
-        ? t("payoutQueue.uSD", {
-            defaultValue: "USD {{value}}",
-            value: walletAmount(transfer.amount),
-          })
-        : `${transfer.amount} ${transfer.currency.toUpperCase()}`;
   return (
-    <article className="finance-payout-card">
-      <div className="finance-review-summary">
-        <div className="order-section-heading">
-          <h3 className="money">{amount}</h3>
-          <strong className="order-state-label">
-            {settlement?.required
-              ? t("payoutQueue.settlementReviewNeeded", {
-                  defaultValue: "Settlement review needed",
-                })
-              : pillText(transfer.state)}
-          </strong>
-        </div>
-        {transfer.beneficiary_id && (
-          <p>
-            <Trans
-              i18n={i18n}
-              t={t}
-              i18nKey="payoutQueue.beneficiary"
-              defaults="Beneficiary: <link/>"
-              values={{}}
-              components={{
-                link: (
-                  <Link
-                    to={`/admin/finance/wallets/${transfer.beneficiary_id}`}
-                  >
-                    {t("payoutQueue.wallet", {
-                      defaultValue: "Wallet {{beneficiaryId}}",
-                      beneficiaryId: transfer.beneficiary_id,
-                    })}
-                  </Link>
-                ),
-              }}
-            />
-          </p>
-        )}
-        {settlement?.decision_id && (
-          <p>
-            {t("payoutQueue.acceptedWalletAmountUSDReviewedPayable", {
-              defaultValue:
-                "Accepted wallet amount: USD {{amount}} · Reviewed payable: USD {{amount1}} {{value}}",
-              amount: formatMinor(settlement.original_minor),
-              amount1: formatMinor(settlement.payable_minor),
-              value:
-                settlement.decision === "cancel"
-                  ? " · Cancelled after review."
-                  : ".",
-            })}
-          </p>
-        )}
-        {item.due_at && (
-          <p>
-            <Trans
-              i18n={i18n}
-              t={t}
-              i18nKey="payoutQueue.due"
-              defaults="Due <time/>"
-              values={{}}
-              components={{
-                time: <LocalTime value={item.due_at} style="date-time" />,
-              }}
-            />
-          </p>
-        )}
-        <p>
-          {item.eligible
-            ? t("payoutQueue.currentlyEligibleForAuthorization", {
-                defaultValue: "Currently eligible for authorization",
-              })
-            : t("payoutQueue.conditionsRequireReviewBeforeAuthorization", {
-                defaultValue: "Conditions require review before authorization",
-              })}
-        </p>
-        {settlement?.required && (
-          <p role="status">
-            {t("payoutQueue.sellerSettlementNeedsASeparateStaffReview", {
-              defaultValue:
-                "Seller settlement needs a separate staff review before proceeds can be released. Buyer refunds are handled independently.",
-            })}
-          </p>
-        )}
+    <section
+      id={id}
+      hidden={!open}
+      tabIndex={-1}
+      className="ui-card finance-card"
+      aria-labelledby={`${id}-heading`}
+    >
+      <CardHead
+        id={`${id}-heading`}
+        title={t("payoutQueue.reviewSellerPayoutAndAgreement", {
+          defaultValue: "Review seller payout and agreement",
+        })}
+      >
         <button
           type="button"
-          className="button secondary"
-          aria-expanded={open}
-          aria-controls={panel}
+          className="btn"
+          data-variant="quiet"
+          data-size="sm"
           disabled={reviewState.busy}
-          onClick={() => {
-            setVisited(true);
-            setOpen(!open);
-          }}
+          onClick={close}
         >
-          {open
-            ? t("payoutQueue.closePayoutReview", {
-                defaultValue: "Close payout review",
-              })
-            : t("payoutQueue.reviewPayout", { defaultValue: "Review payout" })}
+          {t("payoutQueue.closePayoutReview", {
+            defaultValue: "Close payout review",
+          })}
         </button>
-      </div>
-      <div id={panel} hidden={!open} className="finance-payout-detail">
-        {visited && (
-          <>
-            <p className="order-record-reference">
-              <Trans
-                i18n={i18n}
-                t={t}
-                i18nKey="payoutQueue.transferVersion"
-                defaults="Transfer <code/> · Version {{version}}"
-                values={{ version: transfer.version }}
-                components={{ code: <code>{transfer.id}</code> }}
-              />
-            </p>
-            <Link
-              to={`/admin/submissions/${item.submission_id}?section=payout`}
-              state={{ financeSearch }}
-            >
-              {t("payoutQueue.reviewSellerPayoutAndAgreement", {
-                defaultValue: "Review seller payout and agreement",
-              })}
-            </Link>
-            <TransferRecord
-              key={`${transfer.id}:${String(transfer.version)}`}
-              record={transfer}
-              admin
-              owner={owner}
-              reload={reload}
-              refreshing={refreshing}
-              visible={open}
-              onReviewChange={setReviewState}
-            />
-          </>
-        )}
-      </div>
-    </article>
+      </CardHead>
+      <p className="staff-small finance-plain">
+        <Link
+          to={`/admin/submissions/${item.submission_id}?section=payout`}
+          state={{ financeSearch }}
+        >
+          {t("payoutQueue.openSellerSubmission", {
+            defaultValue: "Open the seller submission",
+          })}
+        </Link>
+      </p>
+      <TransferRecord
+        key={`${transfer.id}:${String(transfer.version)}`}
+        record={transfer}
+        admin
+        owner={owner}
+        reload={reload}
+        refreshing={refreshing}
+        visible={open}
+        onReviewChange={setReviewState}
+      />
+    </section>
   );
 }
 export default function SellerPayoutQueue() {
@@ -271,115 +351,194 @@ export default function SellerPayoutQueue() {
   const data = accessDenied
     ? null
     : (resource.data ?? (snapshot?.after === after ? snapshot.data : null));
+  const [selected, setSelected] = useState("");
+  const [visited, setVisited] = useState<string[]>([]);
+  const reviewBase = useId();
+  const reviewID = (id: string) => `${reviewBase}-${id}`;
+  const financeSearch = new URLSearchParams({
+    ...Object.fromEntries(params),
+    view: "payouts",
+  }).toString();
+  const owner = session.data?.user?.role === "owner";
+  const refreshing = resource.loading || !!resource.error || !!session.error;
+  // A failed session read also blocks decisions, so a retry re-reads both.
+  const reload = () => {
+    resource.reload();
+    session.reload();
+  };
+  const open = (id: string) => {
+    setSelected(id);
+    if (!visited.includes(id)) setVisited([...visited, id]);
+    // The review is a card below the list; take focus to its heading.
+    requestAnimationFrame(() => {
+      const heading = document.getElementById(reviewID(id));
+      heading?.focus();
+      heading?.scrollIntoView({ block: "nearest" });
+    });
+  };
+  const showing = data?.items.filter((item) =>
+    visited.includes(item.transfer.id),
+  );
   return (
-    <section className="catalog-section">
-      <h2>
-        {t("payoutQueue.sellerPayoutObligations", {
-          defaultValue: "Seller payout obligations",
-        })}
-      </h2>
-      <p>
-        {t("payoutQueue.reviewTheAcceptedAmountAndDueConditions", {
-          defaultValue:
-            "Review the accepted amount and due conditions before crediting the seller’s USD wallet.",
-        })}
-      </p>
-      {/* Round 12 (L3): announced, not painted: the line used to take a
-          row until the read answered, then go, pulling everything up. */}
-      {resource.loading && (
-        <p role="status" className="ui-visually-hidden">
-          {t("payoutQueue.checkingPayoutObligations", {
-            defaultValue: "Checking payout obligations…",
+    <>
+      <section
+        className="ui-card finance-card"
+        aria-labelledby="finance-payouts-heading"
+      >
+        <CardHead
+          id="finance-payouts-heading"
+          title={t("payoutQueue.sellerPayoutObligations", {
+            defaultValue: "Seller payout obligations",
           })}
-        </p>
-      )}
-
-      <StaffRefresh
-        loading={resource.loading}
-        requestedAt={resource.requestedAt}
-        disabled={pending}
-        reload={resource.reload}
-      />
-      <ErrorNotice error={resource.error ?? session.error} />
-      {!!resource.error && data && (
-        <p role="status">
-          {t("payoutQueue.yourPayoutDraftsAreKeptRefreshThe", {
+          note={t("payoutQueue.reviewTheAcceptedAmountAndDueConditions", {
             defaultValue:
-              "Your payout drafts are kept. Refresh the queue before recording a decision or releasing proceeds.",
+              "Review the accepted amount and due conditions before crediting the seller’s USD wallet.",
           })}
-        </p>
-      )}
-      {/* Round 12 (L3): one skeleton until the first read answers, and
-          nothing below it painted, so the list never pushes the conditions
-          down after first paint (CLS 0.07). */}
-      {!data && !resource.error && !session.error && !accessDenied && (
-        <ListSkeleton
-          label={t("payoutQueue.loadingSellerPayouts", {
-            defaultValue: "Loading seller payouts…",
-          })}
-          variant="cards"
-        />
-      )}
-      {data?.items.map((item) => (
-        <PayoutCard
-          key={item.transfer.id}
-          item={item}
-          owner={session.data?.user?.role === "owner"}
-          reload={resource.reload}
-          refreshing={resource.loading || !!resource.error || !!session.error}
-          financeSearch={new URLSearchParams({
-            ...Object.fromEntries(params),
-            view: "payouts",
-          }).toString()}
-          onReviewState={reportReview}
-        />
-      ))}
-      {data?.items.length === 0 && (
-        <p>
-          {t("payoutQueue.noOutstandingSellerObligations", {
-            defaultValue: "No outstanding seller obligations.",
-          })}
-        </p>
-      )}
-      {data?.next && (
-        <Action
-          disabled={pending}
-          onClick={() => {
-            setAfter(data.next);
-          }}
         >
-          {t("payoutQueue.moreSellerObligations", {
-            defaultValue: "More seller obligations",
-          })}
-        </Action>
-      )}
-      {after && (
-        <Action
-          disabled={pending}
-          onClick={() => {
-            setAfter("");
-          }}
-        >
-          {t("payoutQueue.firstSellerObligations", {
-            defaultValue: "First seller obligations",
-          })}
-        </Action>
-      )}
-      {(data || resource.error || session.error || accessDenied) && (
+          <button
+            type="button"
+            className="btn"
+            data-variant="secondary"
+            data-size="sm"
+            disabled={pending || resource.loading || session.loading}
+            onClick={reload}
+          >
+            {t("payoutQueue.refreshSellerPayouts", {
+              defaultValue: "Refresh seller payouts",
+            })}
+          </button>
+        </CardHead>
         <Disclosure
-          className="order-detail-disclosure"
+          className="order-detail-disclosure finance-panel"
           summary={t("payoutQueue.payoutConditions", {
             defaultValue: "Payout conditions",
           })}
         >
-          <p>
+          <p className="staff-small staff-muted">
             {t("payoutQueue.eachAmountBelongsToAnAcceptedSeller", {
               defaultValue:
                 "Each amount belongs to an accepted seller offer. Buy-first offers require account access requested securely in chat. Consignment also requires settled buyer payment, acknowledged delivery and completed inspection. Active disputes or unresolved refunds hold consignment payouts for review. Confirmed buyer refunds require a separate seller settlement decision. Staff then release the reviewed proceeds when all delivery conditions are met.",
             })}
-          </p>{" "}
+          </p>
         </Disclosure>
-      )}
-    </section>
+        {!!(resource.error ?? session.error) && data && (
+          <Note
+            tone="warning"
+            action={
+              <button
+                type="button"
+                className="btn"
+                data-variant="secondary"
+                data-size="sm"
+                disabled={pending || resource.loading || session.loading}
+                onClick={reload}
+              >
+                {t("ui:feedback.tryAgain", { defaultValue: "Try again" })}
+              </button>
+            }
+          >
+            {t("payoutQueue.refreshFailedDraftsKept", {
+              defaultValue:
+                "We couldn't refresh the seller payouts. Your payout drafts are kept. Try again before recording a decision or releasing proceeds.",
+            })}
+          </Note>
+        )}
+        {!data && (resource.error ?? session.error) ? (
+          <RegionError
+            error={resource.error ?? session.error}
+            message={t("payoutQueue.payoutsCouldNotLoad", {
+              defaultValue: "We couldn't load the seller payouts.",
+            })}
+            retry={reload}
+            busy={resource.loading || session.loading}
+          />
+        ) : !data ? (
+          <p className="staff-panel-line finance-loading" role="status">
+            <Icon name="hourglass-medium" />
+            <span>
+              {t("payoutQueue.loadingSellerPayouts", {
+                defaultValue: "Loading seller payouts…",
+              })}
+            </span>
+          </p>
+        ) : (
+          <>
+            {data.items.length === 0 ? (
+              <p className="staff-panel-line">
+                {t("payoutQueue.noOutstandingSellerObligations", {
+                  defaultValue: "No outstanding seller obligations.",
+                })}
+              </p>
+            ) : (
+              <div className="finance-list">
+                {data.items.map((item) => (
+                  <PayoutRow
+                    key={item.transfer.id}
+                    item={item}
+                    open={selected === item.transfer.id}
+                    busy={pending}
+                    panel={reviewID(item.transfer.id)}
+                    review={() => {
+                      open(item.transfer.id);
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+            {/* Kept on an empty later page so staff can return to the first. */}
+            {(after || data.next) && (
+              <div className="staff-pager">
+                <button
+                  type="button"
+                  className="btn"
+                  data-variant="secondary"
+                  data-size="sm"
+                  disabled={!after || pending}
+                  onClick={() => {
+                    setAfter("");
+                  }}
+                >
+                  <Icon name="arrow-left" size="sm" directional />
+                  {t("payoutQueue.firstSellerObligations", {
+                    defaultValue: "First seller obligations",
+                  })}
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  data-variant="secondary"
+                  data-size="sm"
+                  disabled={!data.next || pending}
+                  onClick={() => {
+                    setAfter(data.next);
+                  }}
+                >
+                  {t("payoutQueue.moreSellerObligations", {
+                    defaultValue: "More seller obligations",
+                  })}
+                  <Icon name="arrow-right" size="sm" directional />
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </section>
+      {showing?.map((item) => (
+        <PayoutReview
+          key={item.transfer.id}
+          item={item}
+          id={reviewID(item.transfer.id)}
+          open={selected === item.transfer.id}
+          owner={owner}
+          reload={resource.reload}
+          refreshing={refreshing}
+          financeSearch={financeSearch}
+          close={() => {
+            setSelected("");
+          }}
+          onReviewState={reportReview}
+        />
+      ))}
+    </>
   );
 }

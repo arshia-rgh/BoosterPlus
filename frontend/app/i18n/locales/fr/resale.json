@@ -221,16 +221,11 @@
     "noCurrentOffer": "Aucune offre en cours."
   },
   "payoutQueue": {
-    "sellerSettlementNeedsASeparateStaffReview": "Le règlement vendeur nécessite une vérification distincte du personnel avant le déblocage des fonds. Les remboursements aux acheteurs sont traités séparément.",
-    "wallet": "Portefeuille {{beneficiaryId}}",
-    "beneficiary": "Bénéficiaire : <link/>",
     "uSD": "USD {{value}}",
     "uSD2": "USD {{amount}}",
     "reviewSellerPayoutAndAgreement": "Examiner le versement et l’accord vendeur",
     "sellerPayoutObligations": "Obligations de versement vendeur",
     "reviewTheAcceptedAmountAndDueConditions": "Vérifiez le montant accepté et les conditions d’exigibilité avant de créditer le portefeuille USD du vendeur.",
-    "checkingPayoutObligations": "Vérification des obligations de versement…",
-    "yourPayoutDraftsAreKeptRefreshThe": "Vos brouillons de versement sont conservés. Actualisez la file avant d’enregistrer une décision ou de verser les produits.",
     "noOutstandingSellerObligations": "Aucune obligation de paiement envers les vendeurs en attente.",
     "moreSellerObligations": "Autres obligations de paiement envers les vendeurs",
     "firstSellerObligations": "Premières obligations de paiement envers les vendeurs",
@@ -241,10 +236,17 @@
     "closePayoutReview": "Fermer l’examen du versement",
     "reviewPayout": "Examiner le versement",
     "payoutConditions": "Conditions de versement",
-    "acceptedWalletAmountUSDReviewedPayable": "Montant portefeuille accepté : USD {{amount}} · Montant payable examiné : USD {{amount1}} {{value}}",
-    "due": "Dû <time/>",
     "transferVersion": "Transfert <code/> · Version {{version}}",
-    "loadingSellerPayouts": "Chargement des versements aux vendeurs…"
+    "loadingSellerPayouts": "Chargement des versements aux vendeurs…",
+    "openSellerSubmission": "Ouvrir la soumission du vendeur",
+    "refreshSellerPayouts": "Actualiser les versements vendeur",
+    "dueTransferVersion": "Échéance <time/> · Transfert <code>{{transfer}}</code> · Version {{version}}",
+    "acceptedWalletAmount": "Montant portefeuille accepté : <money>{{amount}}</money>",
+    "acceptedWalletAmountCancelledAfterReview": "Montant portefeuille accepté : <money>{{amount}}</money> · Annulé après examen",
+    "acceptedWalletAmountReviewedPayable": "Montant portefeuille accepté : <money>{{amount}}</money> · Montant payable examiné : <money>{{payable}}</money>",
+    "payoutsCouldNotLoad": "Impossible de charger les versements aux vendeurs.",
+    "walletReference": "Portefeuille <id/>",
+    "refreshFailedDraftsKept": "Impossible d’actualiser les versements aux vendeurs. Vos brouillons de versement sont conservés. Réessayez avant d’enregistrer une décision ou de verser les produits."
   },
   "ownership": {
     "cancel": "Annuler",

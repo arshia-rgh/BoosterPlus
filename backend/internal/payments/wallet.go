@@ -21,6 +21,8 @@ type WalletSettings struct {
 	FeeMode          string `json:"fee_mode"`
 	MinTopupMinor    string `json:"min_topup_minor"`
 	MinWithdrawMinor string `json:"min_withdraw_minor"`
+	// UpdatedAt is the owner's last save; nil for settings saved before migration 66.
+	UpdatedAt *time.Time `json:"updated_at"`
 }
 
 // WalletBalance shows the spendable balance and funds held for withdrawals.
@@ -51,6 +53,8 @@ type WalletEntry struct {
 	Description    string               `json:"description"`
 	Person         *WalletPerson        `json:"person,omitempty"`
 	ActorID        string               `json:"actor_id,omitempty"`
+	ActorName      string               `json:"actor_name,omitempty"`
+	ActorStaff     bool                 `json:"actor_staff,omitempty"`
 	Reason         string               `json:"reason,omitempty"`
 }
 
@@ -98,7 +102,7 @@ func eligibleWalletPolicy(data Policy) bool {
 
 func walletSettings(ctx context.Context, db walletledger.DB) (WalletSettings, error) {
 	var out WalletSettings
-	err := walletledger.One(ctx, db, "SELECT version,rate_mode,fee_mode,min_topup_minor,min_withdraw_minor FROM wallet_settings WHERE id=1", nil, &out.Version, &out.RateMode, &out.FeeMode, &out.MinTopupMinor, &out.MinWithdrawMinor)
+	err := walletledger.One(ctx, db, "SELECT version,rate_mode,fee_mode,min_topup_minor,min_withdraw_minor,updated_at FROM wallet_settings WHERE id=1", nil, &out.Version, &out.RateMode, &out.FeeMode, &out.MinTopupMinor, &out.MinWithdrawMinor, &out.UpdatedAt)
 	return out, err
 }
 
@@ -111,7 +115,7 @@ func (s *Store) SaveWalletSettings(ctx context.Context, p *identity.Principal, i
 	}
 	var out WalletSettings
 	err := s.auth.AuthorizedTransaction(ctx, p, "owner", true, func(tx *ent.Tx, current *identity.Principal) error {
-		res, e := tx.ExecContext(ctx, "UPDATE wallet_settings SET version=version+1,rate_mode=?,fee_mode=?,min_topup_minor=?,min_withdraw_minor=? WHERE id=1 AND version=?", input.RateMode, input.FeeMode, input.MinTopupMinor, input.MinWithdrawMinor, input.Version)
+		res, e := tx.ExecContext(ctx, "UPDATE wallet_settings SET version=version+1,rate_mode=?,fee_mode=?,min_topup_minor=?,min_withdraw_minor=?,updated_at=? WHERE id=1 AND version=?", input.RateMode, input.FeeMode, input.MinTopupMinor, input.MinWithdrawMinor, s.instant(), input.Version)
 		if e != nil {
 			return e
 		}

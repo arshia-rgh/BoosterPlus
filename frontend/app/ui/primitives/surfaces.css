@@ -11,8 +11,9 @@
     background: var(--surface-1);
     box-shadow: inset 0 0 0 1px var(--line);
   }
-  /* The card's gap spaces its parts; headings and paragraphs add none. */
-  .ui-card > * {
+  /* The card's gap spaces its parts; headings and paragraphs add none.
+     A <dialog> keeps the auto margin that centres it (#570). */
+  .ui-card > :not(dialog) {
     margin: 0;
   }
   .ui-card[data-tight] {

@@ -38,7 +38,6 @@
     "filterBoosterEarnings": "筛选代练收益",
     "loadingEarnings": "正在加载收益…",
     "wholeOrderBoosterPay": "整单代练报酬",
-    "allBoosterSharesForThisOrder": "此订单的所有代练份额",
     "openSourceOrder": "打开源订单",
     "viewAllEarnings": "查看全部收益",
     "acceptedNetAcrossAllShares": "所有份额已接受的净额",
@@ -67,11 +66,9 @@
     "proposedRevision": "提议修订：净额{{amount}}",
     "irreversibleWallet": "此操作无法撤销。款项将进入{{name}}的钱包。",
     "acceptAmount": "接受{{amount}}",
-    "payBooster": "向{{name}}支付{{amount}}",
     "acceptNewPay": "{{name}}必须接受新报酬。在此之前，原报酬继续有效。",
     "agreedParenthesis": "（已约定{{amount}}）",
     "newOffer": "新提议 · {{amount}}",
-    "boosterWallet": "{{name}}的钱包",
     "reference": "参考编号{{id}}",
     "agreedNet": "约定净额{{amount}}",
     "proposedNet": "提议净额{{amount}}",
@@ -82,7 +79,8 @@
     "payRulesAgreedPay": "每项任务都有您同意的报酬，以美元净额计。工作被接受后，工作人员会单独批准发放，之后这笔报酬才会进入您的钱包。",
     "payRulesFinalPay": "如果订单被取消、退款或重新分配，工作人员会在您约定的金额以内确定最终报酬，并告知您金额和原因。",
     "yourEarningsCouldntLoad": "无法加载您的收益。",
-    "finalPay": "最终报酬 · <money>{{amount}}</money>"
+    "finalPay": "最终报酬 · <money>{{amount}}</money>",
+    "referenceId": "参考编号<id/>"
   },
   "copy": {
     "accepted": "已接受",
@@ -91,7 +89,6 @@
     "workApproved": "工作已批准",
     "declined2": "已拒绝。",
     "proposalCancelled": "方案已取消",
-    "boosterEarnings": "代练收益",
     "booster": "代练",
     "inProgress": "进行中",
     "onHold": "已暂停",
@@ -138,8 +135,6 @@
     "agreedAwaitingWorkReview": "已约定 · 等待工作审核",
     "boosterID": "代练ID",
     "earningsStatus": "收益状态",
-    "allAgreements": "所有协议",
-    "awaitingAcceptance": "等待接受",
     "releasedClosed": "已释放／已关闭",
     "currentAssignment": "当前指派",
     "previousAssignmentShare": "先前指派份额",
@@ -251,5 +246,35 @@
     "historyReference": "参考编号<mono>{{id}}</mono>",
     "filterAll": "所有协议",
     "filterProposed": "等待接受"
+  },
+  "staffAgreement": {
+    "openCase": "打开工单",
+    "notSet": "未设置",
+    "notPaidYet": "尚未付款",
+    "boosterWallet": "{{name}}的钱包",
+    "openWallet": "打开钱包",
+    "payActions": "报酬操作",
+    "completionApprovalDoesNotRelease": "完成审批不会自动释放资金。",
+    "events": "事件",
+    "orderTotals": "订单合计",
+    "title": "{{name}} · 协议 <code>{{id}}</code>",
+    "paidOn": "已于 <time/> 支付 <money>{{amount}}</money>。",
+    "agreementCouldNotLoad": "无法加载协议。",
+    "orderPayCouldNotLoad": "无法加载此订单的代练报酬。",
+    "refreshAgreement": "刷新协议"
+  },
+  "staffList": {
+    "orderColumn": "订单",
+    "agreementColumn": "协议",
+    "boosterColumn": "代练",
+    "agreedNetColumn": "约定净额",
+    "statusColumn": "状态",
+    "turnColumn": "处理方",
+    "refreshAgreements": "刷新协议",
+    "fullBoosterID": "完整代练 ID",
+    "all": "全部",
+    "orderReference": "订单 {{id}}",
+    "proposedAmount": "提议：净额<money>{{amount}}</money>",
+    "agreementsCouldNotLoad": "无法加载代练协议。"
   }
 }

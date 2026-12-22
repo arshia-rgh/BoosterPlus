@@ -414,7 +414,7 @@ test("admin claims, records proof, or explicitly releases with reason", async ({
   state.withdrawal = "pending";
   await page.goto(origin + "/admin/finance");
   await page
-    .getByRole("button", { name: "Review withdrawal", exact: true })
+    .getByRole("button", { name: "Review USD 15.00 withdrawal" })
     .click();
   await page.getByRole("button", { name: "Claim for manual transfer" }).click();
   await expect(page.getByText(address, { exact: true })).toBeVisible();
@@ -422,16 +422,16 @@ test("admin claims, records proof, or explicitly releases with reason", async ({
   await page
     .getByRole("button", { name: "Confirm completed transfer" })
     .click();
-  await expect(page.getByRole("alert")).toContainText(
-    "full BNB Smart Chain transaction hash",
-  );
+  // #570 (DESIGN §8.1): each field shows its own error after a failed submit.
+  await expect(page.getByText("Enter a valid transaction hash.")).toBeVisible();
+  await expect(
+    page.getByLabel("BNB Smart Chain transaction hash"),
+  ).toHaveAttribute("aria-invalid", "true");
   await page.getByLabel("BNB Smart Chain transaction hash").fill(hash);
   await page
     .getByRole("button", { name: "Confirm completed transfer" })
     .click();
-  await expect(page.getByRole("alert")).toContainText(
-    "Enter the time you sent",
-  );
+  await expect(page.getByText("Enter a valid transfer time.")).toBeVisible();
   await page.getByLabel("Time the transfer was sent").fill("2026-11-02T22:00");
   await capture(page, "staff-proof");
   await page
@@ -443,7 +443,7 @@ test("admin claims, records proof, or explicitly releases with reason", async ({
   state.hash = "";
   await page.reload();
   await page
-    .getByRole("button", { name: "Review withdrawal", exact: true })
+    .getByRole("button", { name: "Review USD 15.00 withdrawal" })
     .click();
   await page.getByRole("button", { name: "Fail and release hold" }).click();
   await page
@@ -452,25 +452,33 @@ test("admin claims, records proof, or explicitly releases with reason", async ({
   await page
     .getByRole("button", { name: "Confirm failure and release" })
     .click();
+  // #570: the label and the reason are a separate term and value.
   await expect(
-    page.getByText(/Reason shown to the wallet holder/),
-  ).toContainText("does not accept USDT");
+    page.getByText("Reason shown to the wallet holder"),
+  ).toBeVisible();
+  await expect(
+    page.getByText("The supplied destination does not accept USDT."),
+  ).toBeVisible();
 });
 test("owner reviews supported fee/rate combinations and both minimums", async ({
   page,
 }) => {
   await fixture(page, true);
   await page.goto(origin + "/admin/finance?settings");
-  await expect(page.getByLabel("Top-up exchange rate")).toBeDisabled();
+  // #570: segmented controls; NOWPayments refuses a floating rate while the
+  // customer pays its fee.
+  const rate = page.getByRole("group", { name: "Top-up exchange rate" });
+  await expect(rate.getByRole("button", { name: "Floating" })).toBeDisabled();
   await page
-    .getByLabel("NOWPayments processing fee paid by")
-    .selectOption("merchant");
-  await page.getByLabel("Top-up exchange rate").selectOption("floating");
-  await page.getByLabel("Minimum top-up (USD)").fill("12.50");
+    .getByRole("group", { name: "NOWPayments processing fee paid by" })
+    .getByRole("button", { name: "PLAYORA" })
+    .click();
+  await rate.getByRole("button", { name: "Floating" }).click();
+  await page.getByLabel("Minimum top-up").fill("12.50");
   await page.getByRole("button", { name: "Save wallet settings" }).click();
   await expect(page.getByRole("status")).toContainText("Wallet settings saved");
   await capture(page, "finance-settings");
-  await expect(page.getByLabel("Minimum top-up (USD)")).toHaveValue("12.50");
+  await expect(page.getByLabel("Minimum top-up")).toHaveValue("12.50");
   const issues = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa"])
     .analyze();
@@ -508,7 +516,7 @@ test("owner takes over a withdrawal only after reviewing earlier transfers, and 
   state.claimedBy = "former-staff";
   await page.goto(origin + "/admin/finance");
   await page
-    .getByRole("button", { name: "Review withdrawal", exact: true })
+    .getByRole("button", { name: "Review USD 15.00 withdrawal" })
     .click();
   await page.getByRole("button", { name: "Review owner takeover" }).click();
   await page
@@ -516,9 +524,9 @@ test("owner takes over a withdrawal only after reviewing earlier transfers, and 
     .fill(
       "The prior operator left and their transfer history has been checked.",
     );
-  await expect(
-    page.getByRole("button", { name: "Confirm takeover" }),
-  ).toBeDisabled();
+  // DESIGN §6.9: the button stays enabled and asks for the tick.
+  await page.getByRole("button", { name: "Confirm takeover" }).click();
+  await expect(page.getByText("Tick this box to continue.")).toBeVisible();
   await page
     .getByLabel(
       "I checked the previous staff member’s transfer records and outstanding sends",
@@ -528,14 +536,12 @@ test("owner takes over a withdrawal only after reviewing earlier transfers, and 
   await expect(
     page.getByRole("button", { name: "Record completed transfer" }),
   ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Close Review USD 15.00 withdrawal" })
-    .click();
+  // #570: the review sits beside the list (board); paging needs no close.
   await page.getByRole("button", { name: "Next requests" }).click();
   await expect(page.getByText("No withdrawal requests.")).toBeVisible();
   await page.getByRole("button", { name: "Latest requests" }).click();
   await page
-    .getByRole("button", { name: "Review withdrawal", exact: true })
+    .getByRole("button", { name: "Review USD 15.00 withdrawal" })
     .click();
   await expect(page.getByText(address, { exact: true })).toBeVisible();
 });

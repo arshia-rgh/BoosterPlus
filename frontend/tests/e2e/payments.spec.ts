@@ -61,7 +61,7 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
     .fill(
       "Synthetic fixture payment terms for this automated browser journey only.",
     );
-  await page.getByText("Service remedies", { exact: true }).click();
+  // #570: the board shows every remedy field in a headed group, no disclosures.
   for (const label of [
     "Cancellation terms",
     "Partial work terms",
@@ -69,17 +69,10 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
     "Missed target terms",
     "Refund calculation terms",
     "Refund fee terms",
-  ]) {
-    await page
-      .locator(".policy-remedy")
-      .filter({ has: page.getByLabel(label, { exact: true }) })
-      .locator(":scope > .disclosure-trigger")
-      .click();
+  ])
     await page
       .getByLabel(label, { exact: true })
       .fill("Synthetic operator-approved terms for this automated test only.");
-  }
-  await page.getByText("Review windows and checkout", { exact: true }).click();
   await page.getByLabel("Dispute window in hours (1–8760)").fill("168");
   await page.getByLabel("Appeal window in hours (0–720)").fill("48");
   await page.getByLabel("Maximum appeals (0–3)").fill("1");
@@ -103,9 +96,11 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
     )
     .check();
   await page.getByRole("button", { name: "Publish payment policy" }).click();
-  await expect(
-    page.getByText("Saved revision 3 · Draft saved", { exact: true }),
-  ).toBeVisible();
+  // #570 board: "Saved revision N · Saved <time>", with no unsaved pill.
+  await expect(page.getByText(/^Saved revision 3 · Saved /)).toBeVisible();
+  await expect(page.getByText("Unsaved changes", { exact: true })).toHaveCount(
+    0,
+  );
   await page.screenshot({
     path: `.cache/finance-policy-${info.project.name}.png`,
     fullPage: true,

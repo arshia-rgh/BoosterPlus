@@ -26,12 +26,12 @@ vi.mock("../identity/identity", () => ({
   ),
 }));
 vi.mock("../earnings/page", () => ({
-  EarningsDetail: ({ admin = false }: { admin?: boolean }) => (
-    <p>{admin ? "Staff pay agreement" : "Own pay agreement"}</p>
-  ),
-  EarningsList: ({ admin = false }: { admin?: boolean }) => (
-    <p>{admin ? "Staff earnings list" : "Own earnings list"}</p>
-  ),
+  EarningsDetail: () => <p>Own pay agreement</p>,
+  EarningsList: () => <p>Own earnings list</p>,
+}));
+// #570: staff see their own agreement view, apart from the booster's.
+vi.mock("../earnings/staff-agreement", () => ({
+  StaffAgreement: () => <p>Staff pay agreement</p>,
 }));
 vi.mock("../wallet/booster", () => ({
   default: () => <p>Own earnings wallet</p>,

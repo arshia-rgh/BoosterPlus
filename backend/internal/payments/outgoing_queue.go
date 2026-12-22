@@ -28,7 +28,7 @@ func (s *Store) outgoingQueue(w http.ResponseWriter, r *http.Request, _ *identit
 	}
 	records := []Record{}
 	for _, row := range rows {
-		records = append(records, Record{row.ID, row.ProviderID, row.AttemptID, row.State, row.Issue, row.CheckedAt})
+		records = append(records, Record{row.ID, row.ProviderID, row.AttemptID, row.State, row.Issue, row.CheckedAt, ""})
 	}
 	return write(w, map[string]any{"records": records, "next": next, "enabled": s.outgoing != nil && s.outgoingEnabled})
 }

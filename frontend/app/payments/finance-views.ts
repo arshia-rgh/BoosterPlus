@@ -59,6 +59,19 @@ export function financeDocumentTitle(view: string | undefined, t?: Translator) {
 export function financeViewPath(view: FinanceView): string {
   return `/admin/finance/${view}`;
 }
+/** A link between Finance views keeps the payout page: losing it discards payout drafts. */
+export function financeViewLink(
+  view: FinanceView,
+  params: URLSearchParams,
+  query: Record<string, string> = {},
+): string {
+  const kept = params.get("payoutAfter");
+  const search = new URLSearchParams({
+    ...(kept !== null && { payoutAfter: kept }),
+    ...query,
+  }).toString();
+  return financeViewPath(view) + (search && `?${search}`);
+}
 
 /**
  * Splits `…/finance` or `…/finance/<segment>` (with or without the /admin

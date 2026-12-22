@@ -18,7 +18,7 @@ import { SiteHeader } from "../../../app/ui/site-chrome";
 import WalletPage from "../../../app/wallet/page";
 import BoosterWallet from "../../../app/wallet/booster";
 import PersonWallet from "../../../app/wallet/person";
-import { EarningsList, EarningsDetail } from "../../../app/earnings/page";
+import { StaffAgreement } from "../../../app/earnings/staff-agreement";
 import { ProAgreement } from "../../../app/earnings/pro-agreement";
 import { ProEarnings } from "../../../app/earnings/pro-earnings";
 import Finance from "../../../app/payments/finance";
@@ -103,23 +103,19 @@ function Screen() {
     <PersonWallet />
   ) : pathname.includes("/earnings/") ||
     pathname.includes("/booster-earnings/") ? (
-    // The booster portal routes to the card #569 pages; staff keep the detail.
+    // Each portal routes to its own page: staff #570, boosters #569.
     staff ? (
-      <EarningsDetail admin />
+      <StaffAgreement />
     ) : (
       <ProAgreement />
     )
   ) : pathname.endsWith("/earnings") ? (
-    staff ? (
-      <EarningsList />
-    ) : (
-      <ProEarnings />
-    )
+    <ProEarnings />
   ) : /^\/admin\/finance(\/[a-z-]+)?$/.test(pathname) ? (
     // Finance views are sub-routes, /admin/finance/<view> (03 §3.1). The
-    // route's Identity frame titles each view with its h1.
+    // route's Identity frame titles every view "Finance" (#570 board).
     <>
-      <h1>{financeTitle(pathname.split("/")[3])}</h1>
+      <h1>{financeTitle(undefined)}</h1>
       <Finance />
     </>
   ) : pathname === "/admin/customers" ? (

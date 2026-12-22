@@ -160,6 +160,8 @@ export const historySchema = z.object({
 });
 export const settingsSchema = z.object({
   outgoing_enabled: z.boolean().optional(),
+  // The last policy save or publish (#570 "Saved [date]").
+  updated_at: z.iso.datetime({ offset: true }).optional(),
   version: z.number().int(),
   draft: policySchema,
   published: publishedSchema.nullable(),
@@ -194,6 +196,8 @@ export const financeSchema = z.object({
       id: z.string(),
       payment_id: z.string(),
       attempt_id: z.string(),
+      // The order the record's attempt belongs to (card #570 board column).
+      order_id: z.string().default(""),
       state: z.string(),
       issue: z.string(),
       checked_at: z.string(),

@@ -57,7 +57,11 @@ func assertPendingEarningsOverview(t *testing.T, f *fulfillmentFixture, expected
 
 func assertOwnEarningsFilters(t *testing.T, f *fulfillmentFixture, proposed, unreleased, released int) {
 	t.Helper()
-	for state, want := range map[string]int{"proposed": proposed, "unreleased": unreleased, "released": released} {
+	// Card #570's agreement states reach boosters too; a released share stays accepted.
+	for state, want := range map[string]int{
+		"proposed": proposed, "unreleased": unreleased, "released": released,
+		"accepted": unreleased + released, "declined": 0, "cancelled": 0,
+	} {
 		own, err := f.work.EarningsList(t.Context(), f.booster, false, state, "", "", "")
 		if err != nil || len(own.Earnings) != want {
 			t.Fatal("booster status filter disagrees", state, want, own, err)
@@ -208,6 +212,34 @@ func TestBoosterEarningsAcceptanceCompletionAndSingleRelease(t *testing.T) {
 	t.Logf("WALLET222_SOURCE_TITLE kind=booster_earnings title=%q href=%q", source.Title, source.Href)
 }
 
+func TestBoosterEarningsDeclinedFilterStaysPrivate(t *testing.T) {
+	f := fulfillmentDB(t)
+	ctx := t.Context()
+	// f.assign also accepts the pay; a decline needs the offer still open.
+	detail := f.paid(t, "solo")
+	v, err := f.work.Assign(ctx, f.admin, detail.Order.ID, workapi.Assignment{OrderVersion: detail.Order.Version, AssignedID: f.booster.User.ID, Reason: "Assign prospective paid work", PayNetMinor: "1000", PayTerms: "Complete the reviewed synthetic assignment for USD 10.00 net.", PayRequestKey: uuid.NewString()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pay, err := f.work.Earnings(ctx, f.booster, v.EarningsID, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = f.work.AcceptPay(ctx, f.booster, pay.ID, workapi.PayDecision{Version: pay.Version, AgreementID: pay.Agreement.ID, Reason: "Synthetic pay refusal reason"}, false); err != nil {
+		t.Fatal(err)
+	}
+	for _, check := range []struct {
+		who   *identity.Principal
+		admin bool
+		want  int
+	}{{f.booster, false, 1}, {f.second, false, 0}, {f.admin, true, 1}} {
+		page, e := f.work.EarningsList(ctx, check.who, check.admin, "declined", "", "", "")
+		if e != nil || len(page.Earnings) != check.want {
+			t.Fatal("declined filter", check.who.User.ID, check.want, len(page.Earnings), e)
+		}
+	}
+}
+
 func TestBoosterEarningsReassignmentRequiresAgreedShare(t *testing.T) {
 	f := fulfillmentDB(t)
 	ctx := t.Context()
@@ -295,6 +327,16 @@ func TestBoosterEarningsReassignmentRequiresAgreedShare(t *testing.T) {
 	}
 	if _, err = f.work.EarningsList(ctx, f.booster, false, "", "", v.OrderID, ""); err == nil {
 		t.Fatal("booster read another person's share through order totals")
+	}
+	// Card #570: agreement-state filters; a released share stays accepted.
+	for state, want := range map[string]int{"accepted": 2, "declined": 0, "cancelled": 0} {
+		page, e := f.work.EarningsList(ctx, f.admin, true, state, "", v.OrderID, "")
+		if e != nil || len(page.Earnings) != want {
+			t.Fatal("agreement state filter", state, len(page.Earnings), e)
+		}
+	}
+	if _, err = f.work.EarningsList(ctx, f.admin, true, "superseded", "", v.OrderID, ""); err == nil {
+		t.Fatal("unknown earnings state accepted")
 	}
 }
 

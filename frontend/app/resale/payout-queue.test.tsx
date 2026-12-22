@@ -8,6 +8,7 @@ import {
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { post } from "../identity/api";
+import { I18nProvider } from "../i18n/provider";
 import { useResource } from "../orders/resource";
 import SellerPayoutQueue from "./payout-queue";
 vi.mock("../orders/resource", () => ({ useResource: vi.fn() }));
@@ -99,13 +100,22 @@ it("retains the seller settlement draft across both inline closes and preserves 
       <SellerPayoutQueue />
     </MemoryRouter>,
   );
-  expect(screen.getByRole("heading", { name: "USD 90.00" })).toBeVisible();
+  expect(
+    screen.getByText("USD 90.00", { selector: ".staff-money" }),
+  ).toBeVisible();
+  expect(screen.getByRole("link", { name: "Wallet seller" })).toHaveAttribute(
+    "href",
+    "/admin/finance/wallets/seller",
+  );
   expect(
     screen.queryByLabelText("Settlement decision"),
   ).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Review payout" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Review payout/ }));
   expect(
-    screen.getByRole("link", { name: "Review seller payout and agreement" }),
+    screen.getByRole("heading", { name: "Review seller payout and agreement" }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "Open the seller submission" }),
   ).toHaveAttribute("href", "/admin/submissions/submission?section=payout");
   fireEvent.click(
     screen.getByRole("button", { name: "Review seller settlement" }),
@@ -129,7 +139,7 @@ it("retains the seller settlement draft across both inline closes and preserves 
     screen.getByRole("button", { name: "Close settlement review" }),
   );
   fireEvent.click(screen.getByRole("button", { name: "Close payout review" }));
-  fireEvent.click(screen.getByRole("button", { name: "Review payout" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Review payout/ }));
   fireEvent.click(
     screen.getByRole("button", { name: "Review seller settlement" }),
   );
@@ -157,8 +167,10 @@ it("retains the seller settlement draft across both inline closes and preserves 
     screen.getByRole("button", { name: "Refresh settlement evidence" }),
   ).toBeDisabled();
   expect(
-    // R-013: the staff queue's refresh is the 16 px icon named "Refresh".
-    screen.getByRole("button", { name: "Refresh" }),
+    screen.getByRole("button", { name: "Refresh seller payouts" }),
+  ).toBeDisabled();
+  expect(
+    screen.getByRole("button", { name: "More seller obligations" }),
   ).toBeDisabled();
   expect(post).toHaveBeenCalledTimes(1);
   expect(vi.mocked(post).mock.calls[0]?.[0]).toBe(
@@ -204,7 +216,7 @@ it("requires fresh settlement review when the authoritative review token changes
       <SellerPayoutQueue />
     </MemoryRouter>,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Review payout" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Review payout/ }));
   fireEvent.click(
     screen.getByRole("button", { name: "Review seller settlement" }),
   );
@@ -272,7 +284,7 @@ it("keeps settlement drafts through recoverable queue and evidence failures whil
       <SellerPayoutQueue />
     </MemoryRouter>,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Review payout" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Review payout/ }));
   fireEvent.click(
     screen.getByRole("button", { name: "Review seller settlement" }),
   );
@@ -303,6 +315,47 @@ it("keeps settlement drafts through recoverable queue and evidence failures whil
   );
   expect(screen.getByLabelText("Decision reason (staff only)")).toBeEnabled();
   expect(post).not.toHaveBeenCalled();
+});
+it("explains a failed session read that blocks decisions and retries it (card #570)", () => {
+  const sessionReload = vi.fn(),
+    queueReload = vi.fn();
+  const queue = {
+    enabled: true,
+    items: [
+      { transfer, submission_id: "submission", eligible: false, due_at: null },
+    ],
+    next: "",
+  };
+  vi.mocked(useResource).mockImplementation((path) =>
+    path === "/auth/session"
+      ? {
+          data: null,
+          error: new Error("Session unavailable"),
+          loading: false,
+          reload: sessionReload,
+        }
+      : {
+          data: path.includes("/seller-settlements/") ? evidence : queue,
+          error: null,
+          loading: false,
+          reload: queueReload,
+        },
+  );
+  render(
+    <MemoryRouter>
+      <SellerPayoutQueue />
+    </MemoryRouter>,
+  );
+  expect(
+    screen.getByText(/We couldn't refresh the seller payouts/),
+  ).toBeVisible();
+  // The card head's refresh and the warning's retry both re-read the session.
+  expect(
+    screen.getByRole("button", { name: "Refresh seller payouts" }),
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(sessionReload).toHaveBeenCalled();
+  expect(queueReload).toHaveBeenCalled();
 });
 it.each([
   ["usd", "64.00", "USD 64.00"],
@@ -345,11 +398,124 @@ it.each([
         <SellerPayoutQueue />
       </MemoryRouter>,
     );
-    const heading = screen.getByRole("heading", { name: shown });
-    expect(heading).toHaveClass("money");
-    // AA3: the raw state reads in sentence case; the saved value is unchanged.
-    expect(
-      screen.getByText("Recipient pending", { selector: "strong" }),
-    ).toBeVisible();
+    expect(screen.getByText(shown, { selector: ".staff-money" })).toBeVisible();
   },
 );
+it("shows the reviewed payable only after a settlement decision", () => {
+  const session = { user: { role: "owner" } };
+  const decided = {
+    ...settlement,
+    required: false,
+    decision_id: "decision",
+    decision: "reduce",
+    payable_minor: "7500",
+  };
+  const queue = {
+    enabled: true,
+    items: [
+      {
+        transfer: { ...transfer, seller_settlement: decided },
+        submission_id: "submission",
+        eligible: true,
+        due_at: null,
+      },
+      {
+        transfer: { ...transfer, id: "second" },
+        submission_id: "submission",
+        eligible: false,
+        due_at: null,
+      },
+    ],
+    next: "",
+  };
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data: path === "/auth/session" ? session : queue,
+    error: null,
+    loading: false,
+    reload: vi.fn(),
+  }));
+  render(
+    <MemoryRouter>
+      <SellerPayoutQueue />
+    </MemoryRouter>,
+  );
+  expect(screen.getByText(/Reviewed payable:/).textContent).toMatch(
+    /USD 75\.00/,
+  );
+  expect(screen.getAllByText(/Reviewed payable:/)).toHaveLength(1);
+  expect(
+    screen.getByText("Currently eligible for authorization"),
+  ).toBeVisible();
+  expect(
+    screen.getByText("Conditions require review before authorization"),
+  ).toBeVisible();
+  // No pages: the pager is not drawn.
+  expect(
+    screen.queryByRole("button", { name: "First seller obligations" }),
+  ).not.toBeInTheDocument();
+});
+
+it("shows a payout's own state in the list unless its settlement needs review", () => {
+  const item = (id: string, state: string, required = false) => ({
+    transfer: {
+      ...transfer,
+      id,
+      state,
+      seller_settlement: { ...settlement, required },
+    },
+    submission_id: "submission",
+    eligible: false,
+    due_at: null,
+  });
+  const session = { user: { role: "owner" } };
+  const queue = {
+    enabled: true,
+    items: [
+      item("one", "recipient_pending"),
+      item("two", "failed"),
+      item("three", "failed", true),
+    ],
+    next: "",
+  };
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data: path === "/auth/session" ? session : queue,
+    error: null,
+    loading: false,
+    reload: vi.fn(),
+  }));
+  render(
+    <MemoryRouter>
+      <SellerPayoutQueue />
+    </MemoryRouter>,
+  );
+  expect(screen.getByText("Destination needed")).toBeVisible();
+  expect(screen.getAllByText("Failed")).toHaveLength(1);
+  expect(screen.getByText("Settlement review needed")).toBeVisible();
+});
+
+it("writes a plain accepted amount in the reader's number format", () => {
+  const item = {
+    transfer: { ...transfer, seller_settlement: null, amount: "64.00" },
+    submission_id: "submission",
+    eligible: true,
+    due_at: null,
+  };
+  const queue = { enabled: true, items: [item], next: "" };
+  const session = { user: { role: "owner" } };
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data: path === "/auth/session" ? session : queue,
+    error: null,
+    loading: false,
+    reload: vi.fn(),
+  }));
+  const { container } = render(
+    <I18nProvider locale="fr" resources={{}}>
+      <MemoryRouter>
+        <SellerPayoutQueue />
+      </MemoryRouter>
+    </I18nProvider>,
+  );
+  expect(container.querySelector(".staff-money")).toHaveTextContent(
+    "USD 64,00",
+  );
+});

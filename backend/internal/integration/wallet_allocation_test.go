@@ -197,6 +197,10 @@ func TestWalletBoosterWithdrawalSourceSelectsItsOwnPortal(t *testing.T) {
 		if entry.Kind == "withdrawal_hold" {
 			href = entry.Source.Href
 			entryID = entry.ID
+			// The booster asked for this hold: staff views must not call it staff-recorded.
+			if entry.ActorID != booster.User.ID || entry.ActorStaff || entry.ActorName != "" {
+				t.Fatal("wallet holder's own withdrawal hold shown as staff-recorded", entry)
+			}
 		}
 	}
 	link, err := url.Parse(href)
@@ -228,6 +232,46 @@ func TestWalletBoosterWithdrawalSourceSelectsItsOwnPortal(t *testing.T) {
 	}
 	if err = json.Unmarshal(response.Body.Bytes(), &selected); err != nil || response.Code != 200 || len(selected.Withdrawals) != 1 || selected.Withdrawals[0].ID != request.ID || selected.Withdrawals[0].Person == nil || selected.Withdrawals[0].Person.Portal != "booster" {
 		t.Fatal("admin source link failed to recover booster withdrawal", response.Code, response.Body.String(), err)
+	}
+	// "Assigned to you" lists only the caller's claims and names the claimer.
+	assigned := func() []payments.WalletWithdrawal {
+		t.Helper()
+		mine := get("/api/v1/admin/finance/withdrawals?person_portal=booster&assigned=me")
+		var page struct {
+			Withdrawals []payments.WalletWithdrawal `json:"withdrawals"`
+		}
+		if decodeErr := json.Unmarshal(mine.Body.Bytes(), &page); decodeErr != nil || mine.Code != http.StatusOK {
+			t.Fatal("assigned withdrawal filter", mine.Code, mine.Body.String(), decodeErr)
+		}
+		return page.Withdrawals
+	}
+	if rows := assigned(); len(rows) != 0 {
+		t.Fatal("unclaimed withdrawal listed as assigned to the reviewer", rows)
+	}
+	// A deep link names one request whatever the list filters (review round 2).
+	response = get("/api/v1/admin/finance/withdrawals?person_portal=booster&assigned=me&withdrawal=" + request.ID)
+	selected.Withdrawals = nil
+	if err = json.Unmarshal(response.Body.Bytes(), &selected); err != nil || response.Code != http.StatusOK || len(selected.Withdrawals) != 1 || selected.Withdrawals[0].ID != request.ID {
+		t.Fatal("deep link hidden by the assigned filter", response.Code, response.Body.String(), err)
+	}
+	// Only the claimer receives the receiving address (security review round 1).
+	if selected.Withdrawals[0].Address != "" {
+		t.Fatal("unclaimed withdrawal sent its receiving address to staff")
+	}
+	if response = get("/api/v1/admin/finance/withdrawals?assigned=someone"); response.Code != http.StatusUnprocessableEntity {
+		t.Fatal("unknown assignment filter accepted", response.Code)
+	}
+	if _, err = f.base.auth.client.User.UpdateOneID(admin.User.ID).SetStaffAlias("  Synthetic   Reviewer ").Save(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = f.store.DecideWithdrawal(ctx, admin, request.ID, payments.WalletDecision{}, true); err != nil {
+		t.Fatal(err)
+	}
+	if rows := assigned(); len(rows) != 1 || rows[0].ID != request.ID || rows[0].ClaimedBy != admin.User.ID || rows[0].ClaimedByName != "Synthetic Reviewer" {
+		t.Fatal("claimed withdrawal missing from assigned filter or claimer name", rows)
+	}
+	if rows := assigned(); rows[0].Address == "" {
+		t.Fatal("claimer did not receive the receiving address")
 	}
 	for _, portal := range []string{"booster", "customer"} {
 		response = get("/api/v1/admin/finance/wallet-activity?person_portal=" + portal)

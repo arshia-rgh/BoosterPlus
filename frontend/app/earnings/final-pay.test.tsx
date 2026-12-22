@@ -5,6 +5,7 @@ import { APIError, post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { earningsSchema } from "./model";
 import { EarningsDetail } from "./page";
+import { StaffAgreement } from "./staff-agreement";
 import "../../tests/dialog";
 
 vi.mock("../orders/resource", () => ({ useResource: vi.fn() }));
@@ -69,7 +70,10 @@ function view(data: unknown, admin = true) {
       ]}
     >
       <Routes>
-        <Route path={route} element={<EarningsDetail admin={admin} />} />
+        <Route
+          path={route}
+          element={admin ? <StaffAgreement /> : <EarningsDetail />}
+        />
       </Routes>
     </MemoryRouter>,
   );
@@ -80,7 +84,7 @@ it("lets staff pay part of the agreed pay after a cancellation, naming every wro
   expect(
     screen.getByText(/^Agreed pay:/).querySelector(".money"),
   ).toHaveTextContent(/^USD 15\.00$/);
-  expect(screen.getByText("Your turn")).toBeVisible();
+  // #570: the state note replaces the turn chip; staff's turn reads as info.
   expect(
     screen.getByText(
       "This order was cancelled. Decide what Mina gets for the work done.",
@@ -339,6 +343,10 @@ it("keeps a running order on the normal offer path, even after a refund", () => 
     release_blocks: ["work_not_approved", "settlement_review_required"],
   });
   expect(screen.queryByRole("heading", { name: "Set final pay" })).toBeNull();
+  // One landmark, not two with the same name (axe landmark-unique).
+  expect(screen.getAllByRole("region", { name: "Pay actions" })).toHaveLength(
+    1,
+  );
   const changePay = screen.getByRole("button", { name: "Change pay offer" });
   expect(changePay.closest("[data-edit-entry]")).not.toBeNull();
   fireEvent.click(changePay);
@@ -383,4 +391,26 @@ it("names a missing pay acceptance on the box alone, in one alert (#644)", async
   expect(post).not.toHaveBeenCalled();
   fireEvent.click(box);
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+// #570 round 1 (Q6): a proposal is never shown as agreed pay.
+it("shows a first proposal as proposed, not as agreed pay", () => {
+  const proposal = {
+    ...accepted,
+    state: "proposed",
+    net_minor: "4000",
+    accepted_at: null,
+  };
+  view({
+    ...base,
+    order_state: "in_progress",
+    agreement: proposal,
+    accepted_agreement: null,
+    agreements: [proposal],
+    release_blocks: ["agreement_not_accepted"],
+  });
+  const agreed = screen.getByText("Agreed pay").closest("div");
+  expect(agreed).toHaveTextContent("Not set");
+  expect(agreed).toHaveTextContent("Proposed: USD 40.00 net");
+  expect(agreed?.querySelector(".staff-money")?.textContent).toBe("USD 40.00");
 });

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useResource } from "../orders/resource";
-import { WithdrawalQueue } from "./finance";
+import { WithdrawalQueue } from "./finance-withdrawals";
 import { FinanceWalletActivity } from "./staff-history";
 
 vi.mock("../orders/resource", () => ({ useResource: vi.fn() }));

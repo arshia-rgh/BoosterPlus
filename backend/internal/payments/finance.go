@@ -21,6 +21,8 @@ type Record struct {
 	State     string    `json:"state"`
 	Issue     string    `json:"issue"`
 	CheckedAt time.Time `json:"checked_at"`
+	// OrderID is the order of the record's checkout attempt, when one is known.
+	OrderID string `json:"order_id,omitempty"`
 }
 
 // Queue separates checkout attempts and unresolved provider records; totals are not revenue.
@@ -87,8 +89,24 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, after, filter s
 	if err != nil {
 		return result, err
 	}
+	attemptIDs := []string{}
 	for _, row := range records {
-		result.Records = append(result.Records, Record{row.ID, row.PaymentID, row.AttemptID, row.State, row.Issue, row.CheckedAt})
+		if row.AttemptID != "" {
+			attemptIDs = append(attemptIDs, row.AttemptID)
+		}
+	}
+	orders := map[string]string{}
+	if len(attemptIDs) > 0 {
+		owners, e := s.client.PaymentAttempt.Query().Where(paymentattempt.IDIn(attemptIDs...)).Select(paymentattempt.FieldID, paymentattempt.FieldOrderID).All(ctx)
+		if e != nil {
+			return result, e
+		}
+		for _, owner := range owners {
+			orders[owner.ID] = owner.OrderID
+		}
+	}
+	for _, row := range records {
+		result.Records = append(result.Records, Record{row.ID, row.PaymentID, row.AttemptID, row.State, row.Issue, row.CheckedAt, orders[row.AttemptID]})
 	}
 	return result, nil
 }

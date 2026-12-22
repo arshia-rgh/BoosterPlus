@@ -1,20 +1,12 @@
-import { Trans } from "react-i18next";
-import { paymentIssueLabel } from "./labels";
 import { useI18n } from "../i18n/provider";
-import { ListSkeleton, StaffRefresh } from "../ui/list-rows";
 import { useViewNav } from "../admin/view-nav";
 import { SectionPicker } from "../ui/section-picker";
-import { EditorLock } from "../ui/editor-lock";
 import { RecordDraftBoundary } from "../ui/record-drafts";
-import { formatDate, localZone } from "../ui/format";
 import SellerPayoutQueue from "../resale/payout-queue";
 import CaseQueue from "./case-queue";
 import { AuthorizedIdentity } from "../identity/frame";
-import {
-  OwnerWalletSettings,
-  TopupExceptions,
-  WithdrawalQueue,
-} from "../wallet/finance";
+import { OwnerWalletSettings } from "../wallet/finance";
+import { WithdrawalQueue } from "../wallet/finance-withdrawals";
 import { useContext, useEffect, useRef, useState } from "react";
 import {
   Link,
@@ -24,6 +16,7 @@ import {
 } from "../portal-router";
 import {
   defaultFinanceView,
+  financeViewLink,
   financeViewPath,
   financeViews,
   financeViewLabel,
@@ -31,14 +24,14 @@ import {
   isFinanceView,
   type FinanceView,
 } from "./finance-views";
-import { Action, ErrorNotice } from "../catalog/controls";
 import { useResource } from "../orders/resource";
-import { financeSchema, staffPaymentLine } from "./model";
-import IncomingPaymentEvidence from "./incoming-evidence";
+import { financeSchema } from "./model";
+import { PaymentsView } from "./finance-payments";
+import { PageLead } from "../admin/staff-page";
 import Reconciliation from "./reconciliation";
 import PaymentPolicyWorkspace from "./policy-workspace";
 import { Deposits, FinanceWalletActivity } from "../wallet/staff-history";
-import { EarningsList } from "../earnings/page";
+import { StaffEarningsList } from "../earnings/staff-list";
 export default function Finance() {
   const { t } = useI18n("payments");
   return (
@@ -56,7 +49,7 @@ export default function Finance() {
   );
 }
 function FinanceWorkspace() {
-  const { t, i18n, locale, formatMinor } = useI18n("payments");
+  const { t } = useI18n("payments");
   const owner = useContext(AuthorizedIdentity)?.session.user?.role === "owner";
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -67,16 +60,6 @@ function FinanceWorkspace() {
     isFinanceView(requested) && (owner || requested !== "wallet-settings")
       ? requested
       : defaultFinanceView;
-  /** Keeps the payout cursor across views, as the view switcher did. */
-  const viewLink = (key: FinanceView) => {
-    const kept = params.get("payoutAfter");
-    return (
-      financeViewPath(key) +
-      (kept !== null
-        ? `?${new URLSearchParams({ payoutAfter: kept }).toString()}`
-        : "")
-    );
-  };
   const after = params.get("after") ?? "";
   const filter = params.get("filter") === "all" ? "" : "exceptions";
   const setAfter = (after: string) => {
@@ -134,7 +117,7 @@ function FinanceWorkspace() {
   const sections = financeViews
     .filter((item) => owner || !("owner" in item))
     .map((item) => ({
-      to: viewLink(item.key),
+      to: financeViewLink(item.key, params),
       label: financeViewLabel(item.key, t) ?? item.label,
       current: view === item.key,
     }));
@@ -143,16 +126,14 @@ function FinanceWorkspace() {
     view,
   }).toString();
   return (
-    <>
-      {/* The lead sits above the tabs (AdmFinPayments board). */}
-      {view === "payments" && (
-        <p className="admin-intro">
-          {t("finance.reviewReceivedFundsPaymentExceptionsAndCheckout", {
-            defaultValue:
-              "Review received funds, payment exceptions and checkout policy. Order prices and crypto receipts remain separate.",
-          })}
-        </p>
-      )}
+    <div className="staff-page finance-page">
+      {/* The board's lead line, under the one h1 "Finance" on every view. */}
+      <PageLead wide>
+        {t("finance.reviewReceivedFundsPaymentExceptionsAndCheckout", {
+          defaultValue:
+            "Review received funds, payment exceptions and checkout policy. Order prices and crypto receipts remain separate.",
+        })}
+      </PageLead>
       <nav
         ref={viewNav}
         className="admin-view-nav finance-tabs"
@@ -178,194 +159,26 @@ function FinanceWorkspace() {
         })}
         items={sections}
       />
-      <div hidden={view !== "cases"}>
+      <div className="finance-view" hidden={view !== "cases"}>
         <CaseQueue />
       </div>
-      <div hidden={view !== "payouts"}>
+      <div className="finance-view" hidden={view !== "payouts"}>
         <SellerPayoutQueue />
       </div>
-      <div hidden={view !== "payments"}>
-        <section className="catalog-section">
-          <h2>
-            {t("finance.paymentQueue", { defaultValue: "Payment queue" })}
-          </h2>
-          {/* R-085: filter chips, as the other admin lists. */}
-          <div
-            className="finance-filter-chips"
-            role="group"
-            aria-label={t("finance.paymentFilter", {
-              defaultValue: "Payment filter",
-            })}
-          >
-            {(
-              [
-                [
-                  "exceptions",
-                  t("finance.needsAttention", {
-                    defaultValue: "Needs attention",
-                  }),
-                ],
-                [
-                  "",
-                  t("finance.allAttempts", { defaultValue: "All attempts" }),
-                ],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={filter === value}
-                onClick={() => {
-                  setFilter(value);
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <StaffRefresh
-            loading={queue.loading}
-            requestedAt={queue.requestedAt}
-            reload={queue.reload}
-          />
-          <ErrorNotice error={queue.error} />
-          {/* J4 (round 11): until the queue's first read answers, one row
-              skeleton stands in and nothing below it is painted, so no
-              section paints and then collapses (CLS 0.29–0.46 before). */}
-          {!queue.data && !queue.error && (
-            <ListSkeleton
-              label={t("finance.loadingPaymentQueue", {
-                defaultValue: "Loading payment queue…",
-              })}
-              variant="rows"
-            />
-          )}
-          {queue.data?.attempts.length === 0 && (
-            <p>
-              {t("finance.noMatchingPaymentAttempts", {
-                defaultValue: "No matching payment attempts.",
-              })}
-            </p>
-          )}
-          {/* R-085: one row per attempt with hairlines, not cards inside
-              the card. */}
-          {queue.data && (
-            <>
-              <ul className="finance-rows">
-                {queue.data.attempts.map((a) => (
-                  <li key={a.id}>
-                    <h3>
-                      <Link
-                        to={`/admin/orders/${a.order_id}?section=payment`}
-                        state={{ financeSearch }}
-                      >
-                        <Trans
-                          i18n={i18n}
-                          t={t}
-                          i18nKey="payments:finance.orderReferenceRich"
-                          defaults="Order <id/>"
-                          values={{}}
-                          components={{
-                            id: (
-                              <span className="data-table-mono">
-                                {a.order_id.slice(0, 8)}
-                              </span>
-                            ),
-                          }}
-                        />
-                      </Link>
-                    </h3>
-                    <p>
-                      <span className="data-table-money">
-                        {a.currency} {formatMinor(a.amount_minor)}
-                      </span>{" "}
-                      ·{" "}
-                      {a.route.selection === "provider"
-                        ? t("finance.hostedCheckout", {
-                            defaultValue: "Hosted checkout",
-                          })
-                        : a.route.label}
-                    </p>
-                    <p>{staffPaymentLine(a.state, a.issue, a.evidence, t)}</p>
-                    <small>
-                      {t("finance.attempt", {
-                        defaultValue: "Attempt {{id}}",
-                        id: a.id,
-                      })}
-                    </small>
-                    <IncomingPaymentEvidence
-                      evidence={a.evidence}
-                      more={a.more_evidence}
-                      reconcile={selectEvidence}
-                    />
-                  </li>
-                ))}
-              </ul>
-              {after && (
-                <Action
-                  onClick={() => {
-                    setAfter("");
-                  }}
-                >
-                  {t("finance.latestPayments", {
-                    defaultValue: "Latest payments",
-                  })}
-                </Action>
-              )}
-              {queue.data.next && (
-                <Action
-                  onClick={() => {
-                    setAfter(queue.data?.next ?? "");
-                  }}
-                >
-                  {t("finance.olderPayments", {
-                    defaultValue: "Older payments",
-                  })}
-                </Action>
-              )}
-              <h3>
-                {t("finance.providerRecordsRequiringAttention", {
-                  defaultValue: "Provider records requiring attention",
-                })}
-              </h3>
-              {queue.data.records.length === 0 && (
-                <p>
-                  {t("finance.noUnresolvedProviderRecords", {
-                    defaultValue: "No unresolved provider records.",
-                  })}
-                </p>
-              )}
-              {queue.data.records.map((r) => (
-                <article key={r.id}>
-                  <strong>
-                    {t("finance.payment", {
-                      defaultValue: "Payment {{paymentId}}",
-                      paymentId: r.payment_id,
-                    })}
-                  </strong>
-                  <p>
-                    {t("finance.checked", {
-                      defaultValue: "{{value}} · Checked {{value1}}",
-                      value: paymentIssueLabel(r.issue, t),
-                      value1: formatDate(r.checked_at, {
-                        style: "date-time",
-                        locale,
-                        timeZone: localZone(),
-                      }),
-                    })}
-                  </p>
-                </article>
-              ))}
-            </>
-          )}
-          {/* Loaded on its own, so it sits last: its rows only extend the
-              page and push nothing down. */}
-          {queue.data && view === "payments" && <TopupExceptions />}
-        </section>
-      </div>
+      {view === "payments" && (
+        <PaymentsView
+          queue={queue}
+          filter={filter}
+          setFilter={setFilter}
+          after={after}
+          setAfter={setAfter}
+          reconcile={selectEvidence}
+          financeSearch={financeSearch}
+        />
+      )}
       <section
         hidden={view !== "reconcile"}
-        className="catalog-section"
+        className="finance-view"
         ref={reconciliationPanel}
         tabIndex={-1}
         aria-label={t("finance.providerReconciliation", {
@@ -384,13 +197,11 @@ function FinanceWorkspace() {
       {view === "withdrawals" && <WithdrawalQueue />}
       {view === "deposits" && <Deposits />}
       {view === "wallet-activity" && <FinanceWalletActivity />}
-      {view === "booster-earnings" && <EarningsList admin />}
-      {view === "wallet-settings" && owner && (
-        <EditorLock>
-          <OwnerWalletSettings />
-        </EditorLock>
-      )}
+      {view === "booster-earnings" && <StaffEarningsList />}
+      {/* Not in an EditorLock region: below 768 the card shows the saved
+          settings read-only instead of a hidden form (R-088). */}
+      {view === "wallet-settings" && owner && <OwnerWalletSettings />}
       <PaymentPolicyWorkspace active={view === "policy"} />
-    </>
+    </div>
   );
 }
