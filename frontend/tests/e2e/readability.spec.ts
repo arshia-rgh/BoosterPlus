@@ -158,56 +158,69 @@ for (const width of [1440, 390]) {
       page.getByRole("button", { name: "Refresh privacy requests" }),
     ).toHaveCount(0);
     // Actions outside forms keep the secondary treatment ("Complete form"
-    // on the protected-response card).
+    // on the protected-response card): a --surface-1 fill (DESIGN §6.1).
     const refresh = page.getByRole("button", { name: "Complete form" });
     expect((await refresh.boundingBox())?.height ?? 0).toBeLessThan(46);
     expect(
       await refresh.evaluate((node) => getComputedStyle(node).backgroundColor),
-    ).toBe("rgba(0, 0, 0, 0)");
+    ).toBe("rgb(12, 26, 21)");
     // ListFilters (§6.9) share one row with Search and Filters on wide
-    // screens and put both buttons on one row under the field on phones:
-    // the customer order search (LISTS232) and the admin account-ID
-    // filters of Media and Alerts.
-    const bars = [
-      ["Customer ID", ["Search", "Filters"]],
-      ["Search game or full order ID", ["Search", "Filters"]],
-    ] as const;
-    for (const [first, buttons] of bars) {
-      const field = await page.getByLabel(first, { exact: true }).boundingBox();
-      // The fixture page holds other searches too; the order buttons live in its filter bar.
-      const scope =
-        first === "Search game or full order ID"
-          ? page.locator(".orders-workspace-list .list-filter-toolbar")
-          : page.locator(".list-filter-toolbar", {
-              has: page.getByLabel(first, { exact: true }),
-            });
-      const boxes = await Promise.all(
-        buttons.map((name) =>
-          scope.getByRole("button", { name, exact: true }).boundingBox(),
-        ),
-      );
-      expect(field).toBeTruthy();
-      for (const button of boxes) {
-        expect(button).toBeTruthy();
+    // screens and put both buttons on one row under the field on phones. The
+    // fixture's account-ID filter stands in for every bar that uses them.
+    const customer = page.getByLabel("Customer ID", { exact: true });
+    const bar = page.locator(".list-filter-toolbar", { has: customer });
+    const field = await customer.boundingBox();
+    const boxes = await Promise.all(
+      ["Search", "Filters"].map((name) =>
+        bar.getByRole("button", { name, exact: true }).boundingBox(),
+      ),
+    );
+    // The Orders filters (card #566, §6.9): the search field, then the status
+    // select, on one row on wide screens and stacked on phones. The Search
+    // button shows only on keyboard focus, but it must stay.
+    const orders = page.getByRole("search", { name: "Filter orders" });
+    await expect(
+      orders.getByRole("button", { name: "Search", exact: true }),
+    ).toHaveCount(1);
+    const search = await orders
+      .getByLabel("Search game or full order ID", { exact: true })
+      .boundingBox();
+    const status = await orders
+      .getByLabel("Order status", { exact: true })
+      .boundingBox();
+    for (const [first, controls] of [
+      [field, boxes],
+      [search, [status]],
+    ] as const) {
+      expect(first).toBeTruthy();
+      for (const control of controls) {
+        expect(control).toBeTruthy();
         if (width >= 640) {
-          expect(button?.x ?? 0).toBeGreaterThanOrEqual(
-            (field?.x ?? 0) + (field?.width ?? 0),
+          expect(control?.x ?? 0).toBeGreaterThanOrEqual(
+            (first?.x ?? 0) + (first?.width ?? 0),
           );
           expect(
             Math.abs(
-              (button?.y ?? 0) +
-                (button?.height ?? 0) -
-                ((field?.y ?? 0) + (field?.height ?? 0)),
+              (control?.y ?? 0) +
+                (control?.height ?? 0) -
+                ((first?.y ?? 0) + (first?.height ?? 0)),
             ),
           ).toBeLessThan(3);
         } else {
-          expect(button?.y ?? 0).toBeGreaterThanOrEqual(
-            (field?.y ?? 0) + (field?.height ?? 0),
+          expect(control?.y ?? 0).toBeGreaterThanOrEqual(
+            (first?.y ?? 0) + (first?.height ?? 0),
           );
         }
       }
-      const [search, filters] = boxes;
-      expect(Math.abs((search?.y ?? 0) - (filters?.y ?? 0))).toBeLessThan(2);
+    }
+    const [submit, filters] = boxes;
+    expect(Math.abs((submit?.y ?? 0) - (filters?.y ?? 0))).toBeLessThan(2);
+    // Stacked fields share both edges.
+    if (width < 640) {
+      expect(Math.abs((search?.x ?? 0) - (status?.x ?? -9))).toBeLessThan(2);
+      expect(
+        Math.abs((search?.width ?? 0) - (status?.width ?? -9)),
+      ).toBeLessThan(2);
     }
     expect(
       await page.evaluate(
