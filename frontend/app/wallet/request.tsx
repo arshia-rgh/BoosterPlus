@@ -227,7 +227,8 @@ export function WalletRequest({
       else withdrawing(false);
       const unknown = !(cause instanceof APIError) || cause.status >= 500;
       setUncertain(unknown);
-      if (!unknown) track(false);
+      // The key stays saved after a refusal: an earlier send may have been
+      // recorded, and the server knows a repeat only by this key (#848).
       setIssue(
         unknown
           ? localizedText(
