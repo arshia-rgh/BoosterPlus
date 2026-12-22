@@ -623,9 +623,8 @@ export async function post<T>(
     );
   }
 
+  // The Sessions tab says itself when a revoke ended this session (card #818).
   if (path === "/auth/logout") notifySignedOut(portal);
-  if (path === "/auth/logout" || path === "/auth/sessions/revoke")
-    notifySession(portal);
   return result;
 }
 export async function command(
