@@ -487,11 +487,10 @@ it("re-reads a pinned request when staff refresh after a conflict", async () => 
   fireEvent.click(
     screen.getByRole("button", { name: "Claim for manual transfer" }),
   );
-  await waitFor(() => {
-    expect(
-      screen.queryByRole("button", { name: "Claim for manual transfer" }),
-    ).not.toBeInTheDocument();
-  });
+  // While it saves, the claim button is only renamed: wait for the claimed view.
+  expect(
+    await screen.findByRole("button", { name: "Record completed transfer" }),
+  ).toBeVisible();
   fireEvent.click(
     screen.getByRole("button", { name: "Fail and release hold" }),
   );
@@ -519,6 +518,7 @@ it("re-reads a pinned request when staff refresh after a conflict", async () => 
   await waitFor(() => {
     expect(screen.queryByText(/This request changed/)).not.toBeInTheDocument();
   });
+  expect(await screen.findByText("Released elsewhere.")).toBeVisible();
   expect(vi.mocked(get).mock.calls[0]?.[0]).toContain("withdrawal=request");
 });
 
@@ -555,11 +555,9 @@ it("re-reads a pinned request from the toolbar refresh too (#570 engineer round 
   fireEvent.click(
     screen.getByRole("button", { name: "Claim for manual transfer" }),
   );
-  await waitFor(() => {
-    expect(
-      screen.queryByRole("button", { name: "Claim for manual transfer" }),
-    ).not.toBeInTheDocument();
-  });
+  expect(
+    await screen.findByRole("button", { name: "Record completed transfer" }),
+  ).toBeVisible();
   vi.mocked(get).mockResolvedValueOnce({ withdrawals: [pending], next: "" });
   const review = screen.getByRole("region", {
     name: "Review USD 15.00 withdrawal",
@@ -632,6 +630,9 @@ it("drops the claimer's view when a refresh finds the request taken over (#570 s
       screen.queryByRole("button", { name: "Record completed transfer" }),
     ).not.toBeInTheDocument();
   });
+  expect(
+    await screen.findByRole("button", { name: "Review owner takeover" }),
+  ).toBeVisible();
   expect(screen.queryByText(address)).not.toBeInTheDocument();
 });
 
@@ -665,11 +666,9 @@ it("keeps a pinned review open with its error after a failed decision (#570 secu
   fireEvent.click(
     screen.getByRole("button", { name: "Claim for manual transfer" }),
   );
-  await waitFor(() => {
-    expect(
-      screen.queryByRole("button", { name: "Claim for manual transfer" }),
-    ).not.toBeInTheDocument();
-  });
+  expect(
+    await screen.findByRole("button", { name: "Record completed transfer" }),
+  ).toBeVisible();
   fireEvent.click(
     screen.getByRole("button", { name: "Fail and release hold" }),
   );
@@ -738,11 +737,9 @@ it("re-reads a taken-over request after a stale-factor answer without keeping th
   fireEvent.click(
     screen.getByRole("button", { name: "Claim for manual transfer" }),
   );
-  await waitFor(() => {
-    expect(
-      screen.queryByRole("button", { name: "Claim for manual transfer" }),
-    ).not.toBeInTheDocument();
-  });
+  expect(
+    await screen.findByRole("button", { name: "Record completed transfer" }),
+  ).toBeVisible();
   fireEvent.click(
     screen.getByRole("button", { name: "Fail and release hold" }),
   );
@@ -765,11 +762,11 @@ it("re-reads a taken-over request after a stale-factor answer without keeping th
     screen.getByRole("button", { name: "Confirm failure and release" }),
   );
   await waitFor(() => {
-    expect(
-      screen.queryByRole("button", { name: "Fail and release hold" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(address)).not.toBeInTheDocument();
   });
-  expect(screen.queryByText(address)).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Fail and release hold" }),
+  ).not.toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: "Record completed transfer" }),
   ).not.toBeInTheDocument();
@@ -808,11 +805,9 @@ it("applies only the newest re-read when Refresh is pressed twice (#570 engineer
   fireEvent.click(
     screen.getByRole("button", { name: "Claim for manual transfer" }),
   );
-  await waitFor(() => {
-    expect(
-      screen.queryByRole("button", { name: "Claim for manual transfer" }),
-    ).not.toBeInTheDocument();
-  });
+  expect(
+    await screen.findByRole("button", { name: "Record completed transfer" }),
+  ).toBeVisible();
   const answers: ((value: unknown) => void)[] = [];
   // Twice, for the two presses; clearAllMocks would not drop a lasting one.
   vi.mocked(get).mockImplementationOnce(
