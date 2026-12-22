@@ -38,7 +38,6 @@
     "filterBoosterEarnings": "ブースター報酬を絞り込む",
     "loadingEarnings": "報酬を読み込み中…",
     "wholeOrderBoosterPay": "注文全体のブースター報酬",
-    "allBoosterSharesForThisOrder": "この注文のすべてのブースター担当分",
     "openSourceOrder": "元の注文を開く",
     "viewAllEarnings": "すべての報酬を見る",
     "acceptedNetAcrossAllShares": "すべての担当分の合意済み手取り額",
@@ -67,11 +66,9 @@
     "proposedRevision": "改訂案：手取り{{amount}}",
     "irreversibleWallet": "この操作は取り消せません。金額は{{name}}のウォレットに入ります。",
     "acceptAmount": "{{amount}}に同意",
-    "payBooster": "{{name}}に{{amount}}を支払う",
     "acceptNewPay": "{{name}}が新しい報酬に同意する必要があります。それまでは以前の報酬が適用されます。",
     "agreedParenthesis": "（合意済み{{amount}}）",
     "newOffer": "新しい提案 · {{amount}}",
-    "boosterWallet": "{{name}}のウォレット",
     "reference": "参照番号{{id}}",
     "agreedNet": "合意済み手取り{{amount}}",
     "proposedNet": "提案手取り{{amount}}",
@@ -82,7 +79,8 @@
     "payRulesAgreedPay": "各担当には合意済みの報酬（USDの手取り額）があります。作業が承認されると、スタッフが別途解放を承認し、その時点で初めて報酬がウォレットに入ります。",
     "payRulesFinalPay": "注文がキャンセル、返金、または再割り当てされた場合、スタッフが合意額を上限として最終報酬を決定し、その金額と理由をお知らせします。",
     "yourEarningsCouldntLoad": "報酬を読み込めませんでした。",
-    "finalPay": "最終報酬 · <money>{{amount}}</money>"
+    "finalPay": "最終報酬 · <money>{{amount}}</money>",
+    "referenceId": "参照番号<id/>"
   },
   "copy": {
     "accepted": "承諾済み",
@@ -91,7 +89,6 @@
     "workApproved": "作業が承認されました",
     "declined2": "辞退されました。",
     "proposalCancelled": "提案取消済み",
-    "boosterEarnings": "ブースターの報酬",
     "booster": "ブースター",
     "inProgress": "進行中",
     "onHold": "保留中",
@@ -138,8 +135,6 @@
     "agreedAwaitingWorkReview": "合意済み · 作業の確認待ち",
     "boosterID": "ブースターID",
     "earningsStatus": "報酬の状態",
-    "allAgreements": "すべての合意",
-    "awaitingAcceptance": "同意待ち",
     "releasedClosed": "反映済み／終了",
     "currentAssignment": "現在の担当",
     "previousAssignmentShare": "以前の担当分",
@@ -251,5 +246,35 @@
     "historyReference": "参照番号<mono>{{id}}</mono>",
     "filterAll": "すべての合意",
     "filterProposed": "同意待ち"
+  },
+  "staffAgreement": {
+    "openCase": "案件を開く",
+    "notSet": "未設定",
+    "notPaidYet": "未払い",
+    "boosterWallet": "{{name}}のウォレット",
+    "openWallet": "ウォレットを開く",
+    "payActions": "報酬の操作",
+    "completionApprovalDoesNotRelease": "完了の承認だけでは資金は自動的に解放されません。",
+    "events": "イベント",
+    "orderTotals": "注文の合計",
+    "title": "{{name}} · 合意 <code>{{id}}</code>",
+    "paidOn": "<time/>に<money>{{amount}}</money>を支払い済み。",
+    "agreementCouldNotLoad": "合意を読み込めませんでした。",
+    "orderPayCouldNotLoad": "この注文のブースター報酬を読み込めませんでした。",
+    "refreshAgreement": "合意を更新"
+  },
+  "staffList": {
+    "orderColumn": "注文",
+    "agreementColumn": "合意",
+    "boosterColumn": "ブースター",
+    "agreedNetColumn": "合意済みの手取り",
+    "statusColumn": "ステータス",
+    "turnColumn": "対応者",
+    "refreshAgreements": "合意を更新",
+    "fullBoosterID": "ブースターの完全なID",
+    "all": "すべて",
+    "orderReference": "注文 {{id}}",
+    "proposedAmount": "提案：手取り<money>{{amount}}</money>",
+    "agreementsCouldNotLoad": "ブースターの合意を読み込めませんでした。"
   }
 }

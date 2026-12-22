@@ -74,10 +74,11 @@ it("builds breadcrumbs from the module and page", () => {
     { label: "Orders", href: "/admin/orders" },
     { label: "Manage order" },
   ]);
+  // #570 boards: a finance view's crumbs end at "Finance"; the tab row
+  // names the view.
   expect(adminBreadcrumbs("/admin/finance/withdrawals", "Finance")).toEqual([
     { label: "Admin", href: "/admin" },
-    { label: "Finance", href: "/admin/finance" },
-    { label: "Withdrawals" },
+    { label: "Finance" },
   ]);
   expect(
     adminBreadcrumbs("/admin/finance/booster-earnings/abc", "Booster pay"),

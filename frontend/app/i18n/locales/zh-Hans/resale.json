@@ -219,16 +219,11 @@
     "noCurrentOffer": "当前没有报价。"
   },
   "payoutQueue": {
-    "sellerSettlementNeedsASeparateStaffReview": "卖家结算需经工作人员单独审核后才能发放收益。买家退款独立处理。",
-    "wallet": "钱包 {{beneficiaryId}}",
-    "beneficiary": "收款人：<link/>",
     "uSD": "USD {{value}}",
     "uSD2": "USD {{amount}}",
     "reviewSellerPayoutAndAgreement": "审核卖家打款及相关协议",
     "sellerPayoutObligations": "卖家打款义务",
     "reviewTheAcceptedAmountAndDueConditions": "记入卖家美元钱包前，请审核已接受金额和到期条件。",
-    "checkingPayoutObligations": "正在检查打款义务…",
-    "yourPayoutDraftsAreKeptRefreshThe": "打款草稿已保留。记录决定或发放收益前请刷新队列。",
     "noOutstandingSellerObligations": "没有待付给卖家的款项。",
     "moreSellerObligations": "查看更多应付卖家款项",
     "firstSellerObligations": "返回应付卖家款项列表首页",
@@ -239,10 +234,17 @@
     "closePayoutReview": "关闭打款审核",
     "reviewPayout": "审核打款",
     "payoutConditions": "打款条件",
-    "acceptedWalletAmountUSDReviewedPayable": "已接受钱包金额：USD {{amount}} · 审核后应付：USD {{amount1}} {{value}}",
-    "due": "到期于 <time/>",
     "transferVersion": "转账 <code/> · 版本 {{version}}",
-    "loadingSellerPayouts": "正在加载卖家打款…"
+    "loadingSellerPayouts": "正在加载卖家打款…",
+    "openSellerSubmission": "打开卖家提交",
+    "refreshSellerPayouts": "刷新卖家打款记录",
+    "dueTransferVersion": "到期 <time/> · 转账 <code>{{transfer}}</code> · 版本 {{version}}",
+    "acceptedWalletAmount": "已接受钱包金额：<money>{{amount}}</money>",
+    "acceptedWalletAmountCancelledAfterReview": "已接受钱包金额：<money>{{amount}}</money> · 审核后已取消",
+    "acceptedWalletAmountReviewedPayable": "已接受钱包金额：<money>{{amount}}</money> · 审核后应付：<money>{{payable}}</money>",
+    "payoutsCouldNotLoad": "无法加载卖家付款。",
+    "walletReference": "钱包 <id/>",
+    "refreshFailedDraftsKept": "无法刷新卖家付款。打款草稿已保留。记录决定或发放收益前请重试。"
   },
   "ownership": {
     "cancel": "取消",

@@ -38,7 +38,6 @@
     "filterBoosterEarnings": "Filter penghasilan booster",
     "loadingEarnings": "Memuat penghasilan…",
     "wholeOrderBoosterPay": "Bayaran booster untuk seluruh pesanan",
-    "allBoosterSharesForThisOrder": "Semua bagian booster untuk pesanan ini",
     "openSourceOrder": "Buka pesanan asal",
     "viewAllEarnings": "Lihat semua penghasilan",
     "acceptedNetAcrossAllShares": "Jumlah bersih yang disepakati untuk semua bagian",
@@ -67,11 +66,9 @@
     "proposedRevision": "Revisi yang diajukan: {{amount}} bersih",
     "irreversibleWallet": "Tindakan ini tidak dapat dibatalkan. Uang masuk ke dompet {{name}}.",
     "acceptAmount": "Terima {{amount}}",
-    "payBooster": "Bayar {{amount}} kepada {{name}}",
     "acceptNewPay": "{{name}} harus menerima bayaran baru. Sampai saat itu, bayaran lama tetap berlaku.",
     "agreedParenthesis": " (disepakati {{amount}})",
     "newOffer": "Penawaran baru · {{amount}}",
-    "boosterWallet": "Dompet {{name}}",
     "reference": "Referensi {{id}}",
     "agreedNet": "{{amount}} bersih disepakati",
     "proposedNet": "{{amount}} bersih diajukan",
@@ -82,7 +79,8 @@
     "payRulesAgreedPay": "Setiap penugasan memiliki bayaran yang Anda setujui, dalam USD bersih. Saat pekerjaan diterima, staf menyetujui pelepasan terpisah, dan baru setelah itu bayaran tersebut masuk ke dompet Anda.",
     "payRulesFinalPay": "Jika pesanan dibatalkan, dikembalikan dananya, atau dialihkan, staf menetapkan bayaran akhir Anda, paling banyak sebesar jumlah yang Anda sepakati, dan memberi tahu jumlah serta alasannya.",
     "yourEarningsCouldntLoad": "Penghasilan Anda tidak dapat dimuat.",
-    "finalPay": "Bayaran akhir · <money>{{amount}}</money>"
+    "finalPay": "Bayaran akhir · <money>{{amount}}</money>",
+    "referenceId": "Referensi <id/>"
   },
   "copy": {
     "accepted": "Diterima",
@@ -91,7 +89,6 @@
     "workApproved": "Pekerjaan disetujui",
     "declined2": "Ditolak.",
     "proposalCancelled": "Usulan dibatalkan",
-    "boosterEarnings": "Penghasilan booster",
     "booster": "Booster",
     "inProgress": "Sedang dikerjakan",
     "onHold": "Ditangguhkan",
@@ -138,8 +135,6 @@
     "agreedAwaitingWorkReview": "Disepakati · menunggu peninjauan pekerjaan",
     "boosterID": "ID booster",
     "earningsStatus": "Status penghasilan",
-    "allAgreements": "Semua kesepakatan",
-    "awaitingAcceptance": "Menunggu penerimaan",
     "releasedClosed": "Dicairkan / ditutup",
     "currentAssignment": "Penugasan saat ini",
     "previousAssignmentShare": "Bagian penugasan sebelumnya",
@@ -251,5 +246,35 @@
     "historyReference": "Referensi <mono>{{id}}</mono>",
     "filterAll": "Semua kesepakatan",
     "filterProposed": "Menunggu penerimaan"
+  },
+  "staffAgreement": {
+    "openCase": "Buka kasus",
+    "notSet": "Belum ditetapkan",
+    "notPaidYet": "Belum dibayar",
+    "boosterWallet": "Dompet {{name}}",
+    "openWallet": "Buka dompet",
+    "payActions": "Tindakan bayaran",
+    "completionApprovalDoesNotRelease": "Persetujuan penyelesaian tidak otomatis melepas dana.",
+    "events": "Peristiwa",
+    "orderTotals": "Total pesanan",
+    "title": "{{name}} · Kesepakatan <code>{{id}}</code>",
+    "paidOn": "Dibayar <money>{{amount}}</money> pada <time/>.",
+    "agreementCouldNotLoad": "Kesepakatan tidak dapat dimuat.",
+    "orderPayCouldNotLoad": "Bayaran booster untuk pesanan ini tidak dapat dimuat.",
+    "refreshAgreement": "Perbarui kesepakatan"
+  },
+  "staffList": {
+    "orderColumn": "Pesanan",
+    "agreementColumn": "Kesepakatan",
+    "boosterColumn": "Booster",
+    "agreedNetColumn": "Bersih yang disepakati",
+    "statusColumn": "Status",
+    "turnColumn": "Giliran",
+    "refreshAgreements": "Muat ulang kesepakatan",
+    "fullBoosterID": "ID booster lengkap",
+    "all": "Semua",
+    "orderReference": "Pesanan {{id}}",
+    "proposedAmount": "Diajukan: <money>{{amount}}</money> bersih",
+    "agreementsCouldNotLoad": "Kesepakatan booster tidak dapat dimuat."
   }
 }

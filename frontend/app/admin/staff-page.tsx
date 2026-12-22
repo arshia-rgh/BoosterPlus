@@ -21,10 +21,22 @@ import "./staff-page.css";
  * The page's lead line under its h1 (canvas staff boards): rendered into the
  * header slot the route reserves with `afterSlot`, so it sits in the header.
  */
-export function PageLead({ children }: { children: ReactNode }) {
+export function PageLead({
+  children,
+  wide = false,
+}: {
+  children: ReactNode;
+  /** No 62ch measure: the line runs the page width (finance boards). */
+  wide?: boolean;
+}) {
   const slot = usePageHeaderAfter();
   return slot
-    ? createPortal(<p className="staff-lead">{children}</p>, slot)
+    ? createPortal(
+        <p className="staff-lead" data-wide={wide || undefined}>
+          {children}
+        </p>,
+        slot,
+      )
     : null;
 }
 
@@ -143,6 +155,7 @@ export function StaffFilters({
     value: string;
     id?: boolean;
     maxLength?: number;
+    placeholder?: string;
   };
   selects: {
     key: string;
@@ -214,6 +227,7 @@ export function StaffFilters({
             value={query}
             change={setQuery}
             {...(search.maxLength ? { maxLength: search.maxLength } : {})}
+            {...(search.placeholder ? { placeholder: search.placeholder } : {})}
           />
         </div>
       )}

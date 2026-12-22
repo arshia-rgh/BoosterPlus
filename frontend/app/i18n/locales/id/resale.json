@@ -219,16 +219,11 @@
     "noCurrentOffer": "Tidak ada penawaran saat ini."
   },
   "payoutQueue": {
-    "sellerSettlementNeedsASeparateStaffReview": "Penyelesaian penjual memerlukan tinjauan staf terpisah sebelum hasil penjualan dilepas. Pengembalian dana pembeli ditangani secara independen.",
-    "wallet": "Dompet {{beneficiaryId}}",
-    "beneficiary": "Penerima: <link/>",
     "uSD": "USD {{value}}",
     "uSD2": "USD {{amount}}",
     "reviewSellerPayoutAndAgreement": "Tinjau pembayaran dan perjanjian penjual",
     "sellerPayoutObligations": "Kewajiban pembayaran kepada penjual",
     "reviewTheAcceptedAmountAndDueConditions": "Tinjau jumlah yang disetujui dan syarat jatuh tempo sebelum mengkreditkan dompet USD penjual.",
-    "checkingPayoutObligations": "Memeriksa kewajiban pembayaran…",
-    "yourPayoutDraftsAreKeptRefreshThe": "Draf pembayaran Anda dipertahankan. Segarkan antrean sebelum mencatat keputusan atau mencairkan hasil.",
     "noOutstandingSellerObligations": "Tidak ada kewajiban pembayaran kepada penjual yang masih tertunda.",
     "moreSellerObligations": "Tampilkan kewajiban pembayaran lainnya kepada penjual",
     "firstSellerObligations": "Kembali ke halaman pertama kewajiban pembayaran kepada penjual",
@@ -239,10 +234,17 @@
     "closePayoutReview": "Tutup peninjauan pembayaran",
     "reviewPayout": "Tinjau pembayaran",
     "payoutConditions": "Syarat pembayaran",
-    "acceptedWalletAmountUSDReviewedPayable": "Jumlah dompet yang disetujui: USD {{amount}} · Terutang setelah ditinjau: USD {{amount1}} {{value}}",
-    "due": "Jatuh tempo <time/>",
     "transferVersion": "Transfer <code/> · Versi {{version}}",
-    "loadingSellerPayouts": "Memuat pembayaran kepada penjual…"
+    "loadingSellerPayouts": "Memuat pembayaran kepada penjual…",
+    "openSellerSubmission": "Buka pengajuan penjual",
+    "refreshSellerPayouts": "Muat ulang pembayaran kepada penjual",
+    "dueTransferVersion": "Jatuh tempo <time/> · Transfer <code>{{transfer}}</code> · Versi {{version}}",
+    "acceptedWalletAmount": "Jumlah dompet yang disetujui: <money>{{amount}}</money>",
+    "acceptedWalletAmountCancelledAfterReview": "Jumlah dompet yang disetujui: <money>{{amount}}</money> · Dibatalkan setelah ditinjau",
+    "acceptedWalletAmountReviewedPayable": "Jumlah dompet yang disetujui: <money>{{amount}}</money> · Terutang setelah ditinjau: <money>{{payable}}</money>",
+    "payoutsCouldNotLoad": "Pembayaran penjual tidak dapat dimuat.",
+    "walletReference": "Dompet <id/>",
+    "refreshFailedDraftsKept": "Pembayaran penjual tidak dapat dimuat ulang. Draf pembayaran Anda dipertahankan. Coba lagi sebelum mencatat keputusan atau mencairkan hasil."
   },
   "ownership": {
     "cancel": "Batal",

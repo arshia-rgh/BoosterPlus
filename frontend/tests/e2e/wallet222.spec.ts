@@ -430,6 +430,10 @@ async function fixture(
         ],
         next: "",
       });
+    // The staff overview also lists the oldest submitted orders (#573);
+    // without this the overview shows an alert and the journey stops (#570).
+    if (p === "/admin/orders" && req.method() === "GET")
+      return send({ orders: [], next: "" });
     if (p === "/admin/operations")
       return send({
         observed_at: "2026-11-03T14:00:00Z",
@@ -756,7 +760,8 @@ for (const width of [390, 1440]) {
       ["/admin/team/boosters", "Booster directory", "team"],
       [
         "/admin/finance/wallets/" + ids.customer,
-        "Aria · Customer",
+        // #570: the Wallet board titles the card "<name> · Customer wallet".
+        "Aria · Customer · Customer wallet",
         "person-wallet",
       ],
     ] as const) {
@@ -861,12 +866,12 @@ for (const width of [390, 1440]) {
     const state = await fixture(page, "admin", true);
     await page.goto(origin + "/admin/finance/booster-earnings/" + ids.earning);
     if (width < 768) {
-      await phoneDecisionsHidden(page, [/^Pay .* USD 25\.00$/]);
+      await phoneDecisionsHidden(page, [/^Pay USD 25\.00$/]);
       expect(state.requests).toEqual([]);
       expect(state.unexpected).toEqual([]);
       return;
     }
-    await page.getByRole("button", { name: /^Pay .* USD 25\.00$/ }).click();
+    await page.getByRole("button", { name: /^Pay USD 25\.00$/ }).click();
     const release = page.getByRole("dialog", { name: /^Pay .* USD 25\.00\?$/ });
     await expect(release.getByLabel("Staff note")).toBeVisible();
     // The capture checks the clean dialog; the error below is deliberate.
@@ -923,7 +928,7 @@ for (const [width, height] of [
     await page
       .getByRole("button", { name: "Grant spending credit", exact: true })
       .click();
-    const reason = page.getByLabel("Internal reason");
+    const reason = page.getByRole("textbox", { name: "Internal reason" });
     const confirm = page.getByRole("button", {
       name: "Confirm spending credit",
     });

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/user"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 )
 
@@ -61,9 +62,30 @@ type walletQueue struct {
 	Next        string             `json:"next"`
 }
 
+// forClaimer blanks the receiving address and memo on every request the staff
+// member has not claimed: only the claimer sends the transfer (owner, card #570 Q4).
+func forClaimer(rows []WalletWithdrawal, staff string) {
+	for i := range rows {
+		if rows[i].State != "processing" || rows[i].ClaimedBy != staff {
+			rows[i].Address, rows[i].Memo = "", ""
+		}
+	}
+}
+
+// claimerView applies forClaimer to a single-row staff response, so a decision
+// replay cannot read a finished request's address (security review round 2).
+func claimerView(p *identity.Principal) func(WalletWithdrawal, error) (any, error) {
+	return func(w WalletWithdrawal, err error) (any, error) {
+		rows := []WalletWithdrawal{w}
+		forClaimer(rows, p.User.ID)
+		return rows[0], err
+	}
+}
+
 const queueRank = "CASE state WHEN 'pending' THEN 0 WHEN 'processing' THEN 1 ELSE 2 END"
 
-type withdrawalFilter struct{ Portal, User, State, Selected string }
+// Assigned is the staff member whose claimed requests are listed ("Assigned to you").
+type withdrawalFilter struct{ Portal, User, State, Selected, Assigned string }
 
 func (s *Store) withdrawalQueueFiltered(ctx context.Context, after string, filter withdrawalFilter) (walletQueue, error) {
 	query := withdrawalColumns + " WHERE user_id IN (SELECT id FROM users WHERE portal IN ('customer','booster'))"
@@ -74,7 +96,8 @@ func (s *Store) withdrawalQueueFiltered(ctx context.Context, after string, filte
 		}
 		query += " AND id=?"
 		args = append(args, filter.Selected)
-		filter.State, after = "", ""
+		// A deep link names one request, whatever the list filters.
+		filter.State, filter.Assigned, after = "", "", ""
 	}
 	if filter.Portal != "" {
 		if filter.Portal != "customer" && filter.Portal != "booster" {
@@ -89,6 +112,10 @@ func (s *Store) withdrawalQueueFiltered(ctx context.Context, after string, filte
 		}
 		query += " AND user_id=?"
 		args = append(args, filter.User)
+	}
+	if filter.Assigned != "" {
+		query += " AND claimed_by=?"
+		args = append(args, filter.Assigned)
 	}
 	if filter.State != "" {
 		if !slices.Contains([]string{"pending", "processing", "completed", "failed"}, filter.State) {
@@ -154,8 +181,40 @@ func (s *Store) withdrawalQueueFiltered(ctx context.Context, after string, filte
 	if err != nil {
 		return walletQueue{}, err
 	}
+	staff, err := staffNames(ctx, s.client, result.Withdrawals)
+	if err != nil {
+		return walletQueue{}, err
+	}
 	for i := range result.Withdrawals {
 		result.Withdrawals[i].Person = people[result.Withdrawals[i].UserID]
+		result.Withdrawals[i].ClaimedByName = staff[result.Withdrawals[i].ClaimedBy]
 	}
 	return result, nil
+}
+
+// staffNames gives each claiming staff member's alias, else display name, so
+// the queue can say who holds a request.
+func staffNames(ctx context.Context, db *ent.Client, rows []WalletWithdrawal) (map[string]string, error) {
+	var ids []string
+	for _, row := range rows {
+		if row.ClaimedBy != "" && !slices.Contains(ids, row.ClaimedBy) {
+			ids = append(ids, row.ClaimedBy)
+		}
+	}
+	out := map[string]string{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	users, err := db.User.Query().Where(user.IDIn(ids...)).Select(user.FieldID, user.FieldDisplayName, user.FieldStaffAlias).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range users {
+		name := strings.Join(strings.Fields(row.StaffAlias), " ")
+		if name == "" {
+			name = strings.Join(strings.Fields(row.DisplayName), " ")
+		}
+		out[row.ID] = name
+	}
+	return out, nil
 }

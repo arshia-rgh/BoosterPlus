@@ -219,16 +219,11 @@
     "noCurrentOffer": "現在のオファーはありません。"
   },
   "payoutQueue": {
-    "sellerSettlementNeedsASeparateStaffReview": "販売代金を解放するには、スタッフによる別途の精算確認が必要です。購入者への返金は個別に処理されます。",
-    "wallet": "ウォレット {{beneficiaryId}}",
-    "beneficiary": "受取人：<link/>",
     "uSD": "USD {{value}}",
     "uSD2": "USD {{amount}}",
     "reviewSellerPayoutAndAgreement": "出品者の支払いと契約を確認",
     "sellerPayoutObligations": "出品者への支払義務",
     "reviewTheAcceptedAmountAndDueConditions": "出品者のUSDウォレットへ入金する前に、合意済み金額と支払条件を確認してください。",
-    "checkingPayoutObligations": "支払義務を確認中…",
-    "yourPayoutDraftsAreKeptRefreshThe": "支払いの下書きは保持されています。判断の記録や売上金の支払い前にキューを更新してください。",
     "noOutstandingSellerObligations": "出品者への未払い金はありません。",
     "moreSellerObligations": "出品者への支払義務をさらに表示",
     "firstSellerObligations": "出品者への支払義務の一覧の先頭へ",
@@ -239,10 +234,17 @@
     "closePayoutReview": "支払い確認を閉じる",
     "reviewPayout": "支払いを確認",
     "payoutConditions": "支払い条件",
-    "acceptedWalletAmountUSDReviewedPayable": "合意済みウォレット額：USD {{amount}} · 確認済み支払額：USD {{amount1}} {{value}}",
-    "due": "支払期日 <time/>",
     "transferVersion": "送金 <code/> · 版 {{version}}",
-    "loadingSellerPayouts": "出品者への支払いを読み込んでいます…"
+    "loadingSellerPayouts": "出品者への支払いを読み込んでいます…",
+    "openSellerSubmission": "出品者の申請を開く",
+    "refreshSellerPayouts": "出品者支払いを更新",
+    "dueTransferVersion": "期日 <time/> · 送金 <code>{{transfer}}</code> · バージョン {{version}}",
+    "acceptedWalletAmount": "合意済みウォレット額：<money>{{amount}}</money>",
+    "acceptedWalletAmountCancelledAfterReview": "合意済みウォレット額：<money>{{amount}}</money> · 確認後にキャンセル",
+    "acceptedWalletAmountReviewedPayable": "合意済みウォレット額：<money>{{amount}}</money> · 確認済み支払額：<money>{{payable}}</money>",
+    "payoutsCouldNotLoad": "出品者への支払いを読み込めませんでした。",
+    "walletReference": "ウォレット <id/>",
+    "refreshFailedDraftsKept": "出品者への支払いを更新できませんでした。支払いの下書きは保持されています。判断の記録や売上金の支払い前に再試行してください。"
   },
   "ownership": {
     "cancel": "キャンセル",

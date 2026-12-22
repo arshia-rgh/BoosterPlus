@@ -10,7 +10,14 @@ import { LocalTime } from "../ui/local-time";
 import { useRef, useState } from "react";
 import { Link, useSearchParams } from "../portal-router";
 import { z } from "../validation";
-import { Action, ErrorNotice, Issues, Select, Text } from "../catalog/controls";
+import { ErrorNotice, Issues, Text } from "../catalog/controls";
+import { CardHead, Pill } from "../admin/staff-page";
+import { Note } from "../ui/note";
+import { RegionError } from "../ui/feedback";
+import { Icon } from "../ui/icon";
+import { SegmentedControl } from "../ui/primitives/segmented-control";
+import { paymentTone } from "./finance-payments";
+import "./finance.css";
 import { APIError, post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { FieldValidation } from "../ui/form-validation";
@@ -141,75 +148,103 @@ export default function Reconciliation({
   }
   return (
     <FieldValidation value={fields.validation}>
-      <h2>
-        {t("reconciliation.inspectAndReconcileProviderEvidence", {
-          defaultValue: "Inspect and reconcile provider evidence",
-        })}
-      </h2>
-      <p>
-        {t("reconciliation.aFreshCheckReadsAuthoritativeProviderEvidence", {
-          defaultValue:
-            "A new check reads the payment provider’s records. It cannot approve a transfer or manually settle an order. You need recent staff verification to queue a check.",
-        })}
-      </p>
-      <ErrorNotice error={error} hideIssues />
-      <Issues issues={fields.issues} />
-      <fieldset disabled={busy}>
-        <legend>
-          {t("reconciliation.findProviderRecord", {
-            defaultValue: "Find provider record",
+      <section
+        className="ui-card finance-card"
+        aria-labelledby="reconcile-heading"
+      >
+        <CardHead
+          id="reconcile-heading"
+          title={t("reconciliation.inspectAndReconcileProviderEvidence", {
+            defaultValue: "Inspect and reconcile provider evidence",
           })}
-        </legend>
-        <Select
-          label={t("reconciliation.transferDirection", {
-            defaultValue: "Transfer direction",
-          })}
-          value={direction}
-          change={(value) => {
-            setDirection(value);
-            setReason("");
-            setSelected(null);
-            setNotice("");
-          }}
-          options={[
-            [
-              "incoming",
-              t("reconciliation.incomingCustomerPayment", {
-                defaultValue: "Incoming customer payment",
-              }),
-            ],
-            [
-              "outgoing",
-              t("reconciliation.outgoingRefundOrSellerPayout", {
-                defaultValue: "Outgoing refund or seller payout",
-              }),
-            ],
-          ]}
+          note={t(
+            "reconciliation.aFreshCheckReadsAuthoritativeProviderEvidence",
+            {
+              defaultValue:
+                "A new check reads the payment provider’s records. It cannot approve a transfer or manually settle an order. You need recent staff verification to queue a check.",
+            },
+          )}
         />
-        <Text
-          name="payment_id"
-          label={t("reconciliation.providerPaymentID", {
-            defaultValue: "Provider payment ID",
-          })}
-          value={paymentID}
-          change={(value) => {
-            change(value);
-            setReason("");
-            setSelected(null);
-            setNotice("");
-          }}
-          help={t("reconciliation.useTheProviderPaymentOrPayoutID", {
-            defaultValue:
-              "Use the provider payment or payout ID, not an invoice ID.",
-          })}
-        />
-        {/* The view's one primary (§6.1, §13.3). */}
-        <Action variant="primary" onClick={inspect}>
-          {t("reconciliation.inspectProviderReference", {
-            defaultValue: "Inspect provider reference",
-          })}
-        </Action>
-      </fieldset>
+        <ErrorNotice error={error} hideIssues />
+        <Issues issues={fields.issues} />
+        <fieldset
+          className="finance-form reconcile-find-panel"
+          disabled={busy}
+          aria-labelledby="reconcile-find-heading"
+        >
+          <h3 className="staff-h4" id="reconcile-find-heading">
+            {t("reconciliation.findProviderRecord", {
+              defaultValue: "Find provider record",
+            })}
+          </h3>
+          <div className="finance-cell">
+            <span className="finance-label">
+              {t("reconciliation.transferDirection", {
+                defaultValue: "Transfer direction",
+              })}
+            </span>
+            <SegmentedControl
+              label={t("reconciliation.transferDirection", {
+                defaultValue: "Transfer direction",
+              })}
+              value={direction === "outgoing" ? "outgoing" : "incoming"}
+              onChange={(value) => {
+                setDirection(value);
+                setReason("");
+                setSelected(null);
+                setNotice("");
+              }}
+              options={[
+                {
+                  value: "incoming",
+                  label: t("reconciliation.incomingCustomerPayment", {
+                    defaultValue: "Incoming customer payment",
+                  }),
+                },
+                {
+                  value: "outgoing",
+                  label: t("reconciliation.outgoingRefundOrSellerPayout", {
+                    defaultValue: "Outgoing refund or seller payout",
+                  }),
+                },
+              ]}
+            />
+          </div>
+          <div className="reconcile-find">
+            <Text
+              name="payment_id"
+              dir="ltr"
+              label={t("reconciliation.providerPaymentID", {
+                defaultValue: "Provider payment ID",
+              })}
+              value={paymentID}
+              change={(value) => {
+                change(value);
+                setReason("");
+                setSelected(null);
+                setNotice("");
+              }}
+              help={t("reconciliation.useTheProviderPaymentOrPayoutID", {
+                defaultValue:
+                  "Use the provider payment or payout ID, not an invoice ID.",
+              })}
+            />
+            <div className="finance-actions">
+              {/* The view's one primary (§6.1, §13.3). */}
+              <button
+                type="button"
+                className="btn"
+                data-variant="primary"
+                onClick={inspect}
+              >
+                {t("reconciliation.inspectProviderReference", {
+                  defaultValue: "Inspect provider reference",
+                })}
+              </button>
+            </div>
+          </div>
+        </fieldset>
+      </section>
       {selected && (
         <Inspection
           key={`${selected.direction}:${selected.id}`}
@@ -219,9 +254,9 @@ export default function Reconciliation({
           reason={reason}
           setReason={setReason}
           queue={() => void queue()}
+          notice={notice && resolveLocalizedText(notice, t, locale)}
         />
       )}
-      {notice && <p role="status">{resolveLocalizedText(notice, t, locale)}</p>}
     </FieldValidation>
   );
 }
@@ -232,6 +267,7 @@ function Inspection({
   reason,
   setReason,
   queue,
+  notice,
 }: {
   selected: { direction: string; id: string };
   revision: number;
@@ -239,6 +275,7 @@ function Inspection({
   reason: string;
   setReason: (value: string) => void;
   queue: () => void;
+  notice: string;
 }) {
   const { t, i18n } = useI18n("payments");
   const [params] = useSearchParams();
@@ -262,178 +299,274 @@ function Inspection({
     value?.reading ||
     value?.job?.state === "pending" ||
     value?.job?.state === "running";
-  return (
-    <section
-      aria-label={t("reconciliation.providerCheckInspection", {
-        defaultValue: "Provider check inspection",
-      })}
+  const none = t("reconciliation.none", { defaultValue: "None" });
+  const refresh = (
+    <button
+      type="button"
+      className="btn"
+      data-variant="secondary"
+      data-size="sm"
+      disabled={resource.loading || busy}
+      onClick={resource.reload}
     >
-      <h3>
-        {t("reconciliation.reference", {
-          defaultValue: "{{value}} reference {{id}}",
-          value:
-            selected.direction === "outgoing"
-              ? t("reconciliation.outgoing", { defaultValue: "Outgoing" })
-              : t("reconciliation.incoming", { defaultValue: "Incoming" }),
-          id: selected.id,
-        })}
-      </h3>
-      <ErrorNotice error={resource.error} />
-      <Action
-        variant="secondary"
-        disabled={resource.loading || busy}
-        onClick={resource.reload}
-      >
-        {t("reconciliation.refreshProviderCheck", {
-          defaultValue: "Refresh provider check",
-        })}
-      </Action>
-      {resource.loading && (
-        <p role="status">
-          {t("reconciliation.checkingRetainedEvidence", {
-            defaultValue: "Checking retained evidence…",
+      {t("reconciliation.refreshProviderCheck", {
+        defaultValue: "Refresh provider check",
+      })}
+    </button>
+  );
+  return (
+    <>
+      {value && !value.found ? (
+        <Note tone="info" action={refresh}>
+          {t("reconciliation.noAccessibleRecordMatchesThisReferenceYet", {
+            defaultValue:
+              "No accessible record matches this reference yet. An authorized check can look it up with the provider; it cannot assign funds to a guessed order.",
           })}
-        </p>
-      )}
-      {value && (
-        <>
-          {!value.found ? (
-            <p>
-              {t("reconciliation.noAccessibleRecordMatchesThisReferenceYet", {
-                defaultValue:
-                  "No accessible record matches this reference yet. An authorized check can look it up with the provider; it cannot assign funds to a guessed order.",
+        </Note>
+      ) : (
+        <section
+          className="ui-card finance-card"
+          aria-labelledby="reconcile-inspection-heading"
+        >
+          <CardHead
+            id="reconcile-inspection-heading"
+            title={t("reconciliation.providerCheckInspection", {
+              defaultValue: "Provider check inspection",
+            })}
+          >
+            {refresh}
+          </CardHead>
+          {resource.error ? (
+            <RegionError
+              error={resource.error}
+              message={t("reconciliation.providerCheckUnavailable", {
+                defaultValue: "We couldn't load this provider check.",
               })}
+            />
+          ) : !value ? (
+            <p className="staff-panel-line finance-loading" role="status">
+              <Icon name="hourglass-medium" />
+              <span>
+                {t("reconciliation.checkingRetainedEvidence", {
+                  defaultValue: "Checking retained evidence…",
+                })}
+              </span>
             </p>
           ) : (
             <>
-              <p>
-                {t("reconciliation.providerState", {
-                  defaultValue: "Provider state: {{value}} {{value1}}",
-                  value: paymentStateLabel(value.state, t),
-                  value1: value.issue
-                    ? t("reconciliation.requiresReview", {
-                        defaultValue: " · Requires review: {{issue}}",
-                        issue: paymentIssueLabel(value.issue, t),
+              <dl className="staff-facts reconcile-facts">
+                <div>
+                  <dt>
+                    {t("reconciliation.referenceLabel", {
+                      defaultValue: "Reference",
+                    })}
+                  </dt>
+                  <dd>
+                    {selected.direction === "outgoing"
+                      ? t("reconciliation.outgoingReference", {
+                          defaultValue: "Outgoing reference",
+                        })
+                      : t("reconciliation.incomingReference", {
+                          defaultValue: "Incoming reference",
+                        })}{" "}
+                    <bdi dir="ltr" className="staff-mono">
+                      {selected.id}
+                    </bdi>
+                  </dd>
+                </div>
+                <div>
+                  <dt>
+                    {t("reconciliation.providerStateLabel", {
+                      defaultValue: "Provider state",
+                    })}
+                  </dt>
+                  <dd className="finance-cell">
+                    <span>
+                      <Pill tone={paymentTone(value.state, value.issue)}>
+                        {value.issue
+                          ? paymentIssueLabel(value.issue, t)
+                          : paymentStateLabel(value.state, t)}
+                      </Pill>
+                    </span>
+                    {value.issue && (
+                      <span className="staff-small staff-subtle">
+                        {paymentStateLabel(value.state, t)}
+                      </span>
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>
+                    {t("reconciliation.linkedOrderLabel", {
+                      defaultValue: "Linked order",
+                    })}
+                  </dt>
+                  <dd>
+                    {value.order_id ? (
+                      <Link
+                        className="staff-link"
+                        to={`/admin/orders/${value.order_id}?section=payment`}
+                        state={{ financeSearch }}
+                      >
+                        <span>
+                          <Trans
+                            i18n={i18n}
+                            t={t}
+                            i18nKey="reconciliation.reviewLinkedOrder"
+                            defaults="Review linked order <id/>"
+                            components={{
+                              id: (
+                                <bdi dir="ltr" className="staff-mono">
+                                  {value.order_id.slice(0, 8)}
+                                </bdi>
+                              ),
+                            }}
+                          />
+                        </span>
+                      </Link>
+                    ) : (
+                      none
+                    )}
+                    {value.submission_id && (
+                      <>
+                        <br />
+                        <Link
+                          className="staff-link"
+                          to={`/admin/submissions/${value.submission_id}?section=payout`}
+                          state={{ financeSearch }}
+                        >
+                          {t("reconciliation.reviewLinkedSellerAgreement", {
+                            defaultValue: "Review linked seller agreement",
+                          })}
+                        </Link>
+                      </>
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>
+                    {t("reconciliation.linkedCaseLabel", {
+                      defaultValue: "Linked case",
+                    })}
+                  </dt>
+                  <dd>
+                    {value.case_id ? (
+                      <bdi dir="ltr" className="staff-mono">
+                        {value.case_id}
+                      </bdi>
+                    ) : (
+                      none
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>
+                    {t("reconciliation.linkedTransferLabel", {
+                      defaultValue: "Linked transfer",
+                    })}
+                  </dt>
+                  <dd>
+                    {value.transfer_id ? (
+                      <bdi dir="ltr" className="staff-mono">
+                        {value.transfer_id}
+                      </bdi>
+                    ) : (
+                      none
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>
+                    {t("reconciliation.latestCheckLabel", {
+                      defaultValue: "Latest check",
+                    })}
+                  </dt>
+                  <dd>
+                    {value.checked_at ? (
+                      <LocalTime value={value.checked_at} />
+                    ) : (
+                      t("reconciliation.noCompletedCheck", {
+                        defaultValue: "No completed check",
                       })
-                    : "",
+                    )}
+                    {" · "}
+                    {t("reconciliation.lastRecordedObservation", {
+                      defaultValue: "Last recorded observation:",
+                    })}{" "}
+                    {value.observed_at ? (
+                      <LocalTime value={value.observed_at} />
+                    ) : (
+                      t("reconciliation.noObservation", {
+                        defaultValue: "No observation",
+                      })
+                    )}
+                  </dd>
+                </div>
+              </dl>
+              <Note tone="info">
+                {t("reconciliation.completedJobNotProof", {
+                  defaultValue:
+                    "A completed job is not proof of settlement; inspect the matched evidence above.",
                 })}
-              </p>
-              <p>
-                <Trans
-                  i18n={i18n}
-                  t={t}
-                  i18nKey="reconciliation.latestCheckLastRecordedObservation"
-                  defaults="Latest check: <content/>. Last recorded observation: <content1/>."
-                  values={{}}
-                  components={{
-                    content: (
-                      <>
-                        {" "}
-                        {value.checked_at ? (
-                          <LocalTime value={value.checked_at} />
-                        ) : (
-                          t("reconciliation.noCompletedCheck", {
-                            defaultValue: "No completed check",
-                          })
-                        )}{" "}
-                      </>
-                    ),
-                    content1: (
-                      <>
-                        {" "}
-                        {value.observed_at ? (
-                          <LocalTime value={value.observed_at} />
-                        ) : (
-                          t("reconciliation.noObservation", {
-                            defaultValue: "No observation",
-                          })
-                        )}{" "}
-                      </>
-                    ),
-                  }}
-                />
-              </p>
-              <div className="catalog-actions">
-                {value.order_id && (
-                  <Link
-                    to={`/admin/orders/${value.order_id}?section=payment`}
-                    state={{ financeSearch }}
-                  >
-                    {t("reconciliation.reviewLinkedOrder", {
-                      defaultValue: "Review linked order {{value}}",
-                      value: value.order_id.slice(0, 8),
-                    })}
-                  </Link>
-                )}
-                {value.submission_id && (
-                  <Link
-                    to={`/admin/submissions/${value.submission_id}?section=payout`}
-                    state={{ financeSearch }}
-                  >
-                    {t("reconciliation.reviewLinkedSellerAgreement", {
-                      defaultValue: "Review linked seller agreement",
-                    })}
-                  </Link>
-                )}
-              </div>
-              {value.case_id && (
-                <p>
-                  {t("reconciliation.linkedCase", {
-                    defaultValue: "Linked case {{caseId}}",
-                    caseId: value.case_id,
-                  })}
-                </p>
-              )}
-              {value.transfer_id && (
-                <p>
-                  {t("reconciliation.linkedTransfer", {
-                    defaultValue: "Linked transfer {{transferId}}",
-                    transferId: value.transfer_id,
-                  })}
-                </p>
-              )}
+              </Note>
             </>
           )}
-          {value.job ? (
-            <p role="status">
-              {t("reconciliation.manualCheckWorkerAttempts", {
-                defaultValue:
-                  "Manual check {{id}}: {{value}} · {{attempts, number}} worker attempts. {{value1}}",
-                id: value.job.id,
-                value: paymentStateLabel(value.job.state, t),
-                attempts: value.job.attempts,
-                value1:
-                  value.job.state === "done"
-                    ? t("reconciliation.completedJobNotProof", {
-                        defaultValue:
-                          "A completed job is not proof of settlement; inspect the matched evidence above.",
-                      })
-                    : "",
-              })}
-            </p>
-          ) : (
-            <p>
-              {t("reconciliation.noRetainedManualCheckIsAvailable", {
+        </section>
+      )}
+      <section
+        className="ui-card finance-card"
+        aria-labelledby="reconcile-request-heading"
+      >
+        <CardHead
+          id="reconcile-request-heading"
+          title={t("reconciliation.requestAProviderRead", {
+            defaultValue: "Request a provider read",
+          })}
+          note={t("reconciliation.youNeedRecentStaffVerification", {
+            defaultValue:
+              "You need recent staff verification to queue a check.",
+          })}
+        />
+        {value && (
+          <p className="staff-small staff-subtle finance-plain" role="status">
+            {value.job ? (
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="reconciliation.manualCheckStatus"
+                defaults="Manual check <id/>: {{value}} · {{attempts, number}} worker attempts."
+                values={{
+                  value: paymentStateLabel(value.job.state, t),
+                  attempts: value.job.attempts,
+                }}
+                components={{
+                  id: (
+                    <bdi dir="ltr" className="staff-mono">
+                      {value.job.id}
+                    </bdi>
+                  ),
+                }}
+              />
+            ) : (
+              t("reconciliation.noRetainedManualCheckIsAvailable", {
                 defaultValue: "No retained manual check is available.",
-              })}
-            </p>
-          )}
-          {pending && (
-            <p role="status">
-              {t("reconciliation.aCheckIsPendingOrRunningRefresh", {
-                defaultValue:
-                  "A check is pending or running. Refresh its status before requesting another.",
-              })}
-            </p>
-          )}
+              })
+            )}
+          </p>
+        )}
+        {pending ? (
+          <Note tone="warning">
+            {t("reconciliation.aCheckIsPendingOrRunningRefresh", {
+              defaultValue:
+                "A check is pending or running. Refresh its status before requesting another.",
+            })}
+          </Note>
+        ) : (
           <fieldset
-            disabled={busy || resource.loading || !!resource.error || pending}
+            className="finance-form"
+            disabled={busy || resource.loading || !!resource.error || !value}
+            aria-labelledby="reconcile-request-heading"
           >
-            <legend>
-              {t("reconciliation.requestAProviderRead", {
-                defaultValue: "Request a provider read",
-              })}
-            </legend>
             <Text
               name="reason"
               label={t("reconciliation.reasonForReconciliation", {
@@ -443,14 +576,27 @@ function Inspection({
               value={reason}
               change={setReason}
             />
-            <Action variant="primary" onClick={queue}>
-              {t("reconciliation.reconcilePayment", {
-                defaultValue: "Reconcile payment",
-              })}
-            </Action>
+            <div className="finance-actions">
+              <button
+                type="button"
+                className="btn"
+                data-variant="primary"
+                aria-busy={busy || undefined}
+                onClick={queue}
+              >
+                {busy
+                  ? t("reconciliation.requesting", {
+                      defaultValue: "Requesting…",
+                    })
+                  : t("reconciliation.reconcilePayment", {
+                      defaultValue: "Reconcile payment",
+                    })}
+              </button>
+            </div>
           </fieldset>
-        </>
-      )}
-    </section>
+        )}
+        {notice && <Note>{notice}</Note>}
+      </section>
+    </>
   );
 }

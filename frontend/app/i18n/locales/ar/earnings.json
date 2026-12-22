@@ -38,7 +38,6 @@
     "filterBoosterEarnings": "تصفية أرباح المعزّزين",
     "loadingEarnings": "جارٍ تحميل الأرباح…",
     "wholeOrderBoosterPay": "أجر المعزّزين للطلب كاملًا",
-    "allBoosterSharesForThisOrder": "كل حصص المعزّزين لهذا الطلب",
     "openSourceOrder": "فتح الطلب الأصلي",
     "viewAllEarnings": "عرض كل الأرباح",
     "acceptedNetAcrossAllShares": "الصافي المقبول لجميع الحصص",
@@ -67,11 +66,9 @@
     "proposedRevision": "النسخة المقترحة: الصافي {{amount}}",
     "irreversibleWallet": "لا يمكن التراجع عن هذا الإجراء. يُرسل المال إلى محفظة {{name}}.",
     "acceptAmount": "قبول {{amount}}",
-    "payBooster": "دفع {{amount}} إلى {{name}}",
     "acceptNewPay": "يجب أن يقبل {{name}} الأجر الجديد. حتى ذلك الحين يبقى الأجر السابق ساريًا.",
     "agreedParenthesis": " (المتفق عليه {{amount}})",
     "newOffer": "عرض جديد · {{amount}}",
-    "boosterWallet": "محفظة {{name}}",
     "reference": "المرجع {{id}}",
     "agreedNet": "صافي متفق عليه {{amount}}",
     "proposedNet": "صافي مقترح {{amount}}",
@@ -82,7 +79,8 @@
     "payRulesAgreedPay": "لكل مهمة أجر صافٍ بالدولار الأمريكي وافقت عليه. عند قبول العمل يوافق الموظفون على صرف منفصل، وعندها فقط يصل هذا الأجر إلى محفظتك.",
     "payRulesFinalPay": "إذا أُلغي الطلب أو استُرد مبلغه أو أُعيد إسناده، يحدد الموظفون أجرك النهائي بما لا يتجاوز المبلغ الذي وافقت عليه، ويبلغونك بالمبلغ وسببه.",
     "yourEarningsCouldntLoad": "تعذّر تحميل أرباحك.",
-    "finalPay": "الأجر النهائي · <money>{{amount}}</money>"
+    "finalPay": "الأجر النهائي · <money>{{amount}}</money>",
+    "referenceId": "المرجع <id/>"
   },
   "copy": {
     "accepted": "مقبول",
@@ -91,7 +89,6 @@
     "workApproved": "اعتُمد العمل",
     "declined2": "رُفض.",
     "proposalCancelled": "أُلغي المقترح",
-    "boosterEarnings": "أرباح المعزّزين",
     "booster": "معزّز",
     "inProgress": "قيد التنفيذ",
     "onHold": "معلّق",
@@ -138,8 +135,6 @@
     "agreedAwaitingWorkReview": "متفق عليه · بانتظار مراجعة العمل",
     "boosterID": "معرّف المعزّز",
     "earningsStatus": "حالة الأرباح",
-    "allAgreements": "كل الاتفاقات",
-    "awaitingAcceptance": "بانتظار القبول",
     "releasedClosed": "أُفرج عنه / أُغلق",
     "currentAssignment": "التكليف الحالي",
     "previousAssignmentShare": "حصة التكليف السابق",
@@ -251,5 +246,35 @@
     "historyReference": "المرجع <mono>{{id}}</mono>",
     "filterAll": "كل الاتفاقات",
     "filterProposed": "بانتظار القبول"
+  },
+  "staffAgreement": {
+    "openCase": "فتح القضية",
+    "notSet": "غير محدد",
+    "notPaidYet": "لم يُدفع بعد",
+    "boosterWallet": "محفظة {{name}}",
+    "openWallet": "فتح المحفظة",
+    "payActions": "إجراءات الأجر",
+    "completionApprovalDoesNotRelease": "الموافقة على الإنجاز لا تحرر الأموال تلقائيًا.",
+    "events": "الأحداث",
+    "orderTotals": "إجماليات الطلب",
+    "title": "{{name}} · الاتفاق <code>{{id}}</code>",
+    "paidOn": "تم دفع <money>{{amount}}</money> في <time/>.",
+    "agreementCouldNotLoad": "تعذّر تحميل الاتفاق.",
+    "orderPayCouldNotLoad": "تعذّر تحميل أجر المعزّز لهذا الطلب.",
+    "refreshAgreement": "تحديث الاتفاق"
+  },
+  "staffList": {
+    "orderColumn": "الطلب",
+    "agreementColumn": "الاتفاق",
+    "boosterColumn": "معزّز",
+    "agreedNetColumn": "الصافي المتفق عليه",
+    "statusColumn": "الحالة",
+    "turnColumn": "الدور",
+    "refreshAgreements": "تحديث الاتفاقات",
+    "fullBoosterID": "المعرّف الكامل للمعزّز",
+    "all": "الكل",
+    "orderReference": "الطلب {{id}}",
+    "proposedAmount": "المقترح: الصافي <money>{{amount}}</money>",
+    "agreementsCouldNotLoad": "تعذّر تحميل اتفاقات المعزّزين."
   }
 }

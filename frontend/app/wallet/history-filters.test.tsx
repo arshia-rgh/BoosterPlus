@@ -70,23 +70,21 @@ it("keeps wallet identity visible and applies person/type filters without carryi
   expect(screen.getByLabelText("Current query")).toHaveTextContent(
     "?portal=customer",
   );
-  fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
-  const filters = screen.getByRole("dialog", {
+  const filters = screen.getByRole("search", {
     name: "Filter wallet activity",
   });
   fireEvent.change(within(filters).getByLabelText("Activity type"), {
     target: { value: "refund" },
   });
-  fireEvent.click(
-    within(filters).getByRole("button", { name: "Apply filters" }),
-  );
   expect(screen.getByLabelText("Current query")).toHaveTextContent(
     "?portal=customer&kind=refund",
   );
-  fireEvent.change(screen.getByLabelText("Person ID"), {
+  // The view remounts on each URL change: find the form again.
+  const again = screen.getByRole("search", { name: "Filter wallet activity" });
+  fireEvent.change(within(again).getByLabelText("Person ID"), {
     target: { value: "person" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  fireEvent.submit(again);
   expect(screen.getByLabelText("Current query")).toHaveTextContent(
     "?portal=customer&kind=refund&user_id=person",
   );
@@ -97,10 +95,6 @@ it("keeps wallet identity visible and applies person/type filters without carryi
   );
   expect(vi.mocked(useResource).mock.lastCall?.[0]).toContain(
     "person_portal=customer&user_id=person&kind=refund",
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
-  expect(screen.getByLabelText("Current query")).toHaveTextContent(
-    "?portal=customer",
   );
 });
 it("retains selected-deposit context until filters are explicitly applied and preserves the deposits tab on reset", () => {
@@ -127,7 +121,7 @@ it("retains selected-deposit context until filters are explicitly applied and pr
   expect(screen.getByLabelText("Current query")).toHaveTextContent(
     "topup=receipt",
   );
-  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  fireEvent.submit(screen.getByRole("search"));
   expect(screen.getByLabelText("Current query")).toHaveTextContent(
     "?state=review&user_id=customer",
   );
@@ -135,6 +129,4 @@ it("retains selected-deposit context until filters are explicitly applied and pr
   expect(screen.getByLabelText("Current query")).not.toHaveTextContent(
     "topup=",
   );
-  fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
-  expect(screen.getByLabelText("Current query")).toBeEmptyDOMElement();
 });

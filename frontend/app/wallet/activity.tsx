@@ -57,6 +57,51 @@ export const signedUSD = (value: string, locale: Locale = "en") => {
     ? usd("-" + value, locale).replace(/[-\u2212]/, "+")
     : usd(value, locale);
 };
+/** What one entry changed: signed cash first, then spending credit and held money by name. */
+export function EntryAmounts({
+  entry,
+  quiet,
+}: {
+  entry: Pick<WalletEntry, "cash_delta" | "promo_delta" | "held_delta">;
+  quiet: string;
+}) {
+  const { t, locale, i18n } = useI18n("wallet");
+  // Cash leads; credit can't be withdrawn, so it stays named apart.
+  const credit = entry.promo_delta !== "0";
+  const cashFirst = entry.cash_delta !== "0" || !credit;
+  return (
+    <>
+      {cashFirst && (
+        <span className="money">{signedUSD(entry.cash_delta, locale)}</span>
+      )}
+      {credit && (
+        <span className={cashFirst ? quiet : undefined}>
+          {/* Label first, as in Balance after, so the pair reads the same in both columns. */}
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey="canvas.creditAfter"
+            defaults="Spending credit <money>{{value}}</money>"
+            values={{ value: signedUSD(entry.promo_delta, locale) }}
+            components={{ money: <span className="money" /> }}
+          />
+        </span>
+      )}
+      {entry.held_delta !== "0" && (
+        <span className={quiet}>
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey="canvas.holdAfter"
+            defaults="Withdrawal hold <money>{{value}}</money>"
+            values={{ value: signedUSD(entry.held_delta, locale) }}
+            components={{ money: <span className="money" /> }}
+          />
+        </span>
+      )}
+    </>
+  );
+}
 const safeSource = (href: string) =>
   href.startsWith("/") &&
   !href.startsWith("//") &&
@@ -263,7 +308,7 @@ export function WalletEntryReceipt({
   );
 }
 
-function SelectedEntry({
+export function SelectedEntry({
   endpoint,
   id,
   onClose,
@@ -443,9 +488,6 @@ export default function WalletActivity({
                           defaultValue: "Historical wallet activity",
                         });
                       const kind = activityKindLabel(entry.kind, t);
-                      // Cash leads; credit can't be withdrawn, so it stays named apart.
-                      const credit = entry.promo_delta !== "0";
-                      const cashFirst = entry.cash_delta !== "0" || !credit;
                       const after = entry.balance_after;
                       // A top-up's or withdrawal's source title only names its kind again.
                       const generic = ["topup", "withdrawal"].includes(
@@ -515,54 +557,7 @@ export default function WalletActivity({
                           </td>
                           <td data-label={columns.amount} data-numeric>
                             <span className="wl-cell">
-                              {cashFirst && (
-                                <span className="money">
-                                  {signedUSD(entry.cash_delta, locale)}
-                                </span>
-                              )}
-                              {credit && (
-                                <span
-                                  className={
-                                    cashFirst ? "wl-subtle" : undefined
-                                  }
-                                >
-                                  {/* Label first, as in Balance after, so the pair reads the same in both columns. */}
-                                  <Trans
-                                    i18n={i18n}
-                                    t={t}
-                                    i18nKey="canvas.creditAfter"
-                                    defaults="Spending credit <money>{{value}}</money>"
-                                    values={{
-                                      value: signedUSD(
-                                        entry.promo_delta,
-                                        locale,
-                                      ),
-                                    }}
-                                    components={{
-                                      money: <span className="money" />,
-                                    }}
-                                  />
-                                </span>
-                              )}
-                              {entry.held_delta !== "0" && (
-                                <span className="wl-subtle">
-                                  <Trans
-                                    i18n={i18n}
-                                    t={t}
-                                    i18nKey="canvas.holdAfter"
-                                    defaults="Withdrawal hold <money>{{value}}</money>"
-                                    values={{
-                                      value: signedUSD(
-                                        entry.held_delta,
-                                        locale,
-                                      ),
-                                    }}
-                                    components={{
-                                      money: <span className="money" />,
-                                    }}
-                                  />
-                                </span>
-                              )}
+                              <EntryAmounts entry={entry} quiet="wl-subtle" />
                             </span>
                           </td>
                           {table === "customer" ? (

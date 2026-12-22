@@ -488,7 +488,7 @@ function Wallet({ path }: { path: string }) {
             </CardLink>
             {wallet.data.withdrawals.length > 0 && (
               <CardLink
-                to={`${financeViewPath("withdrawals")}?portal=customer&user_id=${path}`}
+                to={`${financeViewPath("withdrawals")}?portal=customer&state=all&user_id=${path}`}
               >
                 {t("customerProfile.withdrawals", {
                   count: wallet.data.withdrawals.length,

@@ -41,6 +41,7 @@ type WalletWithdrawal struct {
 	Memo            string        `json:"memo"`
 	State           string        `json:"state"`
 	ClaimedBy       string        `json:"claimed_by,omitempty"`
+	ClaimedByName   string        `json:"claimed_by_name,omitempty"`
 	TransactionHash string        `json:"transaction_hash"`
 	Reason          string        `json:"reason"`
 	CreatedAt       time.Time     `json:"created_at"`

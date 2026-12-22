@@ -76,9 +76,16 @@ func TestWalletFundingSettingsEvidenceAndPrivacy(t *testing.T) {
 	if _, err = f.store.SaveWalletSettings(ctx, f.base.admin, cfg); !errors.Is(err, identity.ErrForbidden) {
 		t.Fatal("staff changed wallet settings", err)
 	}
+	if wallet.Settings.UpdatedAt != nil {
+		t.Fatal("settings never saved after migration 66 must carry no save time", wallet.Settings.UpdatedAt)
+	}
 	owner := privacyOwner(t, f.base)
-	if _, err = f.store.SaveWalletSettings(ctx, owner, cfg); err != nil {
+	saved, err := f.store.SaveWalletSettings(ctx, owner, cfg)
+	if err != nil {
 		t.Fatal(err)
+	}
+	if saved.UpdatedAt == nil || saved.UpdatedAt.IsZero() {
+		t.Fatal("an owner save must record its time (card #570)")
 	}
 	// The worker must use the accepted settings even after an owner change.
 	job := jobs.Job{Payload: []byte(fmt.Sprintf(`{"topup_id":%q}`, top.ID))}

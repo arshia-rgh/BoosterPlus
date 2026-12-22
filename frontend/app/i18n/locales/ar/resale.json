@@ -227,16 +227,11 @@
     "noCurrentOffer": "لا يوجد عرض حالي."
   },
   "payoutQueue": {
-    "sellerSettlementNeedsASeparateStaffReview": "تتطلب تسوية البائع مراجعة منفصلة من الموظفين قبل صرف العائدات. تُعالج مبالغ رد الأموال للمشترين بشكل مستقل.",
-    "wallet": "المحفظة {{beneficiaryId}}",
-    "beneficiary": "المستفيد: <link/>",
     "uSD": "USD {{value}}",
     "uSD2": "USD {{amount}}",
     "reviewSellerPayoutAndAgreement": "مراجعة مدفوعات البائع والاتفاقية",
     "sellerPayoutObligations": "التزامات الدفع للبائعين",
     "reviewTheAcceptedAmountAndDueConditions": "راجع المبلغ المقبول وشروط الاستحقاق قبل الإضافة إلى محفظة البائع بالدولار.",
-    "checkingPayoutObligations": "جارٍ فحص التزامات الدفع…",
-    "yourPayoutDraftsAreKeptRefreshThe": "مسودات المدفوعات محفوظة. حدّث القائمة قبل تسجيل قرار أو صرف العائدات.",
     "noOutstandingSellerObligations": "لا توجد التزامات معلّقة للبائعين.",
     "moreSellerObligations": "المزيد من الالتزامات بالدفع للبائعين",
     "firstSellerObligations": "أولى الالتزامات بالدفع للبائعين",
@@ -247,10 +242,17 @@
     "closePayoutReview": "إغلاق مراجعة المدفوعات",
     "reviewPayout": "مراجعة المدفوعات",
     "payoutConditions": "شروط الصرف",
-    "acceptedWalletAmountUSDReviewedPayable": "مبلغ المحفظة المقبول: USD {{amount}} · المستحق بعد المراجعة: USD {{amount1}} {{value}}",
-    "due": "مستحق <time/>",
     "transferVersion": "التحويل <code/> · النسخة {{version}}",
-    "loadingSellerPayouts": "جارٍ تحميل مدفوعات البائعين…"
+    "loadingSellerPayouts": "جارٍ تحميل مدفوعات البائعين…",
+    "openSellerSubmission": "فتح طلب البائع",
+    "refreshSellerPayouts": "تحديث مدفوعات البائع",
+    "dueTransferVersion": "الاستحقاق <time/> · التحويل <code>{{transfer}}</code> · الإصدار {{version}}",
+    "acceptedWalletAmount": "مبلغ المحفظة المقبول: <money>{{amount}}</money>",
+    "acceptedWalletAmountCancelledAfterReview": "مبلغ المحفظة المقبول: <money>{{amount}}</money> · أُلغي بعد المراجعة",
+    "acceptedWalletAmountReviewedPayable": "مبلغ المحفظة المقبول: <money>{{amount}}</money> · المستحق بعد المراجعة: <money>{{payable}}</money>",
+    "payoutsCouldNotLoad": "تعذّر تحميل مدفوعات البائعين.",
+    "walletReference": "المحفظة <id/>",
+    "refreshFailedDraftsKept": "تعذّر تحديث مدفوعات البائعين. مسودات المدفوعات محفوظة. حاول مرة أخرى قبل تسجيل قرار أو صرف العائدات."
   },
   "ownership": {
     "cancel": "إلغاء",

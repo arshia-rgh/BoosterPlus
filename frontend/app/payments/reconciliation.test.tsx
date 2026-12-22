@@ -94,7 +94,14 @@ it("locks duplicate pending checks while keeping their status refresh available"
     state: "pending",
     attempts: 0,
   });
-  expect(screen.getByLabelText("Reason for reconciliation")).toBeDisabled();
+  // #570 board: a pending check replaces the request form with a warning.
+  expect(
+    screen.queryByLabelText("Reason for reconciliation"),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Reconcile payment" }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByText(/A check is pending or running/)).toBeVisible();
   fireEvent.click(
     screen.getByRole("button", { name: "Refresh provider check" }),
   );

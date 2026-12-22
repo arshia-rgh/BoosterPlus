@@ -104,29 +104,39 @@ func (s *Store) registerWallet(mux *http.ServeMux) {
 			return map[string]any{"topups": rows}, e
 		}},
 		"POST /api/v1/admin/finance/wallet-settings": {"owner", walletWrite(s.SaveWalletSettings)},
-		"GET /api/v1/admin/finance/withdrawals": {"admin", func(r *http.Request, _ *identity.Principal) (any, error) {
+		"GET /api/v1/admin/finance/withdrawals": {"admin", func(r *http.Request, p *identity.Principal) (any, error) {
 			q := r.URL.Query()
-			return s.withdrawalQueueFiltered(r.Context(), q.Get("after"), withdrawalFilter{Portal: q.Get("person_portal"), User: q.Get("user_id"), State: q.Get("state"), Selected: q.Get("withdrawal")})
+			filter := withdrawalFilter{Portal: q.Get("person_portal"), User: q.Get("user_id"), State: q.Get("state"), Selected: q.Get("withdrawal")}
+			switch q.Get("assigned") {
+			case "":
+			case "me":
+				filter.Assigned = p.User.ID
+			default:
+				return nil, ErrInvalid
+			}
+			out, err := s.withdrawalQueueFiltered(r.Context(), q.Get("after"), filter)
+			forClaimer(out.Withdrawals, p.User.ID)
+			return out, err
 		}},
 		"POST /api/v1/admin/finance/withdrawals/{id}/claim": {"admin", func(r *http.Request, p *identity.Principal) (any, error) {
 			if err := read(r, &struct{}{}); err != nil {
 				return nil, err
 			}
-			return s.DecideWithdrawal(r.Context(), p, r.PathValue("id"), WalletDecision{}, true)
+			return claimerView(p)(s.DecideWithdrawal(r.Context(), p, r.PathValue("id"), WalletDecision{}, true))
 		}},
 		"POST /api/v1/admin/finance/withdrawals/{id}/takeover": {"owner", func(r *http.Request, p *identity.Principal) (any, error) {
 			var input WalletTakeover
 			if err := read(r, &input); err != nil {
 				return nil, err
 			}
-			return s.TakeOverWithdrawal(r.Context(), p, r.PathValue("id"), input)
+			return claimerView(p)(s.TakeOverWithdrawal(r.Context(), p, r.PathValue("id"), input))
 		}},
 		"POST /api/v1/admin/finance/withdrawals/{id}/decision": {"admin", func(r *http.Request, p *identity.Principal) (any, error) {
 			var input WalletDecision
 			if err := read(r, &input); err != nil {
 				return nil, err
 			}
-			return s.DecideWithdrawal(r.Context(), p, r.PathValue("id"), input, false)
+			return claimerView(p)(s.DecideWithdrawal(r.Context(), p, r.PathValue("id"), input, false))
 		}},
 	}
 	for pattern, route := range routes {

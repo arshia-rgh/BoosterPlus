@@ -186,6 +186,8 @@ type Settings struct {
 	Published       *PolicyView `json:"published"`
 	Configured      bool        `json:"configured"`
 	Enabled         bool        `json:"enabled"`
+	// UpdatedAt is the last policy save or publish (card #570 "Saved [date]").
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // PolicyInput carries a staff revision, explicit action and approved text.

@@ -117,51 +117,6 @@ it("keeps the agreed pay and the new offer readable during a reduction and loads
   ).not.toBeInTheDocument();
 });
 
-it("uses authoritative whole-order totals rather than adding the current page and keeps order scope when paging", () => {
-  vi.mocked(useResource).mockReturnValue({
-    data: {
-      earnings: [value],
-      next: "next-share",
-      totals: {
-        order_id: "order",
-        assignments: 4,
-        agreed_minor: "7000",
-        released_minor: "2000",
-        pending_minor: "5000",
-      },
-    },
-    error: null,
-    loading: false,
-    reload: vi.fn(),
-  });
-  render(
-    <MemoryRouter
-      initialEntries={[
-        "/admin/finance/booster-earnings?order_id=order&state=proposed&user_id=person",
-      ]}
-    >
-      <EarningsList admin />
-    </MemoryRouter>,
-  );
-  expect(screen.getByText("USD 70.00")).toHaveClass("money");
-  const share = screen.getByRole("article").querySelector("strong");
-  expect(share?.querySelector(".money")).toHaveTextContent(/^USD 25\.00$/);
-  expect(share).toHaveTextContent("USD 25.00 agreed net");
-  expect(share).not.toHaveClass("money");
-  expect(screen.getByText("USD 20.00")).toBeVisible();
-  expect(screen.getByText("USD 50.00")).toBeVisible();
-  expect(screen.queryByLabelText("Earnings status")).not.toBeInTheDocument();
-  expect(vi.mocked(useResource)).toHaveBeenCalledWith(
-    "/admin/finance/booster-earnings?after=&order_id=order",
-    expect.anything(),
-  );
-  fireEvent.click(screen.getByRole("button", { name: "More agreements" }));
-  expect(vi.mocked(useResource)).toHaveBeenCalledWith(
-    "/admin/finance/booster-earnings?after=next-share&order_id=order",
-    expect.anything(),
-  );
-});
-
 it("says approved work waits for payout and keeps unchanged terms closed until asked", () => {
   vi.mocked(useResource).mockReturnValue({
     data: {
@@ -244,8 +199,8 @@ it("puts a final pay amount in the money style on the list line (AA2)", () => {
     reload: vi.fn(),
   });
   render(
-    <MemoryRouter initialEntries={["/admin/finance/booster-earnings"]}>
-      <EarningsList admin />
+    <MemoryRouter initialEntries={["/booster/earnings"]}>
+      <EarningsList />
     </MemoryRouter>,
   );
   const line = screen.getByText(/^Final pay/, { selector: "p" });

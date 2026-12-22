@@ -39,7 +39,8 @@ it.each([
 it.each([
   // Per-row actions: jade on every row would break one primary per view.
   ["shop/supplier-delivery.tsx", "copyCodeNumber"],
-  ["payments/incoming-evidence.tsx", "usePaymentForReconciliation"],
+  // payments evidence "Use payment … for reconciliation" is a text link
+  // (finance-link-button) in the #570 dialog, so it carries no variant.
   ["support/deliveries.tsx", "retryDelivery"],
   // The view keeps another jade action (Send, Open messages, a form
   // submit, Import private catalog, Sell your account).

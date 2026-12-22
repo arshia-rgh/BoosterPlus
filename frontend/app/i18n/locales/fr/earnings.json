@@ -38,7 +38,6 @@
     "filterBoosterEarnings": "Filtrer les gains des boosters",
     "loadingEarnings": "Chargement des gains…",
     "wholeOrderBoosterPay": "Rémunération des boosters pour toute la commande",
-    "allBoosterSharesForThisOrder": "Toutes les parts des boosters pour cette commande",
     "openSourceOrder": "Ouvrir la commande source",
     "viewAllEarnings": "Voir tous les gains",
     "acceptedNetAcrossAllShares": "Net accepté pour toutes les parts",
@@ -67,11 +66,9 @@
     "proposedRevision": "Révision proposée : {{amount}} nets",
     "irreversibleWallet": "Cette action est irréversible. L’argent sera versé sur le portefeuille de {{name}}.",
     "acceptAmount": "Accepter {{amount}}",
-    "payBooster": "Payer {{amount}} à {{name}}",
     "acceptNewPay": "{{name}} doit accepter la nouvelle rémunération. D’ici là, l’ancienne reste en vigueur.",
     "agreedParenthesis": " (convenu : {{amount}})",
     "newOffer": "Nouvelle offre · {{amount}}",
-    "boosterWallet": "Portefeuille de {{name}}",
     "reference": "Référence {{id}}",
     "agreedNet": "{{amount}} nets convenus",
     "proposedNet": "{{amount}} nets proposés",
@@ -82,7 +79,8 @@
     "payRulesAgreedPay": "Chaque mission a une rémunération que vous avez acceptée, en USD nets. Une fois le travail accepté, le personnel approuve un déblocage distinct, et ce n’est qu’alors que cette rémunération arrive sur votre portefeuille.",
     "payRulesFinalPay": "Si une commande est annulée, remboursée ou réattribuée, le personnel fixe votre rémunération finale, dans la limite du montant convenu, et vous indique le montant et la raison.",
     "yourEarningsCouldntLoad": "Impossible de charger vos gains.",
-    "finalPay": "Rémunération finale · <money>{{amount}}</money>"
+    "finalPay": "Rémunération finale · <money>{{amount}}</money>",
+    "referenceId": "Référence <id/>"
   },
   "copy": {
     "accepted": "Accepté",
@@ -91,7 +89,6 @@
     "workApproved": "Travail approuvé",
     "declined2": "Refusé.",
     "proposalCancelled": "Proposition annulée",
-    "boosterEarnings": "Gains des boosters",
     "booster": "Booster",
     "inProgress": "En cours",
     "onHold": "En pause",
@@ -138,8 +135,6 @@
     "agreedAwaitingWorkReview": "Convenu · en attente d’examen du travail",
     "boosterID": "Identifiant du booster",
     "earningsStatus": "État des gains",
-    "allAgreements": "Tous les accords",
-    "awaitingAcceptance": "En attente d’acceptation",
     "releasedClosed": "Débloqué / clos",
     "currentAssignment": "Mission actuelle",
     "previousAssignmentShare": "Part de la mission précédente",
@@ -251,5 +246,35 @@
     "historyReference": "Référence <mono>{{id}}</mono>",
     "filterAll": "Tous les accords",
     "filterProposed": "En attente d’acceptation"
+  },
+  "staffAgreement": {
+    "openCase": "Ouvrir le dossier",
+    "notSet": "Non défini",
+    "notPaidYet": "Pas encore payée",
+    "boosterWallet": "Portefeuille de {{name}}",
+    "openWallet": "Ouvrir le portefeuille",
+    "payActions": "Actions sur la rémunération",
+    "completionApprovalDoesNotRelease": "L’approbation de la fin des travaux ne libère pas automatiquement les fonds.",
+    "events": "Événements",
+    "orderTotals": "Totaux de la commande",
+    "title": "{{name}} · Accord <code>{{id}}</code>",
+    "paidOn": "<money>{{amount}}</money> versés le <time/>.",
+    "agreementCouldNotLoad": "Impossible de charger l’accord.",
+    "orderPayCouldNotLoad": "Impossible de charger la rémunération des boosters pour cette commande.",
+    "refreshAgreement": "Actualiser l’accord"
+  },
+  "staffList": {
+    "orderColumn": "Commande",
+    "agreementColumn": "Accord",
+    "boosterColumn": "Booster",
+    "agreedNetColumn": "Net convenu",
+    "statusColumn": "Statut",
+    "turnColumn": "Tour",
+    "refreshAgreements": "Actualiser les accords",
+    "fullBoosterID": "ID complet du booster",
+    "all": "Tous",
+    "orderReference": "Commande {{id}}",
+    "proposedAmount": "Proposé : <money>{{amount}}</money> nets",
+    "agreementsCouldNotLoad": "Impossible de charger les accords des boosters."
   }
 }

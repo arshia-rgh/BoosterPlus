@@ -223,16 +223,11 @@
     "noCurrentOffer": "Текущего предложения нет."
   },
   "payoutQueue": {
-    "sellerSettlementNeedsASeparateStaffReview": "Расчёт с продавцом требует отдельной проверки сотрудником перед выплатой выручки. Возвраты покупателям обрабатываются независимо.",
-    "wallet": "Кошелёк {{beneficiaryId}}",
-    "beneficiary": "Получатель: <link/>",
     "uSD": "USD {{value}}",
     "uSD2": "USD {{amount}}",
     "reviewSellerPayoutAndAgreement": "Проверить выплату и договор продавца",
     "sellerPayoutObligations": "Обязательства выплат продавцам",
     "reviewTheAcceptedAmountAndDueConditions": "Проверьте согласованную сумму и условия выплаты перед зачислением в USD-кошелёк продавца.",
-    "checkingPayoutObligations": "Проверка обязательств выплат…",
-    "yourPayoutDraftsAreKeptRefreshThe": "Черновики выплат сохранены. Обновите очередь перед записью решения или выплатой выручки.",
     "noOutstandingSellerObligations": "Нет невыполненных обязательств перед продавцами.",
     "moreSellerObligations": "Другие обязательства перед продавцами",
     "firstSellerObligations": "Первые обязательства перед продавцами",
@@ -243,10 +238,17 @@
     "closePayoutReview": "Закрыть проверку выплаты",
     "reviewPayout": "Проверить выплату",
     "payoutConditions": "Условия выплаты",
-    "acceptedWalletAmountUSDReviewedPayable": "Согласованная сумма кошелька: USD {{amount}} · Проверено к выплате: USD {{amount1}} {{value}}",
-    "due": "Срок <time/>",
     "transferVersion": "Перевод <code/> · Версия {{version}}",
-    "loadingSellerPayouts": "Загрузка выплат продавцам…"
+    "loadingSellerPayouts": "Загрузка выплат продавцам…",
+    "openSellerSubmission": "Открыть заявку продавца",
+    "refreshSellerPayouts": "Обновить выплаты продавцу",
+    "dueTransferVersion": "Срок <time/> · Перевод <code>{{transfer}}</code> · Версия {{version}}",
+    "acceptedWalletAmount": "Согласованная сумма кошелька: <money>{{amount}}</money>",
+    "acceptedWalletAmountCancelledAfterReview": "Согласованная сумма кошелька: <money>{{amount}}</money> · Отменено после проверки",
+    "acceptedWalletAmountReviewedPayable": "Согласованная сумма кошелька: <money>{{amount}}</money> · Проверено к выплате: <money>{{payable}}</money>",
+    "payoutsCouldNotLoad": "Не удалось загрузить выплаты продавцам.",
+    "walletReference": "Кошелёк <id/>",
+    "refreshFailedDraftsKept": "Не удалось обновить выплаты продавцам. Черновики выплат сохранены. Повторите попытку перед записью решения или выплатой выручки."
   },
   "ownership": {
     "cancel": "Отмена",

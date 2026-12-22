@@ -9675,6 +9675,11 @@ export interface components {
       enabled: boolean;
       /** @description Independent outgoing provider configuration and activation; does not follow checkout pause. */
       outgoing_enabled: boolean;
+      /**
+       * Format: date-time
+       * @description When the policy draft was last saved or published.
+       */
+      updated_at: string;
     };
     PaymentRecord: {
       id: string;
@@ -9684,6 +9689,8 @@ export interface components {
       issue: string;
       /** Format: date-time */
       checked_at: string;
+      /** @description The order of the record's checkout attempt; omitted when the attempt is unknown (card #570). */
+      order_id?: string;
     };
     FinanceQueue: {
       enabled: boolean;
@@ -12407,6 +12414,8 @@ export interface components {
       min_topup_minor: string;
       min_withdraw_minor: string;
       version: number;
+      /** @description When the owner last saved these settings; null before the first save after migration 66. Ignored on save. */
+      updated_at?: string | null;
     };
     WalletEntry: {
       id: string;
@@ -12426,6 +12435,10 @@ export interface components {
       actor_id?: string;
       reason?: string;
       sources?: components["schemas"]["WalletEntrySource"][];
+      /** @description The staff alias, else display name, when a staff account recorded the entry. */
+      actor_name?: string;
+      /** @description True when a staff account recorded the entry; the wallet holder's own purchases and requests are false. */
+      actor_staff?: boolean;
     };
     WalletTopup: {
       id: string;
@@ -12464,7 +12477,9 @@ export interface components {
       amount_minor: string;
       currency: string;
       network: string;
+      /** @description Receiving address. Staff responses leave it empty unless the caller claimed this request and it is processing (card #570). */
       address: string;
+      /** @description Receiving memo. Staff responses leave it empty unless the caller claimed this request and it is processing (card #570). */
       memo: string;
       state: string;
       claimed_by: string;
@@ -12475,6 +12490,8 @@ export interface components {
       created_at: string;
       sent_at: string | null;
       person?: components["schemas"]["WalletPerson"];
+      /** @description The claiming staff member's alias, else display name. */
+      claimed_by_name?: string;
     };
     WalletDecision: {
       state: string;
@@ -33208,6 +33225,8 @@ export interface operations {
         user_id?: string;
         state?: string;
         withdrawal?: string;
+        /** @description Only requests claimed by the signed-in staff member. */
+        assigned?: "me";
       };
       header?: never;
       path?: never;

@@ -74,6 +74,9 @@
     font-size: var(--fs-body);
     color: var(--text-muted);
   }
+  .staff-lead[data-wide] {
+    max-inline-size: none;
+  }
   .page-heading-after:has(> .staff-lead) {
     margin-block-start: 10px;
   }
@@ -159,6 +162,40 @@
   }
   .staff-card-link:hover {
     color: var(--action-hover);
+  }
+
+  /* Standalone links reach the 44 px touch size below 1024 (DESIGN §4.5,
+     #570 designer round 1); links inside running text keep their line. */
+  @media (width < 1024px) {
+    :is(
+      .staff-link,
+      .staff-card-link,
+      .staff-links a,
+      .staff-facts dd > a,
+      .finance-facts dd > a,
+      .finance-cell > a,
+      .finance-actions > a:not(.btn),
+      .finance-link-button,
+      .finance-toolbar > a
+    ) {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 44px;
+    }
+    /* A fact link grows its touch area without making its row taller. */
+    :is(.staff-facts, .finance-facts) dd > a {
+      margin-block: -11px;
+    }
+  }
+  /* Phone cards end-align values: a link in a value cell follows the text
+     instead of stretching to the column start. Prose cells read start. */
+  @media (width < 768px) {
+    :where(.staff-t td + td) .finance-cell > a {
+      align-self: flex-end;
+    }
+    [data-prose] .finance-cell > a {
+      align-self: flex-start;
+    }
   }
 
   /* Queue tiles: one column on phones, four from 768. */
@@ -283,6 +320,8 @@
     font-size: var(--fs-small);
   }
   .staff-kpi-value {
+    /* Often a <dd>: drop the browser's 40 px start margin (designer round 1). */
+    margin: 0;
     font-size: var(--fs-kpi);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
@@ -315,6 +354,10 @@
   .staff-filter-id :is(.catalog-label, .ui-field) [type="text"] {
     direction: ltr;
     font-family: var(--font-mono);
+  }
+  /* The hint is prose in the reader's language, not an ID. */
+  .staff-filter-id input::placeholder {
+    font-family: var(--font-sans);
   }
   /* In-table links read as links (board: --text, underlined); task
      links are the board's jade .link. */
@@ -413,6 +456,18 @@
   .staff-t td[data-label=""]::before {
     display: none;
   }
+  /* Prose cells (activity details) read start-aligned under their label. */
+  @media (width < 768px) {
+    .staff-t td[data-prose] {
+      text-align: start;
+    }
+    .staff-t td[data-prose]::before {
+      display: block;
+      float: none;
+      max-inline-size: none;
+      margin-block-end: 2px;
+    }
+  }
   .staff-t td > :is(div, span) {
     max-inline-size: 100%;
   }
@@ -447,6 +502,11 @@
     align-items: center;
     column-gap: var(--space-1);
     min-block-size: 44px;
+  }
+  /* In label/value cards a 44 px link's text sits on its label's line
+     (designer round 1); the touch area keeps its size. Reset from 1280. */
+  .staff-t :where(td:not(:first-child) > a):not(.btn) {
+    margin-block: -11px;
   }
   /* A task reference moves whole, never broken mid-ID. */
   .staff-t :where(td > a) > .staff-mono {
@@ -696,6 +756,10 @@
     .staff-kpis {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+    /* Two tiles share the row in equal halves, as the wallet board draws. */
+    .staff-kpis-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
     .staff-filter-select {
       flex: 0 0 220px;
     }
@@ -717,8 +781,9 @@
       max-inline-size: none;
       margin: 0;
     }
-    .staff-t td:first-child,
-    .staff-t td[data-label=""] {
+    /* Action cells keep the grid, so the action sits in the value column
+       as the board draws it (designer round 1). */
+    .staff-t td:first-child {
       display: block;
     }
     .staff-t td + td .staff-cell,
@@ -731,6 +796,18 @@
   }
 
   @media (min-width: 1280px) {
+    /* A record's facts in four columns, as the agreement board draws them. */
+    .staff-facts-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .staff-t :where(td:not(:first-child) > a):not(.btn) {
+      margin-block: 0;
+    }
+    /* Cells are table cells again: undo the 768 grid's start alignment so
+       end-aligned money fills its column (impeccable round 1). */
+    .staff-t td > * {
+      justify-self: auto;
+    }
     .staff-t {
       display: table;
     }

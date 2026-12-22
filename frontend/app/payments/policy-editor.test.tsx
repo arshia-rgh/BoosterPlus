@@ -31,6 +31,7 @@ afterEach(() => {
 });
 const settings: Settings = {
   version: 1,
+  updated_at: "2026-12-19T09:00:00Z",
   configured: true,
   enabled: false,
   published: null,
@@ -54,12 +55,12 @@ const settings: Settings = {
     window_minutes: 30,
   },
 };
-function mount(done = vi.fn(), expand = true) {
+function mount(done = vi.fn(), expand = true, value = settings) {
   const router = createMemoryRouter(
     [
       {
         path: "/admin/finance",
-        element: <PaymentPolicyEditor settings={settings} done={done} />,
+        element: <PaymentPolicyEditor settings={value} done={done} />,
       },
       { path: "/admin/orders", element: <h1>Orders</h1> },
     ],
@@ -108,14 +109,21 @@ it("publishes only a reviewed saved draft and uses the acknowledged revision des
   expect(
     screen.getByRole("region", { name: "Saved policy customer preview" }),
   ).toHaveFocus();
-  expect(
-    screen.getByRole("button", { name: "Publish payment policy" }),
-  ).toBeDisabled();
-  fireEvent.click(
-    screen.getByLabelText(
-      "I reviewed these exact saved payment and remedy terms for customers",
-    ),
+  // DESIGN §6.9: the button stays enabled; a missing tick shows on the box.
+  const box = screen.getByLabelText(
+    "I reviewed these exact saved payment and remedy terms for customers",
   );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Publish payment policy" }),
+  );
+  expect(await screen.findByText("Tick this box to continue.")).toBeVisible();
+  expect(box).toHaveAttribute("aria-invalid", "true");
+  await waitFor(() => {
+    expect(box).toHaveFocus();
+  });
+  expect(post).toHaveBeenCalledTimes(1);
+  fireEvent.click(box);
+  expect(screen.queryByText("Tick this box to continue.")).toBeNull();
   fireEvent.click(
     screen.getByRole("button", { name: "Publish payment policy" }),
   );
@@ -250,44 +258,32 @@ it("explains invalid fields before posting, focuses the first error and preserve
   ).not.toBeInTheDocument();
 });
 
-it("starts compact, retains nested remedy drafts and reveals the invalid remedy before save", async () => {
+it("shows every remedy open, counts the one to review and focuses it before save", async () => {
+  // #570 (AdmFinPolicy): the groups are open fields, not disclosures.
   mount(vi.fn(), false);
-  const groups = document.querySelectorAll<HTMLElement>(".policy-editor-group");
-  expect(groups).toHaveLength(3);
-  expect([...groups].every((group) => !group.hasAttribute("data-open"))).toBe(
-    true,
-  );
+  expect(document.querySelectorAll(".policy-group")).toHaveLength(3);
+  expect(document.querySelector(".policy-group .disclosure")).toBeNull();
   const first = remedyLabels[0];
   const field = screen.getByLabelText(first[1]);
-  const row = field.closest<HTMLElement>(".disclosure");
-  const group = row?.parentElement?.closest<HTMLElement>(".disclosure");
-  const groupToggle = group?.querySelector(":scope > .disclosure-trigger");
-  const rowToggle = row?.querySelector(":scope > .disclosure-trigger");
-  if (!row || !group || !groupToggle || !rowToggle)
-    throw new Error("Remedy disclosures missing");
-  fireEvent.click(groupToggle);
-  fireEvent.click(rowToggle);
+  expect(field).toBeVisible();
+  const head = screen.getByRole("heading", {
+    name: "Service remedies",
+  }).parentElement;
+  if (!head) throw new Error("Remedies heading missing");
   fireEvent.change(field, { target: { value: "Short draft" } });
-  fireEvent.click(rowToggle);
-  fireEvent.click(groupToggle);
-  expect(field).toHaveValue("Short draft");
-  expect(groupToggle).toHaveTextContent("1 need review");
+  expect(head).toHaveTextContent("1 need review");
   fireEvent.click(screen.getByRole("button", { name: "Save policy draft" }));
   await waitFor(() => {
     expect(field).toHaveFocus();
   });
-  expect(groupToggle).toHaveAttribute("aria-expanded", "true");
-  expect(rowToggle).toHaveAttribute("aria-expanded", "true");
-  expect(group).toHaveAttribute("data-open");
-  expect(row).toHaveAttribute("data-open");
   expect(post).not.toHaveBeenCalled();
   fireEvent.change(field, {
     target: { value: "Complete reviewed remedy terms remain here." },
   });
-  expect(groupToggle).toHaveTextContent("Complete");
-  expect(groupToggle).not.toHaveTextContent("error");
+  expect(head).toHaveTextContent("Complete");
+  expect(head).not.toHaveTextContent("error");
 });
-it("keeps exact saved-preview consent when only disclosure visibility changes", () => {
+it("drops saved-preview consent as soon as the draft changes", () => {
   mount(vi.fn(), false);
   fireEvent.click(
     screen.getByRole("button", { name: "Preview saved payment policy" }),
@@ -297,14 +293,29 @@ it("keeps exact saved-preview consent when only disclosure visibility changes", 
       "I reviewed these exact saved payment and remedy terms for customers",
     ),
   );
-  const toggle = document.querySelector(
-    ".policy-editor-group > .disclosure-trigger",
-  );
-  if (!toggle) throw new Error("Wording summary missing");
-  fireEvent.click(toggle);
-  fireEvent.click(toggle);
   expect(
     screen.getByRole("button", { name: "Publish payment policy" }),
   ).toBeEnabled();
+  fireEvent.change(screen.getByLabelText("Policy title"), {
+    target: { value: "Edited title" },
+  });
+  expect(
+    screen.queryByRole("button", { name: "Publish payment policy" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Preview saved payment policy" }),
+  ).toBeDisabled();
   expect(post).not.toHaveBeenCalled();
+});
+
+// #570 (Q13): the policy card states when the draft was last saved; the
+// seed revision (1) was never saved, so it shows no date.
+it.each([
+  [1, false],
+  [2, true],
+])("shows when the policy was last saved (revision %i)", (version, shown) => {
+  mount(vi.fn(), false, { ...settings, version });
+  expect(
+    document.querySelector('time[datetime="2026-12-19T09:00:00Z"]') !== null,
+  ).toBe(shown);
 });

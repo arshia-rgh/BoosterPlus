@@ -1,0 +1,462 @@
+/* Staff finance views rebuilt to the canvas (card #570): cards, ledger
+   tables and the evidence dialog. Shared table, pill and card rules live in
+   admin/staff-page.css. No motion here: every view sits next to money. */
+@layer features {
+  .finance-page {
+    gap: var(--space-6);
+  }
+  /* A view kept mounted while hidden (Refunds, Seller earnings). */
+  .finance-view {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-inline-size: 0;
+  }
+  .finance-view[hidden] {
+    display: none;
+  }
+  .finance-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+  /* Board `.between`: the title and its tools share one centred line. */
+  .finance-card > .staff-card-head {
+    align-items: center;
+  }
+  .finance-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-inline-size: 0;
+  }
+  /* A signed amount never splits; its name may take the line above. */
+  .finance-cell .money {
+    white-space: nowrap;
+  }
+  /* A link is only as wide as its text; phone cards may still end-align it. */
+  :where(.finance-cell) > a {
+    align-self: flex-start;
+  }
+  .finance-loading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-subtle);
+  }
+  .finance-facts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px var(--space-6);
+    margin: 0;
+  }
+  .finance-facts > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-inline-size: 0;
+  }
+  .finance-facts dt {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .finance-facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .finance-evidence-item {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .finance-evidence-item + .finance-evidence-item {
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--line);
+  }
+  /* The board's plain link inside a dialog ("Use payment … for
+     reconciliation"): text, not a button shape. */
+  .finance-link-button {
+    justify-self: start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .finance-link-button:hover {
+    color: var(--action-hover);
+  }
+  /* Board `.between` under a card head: a segmented switch and its tool. */
+  .finance-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  /* The admin shell spaces every segmented control 16px apart; here the
+     toolbar, card head or field gap owns the spacing (board rhythm). */
+  .admin-app .finance-page .segmented-control {
+    margin-block: 0;
+  }
+  /* Card-head notes keep a reading measure (DESIGN §2.3). */
+  .finance-page .staff-card-title > p {
+    max-inline-size: 62ch;
+  }
+  /* Record references read as links, as on the board. */
+  .finance-payout .finance-cell > a {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .finance-empty {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .finance-empty > p {
+    margin: 0;
+  }
+  /* The Find panel's hint and button keep the form's gap at every width. */
+  .reconcile-find {
+    display: grid;
+    row-gap: var(--space-2);
+  }
+  @media (width < 768px) {
+    /* Two-option switches stack, each option full width, instead of a
+       ragged wrap (Withdrawals, Reconciliation, settings). */
+    .finance-page .segmented-control:not(.finance-identity) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      inline-size: 100%;
+    }
+    /* Small buttons keep the 44px touch rule below 1024 (DESIGN §4.5). */
+    .finance-page .btn[data-size="sm"] {
+      min-block-size: 44px;
+    }
+  }
+  @media (width < 1024px) {
+    .finance-page .btn[data-size="sm"] {
+      min-block-size: 44px;
+    }
+  }
+  @media (width < 480px) {
+    .reconcile-find .btn {
+      inline-size: 100%;
+    }
+  }
+  /* A back link with its arrow icon (Wallet detail). */
+  .finance-toolbar > a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  /* Three identity options on a phone: "both" across the top, Customers and
+     Boosters as equal halves below, rather than a ragged wrap. */
+  @media (width < 768px) {
+    .finance-identity {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      inline-size: 100%;
+    }
+    .finance-identity > button:first-child {
+      grid-column: 1 / -1;
+    }
+  }
+  .finance-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .finance-claimed {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin: 0;
+  }
+  .finance-address {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+  .finance-hash {
+    overflow-wrap: anywhere;
+  }
+  .finance-rule {
+    margin: 0;
+    border: 0;
+    border-block-start: 1px solid var(--line);
+  }
+  .finance-form {
+    display: grid;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .finance-form .finance-cell {
+    gap: var(--space-2);
+    align-items: flex-start;
+  }
+  /* Board: the settings column stops at 720 px, gaps of 20 px. */
+  .finance-settings {
+    max-inline-size: 720px;
+    gap: 20px;
+  }
+  .finance-label {
+    color: var(--text);
+    font-size: var(--fs-small);
+    font-weight: 500;
+  }
+  /* Wallet settings: the two minimums side by side from 768 px. */
+  .finance-minimums {
+    display: grid;
+    gap: var(--space-4);
+  }
+  @media (min-width: 768px) {
+    .finance-minimums {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  /* Reconciliation facts: two columns from 768 px (board dl grid). */
+  @media (min-width: 768px) {
+    .reconcile-facts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  /* Board: the Inspect button sits on the ID field's row from 768 px. The
+     field's wrapper gives way so its label, input and hint join the grid. */
+  @media (min-width: 768px) {
+    .reconcile-find {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: var(--space-3);
+      row-gap: var(--space-2);
+    }
+    .reconcile-find > .catalog-label {
+      display: contents;
+    }
+    .reconcile-find > .catalog-label > * {
+      grid-column: 1;
+    }
+    .reconcile-find > .finance-actions {
+      grid-column: 2;
+      grid-row: 2;
+      align-self: center;
+    }
+  }
+  /* A hidden finance region stays hidden whatever its display. */
+  .finance-split[hidden],
+  .finance-card[hidden] {
+    display: none;
+  }
+  .finance-error {
+    margin: 0;
+    color: var(--danger);
+  }
+  /* Board `.grid` of two filter fields: equal columns. */
+  .finance-filters .staff-filter-search,
+  .finance-filters .staff-filter-select {
+    flex: 1 1 240px;
+    min-inline-size: 0;
+  }
+  /* Deposits: the two filters and Refresh share one row. */
+  .finance-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+  }
+  .finance-filter-row > .staff-filters {
+    flex: 1 1 480px;
+  }
+  .finance-plain {
+    margin: 0;
+  }
+  /* Board `.panel`: a sunken box inside a card. */
+  .finance-panel {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  /* Agreement: Pay actions beside History from 1024 (board `.grid`). */
+  .finance-split {
+    display: grid;
+    gap: var(--space-6);
+    min-inline-size: 0;
+  }
+  @media (width >= 1024px) {
+    .finance-split {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+    }
+  }
+  .finance-toolbar > .finance-actions:last-child {
+    margin-inline-start: auto;
+  }
+  /* Reconcile: "Find provider record" sits in the board's sunken panel. */
+  .reconcile-find-panel {
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  /* Wallet records: the board's text-coloured, underlined links. */
+  .finance-records a:not(.btn),
+  .reconcile-facts a {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .finance-nowrap,
+  .finance-receipt {
+    white-space: nowrap;
+  }
+  /* On phone cards the receipt link has its own line, so no "·" is left over. */
+  @media (width < 768px) {
+    .finance-receipt {
+      display: block;
+    }
+    .finance-receipt > span {
+      display: none;
+    }
+  }
+  .finance-list {
+    display: grid;
+    gap: var(--space-3);
+  }
+  /* Seller earnings row: facts, then pills and Review payout. */
+  .finance-payout {
+    align-items: center;
+  }
+  /* Long states and translations stack below 1280 and wrap above it; the
+     facts always keep a readable column. */
+  @media (width >= 1280px) {
+    .finance-payout {
+      grid-template-columns: minmax(16rem, 1fr) minmax(0, auto);
+    }
+    .finance-payout > .finance-actions {
+      justify-content: flex-end;
+    }
+  }
+  /* A credit grant has one short button, which stays at the row's end. */
+  @media (width >= 768px) {
+    .finance-payout:has(> .btn) {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+  }
+  /* One payout pill is a whole sentence: it wraps on phones instead of
+     running out of its tint (the DESIGN §6.6 record-header form). */
+  @media (width < 768px) {
+    .finance-payout .list-pill {
+      border-radius: var(--radius-lg);
+      white-space: normal;
+    }
+  }
+  .finance-panel > p {
+    margin: 0;
+  }
+  @media (min-width: 768px) {
+    .finance-facts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}
+
+/* impeccable round 1. */
+@layer features {
+  /* The tab row scrolls, so an outset ring would be clipped. */
+  .finance-tabs > a:focus-visible {
+    outline-offset: -2px;
+  }
+  /* The order record's two-line h1 rule also matched this header (the h1
+     is the first child of the heading's text column). */
+  .page-heading:has(~ .finance-page) > * > :first-child {
+    min-block-size: auto;
+  }
+  .finance-panel.order-detail-disclosure {
+    box-shadow: none;
+  }
+  /* "Order <ref>": one underline across both fonts. */
+  .finance-page a:has(> .staff-mono) {
+    text-underline-position: under;
+  }
+  .finance-page a .staff-mono {
+    text-decoration: none;
+  }
+  /* Record links are text-coloured, as the tables and boards draw them. */
+  .finance-page
+    :is(
+      .staff-facts dd > a,
+      .finance-facts dd > a,
+      .finance-toolbar > :not(a) :where(a:not(.btn))
+    ) {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .finance-page
+    :is(
+      .staff-facts dd > a,
+      .finance-facts dd > a,
+      .finance-toolbar > :not(a) :where(a:not(.btn))
+    ):where(:hover) {
+    color: var(--action-hover);
+  }
+  /* The request under review sits on surface-2, like a selected rail row. */
+  .finance-page :is(tr[aria-current="true"], tr[aria-current="true"] > td) {
+    background: var(--surface-2);
+  }
+  :where(:dir(rtl)) .finance-page input[inputmode] {
+    text-align: right;
+  }
+  /* Grant spending credit: plain field groups, 560 px (§4.4). */
+  .workspace-detail-dialog:has(.finance-grant) {
+    max-inline-size: min(560px, calc(100vw - 1rem));
+  }
+  .finance-grant fieldset {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .finance-grant legend {
+    margin-block-end: var(--space-2);
+    padding: 0;
+    font-size: var(--fs-control);
+    font-weight: 500;
+  }
+  .finance-grant,
+  .finance-grant > fieldset {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .finance-grant .finance-actions {
+    justify-content: flex-end;
+  }
+  /* Dialog actions stack full width on phones (DESIGN §6). */
+  @media (width < 480px) {
+    .finance-grant .finance-actions {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+}

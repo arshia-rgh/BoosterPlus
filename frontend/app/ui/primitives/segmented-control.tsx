@@ -6,6 +6,8 @@ export type SegmentedOption<T extends string> = {
   label: ReactNode;
   /** The region this option shows, when the segments switch views in place. */
   controls?: string | undefined;
+  /** An option a rule rules out for now; a hint beside says why. */
+  disabled?: boolean | undefined;
 };
 
 /**
@@ -38,6 +40,7 @@ export function SegmentedControl<T extends string>({
           type="button"
           aria-pressed={value === option.value}
           aria-controls={option.controls}
+          disabled={option.disabled}
           onClick={() => {
             onChange(option.value);
           }}

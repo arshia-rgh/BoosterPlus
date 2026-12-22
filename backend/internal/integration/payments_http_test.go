@@ -167,8 +167,8 @@ func TestPaymentsPolicyRevisionAndRecentFactors(t *testing.T) {
 	changed := input
 	changed.Data.Text = "Updated synthetic customer agreement for a later policy."
 	next, err := f.store.SavePolicy(ctx, f.base.admin, changed)
-	if err != nil || next.Published.ID == f.policy.ID {
-		t.Fatal("policy overwrite", err)
+	if err != nil || next.Published.ID == f.policy.ID || next.UpdatedAt.IsZero() {
+		t.Fatal("policy overwrite or missing save time (card #570)", err)
 	}
 	if _, err = f.store.SavePolicy(ctx, f.base.admin, input); !errors.Is(err, payments.ErrConflict) {
 		t.Fatal("stale policy revision", err)
