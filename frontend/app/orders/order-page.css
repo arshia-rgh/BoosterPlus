@@ -631,10 +631,6 @@
   :is(.op-receipt, .op-pay-wallet) .op-actions .btn {
     text-decoration: none;
   }
-  /* A paused or blocked Pay keeps a visible edge on the raised card. */
-  .op-pay :is(.btn, .button):is(:disabled, [aria-disabled="true"]) {
-    box-shadow: inset 0 0 0 1px var(--line);
-  }
   .op-pay-history {
     display: flex;
     flex-direction: column;

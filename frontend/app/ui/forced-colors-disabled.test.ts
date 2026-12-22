@@ -22,8 +22,8 @@ it("greys busy and aria-disabled buttons in forced colors", () => {
   expect(rule?.[1]).toMatch(/^\s*opacity: 1;/m);
 });
 
-// The two `:disabled`-only button rules also match aria-disabled now.
-it("treats aria-disabled like disabled in the chat form and Pay card", () => {
+// The chat form's `:disabled`-only button rule also matches aria-disabled now.
+it("treats aria-disabled like disabled in the chat form", () => {
   const forms = uncommented(
     readFileSync("app/support/forms/forms.css", "utf8"),
   );
@@ -31,9 +31,4 @@ it("treats aria-disabled like disabled in the chat form and Pay card", () => {
     '.chat-form-dialog button:is(:disabled, [aria-disabled="true"]) {',
   );
   expect(forms).not.toMatch(/:hover:not\(:disabled\)/);
-  expect(
-    uncommented(readFileSync("app/orders/order-page.css", "utf8")),
-  ).toContain(
-    '.op-pay :is(.btn, .button):is(:disabled, [aria-disabled="true"]) {',
-  );
 });

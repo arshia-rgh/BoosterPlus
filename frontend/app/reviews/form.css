@@ -34,7 +34,7 @@
   .purchase-review-panel {
     scroll-margin-top: var(--space-4);
   }
-  .btn.review-withdraw {
+  .btn.review-withdraw:not(:disabled) {
     color: var(--danger);
   }
 }

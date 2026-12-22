@@ -22,7 +22,7 @@
     gap: var(--space-3);
     margin-block-start: var(--space-2);
   }
-  .leave-prompt .leave-prompt-leave {
+  .leave-prompt .leave-prompt-leave:not(:disabled) {
     color: var(--danger);
   }
   .leave-prompt-actions > .btn {
