@@ -96,8 +96,8 @@ motion:
 
 | Source | What it holds | Version read for this file |
 |---|---|---|
-| Canvas **PLAYORA redesign**, <https://claude.ai/artifact/VQYaFaqtKLV4UHpENpEwCN> | Every page and flow: 107 pages, each as a desktop (1440 px), tablet (768 px) and phone (390 px) board, plus the flows map, shared states and the colour-and-motion board. Press Play on a board to use it; dashed "Board state" strips are design-only switches. | `1797941981-8ac5` |
-| Design system **PLAYORA**, <https://claude.ai/artifact/7Tdq4h12Hw8rcxpRHAPYDK> | **The source of tokens and components**: `tokens.json`, the component previews and `components/bundle.css` (the rules the canvas is drawn with, class names on a `.pl` root), the logos, the game art index and its README. | `1797941955-c6bb` |
+| Canvas **PLAYORA redesign**, <https://claude.ai/artifact/VQYaFaqtKLV4UHpENpEwCN> | Every page and flow: 107 pages, each as a desktop (1440 px), tablet (768 px) and phone (390 px) board, plus the flows map, shared states and the colour-and-motion board. Press Play on a board to use it; dashed "Board state" strips are design-only switches. | `1797949110-a6e2` |
+| Design system **PLAYORA**, <https://claude.ai/artifact/7Tdq4h12Hw8rcxpRHAPYDK> | **The source of tokens and components**: `tokens.json`, the component previews and `components/bundle.css` (the rules the canvas is drawn with, class names on a `.pl` root), the logos, the game art index and its README. | `1797949098-1de8` |
 
 Prices, balances, names, counts and terms on the canvas are placeholders in brackets (`USD [PRICE]`, `[COUNT]`, `[Booster name]`). They are never figures to ship: every amount, count, state and promise comes from application data or is not shown (§13.1).
 
@@ -176,7 +176,7 @@ The design system's `tokens.json` (`type`) is the source. Fluid sizes are given 
 
 | Token | Size | Line height | Weight | Width | Tracking | Use |
 |---|---|---|---|---|---|---|
-| `--fs-display` | 36; 72 from 768 | 1.02 | 560 | 118% | −0.045em | Home and game hub h1 only |
+| `--fs-display` | 36; 72 from 768 | 1.02 | 560 | 118% | −0.045em | Home and game hub h1 only; the home one shrinks where a word would not fit (§12) |
 | `--fs-h1` | 32 → 48 | 1.08 | 560 | 112% | −0.03em | Storefront page h1 |
 | `--fs-numeral` | 40 → 56 | 1 | 560 | — | 0 | Tile plate numerals only (diamond amounts, skin counts), tabular |
 | `--fs-h2` | 24 → 32 | 1.15 | 560 | 106% | −0.015em | Section headings, record titles, buy-panel prices |
@@ -458,7 +458,7 @@ The canvas's layout breakpoints are **768, 1024 and 1280 px** (the responsive ru
 | Tabs | 48 px tall |
 | Segmented options | at least 38 px inside a 4 px track |
 | Chips | 40 px |
-| Status pill | 26 px |
+| Status pill | 26 px; taller when a long status wraps (§6.6) |
 | Count badge | 20 px |
 | Checkbox | 22 px, in a full-width row |
 | Switch | 48 × 28 px |
@@ -480,10 +480,10 @@ Every touch target outside running text is at least 44 × 44 px; every pointer t
 | `--radius-xs` | 4 px | The smallest nested radius |
 | `--radius-sm` | 8 px | Buttons, inputs, chips' inner parts, menu items, segment options, rail thumbnails |
 | `--radius-md` | 12 px | Large buttons, panels inside cards, notices, tables, toasts, menus, art cards and pictures, the segmented track |
-| `--radius-lg` | 16 px | Cards, dialogs, empty states, collage tiles, rank tiles, the composer |
+| `--radius-lg` | 16 px | Cards, dialogs, empty states, collage tiles, rank tiles, the composer, status pills that may wrap (§6.6) |
 | `--radius-xl` | 24 px | Large media cards and game collages |
 | `--radius-portal` | 28 px | The home hero portal only |
-| `--radius-pill` | 999 px | Status pills, chips, count badges, switches, the Google button |
+| `--radius-pill` | 999 px | One-line status pills, chips, count badges, switches, the Google button |
 
 A nested radius is the outer radius minus the padding, never below 4. Buttons are never pills.
 
@@ -556,7 +556,7 @@ Universal rules: visible focus ring `outline: 2px solid var(--focus); outline-of
 |---|---|
 | **Variants** | `primary` (`.btn.p`): `--action` fill, `--on-action` text, weight 600; hover `--action-hover`. `secondary` (`.btn.s`): `--surface-1` fill, `--text`, 1 px `--line-strong` ring; hover `--surface-2` and `--line-hover`. `ghost` (`.btn.g`): transparent, `--text-muted`; hover `--surface-2` and `--text`; for toolbars and tertiary actions. `danger` (`.btn.d`): transparent, `--danger` text and 1 px ring; hover a 12% danger tint |
 | **Sizes** | `sm` 36 px (padding 12, 14 px text) · default 44 px (padding 18, 15 px) · `lg` 52 px (padding 24, 16 px, `--radius-md`). Icon buttons are square (44 × 44) with an accessible name |
-| **States** | hover (`--duration-fast`) · pressed `scale(0.98)` · focus-visible ring · disabled: `--surface-2` fill, `--text-subtle` text, a 1 px `--line` edge on every page, so it still reads as a button on a dialog or panel of the same fill; ghost: no edge, `--text-muted` at 45% opacity (both: owner, 22 December 2026, #739; only the edge is built, on staff pages since #694), with the reason visible nearby · busy: the split-portal ring (§6.6) beside the words, `--surface-2` fill with a 1 px `--line-strong` edge, never jade (a busy ghost has no fill and no edge, at full opacity); same width, clicks ignored, keyboard focus kept (`aria-busy` and `aria-disabled`, not `disabled`) (#637, #681) |
+| **States** | hover (`--duration-fast`) · pressed `scale(0.98)` · focus-visible ring · disabled: `--surface-2` fill, `--text-subtle` text, a 1 px `--line` edge on every page, so it still reads as a button on a dialog or panel of the same fill; ghost: no edge, `--text-muted` at 45% opacity with no fill; every variant turns grey, `danger` too (all: owner, 22 December 2026, #739); the reason is visible nearby · busy: the split-portal ring (§6.6) beside the words, `--surface-2` fill with a 1 px `--line-strong` edge, slightly stronger than a disabled button's (owner, 22 December 2026, #739), never jade (a busy ghost has no fill and no edge, at full opacity); same width, clicks ignored, keyboard focus kept (`aria-busy` and `aria-disabled`, not `disabled`) (#637, #681) |
 | **Rules** | **One primary per view.** `danger` is for destructive actions on a whole record and for "Discard" or "Leave" in a leave prompt; removing one row is `secondary` `sm` (#636, #695). Labels follow §8.4. `<a>` for navigation, `<button>` for actions. There is no money variant: the header wallet button is a secondary button whose balance is champagne |
 
 **Not-yet-valid primary** (invariant 16): where the form can explain what is missing (a consent box not ticked, a field not filled, a climb not valid), the button stays enabled; pressing it shows the error at the field and moves focus there. A button is disabled only when the action is truly impossible (short balance, paused checkout, frozen wallet), with the reason shown beside it.
@@ -612,7 +612,7 @@ Error                         ← 13 px --danger, under the control, in aria-des
 
 | Component | Spec |
 |---|---|
-| **Pill** (`.pill`) | 26 px, `--radius-pill`, 13 px / 500, padding 0 10, `white-space: nowrap`; variants `act`, `warn`, `bad`, `info` and neutral (§3.6). Top-aligned in cards. The order record header's status pill takes `--radius-lg` and may wrap when it cannot fit (§9, card #673) |
+| **Pill** (`.pill`) | 26 px, `--radius-pill`, 13 px / 500, padding 2 10; variants `act`, `warn`, `bad`, `info` and neutral (§3.6). Top-aligned in cards. **A status that does not fit on one line wraps** to a second line, or a third on the narrowest phones: at least 26 px high, `--radius-lg` corners, centred, lines of even length. In a list row it first drops below the text beside it. This holds on the site and in the staff panels: cards, page headers, and lists on phones and tablets. Tables on wide screens (from 1280 px) keep one line (owner, 22 December 2026, cards #564 and #673). Built so far in the order record header and, on phones, in the staff finance payout rows (there not yet centred or with even lines); #564 adds "Your requests" |
 | **Dot** (`.dot`) | 8 px circle: `ok` `--success`, `warn`, `bad`, `info`, neutral `--text-subtle`; always beside a word |
 | **Count badge** (`.badge`) | 20 px pill, `--action` fill, `--on-action`, 12 px / 700; unread counts in navigation |
 | **Discount badge** | A jade label (§3.5), "[DISCOUNT] off", beside the struck old price and the new champagne price (invariant 6) |
@@ -679,7 +679,7 @@ Error                         ← 13 px --danger, under the control, in aria-des
 One component (`catalog/rank-ladder.tsx`) on the home climb band, the configurator's Goal step and anywhere a climb is chosen. Version 2's horizontal emblem track, the 84 px pitch and the home "focal pair" (RANK251, §15.10) end when those pages are rebuilt to the canvas.
 
 - **Editing switch:** a segmented control **Now / Goal** with a live hint under it ("Choose your current rank", then "Choose your goal"). It starts on Now and moves to Goal after Now is chosen, and says so politely.
-- **Tiles** (`.rk`): one tile per rank of the game, in one row at 1024 and wider, **5 columns from 768 to 1023, 2 columns below 768** (where a tile becomes a row: emblem at the start, name and tag beside it). Each tile: the rank's emblem (smaller below 1024), its name (14 px / 500), on its tier's `--rank-tint-*`, `--radius-lg`. Built as a native radio group per endpoint; keyboard arrows move within it.
+- **Tiles** (`.rk`): one tile per rank of the game, in one row at 1024 and wider, **5 columns from 768 to 1023, 2 columns below 768** (where a tile becomes a row: emblem at the start, name and tag beside it; on the home page one column with enlarged text, §12). Each tile: the rank's emblem (smaller below 1024), its name (14 px / 500), on its tier's `--rank-tint-*`, `--radius-lg`. Built as a native radio group per endpoint; keyboard arrows move within it.
 - **Marks:** the Now tile has a 2 px `--rank-1` ring and a "Now" tag in `--rank-1`; the Goal tile a 2 px `--action` ring and a jade "Goal" tag; tiles between them a 1 px `--line-strong` ring. Above the tiles (from 1024) a ramp line at 25% and a span bar from `--rank-1` to `--action` light the climb. A rank at or below Now is disabled as a goal (38% opacity); the current Now tile is never a goal target.
 - **Hover:** an enabled tile rises 3 px and its ring draws over 200 ms (§10.3). Nothing moves under reduced motion.
 - **Summary card** ("Your climb"): From, To (jade), "Estimate" in champagne; on the home page "Priced in the next step" (owner, 14 December 2026, card #559; open point in §15.17), "Not reserved. Price and availability are confirmed when you continue.", and "Build this climb". It never moves (§10.2).
@@ -802,7 +802,7 @@ Rank recaps use "Epic II ★1 → Mythic ★1"; plurals come from the locale (`I
 | Empty, first time | `.empty`: say what will appear and give one way forward ("No orders yet" · "Explore games"). Inside a card a one-line muted panel is enough |
 | Empty, filtered | Always offer "Clear filters" |
 | Could not load | The page keeps its title. One `bad` notice (`role="alert"`) has the page's own sentence ("This request didn't load."), a secondary small "Try again" and, where there is one, a mono reference (#654) |
-| Staff editor on a phone | Below 768 the forms are hidden and a warning notice under the record's own title says "Editing needs a larger screen. Open this page on a computer to make changes." Lists, search and history stay (R-088, #655) |
+| Staff editor on a phone | Below 768 the forms are hidden and a neutral notice with a warning-coloured icon, under the record's own title, says "Editing needs a larger screen. Open this page on a computer to make changes." Lists, search and history stay (R-088, #655) |
 | Paused by PLAYORA | An info notice ("Payments are paused. Your order is saved…"); never implies a payment went through; never simulated |
 | Needs your action | A warning notice with one action named for what it does ("You need USD [AMOUNT] more." · "Top up") |
 | Verify to continue | The verify dialog (§6.9) |
@@ -934,6 +934,8 @@ CSP: no inline styles in SSR (dynamic values through CSSOM `setProperty` after h
 ## 12. Responsive adaptations
 
 Breakpoints: **768, 1024 and 1280** carry the agreed rules; 480, 1200 and 1440 are the narrower uses listed in §4.3. All are `min-width` in code; the "below" rules here are the base styles that the `min-width` rules override.
+
+**Small phones and enlarged text** (what §9 asks for at 320 px and 200% text; owner, 22 December 2026, card #810). The boards show 390, 768 and 1440 px at normal text size. The home display line keeps its size (36; 72 from 768) while its longest word fits, and otherwise takes the largest size that fits, never below `--fs-h3`; in Japanese this also gives 70 instead of 72 at 1024 px. Separately, when the portal is narrower than 18rem (21.1rem in Russian; rem, so enlarged text counts), the copy moves from 40 to 20 px from the portal's edges and the state label goes below Pause. With enlarged text on a phone the home page's rank ladder may show one rank a row; at normal text size it keeps two columns. Larger text never makes the headline smaller.
 
 | Area | Below 768 | 768–1023 | 1024–1279 | 1280 and wider |
 |---|---|---|---|---|
@@ -1085,9 +1087,9 @@ The one list of open owner decisions (it replaces version 2's §15.2, the open i
 
 ## Appendix — sources
 
-- The canvas **PLAYORA redesign**, version `1797941981-8ac5`, and the **PLAYORA design-system artifact**, version `1797941955-c6bb` (§0).
+- The canvas **PLAYORA redesign**, version `1797949110-a6e2`, and the **PLAYORA design-system artifact**, version `1797949098-1de8` (§0).
 - Version 2 of this file, Direction C (27 November 2026): `git show ab38fc79:DESIGN.md`. Version 1: [review-2026-11-15/retired/DESIGN-2026-11-15.md](docs/redesign/review-2026-11-15/retired/DESIGN-2026-11-15.md).
 - Invariants: [00-audit.md](docs/redesign/00-audit.md) §5. Process: [DESIGN_CHANGE_GATE.md](docs/redesign/DESIGN_CHANGE_GATE.md); owner decisions and releases in [AGENTS.md](AGENTS.md); the card for this version: #554.
 - Owner and review records of version 2: [owner-answers.md](docs/redesign/review-2026-11-15/owner-answers.md), [owner-decisions.md](docs/redesign/review-2026-11-15/owner-decisions.md), [register.md](docs/redesign/review-2026-11-15/register.md).
-- Brought up to date with the merged pages up to `main` 820b890a and the owner's answers up to 22 December 2026 (card #821).
+- Brought up to date with the merged pages up to `main` acbe43d5 and the owner's answers up to 22 December 2026 (card #821).
 - Contrast values in §3.4 come from the design-system token hex values with the WCAG 2.x relative-luminance formula (13 December 2026).
