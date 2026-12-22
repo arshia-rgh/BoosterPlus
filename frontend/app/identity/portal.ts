@@ -326,10 +326,12 @@ export function notifySession(
     );
 }
 /** This browser's own session has ended (not merely changed): drop secrets
- * on screen or in memory now, before the next session read answers. */
+ * on screen or in memory now, before the next session read answers. Every
+ * listener for a changed session hears it too. */
 export const signedOutEvent = "boosterplus:signed-out";
 export function notifySignedOut(portal: Portal) {
   window.dispatchEvent(new CustomEvent(signedOutEvent, { detail: { portal } }));
+  notifySession(portal);
 }
 export function sessionVerificationReason(
   event: Event,

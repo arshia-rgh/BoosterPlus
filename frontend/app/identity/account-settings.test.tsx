@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
+import CustomerActivity from "../account/activity";
 import Identity from "./identity";
 import { setMotionSetting } from "../ui/reduced-motion";
 import fixtures from "../../tests/fixtures/mfa/enrollment.json";
@@ -441,6 +442,53 @@ it("names sessions by browser and OS family, and Unknown device when both are un
   expect(screen.getByText("This device")).toBeVisible();
   expect(screen.getAllByText("Other session")).toHaveLength(3);
 });
+
+it.each([
+  ["keeps", "Sign out this session"],
+  ["clears", "Sign out this device"],
+  ["clears", "Sign out everywhere"],
+] as const)(
+  "%s the signed-in header after %s (card #818)",
+  async (effect, name) => {
+    const { fetcher } = open("sessions", { sessions: "labelled" });
+    let revoked = false;
+    const answer = fetcher.getMockImplementation();
+    fetcher.mockImplementation((url: string, options?: RequestInit) => {
+      if (!url.endsWith("/sessions/revoke"))
+        return (
+          answer?.(url, options) ?? Promise.reject(new Error("No fixture"))
+        );
+      revoked = true;
+      return Promise.resolve(new Response(null, { status: 204 }));
+    });
+    render(
+      <MemoryRouter initialEntries={["/account/sessions"]}>
+        <CustomerActivity />
+      </MemoryRouter>,
+    );
+    const account = { name: "Your account" };
+    expect(await screen.findByRole("button", account)).toBeVisible();
+    const [button] = await screen.findAllByRole("button", { name });
+    if (!button) throw new Error("Missing sign-out button");
+    fireEvent.click(button);
+    if (name === "Sign out everywhere")
+      fireEvent.click(
+        within(
+          await screen.findByRole("dialog", { name: "Sign out everywhere?" }),
+        ).getByRole("button", { name }),
+      );
+    await waitFor(() => {
+      expect(revoked).toBe(true);
+    });
+    // Lets the reply and the session read that follows it finish.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(screen.queryAllByRole("button", account)).toHaveLength(
+      effect === "keeps" ? 1 : 0,
+    );
+  },
+);
 
 it("lists this device first and asks before signing out everywhere", async () => {
   open("sessions");
