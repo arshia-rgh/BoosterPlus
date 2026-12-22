@@ -189,12 +189,18 @@ for (const role of ["booster", "administrator", "owner"] as const) {
       await expect(
         page.getByRole("heading", { name: "Today", level: 1 }),
       ).toBeVisible();
+      // Board ProToday: a new booster has no assignments, so Today shows one
+      // empty block. The pay card comes with the first assignment.
       await expect(
-        // Card #567 (board ProToday): the next session shares a card with pay.
-        page.getByRole("heading", { name: "Next session and pay", level: 2 }),
+        page.getByRole("heading", { name: "No active assignments.", level: 2 }),
       ).toBeVisible();
       await expect(
-        page.getByRole("link", { name: "All orders", exact: true }),
+        page
+          .getByRole("main")
+          .getByRole("link", { name: "My availability", exact: true }),
+      ).toHaveAttribute("href", "/booster/calendar");
+      await expect(
+        page.getByRole("link", { name: /Pick up where you left off/ }),
       ).toHaveAttribute("href", "/booster/orders");
     } else {
       await expectOverview(page);

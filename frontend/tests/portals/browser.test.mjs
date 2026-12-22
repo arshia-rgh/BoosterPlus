@@ -81,7 +81,8 @@ async function healthySignInScene(page) {
   await expect(page.locator(".sign-in-split")).toHaveCount(0);
   const artwork = (root) =>
     root
-      .locator("img")
+      // The build inlines the small logo file as a data: URL.
+      .locator("img:not(.brand-logo)")
       .evaluateAll((images) =>
         images
           .map((image) => new URL(image.currentSrc || image.src).pathname)
@@ -241,6 +242,25 @@ async function healthyPage(page, expectedPortal) {
     "The actual SSR CSS assets must load",
   );
 }
+// The admin h1 names the record. The Pro page's h1 is "Assigned order" and the
+// ID sits in the breadcrumb and the record's region name (card #567).
+async function recordTitle(page, title) {
+  if (title === "Order")
+    return expect(
+      page.getByRole("heading", { name: `${title} ${orderID}`, exact: true }),
+    ).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Assigned order",
+  );
+  await expect(
+    page
+      .getByRole("navigation", { name: "Breadcrumb" })
+      .getByText(`${title} ${orderID.slice(0, 8)}`, { exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(
+    page.getByRole("region", { name: `${title} ${orderID}`, exact: true }),
+  ).toBeVisible();
+}
 async function section(page, title, label, expected) {
   const record = page.getByRole("region", {
     name: `${title} ${orderID}`,
@@ -250,9 +270,7 @@ async function section(page, title, label, expected) {
   await expect(page).toHaveURL(
     new RegExp(`/orders/${orderID}\\?section=${expected}$`),
   );
-  await expect(
-    record.getByRole("heading", { name: `${title} ${orderID}`, exact: true }),
-  ).toBeVisible();
+  await recordTitle(page, title);
   await expect(
     record.getByRole("link", { name: label, exact: true }),
   ).toHaveAttribute("aria-current", "page");
@@ -458,10 +476,9 @@ test(
           await page.goto(origins.customer + "/login");
           await expect(page.locator(".sign-in-panel")).toHaveCount(1);
           await healthySignInScene(page);
-          await expect(page.locator(".google-sign-in img")).toHaveAttribute(
-            "src",
-            "/brand/google-signin.png",
-          );
+          await expect(
+            page.locator(".google-sign-in img").filter({ visible: true }),
+          ).toHaveAttribute("src", "/brand/google-signin.png");
           await page
             .getByRole("button", { name: "Continue with email" })
             .click();
@@ -502,10 +519,9 @@ test(
             ).toHaveAttribute("href", origins.customer + "/terms");
             await expect(page.locator(".sign-in-panel")).toHaveCount(1);
             await healthySignInScene(page);
-            await expect(page.locator(".google-sign-in img")).toHaveAttribute(
-              "src",
-              "/brand/google-signin.png",
-            );
+            await expect(
+              page.locator(".google-sign-in img").filter({ visible: true }),
+            ).toHaveAttribute("src", "/brand/google-signin.png");
             await page
               .getByRole("button", { name: "Continue with email" })
               .click();
@@ -569,16 +585,8 @@ test(
                     exact: true,
                   });
             if (portal === "admin") {
-              // The header search finds modules (04 §1.3); its result links
-              // keep the clean admin host path. Below 768 the header is one
-              // row and a search button opens the field under it.
-              if (viewport.width < 768) {
-                const open = page.getByRole("button", {
-                  name: "Find a module",
-                });
-                await open.click();
-                await expect(open).toHaveAttribute("aria-expanded", "true");
-              }
+              // The header search finds modules at every width (DESIGN §7.1);
+              // its result links keep the clean admin host path.
               const finder = page.getByRole("searchbox", {
                 name: "Find a module",
               });
@@ -637,12 +645,7 @@ test(
               origins[portal] + `/orders/${orderID}`,
             );
             const title = portal === "admin" ? "Order" : "Assignment";
-            await expect(
-              page.getByRole("heading", {
-                name: `${title} ${orderID}`,
-                exact: true,
-              }),
-            ).toBeVisible();
+            await recordTitle(page, title);
             if (portal === "admin") {
               await section(page, title, "Quote & agreement", "quote");
               // Below 768 the admin is for reading (R-088): the form is
@@ -719,12 +722,7 @@ test(
                 )
                 .fill("");
             await page.reload();
-            await expect(
-              page.getByRole("heading", {
-                name: `${title} ${orderID}`,
-                exact: true,
-              }),
-            ).toBeVisible();
+            await recordTitle(page, title);
             await healthyPage(page, portal);
             const echo = await page.evaluate(async () =>
               (await fetch("/api/v1/fixture/echo")).json(),
