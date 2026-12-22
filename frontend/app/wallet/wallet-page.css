@@ -1,0 +1,536 @@
+/* Wallet, ProWallet, ProEarnings and ProAgreement (card #569), built from
+   their canvas boards. Cards, notes, pills, tables and buttons are the
+   shared components; this sheet lays them out. Nothing here moves: no
+   motion near money. */
+@layer features {
+  .wl-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-inline-size: 0;
+  }
+  /* The page gap spaces the header and a region error; their own margins
+     would double it. 0,3,0 matches the shell's header rule and wins by
+     coming later. */
+  :is(.workspace-experience, .admin-app) .page-heading.wl-head {
+    margin-block-end: 0;
+  }
+  .wl-page > :is(.ui-region-error, .ui-note) {
+    margin-block: 0;
+  }
+  .wl-page > .segmented-control {
+    align-self: flex-start;
+    max-inline-size: 100%;
+  }
+  .wl-head .wl-lead {
+    margin: 6px 0 0;
+    color: var(--text-muted);
+  }
+  .wl-head .page-heading-actions {
+    align-items: center;
+  }
+  /* The legacy layer's button font outranks the primitive's geometry;
+     these rebuilt pages restore it, as the Pro work pages do. */
+  .wl-page .btn {
+    padding-block: 0;
+    font: 500 var(--fs-control) / 1.2 var(--font-sans);
+  }
+  .wl-page .btn[data-size="sm"] {
+    min-block-size: var(--control-h-sm);
+    font-size: var(--fs-small);
+  }
+  .wl-page .btn[data-size="lg"] {
+    min-block-size: var(--control-h-lg);
+    font-size: var(--fs-body);
+  }
+
+  /* A card title, its muted line and the card's own action. */
+  .wl-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+  .wl-card-head > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .wl-card-head :is(h2, h3) {
+    margin: 0;
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .wl-card-head p,
+  .wl-muted {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .wl-subtle {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .wl-text {
+    margin: 0;
+    color: var(--text-muted);
+  }
+
+  /* Customer balance: one raised card, three figures, then the actions. */
+  .wl-balance {
+    gap: 18px;
+  }
+  .wl-figures {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin: 0;
+  }
+  .wl-figures > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .wl-figures dt {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  /* Fixed sizes, so Available cash leads at every width (board 34 / 24, nearest tokens). */
+  .wl-figures dd {
+    margin: 0;
+    font-size: var(--fs-title);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .wl-figures > div:first-child dd {
+    font-size: var(--fs-kpi);
+  }
+  .wl-figures dd + dd {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .wl-slot {
+    display: contents;
+  }
+  /* The group's gap spaces its buttons; no legacy sibling margin on top. */
+  /* Dialog primaries are the shared Action (legacy .button.compact): same 15 px label as .btn. */
+  :is(.wl-actions, .wl-dialog-foot) > .button {
+    margin-block: 0;
+    font-size: var(--fs-control);
+  }
+  .wl-nowrap {
+    white-space: nowrap;
+  }
+  :is(.wl-actions, .wl-dialog-foot) > :is(.button, .btn) {
+    margin-inline-start: 0;
+  }
+  .wl-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  /* Booster figures: three tight cards in a row. */
+  .wl-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+  .wl-kpi {
+    gap: 6px;
+  }
+  .wl-kpi > span:first-child {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .wl-kpi .money {
+    font-size: var(--fs-kpi);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  /* Facts: label over value, three to a row (two inside a dialog). */
+  .wl-facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px var(--space-4);
+    margin: 0;
+  }
+  .wl-facts[data-columns="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* An address or hash takes the whole row, so it breaks as little as it can. */
+  .wl-facts > [data-wide] {
+    grid-column: 1 / -1;
+  }
+  .wl-panel > [data-wide] {
+    flex-direction: column;
+  }
+  .wl-panel > [data-wide] dd {
+    margin-inline-start: 0;
+    text-align: start;
+  }
+  .wl-facts > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .wl-facts dt {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .wl-facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .wl-mono {
+    font-family: var(--font-mono);
+    font-size: var(--fs-small);
+    overflow-wrap: anywhere;
+  }
+
+  /* A jade text link. */
+  .wl-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-start;
+    color: var(--action);
+    font-size: var(--fs-small);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .wl-link:hover {
+    color: var(--action-hover);
+  }
+  .wl-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  /* Table cells: a jade reference link, a value over its quiet line. */
+  .wl-ref {
+    color: var(--action);
+    font-family: var(--font-mono);
+    font-size: var(--fs-small);
+  }
+  .wl-ref:hover {
+    color: var(--action-hover);
+  }
+  .wl-cell {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  /* A text action ends its row; in a stacked card it is the last line. */
+  .wl-action-cell {
+    text-align: end;
+  }
+  .wl-pager {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+  @media (min-width: 1280px) {
+    .wl-table table {
+      table-layout: fixed;
+    }
+    /* The board's column shares (inline styles are not allowed). */
+    .wl-table th[data-w="18"] {
+      inline-size: 18%;
+    }
+    .wl-table th[data-w="20"] {
+      inline-size: 20%;
+    }
+    .wl-table th[data-w="22"] {
+      inline-size: 22%;
+    }
+    .wl-table th[data-w="25"] {
+      inline-size: 25%;
+    }
+    .wl-table th[data-w="26"] {
+      inline-size: 26%;
+    }
+    .wl-table th[data-w="28"] {
+      inline-size: 28%;
+    }
+    .wl-table th[data-w="30"] {
+      inline-size: 30%;
+    }
+    .wl-table th[data-w="40"] {
+      inline-size: 40%;
+    }
+    .wl-table th[data-w="50"] {
+      inline-size: 50%;
+    }
+    /* Fixed columns: a cell's quiet second line wraps; the figures stay whole. */
+    .wl-table :where(td) {
+      overflow-wrap: anywhere;
+    }
+    .wl-table .wl-cell {
+      white-space: normal;
+    }
+    .wl-table .money {
+      white-space: nowrap;
+    }
+  }
+
+  .wl-fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  /* ProAgreement: terms beside the pay actions. */
+  .wl-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+    align-items: start;
+  }
+  .wl-pair > :only-child {
+    grid-column: 1 / -1;
+  }
+  .wl-terms {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .wl-history {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .wl-history > li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding-block: 14px;
+    border-block-start: 1px solid var(--line);
+  }
+  /* The revision list continues the event list's rules without the card's gap,
+     and a card's last disclosure leaves no rule above the card's padding. */
+  .wl-history + .disclosure {
+    margin-block-start: calc(-1 * var(--space-4));
+  }
+  :where(.wl-page) .ui-card > .disclosure:last-child {
+    border-block-end: 0;
+  }
+  .wl-history > li > span:first-child {
+    font-weight: 500;
+  }
+  .wl-crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-end: 10px;
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .wl-crumbs a {
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+  .wl-crumbs a:hover {
+    color: var(--action-hover);
+  }
+
+  /* The request dialog's form: one 16 px rhythm between its parts. */
+  .wallet-request-dialog :is(.wallet-form, .wallet-form > fieldset) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .wallet-request-dialog .wallet-form :is(p, dl, .catalog-label) {
+    margin: 0;
+  }
+  /* One edge for every field: no inset from the narrow-screen workspace fieldset rule. */
+  .wallet-request-dialog fieldset {
+    padding-inline: 0;
+  }
+
+  /* Dialog parts: the fee and rate panel, the step track, the footer. */
+  .wl-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: var(--fs-small);
+  }
+  .wl-panel > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-4);
+  }
+  .wl-panel dt {
+    color: var(--text-muted);
+  }
+  /* A value that wraps under its label still ends the row, so it reads as that label's value. */
+  .wl-panel dd {
+    margin: 0;
+    margin-inline-start: auto;
+    text-align: end;
+  }
+  .wl-dialog-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-3);
+  }
+  .wl-step-title {
+    margin: 0;
+    font-size: var(--fs-h3);
+    font-weight: 600;
+  }
+  .wl-error {
+    margin: 0;
+    color: var(--danger);
+  }
+  .wl-steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .wl-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-subtle);
+    font-size: var(--fs-control);
+  }
+  .wl-step-dot {
+    display: grid;
+    place-items: center;
+    inline-size: 28px;
+    block-size: 28px;
+    border-radius: var(--radius-pill);
+    box-shadow: inset 0 0 0 1px var(--line-control);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+  }
+  .wl-step[data-state="done"] {
+    color: var(--text-muted);
+  }
+  .wl-step[data-state="done"] .wl-step-dot {
+    color: var(--action);
+    box-shadow: inset 0 0 0 1px var(--action);
+  }
+  .wl-step[data-state="on"] {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .wl-step[data-state="on"] .wl-step-dot {
+    background: var(--action);
+    box-shadow: none;
+    color: var(--on-action);
+  }
+  .wl-step-sep {
+    inline-size: 32px;
+    block-size: 1px;
+    background: var(--line-strong);
+  }
+
+  /* Tables as cards: the title leads at 600 and its quiet line sits under it (§6.9),
+     and every link outside running text is a 44 px target (§4.5). */
+  @media not (min-width: 1280px) {
+    :is(.wl-cell, td[data-primary]) > :is(.wl-ref, .data-table-row-link) {
+      font-weight: 600;
+    }
+    .wl-cell > .wl-subtle {
+      font-weight: 400;
+    }
+    :is(.wl-link, .wl-crumbs a) {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 44px;
+    }
+    /* A reference link keeps its text box, so it sits level with its field label and the
+       fields keep one rhythm; an invisible band above and below makes the 44 px target. */
+    .wl-ref {
+      position: relative;
+    }
+    .wl-ref:not(.data-table-row-link)::before {
+      position: absolute;
+      inset-block: -13px;
+      inset-inline: 0;
+      content: "";
+    }
+    td[data-label] > .wl-cell {
+      vertical-align: top;
+    }
+  }
+  @media not (min-width: 1024px) {
+    .wl-pair {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  /* Form buttons stack full width on phones (DESIGN §6.4, the 480 step). */
+  @media not (min-width: 480px) {
+    dialog :is(.wl-dialog-foot, .wl-actions) {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+  @media not (min-width: 768px) {
+    .wl-figures,
+    .wl-kpis,
+    .wl-facts,
+    .wl-facts[data-columns="2"] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .wl-step-sep {
+      inline-size: 12px;
+    }
+    /* Only the current step keeps its word on a phone (board 390). */
+    .wl-step:not([data-state="on"]) > .wl-step-name {
+      display: none;
+    }
+    .wl-steps {
+      flex-wrap: nowrap;
+    }
+  }
+  /* A one-line notice's text sits level with the middle of its action (notice text line 1.5). */
+  @media (min-width: 768px) {
+    :where(.wl-page) .ui-note > .ui-note-body + :is(a, button) {
+      margin-block: calc((var(--fs-control) * 1.5 - var(--control-h-md)) / 2);
+    }
+    :where(.wl-page) .ui-note > .ui-note-body + [data-size="sm"] {
+      margin-block: calc((var(--fs-control) * 1.5 - var(--control-h-sm)) / 2);
+    }
+  }
+  /* Below 768 values end on the card edge: so does the borderless button's label. */
+  @media not (min-width: 768px) {
+    .wl-action-cell > .btn {
+      margin-inline-end: calc(-1 * var(--space-3));
+    }
+  }
+  /* 768–1279: an action cell starts in the value column like the other values. */
+  @media (min-width: 768px) and (not (min-width: 1280px)) {
+    .wl-action-cell {
+      text-align: start;
+    }
+    /* The borderless button's label, not its box, lines up with the other values. */
+    .wl-action-cell > .btn {
+      margin-inline-start: calc(-1 * var(--space-3));
+    }
+  }
+}

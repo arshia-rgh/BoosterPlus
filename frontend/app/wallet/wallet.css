@@ -134,7 +134,6 @@
     width: min(560px, calc(100vw - 2 * var(--space-4)));
     max-height: calc(100dvh - 2 * var(--space-8));
     box-sizing: border-box;
-    padding: var(--space-6);
     margin: auto;
     overflow: auto;
     overscroll-behavior: contain;

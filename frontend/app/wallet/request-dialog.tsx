@@ -8,6 +8,7 @@ import { PreparationDialog } from "../payments/preparation-dialog";
 import { WalletRequest } from "./request";
 import { walletSchema } from "./model";
 import "../payments/workspace.css";
+import "./wallet-page.css";
 
 export default function RequestDialog({
   kind,
@@ -36,6 +37,11 @@ export default function RequestDialog({
       alive.current = false;
     };
   }, []);
+  // The pressed button is disabled while busy; keep focus inside the dialog.
+  const busyLine = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (withdrawing) busyLine.current?.focus();
+  }, [withdrawing]);
   function dismiss() {
     optedOut.current = true;
     if (withdrawing) receipt("", false);
@@ -52,7 +58,8 @@ export default function RequestDialog({
         open={!preparing}
         className="wallet-request-dialog"
         aria-labelledby={label}
-        initialFocus={title}
+        // Opens on the amount once the terms are here (DESIGN §6.4).
+        initialFocus={wallet.data ? "first-field" : title}
         onCancel={dismiss}
       >
         <div className="wallet-dialog-header">
@@ -61,31 +68,36 @@ export default function RequestDialog({
               ? t("requestDialog.topUpYourWallet", {
                   defaultValue: "Top up your wallet",
                 })
-              : t("requestDialog.withdrawFromYourWallet", {
-                  defaultValue: "Withdraw from your wallet",
-                })}
+              : endpoint === "/wallet"
+                ? t("actions.withdraw", { defaultValue: "Withdraw" })
+                : t("requestDialog.withdrawFromYourWallet", {
+                    defaultValue: "Withdraw from your wallet",
+                  })}
           </h2>
-          {withdrawing ? (
-            <button type="button" className="wallet-close" onClick={dismiss}>
+          {/* The one close IconButton in every dialog header (§6.4). */}
+          <DialogClose
+            label={t("requestDialog.close", { defaultValue: "Close" })}
+            onClick={dismiss}
+          />
+        </div>
+        {withdrawing && (
+          <div className="wl-busy">
+            <p role="status" className="wl-muted" tabIndex={-1} ref={busyLine}>
+              {endpoint === "/wallet"
+                ? t("canvas.sendingRequest", {
+                    defaultValue: "Sending your request…",
+                  })
+                : t("requestDialog.submittingYourWithdrawalCheckItsStatusIn", {
+                    defaultValue:
+                      "Submitting your withdrawal. Check its status in wallet activity before starting another request.",
+                  })}
+            </p>
+            <Action onClick={dismiss}>
               {t("requestDialog.viewWalletActivity", {
                 defaultValue: "View wallet activity",
               })}
-            </button>
-          ) : (
-            // The one close IconButton in every dialog header (§6.4).
-            <DialogClose
-              label={t("requestDialog.close", { defaultValue: "Close" })}
-              onClick={dismiss}
-            />
-          )}
-        </div>
-        {withdrawing && (
-          <p role="status">
-            {t("requestDialog.submittingYourWithdrawalCheckItsStatusIn", {
-              defaultValue:
-                "Submitting your withdrawal. Check its status in wallet activity before starting another request.",
-            })}
-          </p>
+            </Action>
+          </div>
         )}
         {!wallet.data ? (
           wallet.loading ? (
@@ -133,6 +145,7 @@ export default function RequestDialog({
             reload={wallet.reload}
             preparing={setPreparing}
             withdrawing={setWithdrawing}
+            cancel={dismiss}
             endpoint={endpoint}
           />
         )}

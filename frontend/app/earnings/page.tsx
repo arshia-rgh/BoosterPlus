@@ -458,7 +458,7 @@ function EarningsListView({ admin }: { admin: boolean }) {
 }
 
 const activeOrder = new Set(["queued", "in_progress", "on_hold"]);
-const orderStateLabel = (
+export const orderStateLabel = (
   state: string,
   t: Translator = createTranslator("en"),
 ) =>
@@ -1470,7 +1470,7 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
   );
 }
 
-function payChip(chip: string, t: Translator): string {
+export function payChip(chip: string, t: Translator): string {
   return (
     new Map([
       ["Done", t("earnings:payChip.done", { defaultValue: "Done" })],

@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useNavigate, useSearchParams } from "../portal-router";
 import { uuid } from "./model";
+import { Icon } from "../ui/icon";
 
 const RequestDialog = lazy(() => import("./request-dialog"));
 export function walletOrderContext(
@@ -32,6 +33,7 @@ export default function WalletActions({
   withdraw = true,
   unknown = false,
   topupVariant = "primary",
+  size,
 }: {
   user?: string | undefined;
   frozen?: boolean | undefined;
@@ -42,6 +44,8 @@ export default function WalletActions({
   unknown?: boolean;
   /** Secondary where another region holds the view's one primary (§6.1). */
   topupVariant?: "primary" | "secondary";
+  /** The rebuilt boards' buttons (card #569); unset keeps the older look. */
+  size?: "md" | "lg";
 }) {
   const { t } = useI18n("wallet");
   const reason = useId();
@@ -71,6 +75,17 @@ export default function WalletActions({
       return next;
     });
   }
+  // The board buttons carry their variant as data; the older ones as classes.
+  const look = (variant: "primary" | "secondary") =>
+    size
+      ? {
+          className: "btn",
+          "data-variant": variant,
+          "data-size": size === "lg" ? "lg" : undefined,
+        }
+      : {
+          className: `button compact${variant === "secondary" ? " secondary" : ""}`,
+        };
   function close() {
     setParams(
       (next) => {
@@ -100,17 +115,18 @@ export default function WalletActions({
   }
   return (
     <>
-      <div className="wallet-actions">
+      <div className={size ? "wl-actions" : "wallet-actions"}>
         {!booster && (
           <button
             type="button"
-            className={`button compact${topupVariant === "secondary" ? " secondary" : ""}`}
+            {...look(topupVariant)}
             ref={first}
             aria-haspopup="dialog"
             onClick={(event) => {
               select("topup", event);
             }}
           >
+            {size && <Icon name="plus" />}
             {t("actions.topUp", { defaultValue: "Top up" })}
           </button>
         )}
@@ -118,7 +134,7 @@ export default function WalletActions({
           <button
             type="button"
             // A booster's wallet has no Top up, so Withdraw is its main action.
-            className={`button compact${booster ? "" : " secondary"}`}
+            {...look(booster ? "primary" : "secondary")}
             ref={booster ? first : undefined}
             disabled={frozen || unknown}
             aria-haspopup="dialog"
@@ -127,12 +143,17 @@ export default function WalletActions({
               select("withdraw", event);
             }}
           >
+            {size && booster && <Icon name="wallet" />}
             {t("actions.withdraw", { defaultValue: "Withdraw" })}
           </button>
         )}
       </div>
       {withdraw && unknown && !frozen && (
-        <p className="wallet-actions-reason" id={reason}>
+        // In the booster's page header the load-error notice already says this; it stays the button's description.
+        <p
+          className={booster ? "ui-visually-hidden" : "wallet-actions-reason"}
+          id={reason}
+        >
           {t("actions.youCanWithdrawOnceYourBalanceHas", {
             defaultValue: "You can withdraw once your balance has loaded.",
           })}

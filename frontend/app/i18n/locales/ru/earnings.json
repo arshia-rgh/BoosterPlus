@@ -225,5 +225,31 @@
     "declined": "Отклонено",
     "cancelled": "Отменено",
     "updated": "Обновлено"
+  },
+  "canvas": {
+    "columnAgreement": "Соглашение",
+    "columnOrder": "Заказ",
+    "columnPay": "Оплата",
+    "columnStatus": "Статус",
+    "columnTurn": "Чья очередь",
+    "yourEarnings": "Ваш заработок",
+    "finalNet": "<money>{{amount}}</money> <quiet>окончательная оплата</quiet>",
+    "agreedNet": "<money>{{amount}}</money> <quiet>чистыми, согласовано</quiet>",
+    "proposedNet": "<money>{{amount}}</money> <quiet>чистыми, предложено</quiet>",
+    "close": "Закрыть",
+    "declineFollowUp": "Сотрудники свяжутся с вами по этому назначению. Без согласованной оплаты начать работу нельзя.",
+    "keepReviewing": "Продолжить просмотр",
+    "breadcrumb": "Навигационная цепочка",
+    "payAgreement": "Соглашение об оплате",
+    "payFailed": "Не удалось загрузить это соглашение об оплате.",
+    "summary": "Сводка",
+    "accepted": "Принято",
+    "acceptedLine": "Сохранено. Оплата будет выплачена после одобрения работы.",
+    "declined": "Отклонено",
+    "declinedLine": "Вы отклонили эту оплату. Мы свяжемся с вами.",
+    "acceptLabel": "Я принимаю <money>{{amount}}</money> за эту работу.",
+    "historyReference": "Номер <mono>{{id}}</mono>",
+    "filterAll": "Все соглашения",
+    "filterProposed": "Ожидается принятие"
   }
 }

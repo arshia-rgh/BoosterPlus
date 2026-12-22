@@ -2,7 +2,7 @@ import { useI18n } from "../i18n/provider";
 import { metadataTranslator } from "../brand/public-metadata";
 import type { PublicMetaArgs } from "../brand/public-metadata";
 import Identity from "../identity/identity";
-import { EarningsDetail } from "../earnings/page";
+import { ProAgreement } from "../earnings/pro-agreement";
 export function meta(args: PublicMetaArgs = {}) {
   return [
     {
@@ -21,7 +21,7 @@ export default function Page() {
       })}
       capability="booster"
     >
-      <EarningsDetail />
+      <ProAgreement />
     </Identity>
   );
 }

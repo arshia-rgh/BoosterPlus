@@ -257,7 +257,8 @@ func (s *Store) EarningsList(ctx context.Context, p *identity.Principal, admin b
 	if err != nil || userID != "" && !payID(userID) || orderID != "" && !payID(orderID) || !slices.Contains([]string{"", "unreleased", "released", "proposed"}, state) {
 		return EarningsPage{}, ErrInvalid
 	}
-	if !admin && (userID != "" || state != "" || orderID != "") {
+	// A booster may filter only by status; person and order stay staff-only.
+	if !admin && (userID != "" || orderID != "") {
 		return EarningsPage{}, ErrInvalid
 	}
 	out := EarningsPage{Earnings: []EarningsView{}}

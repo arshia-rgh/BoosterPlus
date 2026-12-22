@@ -19,6 +19,8 @@ import WalletPage from "../../../app/wallet/page";
 import BoosterWallet from "../../../app/wallet/booster";
 import PersonWallet from "../../../app/wallet/person";
 import { EarningsList, EarningsDetail } from "../../../app/earnings/page";
+import { ProAgreement } from "../../../app/earnings/pro-agreement";
+import { ProEarnings } from "../../../app/earnings/pro-earnings";
 import Finance from "../../../app/payments/finance";
 import { financeTitle } from "../../../app/payments/finance-views";
 import Directory from "../../../app/admin/directory";
@@ -101,9 +103,18 @@ function Screen() {
     <PersonWallet />
   ) : pathname.includes("/earnings/") ||
     pathname.includes("/booster-earnings/") ? (
-    <EarningsDetail admin={staff} />
+    // The booster portal routes to the card #569 pages; staff keep the detail.
+    staff ? (
+      <EarningsDetail admin />
+    ) : (
+      <ProAgreement />
+    )
   ) : pathname.endsWith("/earnings") ? (
-    <EarningsList />
+    staff ? (
+      <EarningsList />
+    ) : (
+      <ProEarnings />
+    )
   ) : /^\/admin\/finance(\/[a-z-]+)?$/.test(pathname) ? (
     // Finance views are sub-routes, /admin/finance/<view> (03 §3.1). The
     // route's Identity frame titles each view with its h1.

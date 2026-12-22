@@ -225,5 +225,31 @@
     "declined": "Refusé",
     "cancelled": "Annulé",
     "updated": "Mis à jour"
+  },
+  "canvas": {
+    "columnAgreement": "Accord",
+    "columnOrder": "Commande",
+    "columnPay": "Rémunération",
+    "columnStatus": "État",
+    "columnTurn": "Tour",
+    "yourEarnings": "Vos gains",
+    "finalNet": "<money>{{amount}}</money> <quiet>rémunération finale</quiet>",
+    "agreedNet": "<money>{{amount}}</money> <quiet>nets convenus</quiet>",
+    "proposedNet": "<money>{{amount}}</money> <quiet>nets proposés</quiet>",
+    "close": "Fermer",
+    "declineFollowUp": "Le personnel reviendra vers vous au sujet de cette mission. Vous ne pouvez pas la commencer sans rémunération acceptée.",
+    "keepReviewing": "Continuer l’examen",
+    "breadcrumb": "Fil d’Ariane",
+    "payAgreement": "Accord de rémunération",
+    "payFailed": "Impossible de charger cet accord de rémunération.",
+    "summary": "Résumé",
+    "accepted": "Acceptée",
+    "acceptedLine": "Enregistré. La rémunération est versée après validation du travail.",
+    "declined": "Refusée",
+    "declinedLine": "Vous avez refusé cette rémunération. Nous reviendrons vers vous.",
+    "acceptLabel": "J’accepte <money>{{amount}}</money> pour ce travail.",
+    "historyReference": "Référence <mono>{{id}}</mono>",
+    "filterAll": "Tous les accords",
+    "filterProposed": "En attente d’acceptation"
   }
 }

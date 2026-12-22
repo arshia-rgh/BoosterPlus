@@ -55,6 +55,23 @@ func assertPendingEarningsOverview(t *testing.T, f *fulfillmentFixture, expected
 	t.Fatal("overview omitted agreed booster earnings")
 }
 
+func assertOwnEarningsFilters(t *testing.T, f *fulfillmentFixture, proposed, unreleased, released int) {
+	t.Helper()
+	for state, want := range map[string]int{"proposed": proposed, "unreleased": unreleased, "released": released} {
+		own, err := f.work.EarningsList(t.Context(), f.booster, false, state, "", "", "")
+		if err != nil || len(own.Earnings) != want {
+			t.Fatal("booster status filter disagrees", state, want, own, err)
+		}
+		other, err := f.work.EarningsList(t.Context(), f.second, false, state, "", "", "")
+		if err != nil || len(other.Earnings) != 0 {
+			t.Fatal("booster status filter crossed to another booster", state, other, err)
+		}
+	}
+	if _, err := f.work.EarningsList(t.Context(), f.booster, false, "settled", "", "", ""); !errors.Is(err, workapi.ErrInvalid) {
+		t.Fatal("unknown booster status filter accepted", err)
+	}
+}
+
 func completedPayWork(t *testing.T, f *fulfillmentFixture) workapi.View {
 	t.Helper()
 	v := f.handoff(t, f.assign(t, f.paid(t, "solo")))
@@ -90,6 +107,7 @@ func TestBoosterEarningsAcceptanceCompletionAndSingleRelease(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertPendingEarningsOverview(t, f, 0)
+	assertOwnEarningsFilters(t, f, 1, 0, 0)
 	readiness, err := f.work.Readiness(ctx, f.booster, v.OrderID, "booster")
 	if err != nil || readiness.Ready || readiness.Requirement != "pay_agreement" {
 		t.Fatal("pay acceptance did not gate work", readiness, err)
@@ -109,6 +127,7 @@ func TestBoosterEarningsAcceptanceCompletionAndSingleRelease(t *testing.T) {
 		t.Fatal("acceptance retry", err)
 	}
 	assertPendingEarningsOverview(t, f, 1)
+	assertOwnEarningsFilters(t, f, 0, 1, 0)
 	pay, err = f.work.Earnings(ctx, f.admin, pay.ID, true)
 	if err != nil || pay.ReleaseEligible || boosterCash(t, f, f.booster.User.ID) != 0 {
 		t.Fatal("acceptance created earnings cash", err)
@@ -153,6 +172,7 @@ func TestBoosterEarningsAcceptanceCompletionAndSingleRelease(t *testing.T) {
 		t.Fatal("release was not once-only", entries, err)
 	}
 	assertPendingEarningsOverview(t, f, 0)
+	assertOwnEarningsFilters(t, f, 0, 0, 1)
 	visible, err := f.work.Earnings(ctx, f.booster, pay.ID, false)
 	if err != nil {
 		t.Fatal(err)

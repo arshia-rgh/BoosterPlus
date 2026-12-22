@@ -113,7 +113,7 @@ it("opens a linked top-up and preserves its stored order return and history curs
   ).toHaveAttribute("href", `/orders/${order}/payment`);
   fireEvent.click(screen.getByRole("button", { name: "Close Your top-up" }));
   expect(
-    screen.getByText("Recent top-ups", { exact: true }).closest("button"),
+    screen.getByRole("heading", { name: "Recent top-ups" }).closest("section"),
   ).toHaveFocus();
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(
@@ -157,18 +157,11 @@ it("opens the receipt with a support path when the first read is terms review", 
   ).not.toBeInTheDocument();
   expect(within(dialog).getByText(/USD 20\.00/)).toBeVisible();
 });
-it("starts with top-up history closed and returns focus to the exact receipt link", () => {
+it("lists top-ups in a table and returns focus to the exact receipt link", () => {
   mount();
-  expect(
-    screen.getByRole("link", {
-      name: "View top-up: USD 20.00 top-up",
-      hidden: true,
-    }),
-  ).not.toBeVisible();
-  fireEvent.click(screen.getByText("Recent top-ups", { exact: true }));
-  const link = screen.getByRole("link", {
-    name: "View top-up: USD 20.00 top-up",
-  });
+  const table = screen.getByRole("region", { name: "Recent top-ups" });
+  const [link] = within(table).getAllByRole("link") as [HTMLElement];
+  expect(link).toHaveAttribute("href", expect.stringContaining("topup="));
   link.focus();
   fireEvent.click(link);
   expect(screen.getByRole("heading", { name: "Your top-up" })).toHaveFocus();
@@ -283,17 +276,16 @@ it("moves focus to the empty activity line after a keyboard retry of failed acti
           reload: vi.fn(),
         },
   );
-  const summary = screen
-    .getByText("Recent balance activity", { exact: true })
-    .closest("button");
-  if (summary?.getAttribute("aria-expanded") === "false")
-    fireEvent.click(summary);
-  const retry = screen.getByRole("button", { name: "Refresh activity" });
+  const retry = within(
+    screen
+      .getByRole("heading", { name: "Recent balance activity" })
+      .closest("section") as HTMLElement,
+  ).getByRole("button", { name: "Try again" });
   retry.focus();
   fireEvent.click(retry);
   expect(reload).toHaveBeenCalledTimes(1);
   rerender();
   activity = { data: { entries: [], next: "" }, error: null, loading: false };
   rerender();
-  expect(screen.getByText("No wallet activity in this page.")).toHaveFocus();
+  expect(screen.getByText("No wallet activity yet.")).toHaveFocus();
 });

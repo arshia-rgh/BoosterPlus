@@ -129,14 +129,15 @@ test("paid work supports both modes, narrow booster access and reviewed completi
       await expect(
         staff.getByText("Accept or decline USD 10.00.", { exact: true }),
       ).toBeVisible();
-      await staff
-        .getByRole("button", { name: "Accept USD 10.00", exact: true })
-        .click();
-      const decision = staff.getByRole("group", {
-        name: "Accept this pay",
-        exact: true,
+      // Card #569 (ProAgreement board): the terms card sits beside the
+      // Pay actions card, which holds the tick and the two answers.
+      const terms = staff.locator("section", {
+        has: staff.getByRole("heading", { name: "Terms for this pay" }),
       });
-      await expect(decision.getByText(payTerms, { exact: true })).toBeVisible();
+      await expect(terms.getByText(payTerms, { exact: true })).toBeVisible();
+      const decision = staff.locator("section", {
+        has: staff.getByRole("heading", { name: "Pay actions" }),
+      });
       const confirm = decision.getByRole("button", {
         name: "Accept this pay",
         exact: true,
