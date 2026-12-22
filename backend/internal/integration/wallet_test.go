@@ -322,6 +322,24 @@ func TestWalletWithdrawalRejectsWrongProofDestinationAndStaleAuth(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
+	// A repeat after a lost answer returns the recorded request; an edited one
+	// under the same key is refused. Neither holds money again (#848).
+	if repeat, e := f.store.RequestWithdrawal(ctx, owner, input); e != nil || repeat.ID != first.ID {
+		t.Fatal("repeat was not recognised", repeat, e)
+	}
+	edited := input
+	edited.AmountMinor = "1500"
+	if _, err = f.store.RequestWithdrawal(ctx, owner, edited); !errors.Is(err, payments.ErrConflict) {
+		t.Fatal("edited amount reused a recorded key", err)
+	}
+	edited = input
+	edited.Address = "0x" + strings.Repeat("c", 40)
+	if _, err = f.store.RequestWithdrawal(ctx, owner, edited); !errors.Is(err, payments.ErrConflict) {
+		t.Fatal("edited address reused a recorded key", err)
+	}
+	if once, e := f.store.Wallet(ctx, owner); e != nil || once.HeldMinor != "1000" || once.AvailableMinor != "2000" {
+		t.Fatal("repeat held money again", once, e)
+	}
 	input.RequestKey = uuid.NewString()
 	second, err := f.store.RequestWithdrawal(ctx, owner, input)
 	if err != nil {

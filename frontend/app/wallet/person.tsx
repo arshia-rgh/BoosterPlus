@@ -268,11 +268,18 @@ function GrantCredit({
     } catch (cause) {
       setError(cause);
       form.server(cause);
+      // A refused first send recorded nothing, so the form opens for correction.
+      // A refused check of a saved request usually says nothing about that
+      // request, and dropping its key could grant the credit twice (#848). Only
+      // payment_invalid means it was not recorded: this exact input was never
+      // acceptable, or the server looked for the key and did not find it.
       if (
         cause instanceof APIError &&
-        cause.status < 500 &&
-        cause.code !== "recent_auth_required" &&
-        cause.code !== "mfa_required"
+        (saved
+          ? cause.code === "payment_invalid"
+          : cause.status < 500 &&
+            cause.code !== "recent_auth_required" &&
+            cause.code !== "mfa_required")
       ) {
         setSaved(null);
         try {

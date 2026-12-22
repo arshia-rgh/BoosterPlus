@@ -1,8 +1,15 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { useState } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
-import { post } from "../identity/api";
-import { walletSchema } from "./model";
+import { APIError, post } from "../identity/api";
+import { walletSchema, withdrawalSchema } from "./model";
 import { WalletRequest } from "./request";
 
 vi.mock("../identity/api", async (original) => ({
@@ -280,3 +287,185 @@ it("keeps one working Cancel when a frozen wallet blocks the form", () => {
   fireEvent.click(button as HTMLElement);
   expect(cancel).toHaveBeenCalled();
 });
+
+type Form = readonly ["topup" | "withdraw", string];
+const forms: Form[] = [
+  ["withdraw", "/wallet"],
+  ["withdraw", "/booster/wallet"],
+  ["topup", "/wallet"],
+];
+const press = (name: string) => {
+  fireEvent.click(screen.getByRole("button", { name }));
+};
+/** Fills the form and sends it. */
+function send([kind, endpoint]: Form, amount: string) {
+  const type = (label: string, value: string) => {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  };
+  if (kind === "topup") {
+    type("Amount to add (USD)", amount);
+    fireEvent.click(screen.getByRole("checkbox"));
+    press("Continue to NOWPayments");
+    return;
+  }
+  const booster = endpoint !== "/wallet";
+  type("Amount to withdraw (USD)", amount);
+  if (booster) press("Continue");
+  type("BNB Smart Chain receiving address", "0x" + "1".repeat(40));
+  press(booster ? "Review your withdrawal" : "Review request");
+  press(`Withdraw USD ${amount}.00`);
+}
+const checkAgain = ([kind]: Form) =>
+  screen.findByRole("button", {
+    name: kind === "topup" ? "Check same top-up" : "Check same withdrawal",
+  });
+const refuse = (status: number, code: string) => {
+  const error = new APIError("Refused.");
+  error.status = status;
+  error.code = code;
+  return error;
+};
+const sent = () =>
+  vi
+    .mocked(post)
+    .mock.calls.map(
+      ([, body]) => body as { request_key: string; amount_minor: string },
+    );
+const keys = () => new Set(sent().map((body) => body.request_key)).size;
+
+// A new key would start a second request: the server knows a repeat only by it.
+it.each(
+  forms.flatMap((form) =>
+    (
+      [
+        [401, "sign_in_required"],
+        [403, "permission_denied"],
+        [429, "rate_limited"],
+        [409, "payment_conflict"],
+      ] as const
+    ).map((refusal) => [...form, ...refusal] as const),
+  ),
+)(
+  "keeps an interrupted %s's key (%s) after its check is refused with %i %s and the form reopens (#848)",
+  async (kind, endpoint, status, code) => {
+    const form = [kind, endpoint] as const;
+    vi.mocked(post)
+      .mockRejectedValueOnce(new Error("Response interrupted"))
+      .mockRejectedValueOnce(refuse(status, code))
+      .mockRejectedValueOnce(new Error("Response interrupted"));
+    const page = request(kind, "", endpoint);
+    send(form, "40");
+    fireEvent.click(await checkAgain(form));
+    await screen.findByRole("alert");
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: /^Check/ })).toBeNull();
+    });
+    page.unmount();
+    request(kind, "", endpoint);
+    send(form, "40");
+    await checkAgain(form);
+    expect(sent()).toHaveLength(3);
+    expect(keys()).toBe(1);
+  },
+);
+
+// Otherwise the next request would return the finished one as if it were new.
+it.each(forms)(
+  "starts the next %s (%s) with a new key once one succeeds (#848)",
+  async (...form) => {
+    const [kind, endpoint] = form;
+    const complete = vi.fn();
+    vi.mocked(post)
+      .mockRejectedValueOnce(refuse(429, "rate_limited"))
+      .mockResolvedValueOnce({ id: "recorded" })
+      .mockRejectedValueOnce(new Error("Response interrupted"));
+    const page = request(kind, "", endpoint, complete);
+    send(form, "40");
+    await screen.findByRole("alert");
+    press(kind === "topup" ? "Continue to NOWPayments" : "Withdraw USD 40.00");
+    if (kind === "topup")
+      await waitFor(() => {
+        expect(complete).toHaveBeenCalledWith("recorded", true);
+      });
+    else await screen.findByRole("button", { name: "Close" });
+    expect(keys()).toBe(1);
+    page.unmount();
+    request(kind, "", endpoint);
+    send(form, "40");
+    await checkAgain(form);
+    expect(sent()).toHaveLength(3);
+    expect(keys()).toBe(2);
+  },
+);
+
+// The first send was recorded and its answer lost. A customer edits by opening
+// the form again, a booster in place.
+it.each(["/wallet", "/booster/wallet"] as const)(
+  "sends an edited %s withdrawal under the same key and shows the recorded one (#848)",
+  async (endpoint) => {
+    vi.mocked(post)
+      .mockRejectedValueOnce(new Error("Response interrupted"))
+      .mockRejectedValueOnce(refuse(401, "sign_in_required"))
+      .mockRejectedValueOnce(refuse(409, "payment_conflict"));
+    const complete = vi.fn();
+    function Page() {
+      const [current, setCurrent] = useState(wallet);
+      return (
+        <MemoryRouter initialEntries={["/account/wallet"]}>
+          <WalletRequest
+            kind="withdraw"
+            wallet={current}
+            user="buyer"
+            endpoint={endpoint}
+            complete={complete}
+            reload={() => {
+              // The wallet can be read again only after the last refusal.
+              if (sent().length < 3) return;
+              setCurrent({
+                ...wallet,
+                withdrawals: [
+                  withdrawalSchema.parse({
+                    id: "recorded",
+                    user_id: "buyer",
+                    request_key: sent()[0]?.request_key,
+                    amount_minor: "4000",
+                    currency: "usdtbsc",
+                    network: "bsc",
+                    address: "0x" + "1".repeat(40),
+                    state: "pending",
+                    created_at: "2026-12-22T12:00:00Z",
+                  }),
+                ],
+              });
+            }}
+            preparing={vi.fn()}
+            withdrawing={vi.fn()}
+            cancel={vi.fn()}
+          />
+        </MemoryRouter>
+      );
+    }
+    const booster = endpoint !== "/wallet";
+    const form = ["withdraw", endpoint] as const;
+    const page = render(<Page />);
+    send(form, "40");
+    fireEvent.click(await checkAgain(form));
+    await screen.findByRole("button", { name: "Withdraw USD 40.00" });
+    if (booster) press("Edit request");
+    else {
+      page.unmount();
+      render(<Page />);
+    }
+    send(form, "50");
+    fireEvent.click(
+      await screen.findByRole("button", { name: "View this request" }),
+    );
+    expect(sent().map((body) => body.amount_minor)).toEqual([
+      "4000",
+      "4000",
+      "5000",
+    ]);
+    expect(keys()).toBe(1);
+    expect(complete).toHaveBeenCalledWith("recorded", false);
+  },
+);
