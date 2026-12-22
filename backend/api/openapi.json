@@ -33776,14 +33776,17 @@
         "properties": {
           "display_name": {
             "type": "string",
-            "maxLength": 100
+            "maxLength": 100,
+            "description": "Optional (card #807). Left out, the saved value stays; an empty string clears it."
           },
           "staff_alias": {
             "type": "string",
-            "maxLength": 80
+            "maxLength": 80,
+            "description": "Optional (card #807). Left out, the saved value stays; an empty string clears it."
           },
           "notify_updates": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Optional (card #807). Left out, the saved value stays."
           },
           "notify_availability": {
             "type": "boolean",
@@ -33794,8 +33797,7 @@
             "maxLength": 64,
             "description": "Optional, customer accounts only (card #557). An IANA zone name such as Asia/Tokyo; an empty string clears it. Left out, the saved value stays. Staff accounts get 403."
           }
-        },
-        "required": ["display_name", "staff_alias", "notify_updates"]
+        }
       },
       "SessionList": {
         "type": "object",

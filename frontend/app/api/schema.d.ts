@@ -7890,9 +7890,12 @@ export interface components {
       recovery_codes: string[];
     };
     ProfileChange: {
-      display_name: string;
-      staff_alias: string;
-      notify_updates: boolean;
+      /** @description Optional (card #807). Left out, the saved value stays; an empty string clears it. */
+      display_name?: string;
+      /** @description Optional (card #807). Left out, the saved value stays; an empty string clears it. */
+      staff_alias?: string;
+      /** @description Optional (card #807). Left out, the saved value stays. */
+      notify_updates?: boolean;
       /** @description Optional (card #557). Left out, the saved value stays. */
       notify_availability?: boolean;
       /** @description Optional, customer accounts only (card #557). An IANA zone name such as Asia/Tokyo; an empty string clears it. Left out, the saved value stays. Staff accounts get 403. */

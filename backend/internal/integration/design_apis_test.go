@@ -4,6 +4,7 @@ package integration
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -327,6 +328,74 @@ func TestProfileStoresAvailabilityEmailPreference(t *testing.T) {
 	}
 }
 
+// Card #807: each save sends only what it changes, so a name, an alias, a
+// preference and a time zone saved together all survive, in either order.
+func TestProfileSavesKeepWhatTheyLeaveOut(t *testing.T) {
+	f := orderDB(t)
+	server := mediaServer(t, f.auth)
+	token, _ := f.auth.login(t, "profile-race@example.test")
+	_, pending := f.auth.staffLogin(t, "profile-race-pro@example.test", identity.RoleBooster)
+	_, _, boosterToken, _ := f.auth.enrollToken(t, pending)
+	for _, test := range []struct {
+		portal identity.Portal
+		token  string
+		saves  []map[string]any
+	}{
+		{identity.PortalCustomer, token, []map[string]any{{"display_name": "Renamed"}, {"time_zone": "Asia/Tokyo"}, {"notify_updates": false}, {"notify_availability": false}}},
+		{identity.PortalBooster, boosterToken, []map[string]any{{"display_name": "Renamed"}, {"staff_alias": "Alias"}, {"notify_updates": false}}},
+	} {
+		client := newPortalClient(t, server, test.portal, test.token)
+		headers := map[string]string{"X-Playora-Portal": string(test.portal)}
+		save := func(body map[string]any, want int) {
+			t.Helper()
+			raw, err := json.Marshal(body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := client.do(http.MethodPost, "/api/v1/me/profile", raw, "application/json", headers); got.status != want {
+				t.Fatal("profile save", test.portal, body, got.status, string(got.body))
+			}
+		}
+		me := func() map[string]any {
+			t.Helper()
+			return decodeJSON[map[string]any](t, client.do(http.MethodGet, "/api/v1/me", nil, "", headers))
+		}
+		start := me()
+		for range 2 {
+			for _, body := range test.saves {
+				save(body, http.StatusNoContent)
+			}
+			stored := me()
+			for _, body := range test.saves {
+				for field, want := range body {
+					if stored[field] != want {
+						t.Fatal("a later save undid", test.portal, field, stored[field])
+					}
+				}
+			}
+			// An empty save changes nothing.
+			save(map[string]any{}, http.StatusNoContent)
+			if again := me(); !maps.Equal(stored, again) {
+				t.Fatal("an empty save changed the profile", test.portal, again)
+			}
+			// Back to the start values, then the same saves the other way round.
+			for _, body := range test.saves {
+				for field := range body {
+					save(map[string]any{field: start[field]}, http.StatusNoContent)
+				}
+			}
+			if back := me(); !maps.Equal(start, back) {
+				t.Fatal("restoring one field changed another", test.portal, back)
+			}
+			slices.Reverse(test.saves)
+		}
+		save(map[string]any{"display_name": strings.Repeat("A", 101)}, http.StatusBadRequest)
+		if test.portal == identity.PortalCustomer {
+			save(map[string]any{"staff_alias": "Alias"}, http.StatusForbidden)
+		}
+	}
+}
+
 // Card #557: the session reminder email shows the session time in the
 // customer's saved zone (UTC when unset is covered by the unit test).
 func TestSessionReminderEmailUsesCustomerTimeZone(t *testing.T) {
@@ -339,7 +408,7 @@ func TestSessionReminderEmailUsesCustomerTimeZone(t *testing.T) {
 		t.Fatal(err)
 	}
 	zone := "Asia/Tokyo"
-	if err = f.auth.service.UpdateProfile(ctx, f.buyer, "", "", true, nil, &zone); err != nil {
+	if err = f.auth.service.UpdateProfile(ctx, f.buyer, nil, nil, nil, nil, &zone); err != nil {
 		t.Fatal(err)
 	}
 	if err = f.work.Reminders(ctx); err != nil {
@@ -376,7 +445,7 @@ func TestAvailabilityEmailPreferenceSkipsSendAndKeepsSubscription(t *testing.T) 
 	off, on := false, true
 	f.capacity(t, 0)
 	v := f.subscribe(t)
-	if err := f.auth.service.UpdateProfile(ctx, f.buyer, "", "", true, &off, nil); err != nil {
+	if err := f.auth.service.UpdateProfile(ctx, f.buyer, nil, nil, nil, &off, nil); err != nil {
 		t.Fatal(err)
 	}
 	f.capacity(t, 1)
@@ -394,7 +463,7 @@ func TestAvailabilityEmailPreferenceSkipsSendAndKeepsSubscription(t *testing.T) 
 	if err != nil || row.State != "active" || row.Version != v.Version {
 		t.Fatal("the switch must not change the subscription", err)
 	}
-	if err = f.auth.service.UpdateProfile(ctx, f.buyer, "", "", true, &on, nil); err != nil {
+	if err = f.auth.service.UpdateProfile(ctx, f.buyer, nil, nil, nil, &on, nil); err != nil {
 		t.Fatal(err)
 	}
 	// A later opening; the clock moves so the fixture picks its new delivery.

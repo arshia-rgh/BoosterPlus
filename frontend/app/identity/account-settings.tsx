@@ -1349,8 +1349,6 @@ function PreferencesTab({
           }
           submit={async () => {
             await command("/me/profile", {
-              display_name: user.display_name,
-              staff_alias: user.staff_alias,
               notify_updates: updates,
               // Left out, the saved value stays (card #557).
               ...(customer && availability !== undefined
@@ -1459,8 +1457,7 @@ function TimeZone({
   const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
   const [problem, setProblem] = useState<unknown>(null);
   const timer = useRef<number | undefined>(undefined);
-  // Saves run one after another so the latest choice always lands last, and
-  // each reads the session's profile when it is sent, not when it was queued.
+  // Saves run one after another so the latest choice always lands last.
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const queued = useRef(0);
   const pending = useRef<string | undefined>(undefined);
@@ -1476,12 +1473,7 @@ function TimeZone({
     const run = queue.current.then(() => {
       const { user: current, refresh: reload } = latest.current;
       if (!current) return;
-      return command("/me/profile", {
-        display_name: current.display_name,
-        staff_alias: current.staff_alias,
-        notify_updates: current.notify_updates,
-        time_zone: next,
-      }).then(reload);
+      return command("/me/profile", { time_zone: next }).then(reload);
     });
     queue.current = run.catch(() => undefined);
     run.then(
@@ -1627,10 +1619,7 @@ function ProfileTab({
           submit={async (data) => {
             await command("/me/profile", {
               display_name: value(data, "display_name"),
-              staff_alias: customer
-                ? user.staff_alias
-                : value(data, "staff_alias"),
-              notify_updates: user.notify_updates,
+              ...(!customer && { staff_alias: value(data, "staff_alias") }),
             });
             await refresh();
             setName(value(data, "display_name").trim());

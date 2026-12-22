@@ -200,9 +200,6 @@ it("saves the time zone on its own and keeps the other profile fields", async ()
     bodies.find((body) => String(body.url).endsWith("/me/profile")),
   ).toEqual({
     url: "/api/v1/me/profile",
-    display_name: "Person",
-    staff_alias: "",
-    notify_updates: true,
     time_zone: "Asia/Tokyo",
   });
 });
@@ -239,6 +236,56 @@ it("sends time zone saves in order so the latest choice lands last", async () =>
   expect(await screen.findByText("Time zone saved.")).toBeVisible();
   expect(identity.time_zone).toBe("Asia/Tokyo");
 });
+
+it.each(["display name", "time zone"])(
+  "keeps a display name and a time zone saved together when the %s lands last (card #807)",
+  async (last) => {
+    let release = () => {};
+    const hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { bodies, identity } = open("profile", { hold });
+    const select = await screen.findByLabelText("Time zone");
+    const name = screen.getByLabelText("Display name");
+    const form = name.closest("form");
+    if (!form) throw new Error("Missing profile form");
+    const saves = () =>
+      bodies.filter((body) => String(body.url).endsWith("/me/profile")).length;
+    const steps = [
+      async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        fireEvent.change(select, { target: { value: "Asia/Tokyo" } });
+        await act(async () => {
+          vi.advanceTimersByTime(700);
+          await Promise.resolve();
+        });
+        vi.useRealTimers();
+      },
+      () => {
+        fireEvent.change(name, { target: { value: "Renamed" } });
+        fireEvent.submit(form);
+        return Promise.resolve();
+      },
+    ];
+    // The first save is held until the second has landed.
+    if (last === "display name") steps.reverse();
+    let sent = 0;
+    for (const step of steps) {
+      await step();
+      sent++;
+      await waitFor(() => {
+        expect(saves()).toBe(sent);
+      });
+    }
+    release();
+    expect(await screen.findByText("Time zone saved.")).toBeVisible();
+    expect(await screen.findByText("Profile saved.")).toBeVisible();
+    expect(identity).toMatchObject({
+      display_name: "Renamed",
+      time_zone: "Asia/Tokyo",
+    });
+  },
+);
 
 it("still saves a time zone picked just before leaving the tab", async () => {
   const { bodies, unmount } = open("profile");
@@ -355,11 +402,11 @@ it("sends the package availability switch with email preferences", async () => {
   fireEvent.submit(form);
   expect(await screen.findByText("Email preferences saved.")).toBeVisible();
   const body = bodies.find((item) => String(item.url).endsWith("/me/profile"));
-  expect(body).toMatchObject({
+  expect(body).toEqual({
+    url: "/api/v1/me/profile",
     notify_updates: true,
     notify_availability: true,
   });
-  expect(body).not.toHaveProperty("time_zone");
 });
 
 it.each([
