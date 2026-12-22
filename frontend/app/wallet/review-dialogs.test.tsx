@@ -137,7 +137,7 @@ it("links the wallet header to the person's access record (D17)", () => {
   mount("person", false);
   expect(screen.getByRole("link", { name: "Manage access" })).toHaveAttribute(
     "href",
-    "/admin/customers?search=aria%40example.invalid&access=customer",
+    "/admin/customers/customer?access=customer",
   );
 });
 it("sends a booster's Manage access to the Boosters directory", () => {
@@ -145,7 +145,7 @@ it("sends a booster's Manage access to the Boosters directory", () => {
   mount("person", false);
   expect(screen.getByRole("link", { name: "Manage access" })).toHaveAttribute(
     "href",
-    "/admin/team/boosters?search=aria%40example.invalid&access=customer",
+    "/admin/team/boosters?search=customer&access=customer",
   );
 });
 it("offers no Manage access without the access permission", () => {

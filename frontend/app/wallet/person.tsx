@@ -608,14 +608,18 @@ export default function PersonWallet() {
                   })}
                 </button>
                 {/* D17: a phone or tablet card opens this wallet (G6), so the
-                    access record is reached from here. Searching the email
-                    (unique per portal) puts the person on the first page. */}
+                    access record is reached from here. By id only: an email
+                    in a URL stays in history and logs (#816). */}
                 {identity?.session.capabilities.includes("admin") && (
                   <Link
                     className="btn"
                     data-variant="secondary"
                     data-size="sm"
-                    to={`${booster ? "/admin/team/boosters" : "/admin/customers"}?${new URLSearchParams({ search: value.person.email, access: id }).toString()}`}
+                    to={
+                      booster
+                        ? `/admin/team/boosters?${new URLSearchParams({ search: id, access: id }).toString()}`
+                        : `/admin/customers/${encodeURIComponent(id)}?${new URLSearchParams({ access: id }).toString()}`
+                    }
                   >
                     {t("person.manageAccess", {
                       defaultValue: "Manage access",

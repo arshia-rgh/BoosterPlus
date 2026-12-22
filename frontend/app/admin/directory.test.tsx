@@ -672,6 +672,31 @@ it("separates the booster directory from customer records while preserving admin
   });
 });
 
+it("opens a booster's access from a link that names them by ID only (#816)", async () => {
+  vi.mocked(get).mockImplementation(async (path) => {
+    await Promise.resolve();
+    return path.endsWith("/sessions")
+      ? { sessions: [] }
+      : {
+          users: [{ ...directoryUser, portal: "booster", role: "booster" }],
+          next: "",
+        };
+  });
+  mount(
+    false,
+    false,
+    undefined,
+    "booster",
+    `/admin/team/boosters?search=${directoryUser.id}&access=${directoryUser.id}`,
+  );
+  const dialog = await screen.findByRole("dialog", { name: "Manage access" });
+  expect(within(dialog).getByText(/Target Administrator/)).toBeVisible();
+  expect(get).toHaveBeenCalledWith(
+    expect.stringMatching(/search=target-admin&.*portal_filter=booster/),
+    expect.anything(),
+    expect.anything(),
+  );
+});
 it("lets an owner add booster access from the booster directory (card #573)", async () => {
   vi.mocked(get).mockResolvedValue({ users: [], next: "" });
   mount(
