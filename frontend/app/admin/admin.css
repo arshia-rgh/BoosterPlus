@@ -51,11 +51,6 @@
   .catalog-preview {
     border-color: var(--line-control);
   }
-  .catalog-admin :focus-visible,
-  .catalog-editor :focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: 3px;
-  }
   .coupon-history {
     max-width: 100%;
     overflow: auto;
@@ -363,10 +358,6 @@
   .finance-filter-chips > button[aria-pressed="true"] {
     background: var(--surface-3);
     color: var(--text);
-  }
-  .finance-filter-chips > button:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 1px;
   }
   .finance-rows {
     margin: 0;

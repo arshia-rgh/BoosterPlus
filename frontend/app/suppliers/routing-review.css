@@ -99,10 +99,6 @@
     color: var(--text, var(--text));
     font: inherit;
   }
-  .routing-review :is(select, input, button):focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 3px;
-  }
   .routing-review :is(.routing-review-choice, .routing-review-pricing) > label {
     display: block;
     margin-block: 1rem 0.4rem;

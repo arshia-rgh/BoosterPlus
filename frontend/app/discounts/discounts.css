@@ -47,10 +47,6 @@
   }
 
   /* Page intro, tabs and filters */
-  .discount-row a:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 3px;
-  }
   .discount-editor select {
     width: 100%;
     min-height: 48px;
@@ -223,9 +219,8 @@
     cursor: not-allowed;
     opacity: 0.6;
   }
-  :is(.discount-cards, .discount-segmented) label:has(input:focus-visible),
-  .discount-option:has(input:focus-visible) {
-    outline: 2px solid var(--accent);
+  :is(.discount-cards, .discount-segmented) label:has(input:focus-visible) {
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
   .discount-schedule {
@@ -315,7 +310,7 @@
     cursor: pointer;
   }
   .discount-chips button:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus);
     outline-offset: -4px;
   }
 

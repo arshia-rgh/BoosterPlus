@@ -149,11 +149,6 @@
   .list-filter-dialog-actions .list-filter-clear {
     margin-inline-end: auto;
   }
-  .list-filter-bar button:focus-visible,
-  .list-filter-dialog :is(button, input, select):focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 3px;
-  }
   @media (max-width: 600px) {
     .list-filter-toolbar {
       flex-wrap: wrap;

@@ -263,10 +263,6 @@
   .news-video-slot .media-slot[data-phase="invalid"] .media-slot-drop {
     max-height: 14rem;
   }
-  .news-video-slot:focus-visible {
-    outline: 3px solid var(--accent, var(--action));
-    outline-offset: 2px;
-  }
 
   .news-article {
     width: min(100%, 51rem);

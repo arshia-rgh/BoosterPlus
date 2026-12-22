@@ -39,10 +39,6 @@
   .identity-ref-button:hover {
     background: var(--surface-3);
   }
-  .identity-ref-button:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 1px;
-  }
   .identity-ref-tip {
     position: absolute;
     inset-block-end: calc(100% + var(--space-1));

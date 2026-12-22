@@ -26,10 +26,6 @@
     background: var(--surface-3);
     color: var(--text);
   }
-  .content-editor-kinds > button:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 1px;
-  }
   .content-editor-help {
     margin: var(--space-2) 0 var(--space-6);
     color: var(--text-muted);
