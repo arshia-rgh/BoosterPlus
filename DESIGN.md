@@ -108,9 +108,9 @@ Prices, balances, names, counts and terms on the canvas are placeholders in brac
 3. **The canvas and the design-system artifact.** Where the two differ, the canvas wins; the design system's README lags the canvas on three colour rules (§3.5) and `tokens.json` on the display minimum (§2.2). The interim rules of §15.17 are built even where the canvas differs, until the owner answers.
 4. **This file.** It describes 1–3 at implementation level. It introduces no product feature or business rule.
 
-**When the canvas changes.** A new canvas or design-system version that the owner approves is carried into this file by a card. Until then, build to the versions named above.
+**When the canvas changes.** The two artifacts are always kept up to date (owner, 22 December 2026). If a card needs something they do not have, or a decision makes the product differ from them, the design keeper session updates them first and the code is built after. `CLAUDE.md` §1.6 says what a request contains and when the owner must approve. The design keeper carries each approved or recorded change into this file, with the new version numbers in the table above, through a card; several changes may share one. Build to the current artifacts, except drawings marked **Proposed**; the table shows how far this file has caught up.
 
-**How to use it.** Reference tokens by name (`--action`, `--space-6`). Never copy a hex value into feature code (§3.2). Every visual decision in a change should be traceable to a section here and to the canvas board of the page; if it is not, it needs the design gate ([DESIGN_CHANGE_GATE.md](docs/redesign/DESIGN_CHANGE_GATE.md)). Designer reviewers compare the rendered page with its canvas boards at 390, 768 and 1440 px.
+**How to use it.** Reference tokens by name (`--action`, `--space-6`). Never copy a hex value into feature code (§3.2). Every visual decision in a change should be traceable to a section here and to the canvas board of the page; if it is not, the design is updated first (`CLAUDE.md` §1.6). Designer reviewers compare the rendered page with its canvas boards at 390, 768 and 1440 px.
 
 **Assets.** Never upload `mlbb-depth-768.jpg` or anything from `frontend/app/home/world-depth/` to either artifact, and no build publishes the MLBB depth map.
 
