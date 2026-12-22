@@ -331,10 +331,13 @@ it("scrolls the current tab into its row on load", async () => {
   open("preferences");
   const current = await screen.findByRole("link", { name: "Preferences" });
   expect(current).toHaveAttribute("aria-current", "page");
-  expect(vi.mocked(revealInRow)).toHaveBeenLastCalledWith(
-    current.closest("nav"),
-    current,
-  );
+  // The page scrolls in an effect, which can run just after the link appears.
+  await waitFor(() => {
+    expect(vi.mocked(revealInRow)).toHaveBeenLastCalledWith(
+      current.closest("nav"),
+      current,
+    );
+  });
 });
 
 it("keeps replaced recovery codes on screen after switching tab", async () => {
