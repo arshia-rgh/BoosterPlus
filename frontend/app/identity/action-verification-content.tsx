@@ -24,6 +24,7 @@ import {
 } from "./action-verification";
 import { Icon } from "../ui/icon";
 import { Dialog, DialogClose } from "../ui/primitives/dialog";
+import { useRecoverFocus } from "../ui/recover-focus";
 import "./action-verification.css";
 
 type Prompt = VerificationRequest & { resolve: () => void; reject: () => void };
@@ -93,6 +94,13 @@ export default function VerificationDialog({
   useEffect(() => {
     if (!busy && (problem || requestError)) input.current?.focus();
   }, [busy, problem, requestError]);
+  // A cooldown disables the button that was pressed. Before the first code is
+  // sent there is no field, so focus goes to the error (#753).
+  useRecoverFocus(busy, () =>
+    busy
+      ? null
+      : (input.current ?? document.getElementById("action-verification-error")),
+  );
   const remaining = Math.max(0, Math.ceil((retryAt - now) / 1000));
   const expired = Boolean(challenge) && now >= expiresAt;
   const verifyRemaining = Math.max(0, Math.ceil((verifyRetryAt - now) / 1000));
@@ -129,7 +137,6 @@ export default function VerificationDialog({
           if (phase === "send") setRetryAt(error.retryAt);
           else setVerifyRetryAt(error.retryAt);
         }
-        input.current?.focus();
       }
     } finally {
       lock.current = false;
@@ -150,7 +157,6 @@ export default function VerificationDialog({
     setRetryAt(started + value.retry_after_seconds * 1000);
     setExpiresAt(started + value.expires_in_seconds * 1000);
     setNow(Date.now());
-    input.current?.focus();
   }
   const methods = [
     [
@@ -460,18 +466,19 @@ export default function VerificationDialog({
                 })}
           </button>
         )}
-        {problem && !(method === "authenticator" || challenge) && (
-          <p
-            id="action-verification-error"
-            className="action-verification-error"
-            role="alert"
-          >
-            <Icon name="warning-circle" size="sm" />
-            {requestError
-              ? errorMessage(requestError, t, locale)
-              : resolveLocalizedText(problem, t, locale)}
-          </p>
-        )}
+        {Boolean(problem || requestError) &&
+          !(method === "authenticator" || challenge) && (
+            <p
+              id="action-verification-error"
+              className="action-verification-error"
+              role="alert"
+            >
+              <Icon name="warning-circle" size="sm" />
+              {requestError
+                ? errorMessage(requestError, t, locale)
+                : resolveLocalizedText(problem, t, locale)}
+            </p>
+          )}
       </div>
       <footer className="action-verification-footer">
         <p className="action-verification-note">

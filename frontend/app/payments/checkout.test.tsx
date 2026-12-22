@@ -836,3 +836,63 @@ it("keeps focus on the busy Pay and locks only the other controls (#681)", async
   finish({});
   await screen.findByRole("button", { name: "Payment recorded" });
 });
+
+// Card #753: a refused payment reads the wallet again, which turns the pressed
+// Pay off or replaces the form. Focus goes to what the page now says.
+it.each([
+  ["the refusal while the wallet is read again", "loading"],
+  ["the wallet error that replaces the form", "wallet"],
+  ["the hold notice that replaces the form", "frozen"],
+  ["the payment error that replaces the card", "history"],
+  ["the pause notice that replaces the form", "paused"],
+  ["the wallet card when the payment terms changed", "terms"],
+])("moves focus to %s after a refused payment (#753)", async (_, after) => {
+  setup("2000");
+  const page = () =>
+    inRouter(<Checkout detail={detail} admin={false} changed={vi.fn()} />);
+  const view = render(page());
+  fireEvent.click(screen.getByRole("checkbox"));
+  const pay = screen.getByRole("button", { name: "Pay USD 12.34" });
+  pay.focus();
+  // The refusal reads the wallet again, so Pay is off when it is shown.
+  const settled = vi.mocked(useResource).getMockImplementation();
+  if (!settled) throw new Error("Expected the resource fixture");
+  vi.mocked(post).mockImplementationOnce(() => {
+    vi.mocked(useResource).mockImplementation((path, ...rest) => ({
+      ...settled(path, ...rest),
+      loading: true,
+    }));
+    return Promise.reject(new APIError("Your wallet funding changed."));
+  });
+  fireEvent.click(pay);
+  const refusal = await screen.findByRole("alert");
+  expect(pay).toBeDisabled();
+  expect(refusal).toHaveTextContent("Your wallet funding changed.");
+  expect(refusal).toHaveFocus();
+  if (after === "loading") return;
+  setup("2000", "wallet", true, {
+    ...(after === "wallet" && {
+      errors: { "/wallet/balance": new APIError("Balance failed.") },
+    }),
+    ...(after === "history" && {
+      errors: { "/payments": new APIError("Payments failed.") },
+    }),
+    ...(after === "frozen" && {
+      funding: () => fundingFor("2000", { frozen: true }),
+    }),
+    ...(after === "paused" && { history: { enabled: false } }),
+    ...(after === "terms" && {
+      funding: () => fundingFor("2000", { policy_id: "policy-2" }),
+      history: { policy: { ...policy, id: "policy-2" } },
+    }),
+  });
+  view.rerender(page());
+  if (after === "frozen")
+    expect(screen.getByText(/^Your wallet is on hold/)).toHaveFocus();
+  else if (after === "paused") expect(screen.getByRole("status")).toHaveFocus();
+  else if (after === "terms")
+    expect(
+      screen.getByRole("region", { name: "Pay from your wallet" }),
+    ).toHaveFocus();
+  else expect(screen.getByRole("alert")).toHaveFocus();
+});

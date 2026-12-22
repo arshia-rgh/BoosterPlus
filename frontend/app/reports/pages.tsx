@@ -8,13 +8,14 @@ import {
   rejectInvalidFields,
 } from "../ui/action-fields";
 import { Note } from "../ui/note";
+import { useRecoverFocus } from "../ui/recover-focus";
 import { Icon } from "../ui/icon";
 import { CardHead, PageLead, Pill } from "../admin/staff-page";
 import { GameTag } from "../ui/primitives/surfaces";
 import { TableRegion } from "../ui/primitives";
 import { formatDate } from "../ui/format";
 import { serviceLabel } from "../fulfillment/work-presentation";
-import { useState, type SubmitEvent } from "react";
+import { useRef, useState, type SubmitEvent } from "react";
 import { ErrorNotice, Select, Text } from "../catalog/controls";
 import { APIError, post } from "../identity/api";
 import {
@@ -242,9 +243,19 @@ export default function Reports() {
       board ? board.indexOf(a.column.key) - board.indexOf(b.column.key) : 0,
     );
   const slugAt = columns.findIndex((column) => column.key === "slug");
+  const page = useRef<HTMLDivElement>(null);
+  // The pager gives way to the loading line and the new page, and Download to
+  // its result: focus follows, unless a verification dialog took it first
+  // (#753). ActionFields takes it to an error.
+  useRecoverFocus(busy, () =>
+    error
+      ? null
+      : (page.current?.querySelector<HTMLElement>('[role="status"]') ??
+        document.getElementById("report-preview")),
+  );
   return (
     <ActionFields error={error} busy={busy !== ""}>
-      <div className="staff-page">
+      <div className="staff-page" ref={page}>
         <PageLead>
           {t("pages.previewAndDownloadUpTo100Records", {
             defaultValue: "Preview and download up to 100 records per page.",
@@ -513,8 +524,11 @@ export default function Reports() {
                   className="btn"
                   data-variant="secondary"
                   data-size="sm"
-                  disabled={busy !== "" || !preview.query.after}
-                  onClick={() => void load({ ...preview.query, after: "" })}
+                  disabled={!preview.query.after}
+                  aria-disabled={busy !== "" || undefined}
+                  onClick={() => {
+                    if (!busy) void load({ ...preview.query, after: "" });
+                  }}
                 >
                   <Icon name="arrow-left" size="sm" directional />
                   {t("pages.firstReportPage", {
@@ -526,10 +540,12 @@ export default function Reports() {
                   className="btn"
                   data-variant="secondary"
                   data-size="sm"
-                  disabled={busy !== "" || !preview.next}
-                  onClick={() =>
-                    void load({ ...preview.query, after: preview.next })
-                  }
+                  disabled={!preview.next}
+                  aria-disabled={busy !== "" || undefined}
+                  onClick={() => {
+                    if (!busy)
+                      void load({ ...preview.query, after: preview.next });
+                  }}
                 >
                   {t("pages.nextReportPage", {
                     defaultValue: "Next report page",

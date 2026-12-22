@@ -4,7 +4,14 @@ import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { LocalTime } from "../ui/local-time";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { Anchor, useLocation } from "../portal-router";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { APIError, errorMessage, post } from "../identity/api";
@@ -20,6 +27,7 @@ import { DiscountedPrice, type PriceView } from "../ui/price";
 import { priceLineLabels } from "../ui/price-line-label";
 import { PriceLineText } from "../ui/price-line-text";
 import { Skeleton } from "../ui/primitives";
+import { useRecoverFocus } from "../ui/recover-focus";
 import { Note } from "../ui/note";
 import {
   balanceSchema,
@@ -256,11 +264,13 @@ function PayTotal({ detail }: { detail: Detail }) {
 function PayCard({
   detail,
   unpayable = false,
+  walletRef,
   children,
 }: {
   detail: Detail;
   /** Card #650: the wallet is not how this order gets paid. */
   unpayable?: boolean;
+  walletRef: Ref<HTMLElement>;
   children: ReactNode;
 }) {
   const { t } = useI18n("payments");
@@ -286,6 +296,7 @@ function PayCard({
         <PayTotal detail={detail} />
       </section>
       <section
+        ref={walletRef}
         className="ui-card op-pay-wallet"
         data-raised
         aria-labelledby={walletID}
@@ -323,6 +334,14 @@ function PayBar({ amount, children }: { amount: string; children: ReactNode }) {
   );
 }
 
+/** What a payment view says now: its error, or else its status. */
+function shownNotice(view: HTMLElement | null) {
+  return (
+    view?.querySelector<HTMLElement>('[role="alert"]') ??
+    view?.querySelector<HTMLElement>('[role="status"]')
+  );
+}
+
 function PayFromWallet({
   detail,
   policy,
@@ -348,6 +367,15 @@ function PayFromWallet({
   const [error, setError] = useState<unknown>(null);
   const [consentMissing, setConsentMissing] = useState<unknown>(null);
   const lock = useRef(false);
+  const card = useId();
+  const walletError = wallet.error ?? funding.error;
+  const frozen = !!funding.data?.frozen || !!wallet.data?.frozen;
+  // A refused payment reads the wallet again, which turns Pay off or replaces
+  // the form: focus goes to what the card now says (#753).
+  useRecoverFocus(
+    `${String(busy)}:${String(!!walletError)}:${String(frozen)}`,
+    () => (error && !busy ? shownNotice(document.getElementById(card)) : null),
+  );
   useEffect(() => {
     const timer = window.setInterval(() => {
       setNow(Date.now());
@@ -422,11 +450,11 @@ function PayFromWallet({
       setBusy(false);
     }
   };
-  if (wallet.error || funding.error)
+  if (walletError)
     return (
-      <div className="order-pay-state">
+      <div className="order-pay-state" id={card}>
         <ErrorNotice
-          error={wallet.error ?? funding.error}
+          error={walletError}
           message={t("checkout.weCouldnTCheckYourWallet", {
             defaultValue: "We couldn't check your wallet.",
           })}
@@ -436,9 +464,9 @@ function PayFromWallet({
         </Action>
       </div>
     );
-  if (quote?.frozen || wallet.data?.frozen)
+  if (frozen)
     return (
-      <div className="order-pay-state">
+      <div className="order-pay-state" id={card}>
         <p role="status">
           {t("checkout.yourWalletIsOnHoldMessageSupport", {
             defaultValue:
@@ -494,7 +522,7 @@ function PayFromWallet({
   return (
     // The card's "Pay from your wallet" region names this; no second legend.
     // Paying locks the controls one by one: Pay itself stays focusable (#681).
-    <fieldset className="order-pay-form op-pay-form">
+    <fieldset className="order-pay-form op-pay-form" id={card}>
       <dl className="order-pay-split op-pay-rows">
         <div>
           <dt>
@@ -1165,13 +1193,30 @@ export default function Checkout({
   // The customer pays here only while nothing has been attempted yet. Staff
   // never get a purchase control.
   const paying = !admin && pending && !!data && !data.attempts.length;
+  const ready =
+    paying &&
+    data.enabled &&
+    data.policy?.data.method === "wallet" &&
+    detail.contract?.data.currency === "USD";
+  // A refused payment reads the order again too, which can replace the form:
+  // paused, other terms or price, or paid elsewhere. Focus goes to what the
+  // section now says; a new form is still loading, so to its card (#753).
+  const refusedHere = useRef(false);
+  const section = useRef<HTMLElement>(null);
+  useRecoverFocus(
+    JSON.stringify([paying, ready, data?.policy?.id, detail.contract?.id]),
+    () =>
+      refusedHere.current
+        ? ((ready ? null : shownNotice(section.current)) ?? section.current)
+        : null,
+  );
   if (paying && detail.contract) {
-    const ready =
-      data.enabled &&
-      data.policy?.data.method === "wallet" &&
-      detail.contract.data.currency === "USD";
     return (
-      <PayCard detail={detail} unpayable={data.enabled && !ready}>
+      <PayCard
+        detail={detail}
+        unpayable={data.enabled && !ready}
+        walletRef={section}
+      >
         {ready && data.policy ? (
           <PayFromWallet
             key={detail.contract.id + ":" + data.policy.id}
@@ -1179,6 +1224,7 @@ export default function Checkout({
             policy={data.policy}
             onPaid={(paid) => {
               paidHere.current = paid;
+              refusedHere.current = !paid;
               resource.reload();
               changed();
             }}
@@ -1244,6 +1290,7 @@ export default function Checkout({
   }
   return (
     <section
+      ref={section}
       className={admin ? "catalog-section payment-panel" : "op-pay-history"}
       aria-label={t("checkout.payment", { defaultValue: "Payment" })}
     >
