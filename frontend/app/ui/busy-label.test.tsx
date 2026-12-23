@@ -71,8 +71,20 @@ const rebuilt = [
   "reviews/pages.tsx",
 ];
 
+/**
+ * Each button from its opening to its closing tag. Parsing whole pages took 7 s
+ * in CI, where coverage slows the parser (#912). Every opening tag starts its
+ * own piece, so a self-closing button hides nothing after it.
+ */
+const buttons = /(?=(<([\w.$-]*button|Action)\b[^]*?<\/\2\s*>))/gi;
+
 /** Buttons whose words turn into "Saving…" by hand change size (#865). */
-function swapsLabel(source: string) {
+const swapsLabel = (page: string) =>
+  [...page.matchAll(buttons)].some(
+    ([, button = ""]) => /…"|busy/.test(button) && swaps(button),
+  );
+
+function swaps(source: string) {
   const file = ts.createSourceFile(
     "a.tsx",
     source,
@@ -106,6 +118,10 @@ it("lets no button swap its own busy words", () => {
     swapsLabel('<button>{busy ? t("a", { d: "Saving…" }) : "Save"}</button>'),
   ).toBe(true);
   expect(swapsLabel("<button>{busy ? saving : save}</button>")).toBe(true);
+  expect(
+    swapsLabel("<><Button /><p>Hi</p><Button>{busy ? a : b}</Button></>"),
+  ).toBe(true);
+  expect(swapsLabel('<Button busyLabel="Saving…">Save</Button>')).toBe(false);
   expect(
     readdirSync("app", { recursive: true, encoding: "utf8" })
       .filter((path) => /(?<!\.test)\.tsx$/.test(path))
