@@ -76,6 +76,7 @@ func (s *Service) Register(mux *http.ServeMux) {
 		"GET /api/v1/portal/booster":                    s.portal("booster"),
 		"GET /api/v1/portal/admin":                      s.portal("admin"),
 		"GET /api/v1/admin/users":                       s.users,
+		"POST /api/v1/admin/users/search":               s.searchUsers,
 		"GET /api/v1/admin/users/{id}":                  s.getUser,
 		"GET /api/v1/admin/customers/{id}":              s.customerProfile,
 		"POST /api/v1/admin/users/{id}/role":            s.role,
@@ -476,6 +477,26 @@ func (s *Service) unlinkGoogle(w http.ResponseWriter, r *http.Request, state req
 }
 func (s *Service) users(w http.ResponseWriter, r *http.Request, state requestState) error {
 	page, err := s.Directory(r.Context(), state.principal, UserQuery{Portal: r.URL.Query().Get("portal_filter"), Role: r.URL.Query().Get("role"), Search: r.URL.Query().Get("search"), State: r.URL.Query().Get("state"), After: r.URL.Query().Get("after")})
+	if err != nil {
+		return err
+	}
+	return respond(w, http.StatusOK, page)
+}
+
+// searchUsers is the same read with its filters in the body: a typed email or
+// name must not appear in an address, where a log could keep it (card #846).
+func (s *Service) searchUsers(w http.ResponseWriter, r *http.Request, state requestState) error {
+	var input struct {
+		Portal string `json:"portal_filter"`
+		Role   string `json:"role"`
+		Search string `json:"search"`
+		State  string `json:"state"`
+		After  string `json:"after"`
+	}
+	if err := decode(r, &input); err != nil {
+		return err
+	}
+	page, err := s.Directory(r.Context(), state.principal, UserQuery{Portal: input.Portal, Role: input.Role, Search: input.Search, State: input.State, After: input.After})
 	if err != nil {
 		return err
 	}

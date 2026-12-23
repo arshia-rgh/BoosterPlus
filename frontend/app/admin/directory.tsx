@@ -17,6 +17,12 @@ import { Note } from "../ui/note";
 import { DotStatus } from "../ui/primitives/surfaces";
 import { localDateTime } from "../ui/data-table";
 import { ChangeRoleDialog, ManageAccessDialog } from "./user-controls";
+import {
+  exposedSearch,
+  personalSearch,
+  recallSearch,
+  rememberSearch,
+} from "./directory-search";
 import { useRecordParam } from "./record-dialog";
 import AddStaffDialog from "./staff-invitation";
 import {
@@ -47,24 +53,62 @@ function DirectoryView({
 }) {
   const { t, locale, formatNumber } = useI18n("admin");
   const [params, setParams] = useSearchParams();
-  const query = new URLSearchParams({
-    search: params.get("search") ?? "",
+  const self = identity.session.user?.id;
+  const actor = self ?? "";
+  const access = useRecordParam("access");
+  const roleRecord = useRecordParam("change-role");
+  const address = params.get("search") ?? "";
+  // A link opened in another tab or browser has no text behind its reference;
+  // the record it opens is then found by ID, and the list starts at page 1.
+  const recalled = recallSearch(actor, address);
+  const lost = recalled === null;
+  const record = access.id || roleRecord.id;
+  const search = recalled ?? record;
+  useEffect(() => {
+    if (!lost) return;
+    setParams(
+      (next) => {
+        for (const page of ["after", "offset", "pages"]) next.delete(page);
+        if (!record) next.delete("search");
+        return next;
+      },
+      { replace: true, preventScrollReset: true },
+    );
+  }, [lost, record, setParams]);
+  const exposed = exposedSearch(address);
+  useEffect(() => {
+    if (!exposed) return;
+    setParams(
+      (next) => {
+        next.set("search", rememberSearch(actor, address));
+        return next;
+      },
+      { replace: true, preventScrollReset: true },
+    );
+  }, [exposed, actor, address, setParams]);
+  const filters = {
+    search,
     state: params.get("state") ?? "",
     role: audience === "admin" ? (params.get("role") ?? "") : "",
     portal_filter: audience,
-    after: params.get("after") ?? "",
-  });
-  const resource = useResource(`/admin/users?${query.toString()}`, pageSchema);
+    after: lost ? "" : (params.get("after") ?? ""),
+  };
+  const personal = personalSearch(search);
+  const resource = useResource(
+    personal
+      ? "/admin/users/search"
+      : `/admin/users?${new URLSearchParams(filters).toString()}`,
+    pageSchema,
+    null,
+    personal ? JSON.stringify(filters) : undefined,
+  );
   const heading = useRef<HTMLHeadingElement>(null);
-  const access = useRecordParam("access");
-  const roleRecord = useRecordParam("change-role");
   const adding = useRecordParam("add");
   const closeAccess = access.close;
   const pendingFocus = useRef<string | null>(null);
   const [completed, setCompleted] = useState<string | null>(null);
   const users = resource.error ? null : (resource.data?.users ?? null);
   const owner = identity.session.capabilities.includes("owner");
-  const self = identity.session.user?.id;
   // After an access change the record stays open while the person is still
   // on the page; when they are gone the record closes and focus returns to
   // the directory heading.
@@ -102,7 +146,8 @@ function DirectoryView({
   });
   const apply = (key: string, value: string) => {
     setParams((next) => {
-      if (value) next.set(key, value);
+      if (value)
+        next.set(key, key === "search" ? rememberSearch(actor, value) : value);
       else next.delete(key);
       for (const page of ["after", "offset", "pages"]) next.delete(page);
       if (audience !== "customer") next.set("portal_filter", audience);
@@ -235,7 +280,7 @@ function DirectoryView({
             label: t("admin:copy.searchEmailDisplayNameOrFullUserID", {
               defaultValue: "Search email, display name or full user ID",
             }),
-            value: params.get("search") ?? "",
+            value: search,
           }}
           selects={[
             ...(audience === "admin"

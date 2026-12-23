@@ -9,6 +9,8 @@ export interface FrameProps {
    * a signed-out visitor is being sent to sign-in.
    */
   pending?: boolean;
+  /** The session read failed: who is signed in is unknown, not "nobody". */
+  failed?: boolean;
   title: string;
   children: ReactNode;
   navigation?: ReactNode;

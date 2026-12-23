@@ -530,6 +530,18 @@ export async function get<T>(
   }
   return schema.parse(result);
 }
+/** A read whose JSON filters go in the body, so no address or log keeps them. */
+export async function query<T>(
+  path: string,
+  body: string,
+  schema: z.ZodType<T>,
+  portal: Portal = activePortal(),
+): Promise<T> {
+  const session = await get("/auth/session", sessionSchema, portal);
+  return schema.parse(
+    await read(path, portal, JSON.parse(body), session.csrf_token),
+  );
+}
 export async function post<T>(
   path: string,
   body: unknown,
