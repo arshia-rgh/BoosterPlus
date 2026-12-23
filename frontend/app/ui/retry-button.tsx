@@ -25,14 +25,12 @@ export function RetryButton({
   children,
   busy,
   busyLabel,
-  secondary = false,
 }: {
   deadline: number | undefined;
   onRetry: () => void;
   children: ReactNode;
   busy?: boolean;
   busyLabel?: string;
-  secondary?: boolean;
 }) {
   const pending = useRetryPending(deadline);
   const button = useRef<HTMLButtonElement>(null);
@@ -43,7 +41,9 @@ export function RetryButton({
   return (
     <button
       ref={button}
-      className={`ui-button ${secondary ? "button compact secondary" : "button"}`}
+      className="btn ui-button"
+      data-variant="secondary"
+      data-size="sm"
       type="button"
       // Busy stays focusable and ignores presses (#681).
       disabled={pending}

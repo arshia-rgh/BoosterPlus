@@ -1,3 +1,4 @@
+import { ConnectionNotice } from "../ui/connection-notice";
 import { ownError, makeMessage } from "./messages";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
@@ -184,6 +185,7 @@ export function SupplierRecipient({
               {t("supplierRecipient.close", { defaultValue: "Close" })}
             </Action>
           </header>
+          <ConnectionNotice />
           <p className="quiet">
             {t("supplierRecipient.hiddenAfterOneMinuteOrWhenYou", {
               defaultValue:

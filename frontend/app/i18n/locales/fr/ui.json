@@ -307,5 +307,18 @@
   "signIn": {
     "pause": "Pause <hidden>de l’animation d’arrière-plan</hidden>",
     "play": "Lecture <hidden>de l’animation d’arrière-plan</hidden>"
+  },
+  "connection": {
+    "lost": "Connexion perdue.",
+    "lostPage": "Connexion perdue. Cette page n’est peut-être plus à jour.",
+    "lostUntil": "Connexion perdue. Reconnectez-vous avant {{time}}, sinon cette page se fermera et le texte non envoyé sera perdu.",
+    "stillLost": "Toujours pas de connexion.",
+    "stillLostPage": "Toujours pas de connexion. Cette page n’est peut-être plus à jour.",
+    "stillLostUntil": "Toujours pas de connexion. Reconnectez-vous avant {{time}}, sinon cette page se fermera et le texte non envoyé sera perdu.",
+    "back": "Connexion rétablie.",
+    "backPage": "Connexion rétablie. Certains détails ont pu changer.",
+    "reconnect": "Se reconnecter",
+    "trying": "Tentative…",
+    "dismiss": "Masquer"
   }
 }

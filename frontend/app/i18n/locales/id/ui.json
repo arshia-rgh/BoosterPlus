@@ -305,5 +305,18 @@
   "signIn": {
     "pause": "Jeda <hidden>animasi latar</hidden>",
     "play": "Putar <hidden>animasi latar</hidden>"
+  },
+  "connection": {
+    "lost": "Koneksi terputus.",
+    "lostPage": "Koneksi terputus. Halaman ini mungkin sudah tidak terbaru.",
+    "lostUntil": "Koneksi terputus. Sambungkan ulang sebelum {{time}}, atau halaman ini akan ditutup dan teks yang belum terkirim akan hilang.",
+    "stillLost": "Masih belum ada koneksi.",
+    "stillLostPage": "Masih belum ada koneksi. Halaman ini mungkin sudah tidak terbaru.",
+    "stillLostUntil": "Masih belum ada koneksi. Sambungkan ulang sebelum {{time}}, atau halaman ini akan ditutup dan teks yang belum terkirim akan hilang.",
+    "back": "Terhubung kembali.",
+    "backPage": "Terhubung kembali. Beberapa detail mungkin sudah berubah.",
+    "reconnect": "Sambungkan ulang",
+    "trying": "Mencoba…",
+    "dismiss": "Sembunyikan"
   }
 }

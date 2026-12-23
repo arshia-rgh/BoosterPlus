@@ -306,5 +306,18 @@
   "signIn": {
     "pause": "Pause <hidden>background motion</hidden>",
     "play": "Play <hidden>background motion</hidden>"
+  },
+  "connection": {
+    "lost": "Connection lost.",
+    "lostPage": "Connection lost. This page may be out of date.",
+    "lostUntil": "Connection lost. Reconnect by {{time}}, or this page closes and unsent text is lost.",
+    "stillLost": "Still no connection.",
+    "stillLostPage": "Still no connection. This page may be out of date.",
+    "stillLostUntil": "Still no connection. Reconnect by {{time}}, or this page closes and unsent text is lost.",
+    "back": "Connected again.",
+    "backPage": "Connected again. Details may have changed.",
+    "reconnect": "Reconnect",
+    "trying": "Trying…",
+    "dismiss": "Dismiss"
   }
 }

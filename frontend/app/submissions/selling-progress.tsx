@@ -10,6 +10,8 @@ import {
 import { Action, ErrorNotice } from "../catalog/controls";
 import { post } from "../identity/api";
 import { useResource } from "../orders/resource";
+import { reconnectedEvent } from "../identity/portal";
+import { reloadIfReachable } from "../ui/refresh-on-return";
 import { listingSchema } from "../resale/model";
 import { Loading } from "../ui/loading";
 import { z } from "../validation";
@@ -50,13 +52,15 @@ export function useSellingProgress(
   }, [revision, reload]);
   useEffect(() => {
     const refresh = () => {
-      if (document.visibilityState === "visible") reload();
+      if (document.visibilityState === "visible") reloadIfReachable(reload);
     };
     const timer = window.setInterval(refresh, 30000);
     window.addEventListener("focus", refresh);
+    window.addEventListener(reconnectedEvent, reload);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("focus", refresh);
+      window.removeEventListener(reconnectedEvent, reload);
     };
   }, [reload]);
   return resource;

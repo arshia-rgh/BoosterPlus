@@ -4,6 +4,8 @@ import { Disclosure } from "../ui/primitives/disclosure";
 import { useEffect, useId, useSyncExternalStore, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { useResource } from "../orders/resource";
+import { reconnectedEvent } from "../identity/portal";
+import { reloadIfReachable } from "../ui/refresh-on-return";
 import { Link } from "../portal-router";
 import { balanceSchema, usd, walletChanged } from "./model";
 import "./wallet.css";
@@ -21,14 +23,16 @@ export function useWalletBalance(booster = false) {
   const { reload } = resource;
   useEffect(() => {
     const visible = () => {
-      if (!document.hidden) reload();
+      if (!document.hidden) reloadIfReachable(reload);
     };
     window.addEventListener(walletChanged, reload);
+    window.addEventListener(reconnectedEvent, reload);
     window.addEventListener("focus", visible);
     document.addEventListener("visibilitychange", visible);
     const timer = window.setInterval(visible, 60000);
     return () => {
       window.removeEventListener(walletChanged, reload);
+      window.removeEventListener(reconnectedEvent, reload);
       window.removeEventListener("focus", visible);
       document.removeEventListener("visibilitychange", visible);
       window.clearInterval(timer);

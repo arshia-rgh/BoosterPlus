@@ -8,6 +8,8 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { ConnectionNotice } from "../connection-notice";
+import { DialogOpen } from "../connection-notice-store";
 import { Icon } from "../icon";
 import "./dialog.css";
 
@@ -171,22 +173,27 @@ export function Dialog({
         onCancel();
       }}
     >
-      {title !== undefined && (
-        <header className="dialog-header">
-          <h2 id={titleId} tabIndex={-1}>
-            {title}
-          </h2>
-          <DialogClose
-            label={closeLabel}
-            disabled={closeDisabled}
-            onClick={() => {
-              if (onCancel) onCancel();
-              else dialog.current?.close();
-            }}
-          />
-        </header>
-      )}
-      {children}
+      <DialogOpen value={open && !suspended}>
+        {title !== undefined && (
+          <>
+            <header className="dialog-header">
+              <h2 id={titleId} tabIndex={-1}>
+                {title}
+              </h2>
+              <DialogClose
+                label={closeLabel}
+                disabled={closeDisabled}
+                onClick={() => {
+                  if (onCancel) onCancel();
+                  else dialog.current?.close();
+                }}
+              />
+            </header>
+            <ConnectionNotice />
+          </>
+        )}
+        {children}
+      </DialogOpen>
     </dialog>
   );
 }

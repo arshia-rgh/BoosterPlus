@@ -1,0 +1,134 @@
+/* Connection notice (DESIGN §8.5, #907): the one pinned notice (§10.2). It
+   keeps its place in the page and stays readable 12 px from the top. */
+@layer primitives {
+  dialog {
+    scroll-padding-block-start: var(--connection-room);
+  }
+  .connection-notice {
+    --connection-ground: var(--canvas);
+    --connection-calm: var(--surface-3);
+    --connection-words: 12rem;
+    flex: none;
+    /* A dialog whose parts have their own padding sets these. */
+    margin-inline: var(--connection-gutter, 0);
+    position: sticky;
+    inset-block-start: calc(var(--sticky-top) + var(--gamebar-h) + 12px);
+    z-index: var(--z-sticky);
+    /* Square, so no cut-off text shows beside the box's round corners. */
+    background: var(--connection-ground);
+    container-type: scroll-state;
+  }
+  .connection-notice[data-in="page"] {
+    --connection-calm: var(--surface-2);
+  }
+  /* The gap above it: no cut-off text shows there. */
+  .connection-notice::before {
+    content: "";
+    position: absolute;
+    inset-inline: calc(-1 * var(--connection-gutter, 0px));
+    /* Down behind the rounded corners too. */
+    inset-block: -12px calc(100% - var(--radius-md));
+    background: var(--connection-ground);
+  }
+  .connection-notice[data-in="dialog"] {
+    --connection-ground: var(--surface-2);
+    --connection-words: 13rem;
+    inset-block-start: 12px;
+    margin-block: var(--connection-start, 0)
+      var(--connection-end, var(--space-4));
+  }
+  .connection-notice[data-in="entry"] {
+    --connection-words: 6rem;
+    position: static;
+    margin-block-end: var(--space-4);
+    background: none;
+  }
+  .connection-notice[data-in="entry"]::before {
+    content: none;
+  }
+  .connection-notice-box {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: 10px var(--space-3) 10px var(--space-4);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-md);
+    background: var(--warning-bg);
+    color: var(--text);
+    font-size: var(--fs-control);
+    line-height: 1.5;
+  }
+  .connection-notice[data-in="entry"] > .connection-notice-box {
+    border-color: transparent;
+    padding-inline-start: var(--space-3);
+  }
+  .connection-notice[data-phase="back"] > .connection-notice-box {
+    background: var(--connection-calm);
+  }
+  /* On the words' first line, as in the other notices. */
+  .connection-notice .ui-note-icon {
+    color: var(--warning);
+  }
+  .connection-notice[data-phase="back"] .ui-note-icon {
+    color: var(--action);
+  }
+  /* The small button again, above the pages' older form and button rules. */
+  .connection-notice .ui-button {
+    min-block-size: var(--control-h-sm);
+    padding-inline: var(--space-3);
+    font-size: var(--fs-small);
+    font-weight: 500;
+  }
+  /* 44 px to touch at every width (DESIGN §4.5), and 44 px tall on a phone. */
+  .connection-notice .ui-button,
+  :where(.chat-room) > .ui-note .ui-button {
+    position: relative;
+  }
+  .connection-notice .ui-button::after,
+  :where(.chat-room) > .ui-note .ui-button::after {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+  }
+  @media not (min-width: 768px) {
+    .connection-notice .ui-button,
+    :where(.chat-room) > .ui-note .ui-button {
+      min-block-size: var(--control-h-md);
+    }
+  }
+  /* The icon stays beside the words in a narrow chat. */
+  :where(.chat-room) > .ui-note .ui-note-body {
+    flex-basis: 10rem;
+  }
+  .connection-notice-words {
+    display: grid;
+    min-inline-size: 0;
+  }
+  .connection-notice-box > .connection-notice-words {
+    flex: 1 1 var(--connection-words);
+  }
+  .connection-notice-box > .connection-notice-words > span {
+    display: flex;
+    gap: var(--space-3);
+    text-wrap: balance;
+  }
+  .connection-notice-words > span {
+    grid-area: 1 / 1;
+    align-self: center;
+    visibility: hidden;
+  }
+  .connection-notice-words > [data-shown] {
+    visibility: inherit;
+  }
+  /* It can stand beside money, so the ring doesn't turn. */
+  .connection-notice .playora-loading-orbit {
+    animation: none;
+  }
+  @container scroll-state(stuck: top) {
+    .connection-notice-box {
+      box-shadow: var(--shadow-float);
+    }
+  }
+}

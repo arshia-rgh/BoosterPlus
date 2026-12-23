@@ -19,6 +19,8 @@ import {
   sessionEvent,
   sessionEventMatches,
   type Portal,
+  sessionAnsweredEvent,
+  askSessionEvent,
 } from "./portal";
 import { invalidNumericFields } from "../ui/numeric-fields";
 import { retryTime, retryLabel } from "../ui/retry-time";
@@ -105,7 +107,7 @@ export const recoveriesSchema = z.object({
 const orderChangedMessage =
   "This order changed while you were viewing it. We've loaded the latest. Check it and try again.";
 const connectionMessage =
-  "We couldn't reach PLAYORA. Check your connection and try again. Your text is still here.";
+  "We couldn’t reach PLAYORA. Check your connection and try again.";
 const validRequestID = (requestID?: string | null): requestID is string =>
   !!requestID && /^[A-Za-z0-9._:-]{6,128}$/.test(requestID);
 /**
@@ -445,7 +447,13 @@ async function read(
   // Preserve authority/status even when a proxy returns a non-JSON error page.
   const result: unknown = await response.json().catch((cause: unknown) => {
     // A cancellable reader distinguishes interrupted delivery from malformed JSON.
-    if (signal && response.ok && !(cause instanceof SyntaxError)) throw cause;
+    // So does a session check: a connection lost halfway refuses nothing (#907).
+    if (
+      (signal || isSessionPath(path, portal)) &&
+      response.ok &&
+      !(cause instanceof SyntaxError)
+    )
+      throw cause;
     return null;
   });
   if (!response.ok) {
@@ -481,8 +489,11 @@ async function read(
     // A freshness challenge does not revoke the signed-in identity. Preserve
     // the form while its contextual dialog is open; actual authority loss still
     // conceals private content, including malformed proxy responses.
+    // A refused session check answers its own caller. Announcing it would start
+    // the same check again, without end (#907).
     if (response.status === 401 || response.status === 403) {
-      if (error.code !== "recent_auth_required")
+      if (isSessionPath(path, portal)) withdraw(portal);
+      else if (error.code !== "recent_auth_required")
         notifySession(
           portal,
           error.code === "mfa_required" ? error.code : undefined,
@@ -496,6 +507,93 @@ async function read(
 // bootstraps could otherwise set different anonymous cookies and invalidate CSRF.
 // No resolved session is cached, and portals never share pending identity data.
 const pendingSessions = new Map<Portal, Promise<unknown>>();
+const isSessionPath = (path: string, portal: Portal) =>
+  portalAPIPath(path, portal).endsWith("/session");
+/** When the newest session check began, and the last one that found someone. */
+const askedAt = new Map<Portal, number>();
+const confirmedAt = new Map<Portal, number>();
+/**
+ * When the server last confirmed who is signed in; 0 when it said otherwise
+ * since, or when signing out was tried and its answer may be lost (#907).
+ */
+export const sessionConfirmedAt = (portal: Portal) =>
+  confirmedAt.get(portal) ?? 0;
+/** Actions after which the server has ended this session (#907). */
+const sessionEnding = new Set([
+  "/auth/logout",
+  "/auth/sessions/revoke",
+  "/auth/mfa/disable",
+  // These replace this browser's session: the new cookie goes with the answer.
+  "/auth/mfa/verify",
+  "/auth/mfa/recovery-codes",
+  "/me/google/unlink",
+  // Also changes the email, which signs out everywhere.
+  "/auth/email/verify",
+]);
+let endings = 0;
+/** Nobody is confirmed now, whatever began earlier. */
+function withdraw(portal: Portal) {
+  endings++;
+  confirmedAt.set(portal, 0);
+}
+const tabsChannel = "playora:session-ended";
+/** Open while a private page listens: it doesn't hear its own messages. */
+let otherTabs: BroadcastChannel | undefined;
+function tellOtherTabs(portal: Portal) {
+  if (typeof BroadcastChannel === "undefined") return;
+  // A public page has a sign-out too, and nothing that listens.
+  const channel = otherTabs ?? new BroadcastChannel(tabsChannel);
+  channel.postMessage(portal);
+  if (channel !== otherTabs) channel.close();
+}
+/** Another tab signed out, or changed who is signed in: ask again now. */
+export function onEndedInOtherTab(portal: Portal, ask: () => void) {
+  if (typeof BroadcastChannel === "undefined") return () => undefined;
+  const channel = new BroadcastChannel(tabsChannel);
+  otherTabs = channel;
+  channel.onmessage = (event: MessageEvent<unknown>) => {
+    if (event.data !== portal) return;
+    // A check that began before says nothing about now.
+    pendingSessions.delete(portal);
+    ask();
+  };
+  return () => {
+    channel.close();
+    if (otherTabs === channel) otherTabs = undefined;
+  };
+}
+/** Sends an action. If its answer is lost, the session may be over. */
+async function send(path: string, portal: Portal, body: unknown, csrf: string) {
+  if (!sessionEnding.has(path)) return read(path, portal, body, csrf);
+  const before = sessionConfirmedAt(portal),
+    ended = endings;
+  confirmedAt.set(portal, 0);
+  let refused = false,
+    done = false;
+  try {
+    const result = await read(path, portal, body, csrf);
+    done = true;
+    return result;
+  } catch (error) {
+    // A wrong code, for example: the server answered and ended nothing.
+    refused =
+      error instanceof APIError &&
+      error.status >= 400 &&
+      error.status < 500 &&
+      error.status !== 401;
+    throw error;
+  } finally {
+    if (!refused) {
+      // A check that began before this ended says nothing about now.
+      withdraw(portal);
+      pendingSessions.delete(portal);
+      tellOtherTabs(portal);
+    } else if (ended === endings)
+      confirmedAt.set(portal, Math.max(before, sessionConfirmedAt(portal)));
+    // Confirmed anew, or the next lost connection would close a valid page.
+    if (done) window.dispatchEvent(new Event(askSessionEvent));
+  }
+}
 if (typeof window !== "undefined")
   window.addEventListener(sessionEvent, (event) => {
     for (const portal of pendingSessions.keys()) {
@@ -506,6 +604,7 @@ function sessionRead(path: string, portal: Portal): Promise<unknown> {
   if (typeof window === "undefined") return read(path, portal);
   const current = pendingSessions.get(portal);
   if (current) return current;
+  askedAt.set(portal, Date.now());
   const pending = read(path, portal).finally(() => {
     if (pendingSessions.get(portal) === pending) pendingSessions.delete(portal);
   });
@@ -518,17 +617,36 @@ export async function get<T>(
   portal: Portal = activePortal(),
   signal?: AbortSignal,
 ): Promise<T> {
-  const sessionPath = portalAPIPath(path, portal).endsWith("/session");
-  const result = await (sessionPath
+  const sessionPath = isSessionPath(path, portal);
+  const reading = sessionPath
     ? sessionRead(path, portal)
-    : read(path, portal, undefined, undefined, signal));
+    : read(path, portal, undefined, undefined, signal);
+  const asked = askedAt.get(portal) ?? 0;
+  const ended = endings;
+  const result = await reading.catch((error: unknown) => {
+    // The page asks for itself, so its notice shows and its time runs.
+    if (
+      !sessionPath &&
+      unreachable(error) &&
+      !signal?.aborted &&
+      typeof window !== "undefined"
+    )
+      window.dispatchEvent(new Event(askSessionEvent));
+    throw error;
+  });
   if (sessionPath) {
     const session = sessionSchema.parse(result);
     if (session.portal !== portal)
       throw new APIError(
         "Sign-in context changed. Refresh this portal before continuing.",
       );
+    if (typeof window !== "undefined") {
+      if (!session.user || session.mfa_required) withdraw(portal);
+      else confirmedAt.set(portal, ended === endings ? asked : 0);
+    }
     noticePerson(portal, session.user?.id);
+    if (typeof window !== "undefined")
+      window.dispatchEvent(new Event(sessionAnsweredEvent));
   }
   return schema.parse(result);
 }
@@ -669,7 +787,7 @@ export async function post<T>(
   let result: T;
   try {
     result = schema.parse(
-      await read(path, portal, snapshot, session.csrf_token),
+      await send(path, portal, snapshot, session.csrf_token),
     );
   } catch (error) {
     const enrollment = path === "/auth/mfa/enroll";
@@ -727,7 +845,7 @@ export async function post<T>(
     // Only an explicit pre-mutation freshness rejection permits one retry.
     // Network failures, uncertain responses and a second rejection never replay.
     result = schema.parse(
-      await read(path, portal, snapshot, verified.csrf_token),
+      await send(path, portal, snapshot, verified.csrf_token),
     );
   }
 
@@ -756,6 +874,23 @@ const connectionFailure = (error: unknown) =>
   error instanceof TypeError ||
   (error instanceof DOMException &&
     (error.name === "TimeoutError" || error.name === "AbortError"));
+/** The server gave no answer, or only that it is failing: nothing is refused. */
+export const unreachable = (error: unknown) =>
+  connectionFailure(error) ||
+  (error instanceof APIError && error.status >= 500);
+/**
+ * False only when the server can't be reached, and then the page hears it too;
+ * shares a check under way.
+ */
+export const reachable = (portal: Portal = activePortal()) =>
+  get("/auth/session", sessionSchema, portal).then(
+    () => true,
+    (error: unknown) => {
+      if (!unreachable(error)) return true;
+      window.dispatchEvent(new Event(askSessionEvent));
+      return false;
+    },
+  );
 const localErrorKeys = new Map([
   [
     "Sign-in context changed. Refresh this portal before continuing.",

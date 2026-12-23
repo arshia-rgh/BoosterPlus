@@ -282,10 +282,10 @@ describe("order flow problem codes", () => {
   });
   it("tells a connection failure apart and says the text is safe", () => {
     expect(errorMessage(new TypeError("Failed to fetch"))).toBe(
-      "We couldn't reach PLAYORA. Check your connection and try again. Your text is still here.",
+      "We couldn’t reach PLAYORA. Check your connection and try again.",
     );
     expect(
       errorMessage(new DOMException("timed out", "TimeoutError")),
-    ).toContain("We couldn't reach PLAYORA");
+    ).toContain("We couldn’t reach PLAYORA");
   });
 });

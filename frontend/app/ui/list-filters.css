@@ -198,6 +198,11 @@
     grid-template-rows: auto minmax(0, 1fr) auto;
     max-height: calc(100dvh - 2rem - 2px);
   }
+  /* A row for the connection notice, so the fields keep the flexible one. */
+  .list-filter-dialog > form:has(> .connection-notice) {
+    --connection-gutter: 1.5rem;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
   .list-filter-fields {
     min-height: 0;
     overflow-y: auto;
@@ -218,6 +223,9 @@
     min-height: 2.75rem;
   }
   @media (max-width: 600px) {
+    .list-filter-dialog > form:has(> .connection-notice) {
+      --connection-gutter: 1rem;
+    }
     .list-filter-bar .list-filter-toolbar:has(.list-filter-search) {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }

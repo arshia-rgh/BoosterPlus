@@ -3,6 +3,7 @@
     "confirmItSYou": "确认是您本人",
     "close": "关闭",
     "verificationMethod": "验证方式",
+    "neverShareACode": "切勿向客服透露验证码。",
     "yourDraftStaysOnThisPageNever": "草稿会保留在此页面。切勿向客服透露验证码。",
     "cancelAndKeepEditing": "取消并继续编辑",
     "authenticator": "身份验证器",
@@ -183,7 +184,6 @@
     "acceptTheCurrentAccountTermsBeforeContinuing": "使用 Google 继续前，请接受当前的账户条款。",
     "pleaseWaitBeforeTryingAgain": "请稍候再试",
     "connectionUnavailable": "连接不可用",
-    "checkingConnection": "正在检查连接…",
     "retryConnection": "重试连接",
     "needAccessToThisWorkspace": "需要访问此工作区？",
     "saveYourRecoveryCodesToFinishSigning": "请保存恢复代码以完成登录。",
@@ -279,7 +279,12 @@
     "continue": "继续",
     "openPLAYORAPro": "打开 PLAYORA Pro",
     "openPLAYORAAdmin": "打开 PLAYORA Admin",
-    "askOwnerToAddAccount": "请让所有者在“{{group}} → {{section}}”中添加您受邀的{{portal}}账户。"
+    "askOwnerToAddAccount": "请让所有者在“{{group}} → {{section}}”中添加您受邀的{{portal}}账户。",
+    "pageClosed": "此页面已关闭",
+    "pageClosedDetail": "无法连接到 PLAYORA，因此我们关闭了此页面以保护您的账户。如果您当时正在发送内容，请先确认是否已发送成功，再重新发送。",
+    "signInUnchecked": "无法检查您的登录状态",
+    "signInUncheckedDetail": "PLAYORA 出现问题。请重试。",
+    "checkSignInAgain": "重新检查登录状态"
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "使用身份验证器应用扫描此二维码，然后输入其六位数代码。",
@@ -387,7 +392,7 @@
     "identity_conflict": "无法关联或更改此身份。请先使用现有方式登录。",
     "rate_limited": "尝试次数过多。请等待几分钟后重试。",
     "unavailable": "服务不可用。请重试。",
-    "connection": "无法连接到 PLAYORA。请检查连接后重试。您的文字仍保留在此。",
+    "connection": "无法连接到 PLAYORA。请检查连接后重试。",
     "retryAfter": "尝试次数过多。请在 {{time}} 后重试。",
     "verification_cancelled": "验证已取消。操作未提交；您的更改仍保留在此。",
     "invalid_request": "请更正标出的数字字段后继续。",

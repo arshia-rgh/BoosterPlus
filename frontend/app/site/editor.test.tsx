@@ -11,6 +11,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, expect, it, vi } from "vitest";
 import { useResource } from "../orders/resource";
 import { post, APIError } from "../identity/api";
+import { setConnection } from "../ui/connection-notice-store";
 import ContentEditor from "./editor";
 import { defaultHome, type Content } from "./model";
 vi.mock("../orders/resource", () => ({ useResource: vi.fn() }));
@@ -84,6 +85,35 @@ it("preserves a dirty content draft across preview and prompts before changing k
   expect(screen.getByLabelText("Headline", { exact: true })).toHaveValue(
     "Unsent headline",
   );
+});
+it("says when the page closes instead of promising the draft while the connection is lost (#907)", () => {
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data: path.includes("history") ? { releases: [], next: "" } : current,
+    error: new TypeError("Failed to fetch"),
+    loading: false,
+    reload: vi.fn(),
+  }));
+  setup();
+  expect(screen.getByText(/ordinary draft is preserved/)).toBeVisible();
+  const retry = vi.fn();
+  act(() => {
+    setConnection({
+      phase: "lost",
+      trying: false,
+      tries: 0,
+      closesAt: new Date(2026, 11, 23, 14, 5).getTime(),
+      entry: false,
+      retry,
+      dismiss: vi.fn(),
+    });
+  });
+  expect(screen.queryByText(/ordinary draft is preserved/)).toBeNull();
+  expect(screen.getByText(/Reconnect by 14:05/)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Check content access" }));
+  expect(retry).toHaveBeenCalledTimes(1);
+  act(() => {
+    setConnection(null);
+  });
 });
 it("keeps ordinary edits on version conflict and requires explicit latest-draft discard", async () => {
   setup();

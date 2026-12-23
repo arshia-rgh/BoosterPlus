@@ -340,6 +340,17 @@ export const personChanged = (event: Event) =>
   typeof event.detail === "object" &&
   event.detail !== null &&
   "person" in event.detail;
+/** The page and its private data are gone; a dialog outside it goes too (#907). */
+export const pageClearedEvent = "playora:page-cleared";
+/** The server answers again after the connection was lost (#907). */
+export const reconnectedEvent = "playora:reconnected";
+/** The server answered a session check, whoever asked (#907). */
+export const sessionAnsweredEvent = "playora:session-answered";
+/**
+ * The page asks who is signed in: a part's own read got no answer, or an action
+ * replaced the session (#907).
+ */
+export const askSessionEvent = "playora:ask-session";
 /** This browser's own session has ended (not merely changed): drop secrets
  * on screen or in memory now, before the next session read answers. Every
  * listener for a changed session hears it too. */

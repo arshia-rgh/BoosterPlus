@@ -1,3 +1,4 @@
+import { ConnectionNotice } from "./connection-notice";
 import { useI18n } from "../i18n/provider";
 import {
   createContext,
@@ -133,6 +134,7 @@ export function RecordDraftBoundary({
                 defaultValue: "Leave without saving these changes?",
               })}
             </h2>
+            <ConnectionNotice />
             <div id={`${id}-body`}>
               <p>{description}</p>
               {busy && <p>{pendingDescription}</p>}

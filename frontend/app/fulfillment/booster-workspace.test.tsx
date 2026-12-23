@@ -8,6 +8,8 @@ import {
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { APIError, get } from "../identity/api";
+import { reconnectedEvent } from "../identity/portal";
+import { setConnection } from "../ui/connection-notice-store";
 import { BoosterOrder } from "./booster-workspace";
 import type { Work } from "./model";
 vi.mock("../identity/api", async (original) => ({
@@ -399,4 +401,48 @@ it("keeps a panel-local verification return after clearing a sensitive assignmen
   expect(
     screen.queryByRole("button", { name: "Verify to continue here" }),
   ).not.toBeInTheDocument();
+});
+
+it("leaves the lost connection to the page's notice and reads again once it is back (#907)", async () => {
+  let down = false;
+  vi.mocked(get).mockImplementation((path) =>
+    down
+      ? Promise.reject(new TypeError("Failed to fetch"))
+      : Promise.resolve(path.includes("/readiness") ? ready : work),
+  );
+  view();
+  await screen.findByLabelText("Customer-visible update");
+  down = true;
+  fireEvent(document, new Event("visibilitychange"));
+  const quiet = () => screen.queryByText(/couldn't refresh this job/);
+  await waitFor(() => {
+    expect(quiet()).toBeVisible();
+  });
+  const lost = {
+    phase: "lost" as const,
+    trying: false,
+    tries: 0,
+    closesAt: null,
+    entry: false,
+    retry: vi.fn(),
+    dismiss: vi.fn(),
+  };
+  act(() => {
+    setConnection(lost);
+  });
+  expect(quiet()).toBeNull();
+  expect(screen.getByLabelText("Customer-visible update")).toBeVisible();
+  act(() => {
+    setConnection({ ...lost, phase: "back" });
+  });
+  // Still failing after that: the page says so itself again.
+  expect(quiet()).toBeVisible();
+  down = false;
+  fireEvent(window, new Event(reconnectedEvent));
+  await waitFor(() => {
+    expect(quiet()).toBeNull();
+  });
+  act(() => {
+    setConnection(null);
+  });
 });

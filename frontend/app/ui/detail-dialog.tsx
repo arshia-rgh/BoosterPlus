@@ -1,3 +1,4 @@
+import { ConnectionNotice } from "./connection-notice";
 import { useI18n } from "../i18n/provider";
 import {
   useEffect,
@@ -88,6 +89,7 @@ export function WorkspaceDialog({
           {t("detailDialog.close", { defaultValue: "Close" })}
         </button>
       </header>
+      <ConnectionNotice />
       <div
         ref={body}
         className="workspace-detail-body"

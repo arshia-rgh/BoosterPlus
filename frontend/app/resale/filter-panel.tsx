@@ -1,3 +1,4 @@
+import { ConnectionNotice } from "../ui/connection-notice";
 import { useI18n } from "../i18n/provider";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Dialog } from "../ui/primitives/dialog";
@@ -64,6 +65,7 @@ export default function MarketFilterPanel({
             {t("filterPanel.closeFilters", { defaultValue: "Close filters" })}
           </button>
         </div>
+        <ConnectionNotice />
         {children}
       </Dialog>
     </>

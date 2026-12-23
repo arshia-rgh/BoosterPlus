@@ -1,3 +1,5 @@
+import { OwnConnectionNotice } from "../ui/connection-notice";
+import { retryConnection } from "../ui/connection-notice-store";
 import { fieldIssueMessage } from "../ui/form-validation";
 import {
   articleKinds,
@@ -130,12 +132,20 @@ function ArticleSession({ id }: { id: string }) {
       {!!resource.error && (
         <section>
           <p>
-            {t("editor.articleDetailsAreHiddenWhileTheConnection", {
-              defaultValue:
-                "Article details are hidden while the connection is unavailable. Your ordinary draft stays in this tab.",
-            })}
+            <OwnConnectionNotice>
+              {t("editor.articleDetailsAreHiddenWhileTheConnection", {
+                defaultValue:
+                  "Article details are hidden while the connection is unavailable. Your ordinary draft stays in this tab.",
+              })}
+            </OwnConnectionNotice>
           </p>
-          <Action disabled={resource.loading} onClick={reload}>
+          <Action
+            disabled={resource.loading}
+            onClick={() => {
+              retryConnection();
+              reload();
+            }}
+          >
             {t("editor.retryArticle", { defaultValue: "Retry article" })}
           </Action>
         </section>

@@ -1,3 +1,5 @@
+import { OwnConnectionNotice } from "../ui/connection-notice";
+import { retryConnection } from "../ui/connection-notice-store";
 import { useI18n } from "../i18n/provider";
 import { RecordReturn } from "../ui/record-return";
 import { SaleProgress, useSellingProgress } from "./selling-progress";
@@ -506,15 +508,20 @@ function Session({ admin }: { admin: boolean }) {
           })}
         >
           <p>
-            {t("workspace.detailsAreHiddenUntilTheConnectionRecovers", {
-              defaultValue:
-                "Details are hidden until the connection recovers. Ordinary drafts stay in this tab.",
-            })}
+            <OwnConnectionNotice>
+              {t("workspace.detailsAreHiddenUntilTheConnectionRecovers", {
+                defaultValue:
+                  "Details are hidden until the connection recovers. Ordinary drafts stay in this tab.",
+              })}
+            </OwnConnectionNotice>
           </p>
           <Action
             variant="primary"
             disabled={resource.loading}
-            onClick={reload}
+            onClick={() => {
+              retryConnection();
+              reload();
+            }}
           >
             {t("workspace.retrySubmission", {
               defaultValue: "Retry submission",

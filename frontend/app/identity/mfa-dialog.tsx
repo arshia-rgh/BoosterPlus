@@ -1,3 +1,4 @@
+import { ConnectionNotice } from "../ui/connection-notice";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Dialog, DialogClose } from "../ui/primitives/dialog";
 import "./mfa-setup.css";
@@ -77,6 +78,7 @@ export function MFADialog({
           onClick={dismiss}
         />
       </header>
+      <ConnectionNotice />
       {children}
     </Dialog>
   );

@@ -11,6 +11,7 @@ import {
 } from "../orders/presentation";
 import { Link } from "../portal-router";
 import { useResource } from "../orders/resource";
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { overviewSchema } from "./overview-model";
 export { overviewSchema } from "./overview-model";
 import { useWalletBalance } from "../wallet/balance";
@@ -210,17 +211,7 @@ export default function AccountOverview() {
   const games = useNavGames();
   const { reload: reloadWork } = work;
   const { reload: reloadWallet } = wallet;
-  useEffect(() => {
-    const visible = () => {
-      if (!document.hidden) reloadWork();
-    };
-    window.addEventListener("focus", visible);
-    document.addEventListener("visibilitychange", visible);
-    return () => {
-      window.removeEventListener("focus", visible);
-      document.removeEventListener("visibilitychange", visible);
-    };
-  }, [reloadWork]);
+  useRefreshOnReturn(reloadWork, 0);
   const main = useRef<HTMLDivElement>(null);
   const retried = useRef(false);
   const workFailed = !work.data && !!work.error;

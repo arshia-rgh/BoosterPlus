@@ -81,11 +81,11 @@ export function PanelState({
  * signed-out or forbidden read) keeps its own message; anything else uses the
  * region's plain words, never the generic "unavailable or no access" mapping.
  */
-export function regionErrorMessage(
+export function regionErrorMessage<T>(
   error: unknown,
-  fallback: string,
+  fallback: T,
   t?: Translator,
-): string {
+): T | string {
   return error instanceof APIError && [401, 403].includes(error.status)
     ? errorMessage(error, t)
     : fallback;
@@ -104,7 +104,7 @@ export function RegionError({
 }: {
   error: unknown;
   /** The region's own sentence, e.g. "We couldn't load your wallet." */
-  message: string;
+  message: ReactNode;
   retry?: (() => void) | undefined;
   busy?: boolean;
 }) {

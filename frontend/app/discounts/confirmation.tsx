@@ -1,3 +1,4 @@
+import { ConnectionNotice } from "../ui/connection-notice";
 import { useId, useRef, type ReactNode } from "react";
 import { Dialog } from "../ui/primitives/dialog";
 import "./confirmation.css";
@@ -32,6 +33,7 @@ export function DiscountConfirmation({
       <h2 ref={heading} id={label} tabIndex={-1}>
         {title}
       </h2>
+      <ConnectionNotice />
       {children}
     </Dialog>
   );

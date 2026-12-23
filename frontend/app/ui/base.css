@@ -46,7 +46,10 @@
     font-synthesis: style;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
-    scroll-padding-top: calc(var(--sticky-top) + var(--gamebar-h) + 8px);
+    /* The connection notice stays above a focused field (#907). */
+    scroll-padding-top: calc(
+      var(--sticky-top) + var(--gamebar-h) + max(8px, var(--connection-room))
+    );
     scroll-padding-bottom: var(--actionbar-h);
     interpolate-size: allow-keywords;
   }

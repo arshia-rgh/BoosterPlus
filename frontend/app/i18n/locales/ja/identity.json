@@ -3,6 +3,7 @@
     "confirmItSYou": "本人確認",
     "close": "閉じる",
     "verificationMethod": "確認方法",
+    "neverShareACode": "サポートにコードを教えないでください。",
     "yourDraftStaysOnThisPageNever": "下書きはこのページに残ります。サポートにコードを教えないでください。",
     "cancelAndKeepEditing": "キャンセルして編集を続ける",
     "authenticator": "認証アプリ",
@@ -183,7 +184,6 @@
     "acceptTheCurrentAccountTermsBeforeContinuing": "Googleで続行する前に、現在のアカウント規約に同意してください。",
     "pleaseWaitBeforeTryingAgain": "しばらく待ってから再試行してください",
     "connectionUnavailable": "接続できません",
-    "checkingConnection": "接続を確認中…",
     "retryConnection": "接続を再試行",
     "needAccessToThisWorkspace": "このワークスペースへのアクセスが必要ですか？",
     "saveYourRecoveryCodesToFinishSigning": "ログインを完了するには、復旧コードを保存してください。",
@@ -279,7 +279,12 @@
     "continue": "続ける",
     "openPLAYORAPro": "PLAYORA Proを開く",
     "openPLAYORAAdmin": "PLAYORA Adminを開く",
-    "askOwnerToAddAccount": "オーナーに、「{{group}} → {{section}}」で招待済みの{{portal}}アカウントを追加するよう依頼してください。"
+    "askOwnerToAddAccount": "オーナーに、「{{group}} → {{section}}」で招待済みの{{portal}}アカウントを追加するよう依頼してください。",
+    "pageClosed": "このページは閉じられました",
+    "pageClosedDetail": "PLAYORAに接続できなかったため、アカウントを保護するためにこのページを閉じました。何かを送信中だった場合は、もう一度送信する前に、送信が完了しているか確認してください。",
+    "signInUnchecked": "サインイン状態を確認できませんでした",
+    "signInUncheckedDetail": "PLAYORAで問題が発生しました。もう一度お試しください。",
+    "checkSignInAgain": "サインイン状態を再確認"
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "認証アプリでこのコードをスキャンして、6桁のコードを入力してください。",
@@ -387,7 +392,7 @@
     "identity_conflict": "このIDは連携または変更できません。まず既存の方法でログインしてください。",
     "rate_limited": "試行回数が多すぎます。数分待ってから再試行してください。",
     "unavailable": "サービスを利用できません。もう一度お試しください。",
-    "connection": "PLAYORAに接続できませんでした。接続を確認して再試行してください。入力した文章は保持されています。",
+    "connection": "PLAYORAに接続できませんでした。接続を確認して再試行してください。",
     "retryAfter": "試行回数が多すぎます。{{time}}以降に再試行してください。",
     "verification_cancelled": "認証がキャンセルされました。操作は送信されていません。変更内容は保持されています。",
     "invalid_request": "続行する前に、強調表示された数値入力欄を修正してください。",

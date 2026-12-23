@@ -1,3 +1,5 @@
+import { ConnectionNotice } from "../ui/connection-notice";
+import { useConnection } from "../ui/connection-notice-store";
 import {
   localizedText,
   resolveLocalizedText,
@@ -43,6 +45,8 @@ export default function VerificationDialog({
   finish: (verified: boolean) => void;
 }) {
   const { t, locale, i18n, formatNumber } = useI18n("identity");
+  const connection = useConnection();
+  const closing = !!connection?.closesAt && connection.phase !== "back";
   const input = useRef<HTMLInputElement>(null);
   const lock = useRef(false);
   const alive = useRef(true);
@@ -215,6 +219,7 @@ export default function VerificationDialog({
           }}
         />
       </header>
+      <ConnectionNotice />
       <div className="action-verification-body">
         {/* The body names the protected action (DESIGN §6.9). */}
         <p id="action-verification-description">
@@ -477,10 +482,15 @@ export default function VerificationDialog({
       </div>
       <footer className="action-verification-footer">
         <p className="action-verification-note">
-          {t("actionVerificationContent.yourDraftStaysOnThisPageNever", {
-            defaultValue:
-              "Your draft stays on this page. Never share a code with support.",
-          })}
+          {/* The notice above says when this page and its text go. */}
+          {closing
+            ? t("actionVerificationContent.neverShareACode", {
+                defaultValue: "Never share a code with support.",
+              })
+            : t("actionVerificationContent.yourDraftStaysOnThisPageNever", {
+                defaultValue:
+                  "Your draft stays on this page. Never share a code with support.",
+              })}
         </p>
         <button
           className="btn"

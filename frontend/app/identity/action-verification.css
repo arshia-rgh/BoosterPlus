@@ -3,6 +3,9 @@
    input, then the secondary cancel in the footer. */
 @layer features {
   .action-verification {
+    --connection-gutter: var(--space-6);
+    --connection-start: var(--space-3);
+    --connection-end: 0;
     box-sizing: border-box;
     inline-size: min(420px, calc(100vw - 2 * var(--space-4)));
     max-inline-size: none;

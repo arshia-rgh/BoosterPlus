@@ -349,9 +349,9 @@ it("keeps a pending session command locked and retains its reason after an unsuc
   fireEvent.click(confirm);
   fireEvent.click(confirm);
   expect(post).toHaveBeenCalledOnce();
-  expect(screen.getByRole("status")).toHaveTextContent(
-    "Saving this session update",
-  );
+  expect(
+    screen.getByText(/Saving this session update/).closest("[role=status]"),
+  ).not.toBeNull();
   expect(
     screen.getByRole("button", { name: "Close Review session" }),
   ).toBeDisabled();

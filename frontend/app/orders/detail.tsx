@@ -1,9 +1,15 @@
+import { OwnConnectionNotice } from "../ui/connection-notice";
+import {
+  retryConnection,
+  useConnectionLost,
+} from "../ui/connection-notice-store";
 import { useI18n } from "../i18n/provider";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "../validation";
 import { Link, useLocation, useParams } from "../portal-router";
 import { Action, ErrorNotice } from "../catalog/controls";
 import {
+  reconnectedEvent,
   sessionEventMatches,
   sessionVerificationReason,
   type VerificationReason,
@@ -48,6 +54,7 @@ function OrderSession() {
       window.removeEventListener("boosterplus:session-changed", changed);
     };
   }, []);
+  const connectionLost = useConnectionLost();
   const reloadOrder = resource.reload,
     reloadSession = session.reload;
   // Only a reload someone asked for may lock forms or conceal the record.
@@ -103,13 +110,19 @@ function OrderSession() {
     const refresh = () => {
       if (!document.hidden) reloadOrder();
     };
+    const reconnected = () => {
+      reloadOrder();
+      reloadSession();
+    };
     const timer = window.setInterval(refresh, 30000);
     document.addEventListener("visibilitychange", refresh);
+    window.addEventListener(reconnectedEvent, reconnected);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener(reconnectedEvent, reconnected);
     };
-  }, [lost, reloadOrder]);
+  }, [lost, reloadOrder, reloadSession]);
   if (lost) {
     const recovery = verification
       ? Object.assign(
@@ -191,15 +204,20 @@ function OrderSession() {
           >
             <ErrorNotice error={resource.error ?? session.error} />
             <p role="status">
-              {t("detail.orderDetailsAreHiddenWhileAccessIs", {
-                defaultValue:
-                  "Order details are hidden while access is checked. Your unsent drafts stay in memory.",
-              })}
+              <OwnConnectionNotice>
+                {t("detail.orderDetailsAreHiddenWhileAccessIs", {
+                  defaultValue:
+                    "Order details are hidden while access is checked. Your unsent drafts stay in memory.",
+                })}
+              </OwnConnectionNotice>
             </p>
             <Action
               variant="primary"
               disabled={resource.loading || session.loading}
-              onClick={reload}
+              onClick={() => {
+                retryConnection();
+                reload();
+              }}
             >
               {t("detail.retryOrderAccess", {
                 defaultValue: "Retry order access",
@@ -222,7 +240,8 @@ function OrderSession() {
             // Card #566: OrderHead owns the h1, so the note follows it.
             notice={
               !suspended &&
-              unavailable && (
+              unavailable &&
+              !connectionLost && (
                 <p className="order-quiet-retry" role="status">
                   {t("detail.refreshFailed", {
                     defaultValue: "We couldn't refresh this order just now.",

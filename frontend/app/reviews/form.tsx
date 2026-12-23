@@ -1,3 +1,4 @@
+import { ConnectionNotice } from "../ui/connection-notice";
 import { OwnedTerm } from "../i18n/owned-term";
 import { localizedText } from "../i18n/message";
 import { useI18n } from "../i18n/provider";
@@ -391,6 +392,7 @@ function Withdraw({
               defaultValue: "Withdraw your review?",
             })}
           </h2>
+          <ConnectionNotice />
           <p>
             {t("form.itWillNoLongerBeShown", {
               defaultValue: "It will no longer be shown.",

@@ -1,9 +1,19 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import type { ReactNode } from "react";
 import { MemoryRouter, Routes, Route } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { emptyConfiguration } from "../catalog/model";
 import { APIError, get, type Session, userSchema } from "../identity/api";
 import { detailSchema, type Commercial, type Detail } from "./model";
+import { reconnectedEvent } from "../identity/portal";
+import { ConnectionNotice } from "../ui/connection-notice";
+import { setConnection, type Connection } from "../ui/connection-notice-store";
 import OrderDetail from "./detail";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
@@ -13,11 +23,14 @@ vi.mock("./customer-workspace", () => ({
   default: ({
     reload,
     suspended,
+    notice,
   }: {
     reload: () => void;
     suspended: boolean;
+    notice: ReactNode;
   }) => (
     <div>
+      {notice}
       <textarea aria-label="Unsent draft" disabled={suspended} />
       <button onClick={reload}>Refresh order fixture</button>
     </div>
@@ -153,6 +166,62 @@ it("retains hidden drafts through a transient order refresh, then discards them 
   await screen.findByRole("link", { name: "Customer sign-in" });
   expect(screen.queryByLabelText("Unsent draft")).not.toBeInTheDocument();
   expect(screen.queryByText("A very long game name")).not.toBeInTheDocument();
+});
+it("has one message and one button while the connection is lost (#907)", async () => {
+  let down = false;
+  vi.mocked(get).mockImplementation((path) => {
+    if (down) return Promise.reject(new TypeError("Failed to fetch"));
+    return Promise.resolve(path === "/auth/session" ? signed : detail());
+  });
+  render(<ConnectionNotice />);
+  mount();
+  await screen.findByLabelText("Unsent draft");
+  const retry = vi.fn();
+  const lost: Connection = {
+    phase: "lost",
+    trying: false,
+    tries: 0,
+    closesAt: null,
+    entry: false,
+    retry,
+    dismiss: vi.fn(),
+  };
+  down = true;
+  fireEvent(document, new Event("visibilitychange"));
+  const quiet = () => screen.queryByText(/couldn't refresh this order/);
+  await waitFor(() => {
+    expect(quiet()).toBeVisible();
+  });
+  act(() => {
+    setConnection(lost);
+  });
+  expect(quiet()).toBeNull();
+  expect(screen.getByRole("button", { name: "Reconnect" })).toBeVisible();
+  // Its own section with its own button takes the page notice's place.
+  fireEvent.click(
+    screen.getByRole("button", { name: "Refresh order fixture" }),
+  );
+  const again = await screen.findByRole("button", {
+    name: "Retry order access",
+  });
+  expect(screen.queryByRole("button", { name: "Reconnect" })).toBeNull();
+  expect(screen.getByText(/unsent drafts stay in memory/)).toBeVisible();
+  fireEvent.click(again);
+  expect(retry).toHaveBeenCalledTimes(1);
+  await waitFor(() => {
+    expect(again).toBeEnabled();
+  });
+  down = false;
+  act(() => {
+    setConnection({ ...lost, phase: "back" });
+    window.dispatchEvent(new Event(reconnectedEvent));
+  });
+  await waitFor(() => {
+    expect(screen.getByLabelText("Unsent draft")).toBeVisible();
+  });
+  act(() => {
+    setConnection(null);
+  });
 });
 it.each(["anonymous", "factor", "capability"])(
   "fails closed after a successful session response revokes %s access",

@@ -7,14 +7,17 @@
     scroll-margin-block: 6rem;
   }
   /* These parents set no gap of their own between their parts. */
-  :is(.identity-page, .record-shell, .chat-workspace) > [data-switched-notice] {
+  :is(.identity-page, .record-shell, .chat-workspace)
+    > :is([data-switched-notice], .connection-notice) {
     margin-block-end: var(--space-6);
   }
   /* These leads pull themselves up under the page's title. */
-  [data-switched-notice]:has(~ * :is(.settings-lead, .ov-lead, .privacy-lead)) {
+  :is([data-switched-notice], .connection-notice):has(
+    ~ * :is(.settings-lead, .ov-lead, .privacy-lead)
+  ) {
     margin-block-end: calc(var(--space-6) + var(--space-4));
   }
-  .record-shell > [data-switched-notice] {
+  .record-shell > :is([data-switched-notice], .connection-notice) {
     margin-block-start: var(--space-6);
   }
   .ui-note {
