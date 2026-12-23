@@ -50,7 +50,9 @@
     "walletRecords": "Historique du portefeuille",
     "ownerRole": "Propriétaire",
     "noSpendingCreditGrants": "Aucun crédit d’achat accordé.",
-    "walletCouldNotLoad": "Impossible de charger ce portefeuille."
+    "walletCouldNotLoad": "Impossible de charger ce portefeuille.",
+    "thisCreditWasNotAdded": "Ce crédit n’a pas été ajouté. Vérifiez les détails et assurez-vous que le compte du client est actif, puis réessayez.",
+    "somethingChangedCheckBeforeAnotherCredit": "Quelque chose a changé depuis l’ouverture de ce formulaire. Consultez l’activité du portefeuille de ce client avant d’envoyer un autre crédit."
   },
   "overviewWallet": {
     "shop": "Boutique",
@@ -204,7 +206,10 @@
     "withdraw": "Retirer {{amount}}",
     "availableAmount": "· Disponible <money>{{amount}}</money>",
     "weCouldntConfirmWhetherThisWentThrough": "Nous n’avons pas pu confirmer si l’opération a abouti. Consultez l’activité de votre portefeuille ou vérifiez à nouveau cette même demande.",
-    "ourTeamReviewsAndSendsThisWithdrawalByHand": "Notre équipe vérifie et envoie ce retrait manuellement. Tant qu’il n’est pas envoyé ou libéré, le montant est réservé et vous ne pouvez pas le dépenser. Si le retrait échoue, le montant revient dans vos fonds disponibles."
+    "ourTeamReviewsAndSendsThisWithdrawalByHand": "Notre équipe vérifie et envoie ce retrait manuellement. Tant qu’il n’est pas envoyé ou libéré, le montant est réservé et vous ne pouvez pas le dépenser. Si le retrait échoue, le montant revient dans vos fonds disponibles.",
+    "yourWithdrawalWasNotRequested": "Votre retrait n’a pas été demandé. Vérifiez le montant et l’adresse, puis réessayez.",
+    "yourTopUpWasNotStarted": "Votre rechargement n’a pas été lancé. Vérifiez le montant, puis réessayez.",
+    "somethingChangedCloseThisForm": "Quelque chose a changé depuis l’ouverture de ce formulaire. Fermez-le et consultez l’activité de votre portefeuille avant de recommencer."
   },
   "balance": {
     "spendingAndWithdrawalsArePausedForA": "Les dépenses et les retraits sont suspendus pour une vérification de paiement.",

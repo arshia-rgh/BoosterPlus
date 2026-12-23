@@ -50,7 +50,9 @@
     "walletRecords": "ウォレットの記録",
     "ownerRole": "オーナー",
     "noSpendingCreditGrants": "利用クレジットの付与はありません。",
-    "walletCouldNotLoad": "このウォレットを読み込めませんでした。"
+    "walletCouldNotLoad": "このウォレットを読み込めませんでした。",
+    "thisCreditWasNotAdded": "このクレジットは追加されていません。内容を確認し、購入者のアカウントが有効であることを確かめてから、もう一度お試しください。",
+    "somethingChangedCheckBeforeAnotherCredit": "このフォームを開いた後に変更がありました。別のクレジットを送信する前に、この購入者のウォレット履歴を確認してください。"
   },
   "overviewWallet": {
     "shop": "ショップ",
@@ -204,7 +206,10 @@
     "withdraw": "{{amount}}を出金",
     "availableAmount": "· 利用可能<money>{{amount}}</money>",
     "weCouldntConfirmWhetherThisWentThrough": "処理が完了したか確認できませんでした。ウォレット履歴を確認するか、同じ申請をもう一度確認してください。",
-    "ourTeamReviewsAndSendsThisWithdrawalByHand": "この出金はチームが確認し、手動で送金します。送金または解除されるまで金額は保留され、使うことはできません。出金が失敗した場合、金額は利用可能な現金残高に戻ります。"
+    "ourTeamReviewsAndSendsThisWithdrawalByHand": "この出金はチームが確認し、手動で送金します。送金または解除されるまで金額は保留され、使うことはできません。出金が失敗した場合、金額は利用可能な現金残高に戻ります。",
+    "yourWithdrawalWasNotRequested": "出金は申請されていません。金額とアドレスを確認して、もう一度お試しください。",
+    "yourTopUpWasNotStarted": "入金は開始されていません。金額を確認して、もう一度お試しください。",
+    "somethingChangedCloseThisForm": "このフォームを開いた後に変更がありました。フォームを閉じ、ウォレット履歴を確認してからやり直してください。"
   },
   "balance": {
     "spendingAndWithdrawalsArePausedForA": "支払い確認のため、利用と出金が一時停止されています。",

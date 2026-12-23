@@ -6,6 +6,7 @@ import { Dialog, DialogClose } from "../ui/primitives/dialog";
 import { useResource } from "../orders/resource";
 import { PreparationDialog } from "../payments/preparation-dialog";
 import { WalletRequest } from "./request";
+import { APIError } from "../identity/api";
 import { walletSchema } from "./model";
 import "../payments/workspace.css";
 import "./wallet-page.css";
@@ -25,6 +26,15 @@ export default function RequestDialog({
 }) {
   const { t } = useI18n("wallet");
   const wallet = useResource(endpoint, walletSchema);
+  // A lost connection fails the reload after a send too. The open form stays
+  // then, with what it says about the request (#859); a refused read clears it.
+  const [last, setLast] = useState(wallet.data);
+  if (wallet.data && wallet.data !== last) setLast(wallet.data);
+  const unreachable =
+    !!wallet.error &&
+    (!(wallet.error instanceof APIError) || wallet.error.status >= 500);
+  if (wallet.error && !unreachable && last) setLast(null);
+  const data = wallet.data ?? (unreachable ? last : null);
   const title = useRef<HTMLHeadingElement>(null);
   const alive = useRef(false),
     optedOut = useRef(false);
@@ -59,7 +69,7 @@ export default function RequestDialog({
         className="wallet-request-dialog"
         aria-labelledby={label}
         // Opens on the amount once the terms are here (DESIGN §6.4).
-        initialFocus={wallet.data ? "first-field" : title}
+        initialFocus={data ? "first-field" : title}
         onCancel={dismiss}
       >
         <div className="wallet-dialog-header">
@@ -99,7 +109,7 @@ export default function RequestDialog({
             </Action>
           </div>
         )}
-        {!wallet.data ? (
+        {!data ? (
           wallet.loading ? (
             <p role="status">
               {t("requestDialog.checkingWalletTerms", {
@@ -117,7 +127,7 @@ export default function RequestDialog({
             />
           )
         ) : kind === "topup" &&
-          (!wallet.data.funding_available || !wallet.data.funding_policy) ? (
+          (!data.funding_available || !data.funding_policy) ? (
           <>
             <p role="status">
               {t(
@@ -140,7 +150,7 @@ export default function RequestDialog({
           <WalletRequest
             kind={kind}
             user={user}
-            wallet={wallet.data}
+            wallet={data}
             complete={complete}
             reload={wallet.reload}
             preparing={setPreparing}

@@ -55,7 +55,9 @@
     "walletRecords": "Wallet records",
     "ownerRole": "Owner",
     "noSpendingCreditGrants": "No spending credit grants.",
-    "walletCouldNotLoad": "We couldn't load this wallet."
+    "walletCouldNotLoad": "We couldn't load this wallet.",
+    "thisCreditWasNotAdded": "This credit was not added. Check the details and make sure the customer's account is active, then try again.",
+    "somethingChangedCheckBeforeAnotherCredit": "Something changed since you opened this form. Check this customer's wallet activity before you send another credit."
   },
   "overviewWallet": {
     "yourWallet": "Your wallet",
@@ -220,7 +222,10 @@
     "withdraw": "Withdraw {{amount}}",
     "availableAmount": "· Available <money>{{amount}}</money>",
     "weCouldntConfirmWhetherThisWentThrough": "We couldn’t confirm whether this went through. Check your wallet activity, or check this same request again.",
-    "ourTeamReviewsAndSendsThisWithdrawalByHand": "Our team reviews and sends this withdrawal by hand. Until it is sent or released, the amount is held and you can’t spend it. If the withdrawal fails, the amount goes back to your available cash."
+    "ourTeamReviewsAndSendsThisWithdrawalByHand": "Our team reviews and sends this withdrawal by hand. Until it is sent or released, the amount is held and you can’t spend it. If the withdrawal fails, the amount goes back to your available cash.",
+    "yourWithdrawalWasNotRequested": "Your withdrawal was not requested. Check the amount and the address, then try again.",
+    "yourTopUpWasNotStarted": "Your top-up was not started. Check the amount, then try again.",
+    "somethingChangedCloseThisForm": "Something changed since you opened this form. Close it and check your wallet activity before you start again."
   },
   "balance": {
     "walletBalance": "Wallet balance",

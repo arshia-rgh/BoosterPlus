@@ -397,10 +397,6 @@
     font-size: var(--fs-h3);
     font-weight: 600;
   }
-  .wl-error {
-    margin: 0;
-    color: var(--danger);
-  }
   .wl-steps {
     display: flex;
     flex-wrap: wrap;

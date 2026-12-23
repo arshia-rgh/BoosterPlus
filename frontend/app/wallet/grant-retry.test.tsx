@@ -155,12 +155,25 @@ it.each([
   },
 );
 
+it("does not say whether credit was added when something changed (#859)", async () => {
+  open();
+  fill();
+  await send(confirm, interrupted());
+  await send(check, refusal(409, "payment_conflict"));
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Something changed since you opened this form. Check this customer's wallet activity before you send another credit.",
+  );
+});
+
 it("frees the form when the server shows the interrupted grant was not recorded (#848)", async () => {
   open();
   fill();
   const first = await send(confirm, interrupted());
   await send(check, refusal(422, "payment_invalid"));
   expect(amount()).toBeEnabled();
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "This credit was not added. Check the details and make sure the customer's account is active, then try again.",
+  );
   fireEvent.change(amount(), { target: { value: "7" } });
   const next = await send(confirm, interrupted());
   expect(next.amount_minor).toBe("700");

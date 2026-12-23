@@ -50,7 +50,9 @@
     "walletRecords": "Catatan dompet",
     "ownerRole": "Pemilik",
     "noSpendingCreditGrants": "Belum ada pemberian kredit belanja.",
-    "walletCouldNotLoad": "Dompet ini tidak dapat dimuat."
+    "walletCouldNotLoad": "Dompet ini tidak dapat dimuat.",
+    "thisCreditWasNotAdded": "Kredit ini tidak ditambahkan. Periksa detailnya dan pastikan akun pelanggan aktif, lalu coba lagi.",
+    "somethingChangedCheckBeforeAnotherCredit": "Ada yang berubah sejak Anda membuka formulir ini. Periksa aktivitas dompet pelanggan ini sebelum mengirim kredit lain."
   },
   "overviewWallet": {
     "shop": "Toko",
@@ -204,7 +206,10 @@
     "withdraw": "Tarik {{amount}}",
     "availableAmount": "· Tersedia <money>{{amount}}</money>",
     "weCouldntConfirmWhetherThisWentThrough": "Kami tidak dapat memastikan apakah ini berhasil. Periksa aktivitas dompet Anda, atau periksa lagi permintaan yang sama.",
-    "ourTeamReviewsAndSendsThisWithdrawalByHand": "Tim kami meninjau dan mengirim penarikan ini secara manual. Sampai dikirim atau dilepas, jumlahnya ditahan dan tidak dapat Anda belanjakan. Jika penarikan gagal, jumlahnya kembali ke saldo tunai tersedia Anda."
+    "ourTeamReviewsAndSendsThisWithdrawalByHand": "Tim kami meninjau dan mengirim penarikan ini secara manual. Sampai dikirim atau dilepas, jumlahnya ditahan dan tidak dapat Anda belanjakan. Jika penarikan gagal, jumlahnya kembali ke saldo tunai tersedia Anda.",
+    "yourWithdrawalWasNotRequested": "Penarikan Anda tidak diajukan. Periksa jumlah dan alamatnya, lalu coba lagi.",
+    "yourTopUpWasNotStarted": "Top up Anda tidak dimulai. Periksa jumlahnya, lalu coba lagi.",
+    "somethingChangedCloseThisForm": "Ada yang berubah sejak Anda membuka formulir ini. Tutup formulir ini dan periksa aktivitas dompet Anda sebelum memulai lagi."
   },
   "balance": {
     "spendingAndWithdrawalsArePausedForA": "Pengeluaran dan penarikan ditangguhkan untuk peninjauan pembayaran.",
