@@ -24,6 +24,7 @@ import {
   supplierDelivery,
   supplierProduct,
 } from "../../tests/fixtures/supplier-shop/data";
+import { anotherPersonSignedIn } from "../../tests/another-person";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   post: vi.fn(),
@@ -746,4 +747,19 @@ it("returns focus to the first field on Back, and to the options heading from Ba
     ).toHaveFocus();
   });
   expect(screen.getByLabelText(/^Quantity/)).toHaveValue("0.5");
+});
+
+it("does not reserve as someone who signed in in another tab, and says so (#862)", async () => {
+  mount();
+  await review();
+  const writes = await anotherPersonSignedIn();
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: /Continue to payment/ }));
+  expect(
+    await screen.findByText(
+      "You’re now signed in as someone else, so this was not sent. Check who is signed in before you continue.",
+    ),
+  ).toBeVisible();
+  expect(writes).not.toHaveBeenCalled();
+  vi.unstubAllGlobals();
 });

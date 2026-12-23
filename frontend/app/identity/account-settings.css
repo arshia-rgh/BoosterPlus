@@ -8,7 +8,8 @@
     min-inline-size: 0;
   }
   /* The customer workspace column; staff cards run to the content edge. */
-  .settings[data-portal="customer"] {
+  .settings[data-portal="customer"],
+  [data-switched-notice]:has(~ .settings[data-portal="customer"]) {
     max-inline-size: 60rem;
   }
   /* The lead sits under the page h1 (customer boards). */

@@ -32,7 +32,7 @@ import { sessionEventMatches } from "../identity/portal";
 import { useResource } from "../orders/resource";
 import { denied } from "../support/chat-state";
 import { RecordShell } from "../ui/record-shell";
-import { OwnedPageTitle } from "../ui/page-header";
+import { OwnedHeaderNote, OwnedPageTitle } from "../ui/page-header";
 import { RegionError } from "../ui/feedback";
 import { FieldValidation } from "../ui/form-validation";
 import { ShopIssues, fieldIssues, registerField } from "./validation";
@@ -174,6 +174,7 @@ function ProductSession({ id }: { id: string }) {
                 })}
               </OwnedPageTitle>
             </header>
+            <OwnedHeaderNote />
             <RegionError
               error={resource.error}
               message={t("editor.productDetailsAreHiddenWhileTheConnection", {

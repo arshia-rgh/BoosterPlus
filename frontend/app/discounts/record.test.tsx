@@ -16,6 +16,7 @@ import {
   get,
   post,
   sessionSchema,
+  showUser,
 } from "../identity/api";
 import { EditorLockContext } from "../ui/editor-lock";
 import { PageHeaderNote, PageTitleProvider } from "../ui/page-header";
@@ -54,6 +55,7 @@ afterEach(() => {
   }
 });
 
+import { liveSession } from "../../tests/another-person";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
@@ -957,3 +959,69 @@ it("keeps focus on End now while ending and then moves it to the status actions 
     screen.getByRole("group", { name: "Discount status actions" }),
   ).toHaveFocus();
 });
+
+// Both actions send a preview or a save first, and the change second.
+it.each([
+  ["Start now", "from its status actions"],
+  ["Start discount", "from the editor"],
+])(
+  "does not finish %s (%s) as an administrator who signed in meanwhile (#862)",
+  async (name) => {
+    const scheduled =
+      name === "Start now"
+        ? rule({
+            phase: "scheduled",
+            definition: { ...rule().definition, starts_at: iso(2) },
+          })
+        : rule({ status: "draft", phase: "scheduled" });
+    const shown = (id: string) =>
+      showUser({
+        portal: "admin",
+        id,
+        refused: () => {},
+        started: () => {},
+      });
+    document.body.dataset.portal = "admin";
+    let leave = () => {};
+    onTestFinished(() => {
+      delete document.body.dataset.portal;
+      leave();
+      vi.unstubAllGlobals();
+    });
+    let pressed = false;
+    const live = await liveSession("admin", (url) => {
+      if (url.endsWith("/preview")) {
+        // Someone else signs in, and the page has already switched to them.
+        if (pressed) {
+          live.id = "second-person";
+          leave();
+          leave = shown("second-person");
+        }
+        return preview({ preview_hash: "hash" });
+      }
+      if (url.includes("/history")) return { revisions: [] };
+      if (url.includes("/catalog/games"))
+        return { games: [{ id: gameID, name: "Mobile Legends" }], next: "" };
+      if (url.includes("/targets")) return { items: [shopView], next: "" };
+      return scheduled;
+    });
+    leave = shown("first-person");
+    open(`/admin/discounts/${scheduled.id}`);
+    const button = await screen.findByRole("button", { name });
+    await waitFor(() => {
+      expect(button).toBeEnabled();
+    });
+    pressed = true;
+    fireEvent.click(button);
+    expect(
+      (
+        await screen.findAllByText(
+          "You’re now signed in as someone else, so this was not sent. Check who is signed in before you continue.",
+        )
+      )[0],
+    ).toBeVisible();
+    expect(live.writes.some((write) => write.endsWith("/activate"))).toBe(
+      false,
+    );
+  },
+);

@@ -110,7 +110,7 @@ Prices, balances, names, counts and terms on the canvas are placeholders in brac
 
 **When the canvas changes.** The two artifacts are always kept up to date (owner, 22 December 2026). If a card needs something they do not have, or a decision makes the product differ from them, the design keeper session updates them first and the code is built after. `CLAUDE.md` §1.6 says what a request contains and when the owner must approve. The design keeper carries each approved or recorded change into this file, with the new version numbers in the table above, through a card; several changes may share one. Build to the current artifacts, except drawings marked **Proposed**; the table shows how far this file has caught up.
 
-**Approved on 23 December 2026, not on `main` yet:** #764, #858, #859, #862, #866 and #867. Until a card merges, its rules below describe the page to build, not the live one.
+**Approved on 23 December 2026, each built by its own card:** #764, #858, #859, #862, #866 and #867. Until a card is merged, its rules below describe the page to build, not the one on `main`.
 
 **How to use it.** Reference tokens by name (`--action`, `--space-6`). Never copy a hex value into feature code (§3.2). Every visual decision in a change should be traceable to a section here and to the canvas board of the page; if it is not, the design is updated first (`CLAUDE.md` §1.6). Designer reviewers compare the rendered page with its canvas boards at 390, 768 and 1440 px.
 
@@ -1099,5 +1099,5 @@ The one list of open owner decisions (it replaces version 2's §15.2, the open i
 - Version 2 of this file, Direction C (27 November 2026): `git show ab38fc79:DESIGN.md`. Version 1: [review-2026-11-15/retired/DESIGN-2026-11-15.md](docs/redesign/review-2026-11-15/retired/DESIGN-2026-11-15.md).
 - Invariants: [00-audit.md](docs/redesign/00-audit.md) §5. Process: [DESIGN_CHANGE_GATE.md](docs/redesign/DESIGN_CHANGE_GATE.md); owner decisions and releases in [AGENTS.md](AGENTS.md); the card for this version: #554.
 - Owner and review records of version 2: [owner-answers.md](docs/redesign/review-2026-11-15/owner-answers.md), [owner-decisions.md](docs/redesign/review-2026-11-15/owner-decisions.md), [register.md](docs/redesign/review-2026-11-15/register.md).
-- Brought up to date with the merged pages up to `main` 3c245255 and the owner's answers up to 23 December 2026 (card #821).
+- Brought up to date with the merged pages up to `main` 33c0e2dc and the owner's answers up to 23 December 2026 (card #821).
 - Contrast values in §3.4 come from the design-system token hex values with the WCAG 2.x relative-luminance formula (13 December 2026).

@@ -13,6 +13,7 @@ import { APIError, post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { GameShop } from "./public";
 import { emptyDefinition, type PublicProduct } from "./model";
+import { anotherPersonSignedIn } from "../../tests/another-person";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   post: vi.fn(),
@@ -652,4 +653,18 @@ it("links completed steps back with the recipient kept (§6.5)", async () => {
   expect(screen.getByRole("button", { name: "Continue" })).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   expect(screen.getByLabelText("Player ID")).toHaveValue("private-recipient");
+});
+
+it("does not reserve as someone who signed in in another tab, and says so (#862)", async () => {
+  const writes = await anotherPersonSignedIn();
+  mount();
+  await review();
+  fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
+  expect(
+    await screen.findByText(
+      "You’re now signed in as someone else, so this was not sent. Check who is signed in before you continue.",
+    ),
+  ).toBeVisible();
+  expect(writes).not.toHaveBeenCalled();
+  vi.unstubAllGlobals();
 });

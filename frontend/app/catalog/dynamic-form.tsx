@@ -49,6 +49,7 @@ import {
 } from "../ui/form-validation";
 import { sessionEventMatches } from "../identity/portal";
 import IntakeImage from "../media/intake-image";
+import { SwitchedNotice, useShownUser } from "../identity/shown-user";
 import { RequestReference } from "../orders/request-recovery";
 import SelectionSummary from "../experience/selection-summary";
 import {
@@ -818,6 +819,10 @@ function ConfigurationForm({
       setUploads({});
       setUploadEpoch((v) => v + 1);
       setValid(false);
+      // A check still under way answers for the person before; the notice
+      // says why it was not sent.
+      requestSequence.current += 1;
+      setError(null);
     };
     window.addEventListener("boosterplus:session-changed", changed);
     return () => {
@@ -825,6 +830,7 @@ function ConfigurationForm({
     };
   }, [service.fields]);
 
+  const switched = useShownUser("customer", null);
   const [keepRejectedIssues, setKeepRejectedIssues] = useState(false);
   const [lastStage, setLastStage] = useState(stage);
   if (lastStage !== stage) {
@@ -1794,7 +1800,8 @@ function ConfigurationForm({
               </p>
             )}
             {/* R-062: one Continue. The custom boost's is in the summary
-                card (from 1200 px) and the bottom bar (below it). */}
+                card (from 1440 px) and the bottom bar (below it). */}
+            {!liveSummary && !onCommit && <SwitchedNotice refusal={switched} />}
             {!liveSummary && (
               <div className="configuration-actions">
                 <button
@@ -1879,6 +1886,11 @@ function ConfigurationForm({
                 }
                 pricingHref={liveSummary ? pricingHref : undefined}
                 retry={liveSummary ? retryEstimate : undefined}
+                notice={
+                  liveSummary && switched ? (
+                    <SwitchedNotice refusal={switched} />
+                  ) : undefined
+                }
                 barAmount={
                   liveSummary && shownEstimate?.outcome === "estimated"
                     ? {
@@ -1947,7 +1959,8 @@ function ConfigurationForm({
             )}
         </div>
         <Issues issues={issues} />
-        <ErrorNotice error={error} hideIssues />
+        {/* The order page around a revision says who is signed in, once. */}
+        <ErrorNotice error={onCommit && switched ? null : error} hideIssues />
         {uploadPending && (
           <p role="status">
             {t("dynamicForm.finishCheckingOrRemoveTheSelectedImage", {

@@ -395,6 +395,7 @@
     "local_correct_the_highlighted_number_fields_before": "Perbaiki kolom angka yang ditandai sebelum melanjutkan.",
     "local_your_portal_changed_return_to_the": "Portal Anda berubah. Kembali ke tindakan dan tinjau lagi.",
     "local_verification_was_cancelled_your_action_was": "Verifikasi dibatalkan. Tindakan Anda tidak dikirim; perubahan Anda masih ada.",
+    "local_signed_in_as_someone_else": "Anda kini masuk sebagai orang lain, jadi ini tidak dikirim. Periksa siapa yang sedang masuk sebelum melanjutkan.",
     "local_your_sign_in_or_page_changed": "Status masuk atau halaman Anda berubah. Tinjau tindakan lagi.",
     "local_identity_confirmed_select_reveal_again_to": "Identitas Anda telah dikonfirmasi. Pilih Tampilkan sekali lagi untuk melihat informasi ini.",
     "local_finish_signing_in_to_this_workspace": "Selesaikan masuk ke ruang kerja ini terlebih dahulu.",
@@ -464,5 +465,8 @@
     "cancel_this_seller_payout": "Batalkan pembayaran ini kepada penjual",
     "update_this_seller_payout": "Perbarui pembayaran ini kepada penjual",
     "continue_viewing_protected_information": "Lanjutkan melihat informasi yang dilindungi"
+  },
+  "switched": {
+    "earlierAttempt": "Percobaan sebelumnya mungkin sudah berhasil. Periksa riwayatnya terlebih dahulu."
   }
 }

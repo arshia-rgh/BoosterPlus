@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
+import { movesMoney } from "../../tests/another-person";
 import { post } from "../identity/api";
 import Finance from "./finance";
 vi.mock("../identity/api", async (original) => ({
@@ -72,6 +73,24 @@ it("keeps reconciliation failures visible in the active view and locks repeated 
   expect(
     screen.queryByRole("heading", { name: "Payment queue" }),
   ).not.toBeInTheDocument();
+});
+
+it.each([
+  ["payouts", true],
+  ["payments", false],
+  ["reconcile", false],
+  ["cases", false],
+  ["wallet-activity", false],
+])("marks Finance %s as moving money: %s (#862)", (view, money) => {
+  render(
+    <RouterProvider
+      router={createMemoryRouter(
+        [{ path: "/admin/finance/:view?", element: <Finance /> }],
+        { initialEntries: [`/admin/finance/${view}`] },
+      )}
+    />,
+  );
+  expect(movesMoney()).toBe(money);
 });
 
 it("keeps wallet settings out of non-owner Finance even when requested directly", () => {

@@ -395,6 +395,7 @@
     "local_correct_the_highlighted_number_fields_before": "Correct the highlighted number fields before continuing.",
     "local_your_portal_changed_return_to_the": "Your portal changed. Return to the action and review it again.",
     "local_verification_was_cancelled_your_action_was": "Verification was cancelled. Your action was not submitted; your changes are still here.",
+    "local_signed_in_as_someone_else": "You’re now signed in as someone else, so this was not sent. Check who is signed in before you continue.",
     "local_your_sign_in_or_page_changed": "Your sign-in or page changed. Review the action again.",
     "local_identity_confirmed_select_reveal_again_to": "You’re verified. Select Reveal again to see this information.",
     "local_finish_signing_in_to_this_workspace": "Finish signing in to this workspace first.",
@@ -464,5 +465,8 @@
     "cancel_this_seller_payout": "Cancel this seller payout",
     "update_this_seller_payout": "Update this seller payout",
     "continue_viewing_protected_information": "Continue viewing protected information"
+  },
+  "switched": {
+    "earlierAttempt": "An earlier attempt may have gone through. Check the history first."
   }
 }
