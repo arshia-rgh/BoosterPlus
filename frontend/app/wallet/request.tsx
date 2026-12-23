@@ -6,7 +6,7 @@ import {
 } from "../i18n/message";
 import { topupLabel, withdrawalLabel } from "./labels";
 import { useI18n } from "../i18n/provider";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Icon } from "../ui/icon";
 import { Note } from "../ui/note";
 import MoneyInput from "../catalog/money-input";
@@ -14,6 +14,8 @@ import { Action, Text } from "../catalog/controls";
 import { APIError, errorMessage, post } from "../identity/api";
 import { useSearchParams } from "../portal-router";
 import { ActionFields } from "../ui/action-fields";
+import { focusValidationTarget } from "../ui/form-validation";
+import { useRecoverFocus } from "../ui/recover-focus";
 import { ConsentCheckbox } from "../ui/consent-checkbox";
 import { consentIssue } from "../orders/consent-issue";
 import {
@@ -23,6 +25,14 @@ import {
   usd,
   type Wallet,
 } from "./model";
+
+/** Refusals the server gives once it has looked for the request's key. */
+const lookedUp = new Set([
+  "payment_invalid",
+  "payment_conflict",
+  "wallet_insufficient",
+  "wallet_frozen",
+]);
 
 export function WalletRequest({
   wallet,
@@ -87,6 +97,9 @@ export function WalletRequest({
   });
   const [busy, setBusy] = useState(false);
   const [uncertain, setUncertain] = useState(false);
+  const [code, setCode] = useState("");
+  // The terms or an earlier request changed: this form can't be sent again.
+  const changed = code === "payment_conflict";
   // A sent withdrawal stays in the dialog with its receipt note (boards).
   const [done, setDone] = useState(false);
   // The submit button leaves with the form; the received note takes focus.
@@ -127,6 +140,14 @@ export function WalletRequest({
   const stale =
     version !== wallet.settings.version ||
     (!withdraw && policy?.id !== wallet.funding_policy?.id);
+  // What came of the request takes the focus: the request found after all, the
+  // refusal above the buttons, or the note that says it instead.
+  const answer = () =>
+    received.current ??
+    [
+      ...(form.current?.querySelectorAll<HTMLElement>('[role="alert"]') ?? []),
+    ].at(-1);
+  useRecoverFocus(earlier ? "earlier" : stale || wallet.frozen, answer);
   const route = wallet.routes.find(
     (r) => r.code === "usdtbsc" && r.network === "bsc",
   );
@@ -146,6 +167,31 @@ export function WalletRequest({
             amount: usd(wallet.available_minor, locale),
           })
         : "";
+  // The pressed button was off while the request was sent, so the answer takes
+  // the focus. A frame later: a top-up's dialog has to open again first.
+  const answered = useRef(false);
+  const focusAnswer = useEffectEvent(() => {
+    const element = answer();
+    // Not from a control outside the fields that the person moved to meanwhile.
+    // A top-up's dialog has just opened again, so there it was not the person.
+    const active = document.activeElement;
+    const moved =
+      withdraw &&
+      active instanceof HTMLElement &&
+      active.tabIndex >= 0 &&
+      !active.closest("fieldset");
+    if (!element || moved) return;
+    element.tabIndex = -1;
+    focusValidationTarget(element);
+  });
+  useEffect(() => {
+    if (busy || !answered.current) return;
+    answered.current = false;
+    const frame = requestAnimationFrame(focusAnswer);
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [busy, issue]);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (!heading.current) return;
@@ -181,7 +227,12 @@ export function WalletRequest({
   };
   const amountWrong = !uncertain && amountIssue;
   async function submit() {
-    if (lock.current || stale || (withdraw && (!route || wallet.frozen)))
+    if (
+      lock.current ||
+      stale ||
+      changed ||
+      (withdraw && (!route || wallet.frozen))
+    )
       return;
     if (!uncertain && amountIssue) {
       if (stage === "review") setIssue(amountIssue);
@@ -225,8 +276,16 @@ export function WalletRequest({
     } catch (cause) {
       if (!withdraw) preparing(false);
       else withdrawing(false);
-      const unknown = !(cause instanceof APIError) || cause.status >= 500;
+      const code = cause instanceof APIError ? cause.code : "";
+      // An unknown result stays unknown until the server has looked for the
+      // request: any other refusal says nothing about an earlier send.
+      const unknown =
+        !(cause instanceof APIError) ||
+        cause.status >= 500 ||
+        (uncertain && !lookedUp.has(code));
       setUncertain(unknown);
+      setCode(code);
+      answered.current = true;
       // The key stays saved after a refusal: an earlier send may have been
       // recorded, and the server knows a repeat only by this key (#848).
       setIssue(
@@ -238,15 +297,32 @@ export function WalletRequest({
                   "We couldn’t confirm whether this went through. Check your wallet activity, or check this same request again.",
               },
             )
-          : cause instanceof APIError && cause.code === "wallet_insufficient"
-            ? localizedText(
-                "wallet:request.yourAvailableBalanceChangedReviewTheAmount",
-                {
+          : code === "payment_invalid"
+            ? // The server found no such request, so nothing was recorded.
+              withdraw
+              ? localizedText("wallet:request.yourWithdrawalWasNotRequested", {
                   defaultValue:
-                    "Your available balance changed. Review the amount and try again.",
-                },
-              )
-            : errorMessage(cause, t, locale),
+                    "Your withdrawal was not requested. Check the amount and the address, then try again.",
+                })
+              : localizedText("wallet:request.yourTopUpWasNotStarted", {
+                  defaultValue:
+                    "Your top-up was not started. Check the amount, then try again.",
+                })
+            : code === "payment_conflict"
+              ? // An earlier request may be recorded, so this says neither.
+                localizedText("wallet:request.somethingChangedCloseThisForm", {
+                  defaultValue:
+                    "Something changed since you opened this form. Close it and check your wallet activity before you start again.",
+                })
+              : code === "wallet_insufficient"
+                ? localizedText(
+                    "wallet:request.yourAvailableBalanceChangedReviewTheAmount",
+                    {
+                      defaultValue:
+                        "Your available balance changed. Review the amount and try again.",
+                    },
+                  )
+                : errorMessage(cause, t, locale),
       );
       reload();
     } finally {
@@ -299,6 +375,8 @@ export function WalletRequest({
   if (earlier)
     return (
       <section
+        ref={received}
+        tabIndex={-1}
         className="account-panel"
         aria-label={t("request.previousRequest", {
           defaultValue: "Previous request",
@@ -333,7 +411,7 @@ export function WalletRequest({
         })
       : "";
   const amountField = (
-    <fieldset disabled={uncertain}>
+    <fieldset disabled={uncertain || changed}>
       <MoneyInput
         name="amount"
         label={
@@ -447,6 +525,8 @@ export function WalletRequest({
         : t("request.continueToNOWPayments", {
             defaultValue: "Continue to NOWPayments",
           });
+  // A blocked form keeps one working Close outside the disabled fieldset.
+  const blocked = stale || (withdraw && (!route || wallet.frozen));
   const cancelButton = (
     <button
       type="button"
@@ -455,14 +535,23 @@ export function WalletRequest({
       disabled={busy}
       onClick={cancel}
     >
-      {booster
+      {booster || changed || blocked || uncertain
         ? t("requestDialog.close", { defaultValue: "Close" })
         : t("canvas.cancel", { defaultValue: "Cancel" })}
     </button>
   );
-  // A blocked form keeps one working Cancel outside the disabled fieldset.
-  const blocked = stale || (withdraw && (!route || wallet.frozen));
+  const editLabel = t("request.editRequest", { defaultValue: "Edit request" });
+  const edit = () => {
+    next("amount");
+  };
   const inlineCancel = blocked ? null : cancelButton;
+  // One message, unless the result is unknown: the notes about new terms and a
+  // paused wallet say it all, but never that a request may have gone through.
+  const noted =
+    stale || (withdraw && wallet.frozen && code === "wallet_frozen");
+  const refused = issue && (uncertain || !noted) && (
+    <Note tone="danger">{resolveLocalizedText(issue, t, locale)}</Note>
+  );
   const steps = [
     ["amount", t("canvas.stepAmount", { defaultValue: "Amount" })],
     ["address", t("canvas.stepAddress", { defaultValue: "Address" })],
@@ -638,7 +727,7 @@ export function WalletRequest({
                         "The amount or terms changed. Please review and accept again.",
                     },
                   )}
-                  disabled={uncertain}
+                  disabled={uncertain || changed}
                   checked={fundingAgreed}
                   onChange={(checked) => {
                     setFundingAccepted(checked ? fundingKey : "");
@@ -647,11 +736,12 @@ export function WalletRequest({
                 />
               </ActionFields>
             )}
+            {refused}
             <div className="wl-dialog-foot">
               {inlineCancel}
               <Action
                 variant="primary"
-                disabled={busy}
+                disabled={busy || changed}
                 onClick={() => {
                   if (!flag([["amount", amountWrong]])) void submit();
                 }}
@@ -802,33 +892,36 @@ export function WalletRequest({
                 </Note>
               </>
             )}
+            {refused}
             <div className={booster ? "wl-actions" : "wl-dialog-foot"}>
-              {booster ? (
-                <Action
-                  disabled={uncertain}
-                  onClick={() => {
-                    next("amount");
-                  }}
-                >
-                  {t("request.editRequest", { defaultValue: "Edit request" })}
-                </Action>
-              ) : (
-                inlineCancel
-              )}
+              {booster
+                ? !changed && (
+                    <Action disabled={uncertain} onClick={edit}>
+                      {editLabel}
+                    </Action>
+                  )
+                : uncertain || changed
+                  ? inlineCancel
+                  : !blocked && (
+                      <button
+                        type="button"
+                        className="btn"
+                        data-variant="quiet"
+                        disabled={busy}
+                        onClick={edit}
+                      >
+                        {editLabel}
+                      </button>
+                    )}
               <Action
                 variant="primary"
-                disabled={busy}
+                disabled={busy || changed}
                 onClick={() => void submit()}
               >
                 {submitLabel}
               </Action>
             </div>
           </>
-        )}
-        {issue && (
-          <p role="alert" className="wl-error">
-            {resolveLocalizedText(issue, t, locale)}
-          </p>
         )}
       </fieldset>
       {((withdraw && booster) || blocked) && (

@@ -4,6 +4,7 @@ import {
   type LocalizedText,
 } from "../i18n/message";
 import { Trans } from "react-i18next";
+import type { Translator } from "../i18n/runtime";
 import { useI18n } from "../i18n/provider";
 import { financeViewPath } from "../payments/finance-views";
 import {
@@ -113,6 +114,22 @@ function grantIssues(
       }),
     });
   return issues;
+}
+/** Payments' own words for these answers name things a grant does not have. */
+function grantRefusal(error: unknown, t: Translator) {
+  const code = error instanceof APIError ? error.code : "";
+  if (code === "payment_invalid")
+    return t("wallet:person.thisCreditWasNotAdded", {
+      defaultValue:
+        "This credit was not added. Check the details and make sure the customer's account is active, then try again.",
+    });
+  // An earlier request may be recorded, so this says neither.
+  if (code === "payment_conflict")
+    return t("wallet:person.somethingChangedCheckBeforeAnotherCredit", {
+      defaultValue:
+        "Something changed since you opened this form. Check this customer's wallet activity before you send another credit.",
+    });
+  return undefined;
 }
 /** The group takes focus so its description announces the one shared error. */
 function GrantCategories({ children }: { children: ReactNode }) {
@@ -463,7 +480,7 @@ function GrantCredit({
             />
             {hasOutcome && (
               <div ref={outcome} tabIndex={-1}>
-                <ErrorNotice error={error} />
+                <ErrorNotice error={error} message={grantRefusal(error, t)} />
                 {notice && (
                   <p role="status">{resolveLocalizedText(notice, t, locale)}</p>
                 )}

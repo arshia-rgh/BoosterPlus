@@ -50,7 +50,9 @@
     "walletRecords": "سجلات المحفظة",
     "ownerRole": "المالك",
     "noSpendingCreditGrants": "لا توجد منح لرصيد الإنفاق.",
-    "walletCouldNotLoad": "تعذّر تحميل هذه المحفظة."
+    "walletCouldNotLoad": "تعذّر تحميل هذه المحفظة.",
+    "thisCreditWasNotAdded": "لم يُضَف هذا الرصيد. تحقق من التفاصيل وتأكد من أن حساب العميل نشط، ثم حاول مجددًا.",
+    "somethingChangedCheckBeforeAnotherCredit": "تغيّر شيء منذ أن فتحت هذا النموذج. راجع نشاط محفظة هذا العميل قبل إرسال رصيد آخر."
   },
   "overviewWallet": {
     "shop": "المتجر",
@@ -204,7 +206,10 @@
     "withdraw": "سحب {{amount}}",
     "availableAmount": "· المتاح <money>{{amount}}</money>",
     "weCouldntConfirmWhetherThisWentThrough": "تعذّر علينا التأكد مما إذا تمّت العملية. راجع نشاط محفظتك، أو تحقّق من الطلب نفسه مرة أخرى.",
-    "ourTeamReviewsAndSendsThisWithdrawalByHand": "يراجع فريقنا هذا السحب ويرسله يدويًا. إلى أن يُرسَل أو يُحرَّر، يبقى المبلغ محجوزًا ولا يمكنك إنفاقه. إذا فشل السحب، يعود المبلغ إلى رصيدك النقدي المتاح."
+    "ourTeamReviewsAndSendsThisWithdrawalByHand": "يراجع فريقنا هذا السحب ويرسله يدويًا. إلى أن يُرسَل أو يُحرَّر، يبقى المبلغ محجوزًا ولا يمكنك إنفاقه. إذا فشل السحب، يعود المبلغ إلى رصيدك النقدي المتاح.",
+    "yourWithdrawalWasNotRequested": "لم يُرسَل طلب السحب. تحقق من المبلغ والعنوان، ثم حاول مجددًا.",
+    "yourTopUpWasNotStarted": "لم تبدأ عملية الشحن. تحقق من المبلغ، ثم حاول مجددًا.",
+    "somethingChangedCloseThisForm": "تغيّر شيء منذ أن فتحت هذا النموذج. أغلقه وراجع نشاط محفظتك قبل أن تبدأ من جديد."
   },
   "balance": {
     "spendingAndWithdrawalsArePausedForA": "تم تعليق الإنفاق والسحب لمراجعة الدفع.",

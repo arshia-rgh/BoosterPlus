@@ -7,17 +7,21 @@ import {
 } from "@testing-library/react";
 import { useState } from "react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
-import { APIError, post } from "../identity/api";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { APIError, get, post } from "../identity/api";
 import { walletSchema, withdrawalSchema } from "./model";
 import { WalletRequest } from "./request";
+import RequestDialog from "./request-dialog";
 
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
+  get: vi.fn(),
   post: vi.fn(),
 }));
 afterEach(() => {
   vi.clearAllMocks();
+  vi.mocked(get).mockReset();
+  vi.mocked(post).mockReset();
   sessionStorage.clear();
 });
 
@@ -264,7 +268,7 @@ it("walks a booster through three marked steps", async () => {
   ).toBeVisible();
 });
 
-it("keeps one working Cancel when a frozen wallet blocks the form", () => {
+it("keeps one working Close when a frozen wallet blocks the form", () => {
   const cancel = vi.fn();
   render(
     <MemoryRouter initialEntries={["/account/wallet"]}>
@@ -281,7 +285,7 @@ it("keeps one working Cancel when a frozen wallet blocks the form", () => {
       />
     </MemoryRouter>,
   );
-  const [button, ...others] = screen.getAllByRole("button", { name: "Cancel" });
+  const [button, ...others] = screen.getAllByRole("button", { name: "Close" });
   expect(others).toHaveLength(0);
   expect(button).toBeEnabled();
   fireEvent.click(button as HTMLElement);
@@ -356,10 +360,23 @@ it.each(
     const page = request(kind, "", endpoint);
     send(form, "40");
     fireEvent.click(await checkAgain(form));
-    await screen.findByRole("alert");
-    await waitFor(() => {
-      expect(screen.queryByRole("button", { name: /^Check/ })).toBeNull();
-    });
+    if (code === "payment_conflict")
+      await waitFor(() => {
+        expect(screen.queryByRole("button", { name: /^Check/ })).toBeNull();
+      });
+    else {
+      // The refused check says nothing about the first send (#859).
+      await waitFor(() => {
+        expect(sent()).toHaveLength(2);
+      });
+      const check = await checkAgain(form);
+      await waitFor(() => {
+        expect(check).toBeEnabled();
+      });
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "We couldn’t confirm whether this went through.",
+      );
+    }
     page.unmount();
     request(kind, "", endpoint);
     send(form, "40");
@@ -398,8 +415,7 @@ it.each(forms)(
   },
 );
 
-// The first send was recorded and its answer lost. A customer edits by opening
-// the form again, a booster in place.
+// The first send was recorded and its answer lost.
 it.each(["/wallet", "/booster/wallet"] as const)(
   "sends an edited %s withdrawal under the same key and shows the recorded one (#848)",
   async (endpoint) => {
@@ -408,11 +424,12 @@ it.each(["/wallet", "/booster/wallet"] as const)(
       .mockRejectedValueOnce(refuse(401, "sign_in_required"))
       .mockRejectedValueOnce(refuse(409, "payment_conflict"));
     const complete = vi.fn();
-    function Page() {
+    function Page({ attempt }: { attempt: number }) {
       const [current, setCurrent] = useState(wallet);
       return (
         <MemoryRouter initialEntries={["/account/wallet"]}>
           <WalletRequest
+            key={attempt}
             kind="withdraw"
             wallet={current}
             user="buyer"
@@ -445,17 +462,18 @@ it.each(["/wallet", "/booster/wallet"] as const)(
         </MemoryRouter>
       );
     }
-    const booster = endpoint !== "/wallet";
     const form = ["withdraw", endpoint] as const;
-    const page = render(<Page />);
+    const page = render(<Page attempt={1} />);
     send(form, "40");
     fireEvent.click(await checkAgain(form));
-    await screen.findByRole("button", { name: "Withdraw USD 40.00" });
-    if (booster) press("Edit request");
-    else {
-      page.unmount();
-      render(<Page />);
-    }
+    await waitFor(() => {
+      expect(sent()).toHaveLength(2);
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /^Check/ })).toBeEnabled();
+    });
+    // Closed and opened again.
+    page.rerender(<Page attempt={2} />);
     send(form, "50");
     fireEvent.click(
       await screen.findByRole("button", { name: "View this request" }),
@@ -469,3 +487,334 @@ it.each(["/wallet", "/booster/wallet"] as const)(
     expect(complete).toHaveBeenCalledWith("recorded", false);
   },
 );
+
+const notSent = (kind: Form[0]) =>
+  kind === "topup"
+    ? "Your top-up was not started. Check the amount, then try again."
+    : "Your withdrawal was not requested. Check the amount and the address, then try again.";
+const sendButton = (kind: Form[0]) =>
+  kind === "topup" ? "Continue to NOWPayments" : "Withdraw USD 40.00";
+/** The answer has the focus and comes before the button to press next. */
+async function answered(text: string, name: string) {
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(text);
+  await waitFor(() => {
+    expect(alert).toHaveFocus();
+  });
+  expect(
+    alert.compareDocumentPosition(screen.getByRole("button", { name })),
+  ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+}
+it.each(forms)(
+  "says that a refused %s (%s) was not recorded and lets it be corrected (#859)",
+  async (...form) => {
+    const [kind, endpoint] = form;
+    vi.mocked(post)
+      .mockRejectedValueOnce(refuse(422, "payment_invalid"))
+      .mockRejectedValueOnce(new Error("Response interrupted"));
+    request(kind, "", endpoint);
+    send(form, "40");
+    await answered(notSent(kind), sendButton(kind));
+    if (kind === "withdraw") {
+      press("Edit request");
+      expect(screen.getByLabelText("Amount to withdraw (USD)")).toHaveValue(
+        "40.00",
+      );
+      expect(screen.queryByRole("alert")).toBeNull();
+      send(form, "40");
+    } else press(sendButton(kind));
+    await checkAgain(form);
+    expect(sent()).toHaveLength(2);
+  },
+);
+
+it.each(forms)(
+  "cannot send a %s (%s) again from a form that something changed under (#859)",
+  async (...form) => {
+    const [kind, endpoint] = form;
+    vi.mocked(post).mockRejectedValueOnce(refuse(409, "payment_conflict"));
+    request(kind, "", endpoint);
+    send(form, "40");
+    await answered(
+      "Something changed since you opened this form. Close it and check your wallet activity before you start again.",
+      sendButton(kind),
+    );
+    expect(
+      screen.getByRole("button", { name: sendButton(kind) }),
+    ).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Edit request" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    // One way out, and it works.
+    expect(screen.getByRole("button", { name: "Close" })).toBeEnabled();
+    if (kind === "topup") {
+      expect(screen.getByLabelText("Amount to add (USD)")).toBeDisabled();
+      expect(screen.getByRole("checkbox")).toBeDisabled();
+    }
+  },
+);
+
+it("offers Close, not Edit request, while a customer's withdrawal is unconfirmed (#859)", async () => {
+  vi.mocked(post).mockRejectedValueOnce(new Error("Response interrupted"));
+  request("withdraw");
+  send(["withdraw", "/wallet"], "40");
+  await answered(
+    "We couldn’t confirm whether this went through.",
+    "Check same withdrawal",
+  );
+  expect(screen.getByRole("button", { name: "Close" })).toBeEnabled();
+  expect(screen.queryByRole("button", { name: "Edit request" })).toBeNull();
+});
+
+const newTerms = {
+  ...wallet,
+  settings: { ...wallet.settings, version: 2 },
+};
+/** A form whose wallet reads as `next` a moment after each answer. */
+function Reloading({
+  form: [kind, endpoint],
+  next,
+  delay,
+}: {
+  form: Form;
+  next: typeof wallet;
+  delay: number;
+}) {
+  const [current, setCurrent] = useState(wallet);
+  return (
+    <MemoryRouter initialEntries={["/account/wallet"]}>
+      <button type="button">Outside</button>
+      <WalletRequest
+        kind={kind}
+        wallet={current}
+        user="buyer"
+        endpoint={endpoint}
+        complete={vi.fn()}
+        reload={() => {
+          setTimeout(() => {
+            setCurrent(next);
+          }, delay);
+        }}
+        preparing={vi.fn()}
+        withdrawing={vi.fn()}
+        cancel={vi.fn()}
+      />
+    </MemoryRouter>
+  );
+}
+it.each([
+  ["at once", 0],
+  ["a moment later", 40],
+])(
+  "shows only the new terms' note when they arrive %s (#859)",
+  async (_, delay) => {
+    vi.mocked(post).mockRejectedValueOnce(refuse(409, "payment_conflict"));
+    const form = ["withdraw", "/wallet"] as const;
+    render(<Reloading form={form} next={newTerms} delay={delay} />);
+    send(form, "40");
+    const terms = await screen.findByText(/PLAYORA updated the wallet terms/);
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    // The message that had the focus is gone; this one takes it.
+    await waitFor(() => {
+      expect(terms.closest('[role="alert"]')).toHaveFocus();
+    });
+    expect(
+      screen.getByRole("button", { name: "Withdraw USD 40.00" }),
+    ).toBeDisabled();
+  },
+);
+
+it.each(forms)(
+  "still says that a %s (%s) may have gone through when the terms change too (#859)",
+  async (...form) => {
+    vi.mocked(post).mockRejectedValueOnce(new Error("Response interrupted"));
+    render(<Reloading form={form} next={newTerms} delay={0} />);
+    send(form, "40");
+    await screen.findByText(/PLAYORA updated the wallet terms/);
+    const unknown = screen
+      .getByText(/We couldn’t confirm whether this went through/)
+      .closest('[role="alert"]');
+    await waitFor(() => {
+      expect(unknown).toHaveFocus();
+    });
+    // As the note about the terms asks.
+    expect(screen.getByRole("button", { name: "Close" })).toBeEnabled();
+  },
+);
+
+it("says once that a frozen wallet pauses withdrawals (#859)", async () => {
+  vi.mocked(post).mockRejectedValueOnce(refuse(409, "wallet_frozen"));
+  const form = ["withdraw", "/wallet"] as const;
+  const next = { ...wallet, frozen: true };
+  render(<Reloading form={form} next={next} delay={20} />);
+  send(form, "40");
+  const paused = await screen.findByText(/^Withdrawals are paused/);
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  await waitFor(() => {
+    expect(paused.closest('[role="alert"]')).toHaveFocus();
+  });
+  expect(screen.getByRole("button", { name: "Close" })).toBeEnabled();
+});
+
+it("leaves the focus where the person moved it while a withdrawal was sent (#859)", async () => {
+  let answer: (reason: Error) => void = () => {};
+  vi.mocked(post).mockReturnValueOnce(
+    new Promise((_, reject) => {
+      answer = reject;
+    }),
+  );
+  const form = ["withdraw", "/wallet"] as const;
+  render(<Reloading form={form} next={wallet} delay={0} />);
+  send(form, "40");
+  const outside = screen.getByRole("button", { name: "Outside" });
+  outside.focus();
+  answer(refuse(422, "payment_invalid"));
+  await screen.findByRole("alert");
+  await act(() => new Promise((done) => setTimeout(done, 40)));
+  expect(outside).toHaveFocus();
+});
+
+it.each([
+  [422, "payment_invalid", /^Your withdrawal was not requested/],
+  [409, "wallet_insufficient", /^Your available balance changed/],
+  [409, "wallet_frozen", /^Spending and withdrawals are paused/],
+] as const)(
+  "ends an unknown result once the server has looked for it: %i %s (#859)",
+  async (status, code, text) => {
+    vi.mocked(post)
+      .mockRejectedValueOnce(new Error("Response interrupted"))
+      .mockRejectedValueOnce(refuse(status, code));
+    const form = ["withdraw", "/wallet"] as const;
+    request("withdraw", "", "/wallet");
+    send(form, "40");
+    fireEvent.click(await checkAgain(form));
+    expect(await screen.findByText(text)).toBeVisible();
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Edit request" })).toBeEnabled();
+  },
+);
+
+// The first send may be recorded: a new key would make a second withdrawal.
+it.each(["/wallet", "/booster/wallet"] as const)(
+  "keeps an interrupted %s withdrawal's key through Edit request and a reopened form (#859)",
+  async (endpoint) => {
+    const form = ["withdraw", endpoint] as const;
+    vi.mocked(post)
+      .mockRejectedValueOnce(new Error("Response interrupted"))
+      .mockRejectedValueOnce(refuse(403, "permission_denied"))
+      .mockRejectedValueOnce(refuse(422, "payment_invalid"))
+      .mockRejectedValueOnce(new Error("Response interrupted"));
+    const page = request("withdraw", "", endpoint);
+    send(form, "40");
+    const check = await checkAgain(form);
+    if (endpoint !== "/wallet")
+      expect(
+        screen.getByRole("button", { name: "Edit request" }),
+      ).toBeDisabled();
+    fireEvent.click(check);
+    await waitFor(() => {
+      expect(sent()).toHaveLength(2);
+    });
+    page.unmount();
+    const again = request("withdraw", "", endpoint);
+    send(form, "40");
+    await answered(notSent("withdraw"), "Withdraw USD 40.00");
+    press("Edit request");
+    again.unmount();
+    request("withdraw", "", endpoint);
+    send(form, "40");
+    await checkAgain(form);
+    expect(sent()).toHaveLength(4);
+    expect(keys()).toBe(1);
+  },
+);
+
+describe("in its dialog (#859)", () => {
+  // jsdom has no modal dialogs; open it the way a browser would.
+  const modal = {
+    showModal(this: HTMLDialogElement) {
+      this.open = true;
+    },
+    close(this: HTMLDialogElement) {
+      this.open = false;
+    },
+    scrollTo() {},
+  };
+  beforeEach(() => {
+    for (const [name, value] of Object.entries(modal))
+      Object.defineProperty(HTMLDialogElement.prototype, name, {
+        configurable: true,
+        value,
+      });
+  });
+  afterEach(() => {
+    for (const name of Object.keys(modal))
+      Reflect.deleteProperty(HTMLDialogElement.prototype, name);
+  });
+  /** Opens the form; the send and every later read of the wallet then fail. */
+  async function fail([kind, endpoint]: Form, cause: Error) {
+    vi.mocked(get).mockResolvedValueOnce(wallet).mockRejectedValue(cause);
+    vi.mocked(post).mockRejectedValue(cause);
+    render(
+      <MemoryRouter initialEntries={["/account/wallet"]}>
+        <RequestDialog
+          kind={kind}
+          user="buyer"
+          endpoint={endpoint}
+          close={vi.fn()}
+          receipt={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    await screen.findByLabelText(/^Amount to/);
+    send([kind, endpoint], "40");
+    await waitFor(() => {
+      expect(get).toHaveBeenCalledTimes(2);
+    });
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+  }
+  it.each(forms)(
+    "keeps the %s form (%s) and its warning when the connection is lost",
+    async (...form) => {
+      await fail(form, new TypeError("Failed to fetch"));
+      for (const reads of [3, 4]) {
+        expect(
+          screen.getByText(/We couldn’t confirm whether this went through/),
+        ).toBeVisible();
+        // One in the dialog's header, one with the form's buttons.
+        expect(screen.getAllByRole("button", { name: "Close" })).toHaveLength(
+          2,
+        );
+        expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+        fireEvent.click(await checkAgain(form));
+        await waitFor(() => {
+          expect(get).toHaveBeenCalledTimes(reads);
+        });
+        await act(() => new Promise((done) => setTimeout(done, 20)));
+      }
+      // Back online: the same request is checked, never a new one sent.
+      vi.mocked(get).mockResolvedValue(wallet);
+      vi.mocked(post).mockResolvedValueOnce({ id: "recorded" });
+      fireEvent.click(await checkAgain(form));
+      await waitFor(() => {
+        expect(sent()).toHaveLength(4);
+      });
+      expect(new Set(sent().map((body) => JSON.stringify(body))).size).toBe(1);
+    },
+  );
+
+  it("clears the form when the wallet may no longer be read", async () => {
+    await fail(["withdraw", "/wallet"], refuse(403, "permission_denied"));
+    expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
+    expect(screen.queryByText("USD 40.00")).toBeNull();
+    // Nor does a connection lost after that bring it back.
+    vi.mocked(get).mockRejectedValue(new TypeError("Failed to fetch"));
+    press("Try again");
+    await waitFor(() => {
+      expect(get).toHaveBeenCalledTimes(3);
+    });
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+    expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
+    expect(screen.queryByText("USD 40.00")).toBeNull();
+    expect(screen.queryByLabelText(/^Amount to/)).toBeNull();
+  });
+});

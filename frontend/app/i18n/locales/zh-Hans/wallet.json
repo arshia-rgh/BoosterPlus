@@ -50,7 +50,9 @@
     "walletRecords": "钱包记录",
     "ownerRole": "所有者",
     "noSpendingCreditGrants": "暂无消费额度发放记录。",
-    "walletCouldNotLoad": "无法加载此钱包。"
+    "walletCouldNotLoad": "无法加载此钱包。",
+    "thisCreditWasNotAdded": "此额度未添加。请检查详细信息，并确认客户账户处于正常状态，然后重试。",
+    "somethingChangedCheckBeforeAnotherCredit": "打开此表单后，有内容发生了变化。发送其他额度前，请先查看此客户的钱包活动。"
   },
   "overviewWallet": {
     "shop": "商店",
@@ -204,7 +206,10 @@
     "withdraw": "提现 {{amount}}",
     "availableAmount": "· 可用 <money>{{amount}}</money>",
     "weCouldntConfirmWhetherThisWentThrough": "我们无法确认此操作是否成功。请查看钱包动态，或重新检查同一申请。",
-    "ourTeamReviewsAndSendsThisWithdrawalByHand": "我们的团队会审核并手动发送这笔提现。在发送或解除冻结之前，该金额会被冻结，您无法使用。如果提现失败，金额会退回您的可用现金。"
+    "ourTeamReviewsAndSendsThisWithdrawalByHand": "我们的团队会审核并手动发送这笔提现。在发送或解除冻结之前，该金额会被冻结，您无法使用。如果提现失败，金额会退回您的可用现金。",
+    "yourWithdrawalWasNotRequested": "您的提现申请未提交。请检查金额和地址，然后重试。",
+    "yourTopUpWasNotStarted": "您的充值未开始。请检查金额，然后重试。",
+    "somethingChangedCloseThisForm": "打开此表单后，有内容发生了变化。请关闭表单并查看钱包活动，然后再重新开始。"
   },
   "balance": {
     "spendingAndWithdrawalsArePausedForA": "因付款审核，支出和提现已暂停。",
