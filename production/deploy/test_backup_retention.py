@@ -86,7 +86,7 @@ class CoherentHistory(unittest.TestCase):
         self.at = 1800000000
         self.manifest = {'DEPLOY_PROJECT': 'boosterplus-fixture', 'BR_STORAGE_URL': 's3://bucket/playora/sql?endpoint=https%3A%2F%2Fbackup.operator.org'}
         self.snapshots, self.index = [], {'snapshots': {}}
-        for number, days in enumerate((0, 1, 29, 30, 31, 40), 1):
+        for number, days in enumerate((0, 1, 14, 15, 16, 40), 1):
             when = self.at - days * 86400 - 10
             identifier = format(number, '064x')
             full = (int(when * 1000) - 60000) << 18
@@ -97,7 +97,7 @@ class CoherentHistory(unittest.TestCase):
                 'sql_base': {'state': 'sql_only', 'project': 'boosterplus-fixture', 'commit': 'a' * 40, 'storage': base, 'end_tso': str(full)},
                 'log': {'start_tso': str(full - 1), 'checkpoint_tso': str(full + (50001 << 18))}}
 
-    def test_thirty_days_preserves_boundary_and_every_required_sql_base(self):
+    def test_fifteen_days_preserves_boundary_and_every_required_sql_base(self):
         selected = plan(self.manifest, self.snapshots, self.index, self.at)
         self.assertEqual(selected['keep'], [format(i, '064x') for i in (1, 2, 3, 4)])
         self.assertEqual(selected['remove'], [format(i, '064x') for i in (5, 6)])
@@ -137,7 +137,7 @@ class CoherentHistory(unittest.TestCase):
                 qualification(dict(self.manifest, BACKUP_RETENTION_QUALIFIED_FILE=str(p)))
 
     def test_apply_orders_repository_checks_before_sql_cleanup_and_dry_run_never_deletes(self):
-        for mode in ('dry', 'apply', 'check-fails', 'repository-drift'):
+        for mode in ('dry', 'apply', 'check-fails', 'repository-drift', 'log-locked'):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as temp:
                 root = Path(temp)
                 (root / 'operations').mkdir(mode=0o700)
@@ -153,14 +153,19 @@ class CoherentHistory(unittest.TestCase):
                     if args[0] == 'check' and mode == 'check-fails':
                         raise RuntimeError('integrity failure')
                     return ''
+                def sql(manifest, args, **kwargs):
+                    calls.append(args)
+                    self.assertEqual(kwargs.get('timeout'), 2700)
+                    if mode == 'log-locked':
+                        raise RuntimeError('truncating.lock is held')
                 class Objects:
                     prefix = 'playora/sql/'
                     def listing(self, prefix, delimiter=False):
                         return ['playora/sql/snapshot-20250101T000000-' + 'f' * 12 + '/'] if delimiter else [prefix + 'data']
                     def delete_snapshot(self, prefix, keys):
                         calls.append(['delete-sql', prefix])
-                with patch('backup_retention.validate'), patch('backup_retention.qualification'), patch('backup_retention.preflight'), patch('backup_retention.current', return_value={'release': {'commit': 'a' * 40}}), patch('backup_retention.read_index', side_effect=lambda *_: copy.deepcopy(self.index)), patch('backup_retention.read_env', return_value={}), patch('backup_retention.SQLObjects', return_value=Objects()), patch('backup_retention.restic', side_effect=repo), patch('backup_retention.time.time', return_value=self.at), patch('backup_retention.run', side_effect=lambda manifest, args, **kwargs: calls.append(args)):
-                    if mode in ('check-fails', 'repository-drift'):
+                with patch('backup_retention.validate'), patch('backup_retention.qualification'), patch('backup_retention.preflight'), patch('backup_retention.current', return_value={'release': {'commit': 'a' * 40}}), patch('backup_retention.read_index', side_effect=lambda *_: copy.deepcopy(self.index)), patch('backup_retention.read_env', return_value={}), patch('backup_retention.SQLObjects', return_value=Objects()), patch('backup_retention.restic', side_effect=repo), patch('backup_retention.time.time', return_value=self.at), patch('backup_retention.run', side_effect=sql):
+                    if mode in ('check-fails', 'repository-drift', 'log-locked'):
                         with self.assertRaises((RuntimeError, ValueError)):
                             execute(manifest, apply=True)
                     else:
@@ -171,9 +176,12 @@ class CoherentHistory(unittest.TestCase):
                     self.assertIn('--yes', calls[-2])
                     removed = next(c for c in calls if c[0] == 'forget')[1:]
                     self.assertEqual(removed, [format(i, '064x') for i in (5, 6)])
+                    self.assertEqual(calls.index(['unlock']) + 1, calls.index(['check']))
                 else:
                     self.assertFalse(any(c[0] == 'delete-sql' or '--yes' in c for c in calls))
-                if mode in ('dry', 'check-fails'):
+                if mode in ('dry', 'log-locked'):
+                    self.assertNotIn(['unlock'], calls)
+                if mode in ('dry', 'check-fails', 'log-locked'):
                     self.assertFalse(any(c[0] in ('forget', 'prune') for c in calls))
 
 

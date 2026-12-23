@@ -1,5 +1,5 @@
 [Unit]
-Description=PLAYORA qualified thirty-day backup retention
+Description=PLAYORA qualified fifteen-day backup retention
 After=docker.service network-online.target
 Wants=network-online.target
 
@@ -9,7 +9,8 @@ User=playora
 WorkingDirectory=/opt/playora/production
 EnvironmentFile=/etc/playora/backup-retention.env
 ExecStart=/usr/bin/python3 deploy/manage.py backup-retention
-TimeoutStartSec=55min
+# Two log passes of up to 45 minutes each, plus the archive checks; ends before the 15:00 backup.
+TimeoutStartSec=180min
 UMask=0077
 NoNewPrivileges=true
 PrivateTmp=true

@@ -108,7 +108,7 @@ class EncryptedSQLRecovery(unittest.TestCase):
                 main(self.manifest, 'pitr-snapshot')
         backup, decode = run.call_args_list
         self.assertEqual(backup.args[1][4:6], ['backup', 'full'])
-        self.assertEqual(backup.kwargs, {'timeout': 2700})
+        self.assertEqual(backup.kwargs, {'timeout': 3600})
         self.assertNotIn('timeout', decode.kwargs)
 
 

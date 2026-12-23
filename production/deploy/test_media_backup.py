@@ -1,6 +1,11 @@
+import io
+import json
+from pathlib import Path
+import tempfile
 import unittest
+from unittest.mock import patch
 
-from media_backup import covered
+from media_backup import capture_locked, covered
 
 
 class MediaSQLCoverage(unittest.TestCase):
@@ -23,6 +28,17 @@ class MediaSQLCoverage(unittest.TestCase):
         for now in (at + 901, at - 61):
             with self.assertRaises(ValueError):
                 covered(media, base, log, 'a' * 40, 39, now)
+
+    def test_clears_only_stale_repository_locks_and_continues_when_that_fails(self):
+        for failure in (None, RuntimeError('storage')):
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                (root / 'fixture-sql-snapshot.json').write_text(json.dumps({'project': 'fixture'}))
+                with patch('media_backup.current', return_value={'release': {}}), patch('media_backup.selected'), patch('media_backup.budget', return_value={'capture_free': 0}), patch('media_backup.restic', side_effect=failure) as repository, patch('sys.stderr', new_callable=io.StringIO) as log, patch('media_backup.tempfile.TemporaryDirectory', side_effect=InterruptedError):
+                    with self.assertRaises(InterruptedError):
+                        capture_locked({'DEPLOY_PROJECT': 'fixture'}, root)
+                self.assertEqual([call.args[1] for call in repository.call_args_list], [['unlock']])
+                self.assertEqual('WARNING' in log.getvalue(), failure is not None)
 
 
 if __name__ == '__main__':
