@@ -1,32 +1,35 @@
-/* stylelint-disable media-feature-name-disallowed-list, media-feature-name-value-allowed-list -- legacy, removed with its family (M13) */
-@layer legacy {
-  .news-create-panel {
-    margin-top: 1rem;
-    padding: 1rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
+/* AdmNews board: the four filters share one row from 768, and Refresh is a
+   framed 44 px button in the card head. */
+@layer features {
+  @media (min-width: 768px) {
+    .news-articles .staff-filters {
+      grid-template-columns: minmax(0, 1.7fr) repeat(3, minmax(0, 1fr));
+      column-gap: var(--space-4);
+    }
   }
-  .news-directory .news-card {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 1rem;
+  @media (min-width: 1024px) {
+    .news-articles .staff-filters {
+      grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+    }
+  }
+  /* As cards, the title leads each one (§6.9). */
+  @media not (min-width: 1024px) {
+    .news-articles td:first-child {
+      font-weight: 600;
+    }
+  }
+  .news-articles .staff-card-head {
     align-items: center;
-    border-color: var(--line);
   }
-  .news-directory .news-card > a {
-    max-width: 16rem;
-    white-space: normal;
+  .news-articles .staff-refresh-button {
+    inline-size: var(--control-h-md);
+    block-size: var(--control-h-md);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
   }
-  .news-directory .news-card p {
-    margin-block: 0.5rem;
-  }
-  @media (max-width: 700px) {
-    .news-directory .news-card {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .news-directory .news-card > a {
-      justify-self: start;
-      max-width: 100%;
-    }
+  .news-create fieldset {
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
   }
 }

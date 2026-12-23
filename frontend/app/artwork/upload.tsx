@@ -14,6 +14,7 @@ import {
   type Uploaded,
 } from "./model";
 import "./artwork.css";
+import { Icon } from "../ui/icon";
 import { Disclosure } from "../ui/primitives/disclosure";
 
 type Choice = {
@@ -34,6 +35,7 @@ export default function ArtworkUpload({
   pathEntry = true,
   disabled = false,
   disabledHint,
+  slot,
 }: {
   value: string;
   change: (asset: string) => void;
@@ -47,6 +49,9 @@ export default function ArtworkUpload({
   disabled?: boolean;
   /** Shown under the file label while `disabled` explains why. */
   disabledHint?: string | undefined;
+  /** Compact picture panel for the news editor: guidance and the steps appear
+   * once a file is chosen. */
+  slot?: { empty: string; removeName: string; remove: () => void };
 }) {
   const { t, locale, formatNumber } = useI18n("artwork");
   const id = useId();
@@ -96,6 +101,14 @@ export default function ArtworkUpload({
       apply.current?.focus();
     }
   }, [previewsReady]);
+  const choosing = !!slot && !!choice;
+  useEffect(() => {
+    // The slot's button is gone: go on at the first control of the next step.
+    if (choosing)
+      container.current
+        ?.querySelector<HTMLElement>("select, button:not(:disabled)")
+        ?.focus();
+  }, [choosing]);
   function reset() {
     generation.current++;
     request.current?.abort();
@@ -233,25 +246,105 @@ export default function ArtworkUpload({
       if (version === generation.current) setBusy(false);
     }
   }
+  const slotAction = value
+    ? t("upload.replaceImage", { defaultValue: "Replace image" })
+    : t("upload.uploadImage", { defaultValue: "Upload image" });
   return (
     <fieldset
       ref={container}
       className="artwork-upload"
       data-purpose={purpose}
+      data-slot={slot ? (choice ? "choosing" : "idle") : undefined}
       aria-describedby={guidanceID}
     >
-      <legend>{label ?? info.label}</legend>
-      <div id={guidanceID}>
-        <p>{info.recommendation}</p>
-        <p className="quiet">
-          {t("upload.guidanceAndLimits", {
-            defaultValue:
-              "{{details}} JPEG, PNG or WebP · up to 4 MB (4,194,304 bytes) and 4 megapixels.",
-            details: info.details,
-          })}
-        </p>
-      </div>
-      {value && validArtwork(value) && currentFailed !== value && (
+      <legend className={slot && "ui-visually-hidden"}>
+        {label ?? info.label}
+      </legend>
+      {slot && (
+        <>
+          <input
+            ref={input}
+            id={id}
+            className="ui-visually-hidden"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            tabIndex={choice && -1}
+            aria-label={slotAction}
+            aria-describedby={guidanceID}
+            onChange={(e) => void select(e.target.files?.[0])}
+          />
+          {!choice && (
+            <>
+              <div className="artwork-slot-panel">
+                {value && validArtwork(value) && currentFailed !== value ? (
+                  <img
+                    src={rendition(value, crops ? "wide-small" : "card", true)}
+                    onError={() => {
+                      setCurrentFailed(value);
+                    }}
+                    alt={t("upload.currentDraftArtwork", {
+                      defaultValue: "Current draft artwork",
+                    })}
+                    loading="lazy"
+                  />
+                ) : (
+                  <>
+                    <Icon name="images" />
+                    <span>{slot.empty}</span>
+                  </>
+                )}
+              </div>
+              <span id={guidanceID} className="artwork-slot-hint">
+                {t("upload.slotLimits", {
+                  defaultValue: "PNG, JPG or WebP, up to 4 MB.",
+                })}
+              </span>
+              <div className="artwork-slot-actions">
+                <label
+                  className="btn"
+                  data-variant="secondary"
+                  data-size="sm"
+                  htmlFor={id}
+                >
+                  {slotAction}
+                </label>
+                {value && (
+                  <button
+                    type="button"
+                    className="btn"
+                    data-variant="quiet"
+                    data-size="sm"
+                    aria-label={slot.removeName}
+                    onClick={() => {
+                      reset();
+                      setStatus("");
+                      slot.remove();
+                      input.current?.focus();
+                    }}
+                  >
+                    {t("catalog:controls.remove", { defaultValue: "Remove" })}
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </>
+      )}
+      {(!slot || choice) && (
+        <div id={guidanceID}>
+          <p>{info.recommendation}</p>
+          {!slot && (
+            <p className="quiet">
+              {t("upload.guidanceAndLimits", {
+                defaultValue:
+                  "{{details}} JPEG, PNG or WebP · up to 4 MB (4,194,304 bytes) and 4 megapixels.",
+                details: info.details,
+              })}
+            </p>
+          )}
+        </div>
+      )}
+      {!slot && value && validArtwork(value) && currentFailed !== value && (
         <figure className="artwork-current">
           <img
             src={rendition(value, "card", true)}
@@ -282,34 +375,36 @@ export default function ArtworkUpload({
           })}
         </p>
       )}
-      <label className="catalog-label" htmlFor={id}>
-        {purpose === "account"
-          ? t("upload.chooseAnImage", { defaultValue: "Choose an image" })
-          : t("upload.chooseAReplacementImage", {
-              defaultValue: "Choose a replacement image",
-            })}
-        {disabled && disabledHint && (
-          <span id={id + "-limit"} className="artwork-limit">
-            {disabledHint}
-          </span>
-        )}
-        <input
-          ref={input}
-          id={id}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          disabled={busy || disabled}
-          aria-invalid={invalid ? true : undefined}
-          aria-describedby={[
-            disabled && disabledHint ? id + "-limit" : "",
-            guidanceID,
-            invalid ? id + "-validation" : "",
-          ]
-            .filter(Boolean)
-            .join(" ")}
-          onChange={(e) => void select(e.target.files?.[0])}
-        />
-      </label>
+      {!slot && (
+        <label className="catalog-label" htmlFor={id}>
+          {purpose === "account"
+            ? t("upload.chooseAnImage", { defaultValue: "Choose an image" })
+            : t("upload.chooseAReplacementImage", {
+                defaultValue: "Choose a replacement image",
+              })}
+          {disabled && disabledHint && (
+            <span id={id + "-limit"} className="artwork-limit">
+              {disabledHint}
+            </span>
+          )}
+          <input
+            ref={input}
+            id={id}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            disabled={busy || disabled}
+            aria-invalid={invalid ? true : undefined}
+            aria-describedby={[
+              disabled && disabledHint ? id + "-limit" : "",
+              guidanceID,
+              invalid ? id + "-validation" : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            onChange={(e) => void select(e.target.files?.[0])}
+          />
+        </label>
+      )}
       {fieldMessage && (
         <p id={id + "-validation"} className="field-error">
           {fieldMessage}
@@ -587,7 +682,8 @@ export default function ArtworkUpload({
       )}
       {error && (
         <p role="alert" className="field-error">
-          {artworkMessage(error, t)}
+          <Icon name="warning-circle" size="sm" />
+          <span>{artworkMessage(error, t)}</span>
         </p>
       )}
       {(previewsReady || status) && (
@@ -600,17 +696,19 @@ export default function ArtworkUpload({
             : artworkMessage(status, t)}
         </p>
       )}
-      <p className="quiet">
-        {purpose === "account"
-          ? t("upload.imagesStayPrivateUntilTheListingIsPublished", {
-              defaultValue:
-                "Images stay private until the listing is published.",
-            })
-          : t("upload.uploadsStayPrivateUntilThePageIsPublished", {
-              defaultValue:
-                "Uploads stay private until the page is published. Only upload artwork you may use publicly; never include account credentials or personal details.",
-            })}
-      </p>
+      {(!slot || choice) && (
+        <p className="quiet">
+          {purpose === "account"
+            ? t("upload.imagesStayPrivateUntilTheListingIsPublished", {
+                defaultValue:
+                  "Images stay private until the listing is published.",
+              })
+            : t("upload.uploadsStayPrivateUntilThePageIsPublished", {
+                defaultValue:
+                  "Uploads stay private until the page is published. Only upload artwork you may use publicly; never include account credentials or personal details.",
+              })}
+        </p>
+      )}
       {defaultAsset && value !== defaultAsset && (
         <Action
           disabled={busy}

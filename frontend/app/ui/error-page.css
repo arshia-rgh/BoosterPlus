@@ -81,16 +81,6 @@
       text-underline-offset: 0.2em;
     }
   }
-  .system-error-help {
-    margin: 0;
-    color: var(--text-muted);
-    font-size: var(--fs-small);
-  }
-  .system-error-help a {
-    color: var(--action);
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
   @media not (min-width: 480px) {
     .system-error-actions {
       align-items: stretch;
@@ -100,5 +90,81 @@
     .system-error-actions > .btn {
       inline-size: 100%;
     }
+  }
+
+  /* Storefront errors (card #563): the canvas NotFound board. */
+  .not-found {
+    position: relative;
+    min-block-size: 640px;
+    overflow: hidden;
+    background: var(--surface-sunken);
+  }
+  .not-found img {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    filter: saturate(0.25) brightness(0.6);
+  }
+  .not-found::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-raised);
+    background:
+      linear-gradient(
+        var(--inline-start-fade),
+        rgb(6 17 13 / 96%),
+        rgb(6 17 13 / 70%) 40%,
+        transparent 75%
+      ),
+      linear-gradient(transparent 35%, rgb(6 17 13 / 92%));
+  }
+  .not-found-copy {
+    position: relative;
+    z-index: var(--z-raised);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+    box-sizing: border-box;
+    max-inline-size: 720px;
+    margin-inline-start: max(32px, calc((100% - 1312px) / 2));
+    padding: 120px var(--wrap-margin) var(--space-6);
+  }
+  .not-found-copy > * {
+    margin: 0;
+  }
+  .not-found h1 {
+    font-size: var(--fs-display);
+    font-stretch: 118%;
+    line-height: 1.02;
+    letter-spacing: -0.045em;
+    overflow-wrap: anywhere;
+  }
+  /* The other errors have longer titles than the board's 404. */
+  .not-found:not([data-status="404"]) h1 {
+    font-size: var(--fs-h1);
+    line-height: 1.08;
+  }
+  .not-found-small a {
+    color: var(--action);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .not-found-small {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .not-found-lead {
+    color: var(--text-muted);
+    font-size: var(--fs-lead);
+    line-height: 1.55;
+  }
+  .not-found-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
   }
 }

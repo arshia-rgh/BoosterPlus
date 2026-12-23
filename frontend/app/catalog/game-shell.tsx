@@ -198,16 +198,21 @@ export function GameShell({
         <>
           {paused}
           <div className="wrap">
-            <GameDiscovery
-              release={release}
-              refreshRelease={() => {
-                void revalidator.revalidate();
-              }}
-              selected={selected}
-              discoverySeed={discoverySeed}
-            >
-              {localPanel}
-            </GameDiscovery>
+            {/* The News page draws its own highlights (card #563). */}
+            {section === "news" ? (
+              localPanel
+            ) : (
+              <GameDiscovery
+                release={release}
+                refreshRelease={() => {
+                  void revalidator.revalidate();
+                }}
+                selected={selected}
+                discoverySeed={discoverySeed}
+              >
+                {localPanel}
+              </GameDiscovery>
+            )}
           </div>
           {/* The canvas Shop board ends with the game's FAQ (card #561). */}
           {section === "shop" && <GameFaq release={release} />}

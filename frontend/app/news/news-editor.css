@@ -1,0 +1,334 @@
+/* AdmArticle board, on top of the shared editor card (content-editor.css). */
+@layer features {
+  .news-editor[hidden] {
+    display: none;
+  }
+  .news-editor-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .news-editor-title > div {
+    display: grid;
+    flex: 1 1 220px;
+    gap: 2px;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .news-editor-title :is(h2, p) {
+    margin: 0;
+  }
+  .news-editor-thumb {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 64px;
+    block-size: 40px;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    background: var(--surface-sunken);
+  }
+  .news-editor-thumb > img[width="64"] {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  .news-editor-row,
+  .news-blocks,
+  .news-block,
+  .news-editor-choice {
+    display: grid;
+    gap: var(--space-4);
+    align-items: start;
+    min-inline-size: 0;
+  }
+  .news-editor-choice {
+    gap: var(--space-2);
+    justify-items: start;
+  }
+  .news-editor .segmented-control {
+    margin: 0;
+  }
+  @media (min-width: 768px) {
+    .news-editor-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .news-editor-row[data-cols="2-1"] {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    }
+  }
+  .news-editor :is(h3, p, ol, hr) {
+    margin: 0;
+  }
+  .news-editor hr {
+    border: 0;
+    border-block-start: 1px solid var(--line);
+  }
+  .news-editor .catalog-label {
+    display: grid;
+    gap: 6px;
+  }
+  .news-editor textarea {
+    inline-size: 100%;
+    min-block-size: 112px;
+    padding: var(--space-3) 14px;
+    resize: vertical;
+  }
+  .news-editor .catalog-label .quiet {
+    max-inline-size: none;
+  }
+  .news-editor .catalog-label [dir="ltr"] {
+    font-family: var(--font-mono);
+    text-align: start;
+  }
+  /* Who did it sits at the row's end, beside its action. */
+  .news-history-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin-inline-start: auto;
+  }
+  .content-history > li[data-open] {
+    box-shadow: inset 0 0 0 1px var(--action);
+  }
+  @media (forced-colors: active) {
+    .content-history > li[data-open] {
+      outline: 2px solid CanvasText;
+    }
+  }
+  .news-old-revision {
+    margin-block-start: var(--space-1);
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--line);
+  }
+  .news-tasks-link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    color: var(--action);
+  }
+  /* "Before publishing": a tick when done, an amber ring while open. */
+  .news-checks {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .news-checks > h3 {
+    font-size: var(--fs-control);
+  }
+  .news-checks ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .news-checks li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-block-size: 44px;
+  }
+  .news-checks li > :nth-child(2) {
+    flex: 1;
+    min-inline-size: 0;
+  }
+  .news-checks li > a {
+    display: flex;
+    align-items: center;
+    min-block-size: 44px;
+    color: var(--action);
+  }
+  .news-checks li > .icon {
+    flex: none;
+    inline-size: 18px;
+    block-size: 18px;
+    color: var(--success);
+  }
+  .news-checks-ring {
+    flex: none;
+    inline-size: 18px;
+    block-size: 18px;
+    border: 2px solid var(--warning);
+    border-radius: 50%;
+  }
+  .news-checks [aria-busy] .news-checks-ring {
+    border-color: var(--line-control);
+  }
+  .news-removal-actions {
+    margin-block-start: var(--space-4);
+    justify-content: flex-end;
+  }
+  .news-block {
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+  .news-block-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+  .news-block-add {
+    align-items: end;
+  }
+  .news-block-add > .catalog-label {
+    inline-size: 240px;
+  }
+  /* A picture or video: the file at the start, its words beside it. */
+  .news-media,
+  .news-media-fields {
+    display: grid;
+    gap: var(--space-4);
+    align-items: start;
+    min-inline-size: 0;
+  }
+  @media (min-width: 768px) {
+    .news-media {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      gap: var(--space-5);
+    }
+    /* Checking crops needs the whole width. */
+    .news-media:has([data-slot="choosing"]) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .news-media .artwork-upload {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .news-media .artwork-upload,
+  .news-video-slot .media-slot {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .artwork-slot-panel {
+    display: grid;
+    place-content: center;
+    place-items: center;
+    gap: var(--space-2);
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    color: var(--text-subtle);
+    font-size: var(--fs-control);
+  }
+  /* The frame's own height, so a tall picture is shown whole. */
+  .artwork-slot-panel:has(> img) {
+    grid-template: 100% / 100%;
+  }
+  .artwork-slot-panel > img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+  }
+  /* A cover's versions are cut to 16:9 already. */
+  [data-purpose="cover"] > .artwork-slot-panel > img {
+    object-fit: cover;
+  }
+  .artwork-slot-hint,
+  .news-video-slot .media-slot-help {
+    color: var(--text-subtle);
+    font-size: var(--fs-micro);
+  }
+  .artwork-slot-actions,
+  .news-video-slot .media-slot-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  :focus-visible ~ .artwork-slot-actions > label {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .news-media :disabled ~ .artwork-slot-actions {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .news-media .artwork-focal {
+    margin-block-end: var(--space-2);
+  }
+  .news-media .button.secondary {
+    border-color: transparent;
+  }
+  .news-media .artwork-warning {
+    border: 0;
+    background: var(--warning-bg);
+    color: var(--text);
+    font-size: var(--fs-control);
+  }
+  .news-media .field-error {
+    font-size: var(--fs-small);
+  }
+  .news-video-slot .media-slot {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  /* The block's heading already says "Video". */
+  .news-video-slot .media-slot-head {
+    display: none;
+  }
+  .news-video-slot :is(.media-slot-drop, .media-slot-preview) {
+    border: 1px solid var(--line);
+    background: var(--surface-sunken);
+  }
+  .news-video-slot .media-slot-drop {
+    color: var(--text);
+  }
+  .news-video-slot .media-slot-status {
+    color: var(--text-muted);
+    font-size: var(--fs-control);
+  }
+  .news-video-slot .media-slot-action {
+    min-block-size: 36px;
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-control);
+    color: var(--text);
+    font-size: var(--fs-control);
+    text-decoration: none;
+  }
+  .news-video-slot .media-slot-choose.media-slot-action {
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+  }
+  .news-block-insert {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    padding-block-start: var(--space-2);
+    border-block-start: 1px solid var(--line);
+  }
+  .news-block-note {
+    margin-block-start: calc(-1 * var(--space-2));
+  }
+  .news-editor-result {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+  }
+  .news-editor-result:empty {
+    display: none;
+  }
+  .news-editor-result > .ui-note {
+    justify-self: stretch;
+  }
+  .news-editor-preview {
+    padding: var(--space-6);
+  }
+  .news-editor-preview .news-heading > h2 {
+    font-size: var(--fs-h3);
+  }
+  /* What publishing still needs, above the tabs. */
+  .news-editor .record-shell > [role="alert"] {
+    display: grid;
+    gap: var(--space-2);
+    margin-block-start: var(--space-4);
+    padding: 14px var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--danger-bg);
+    font-size: var(--fs-control);
+  }
+}

@@ -33,7 +33,7 @@ it("retains exact table text while typing and focuses moved and inserted blocks"
       "Table rows · one row per line, cells separated by |",
     ),
   ).toHaveValue("  left |right  \nnext| cell ");
-  fireEvent.click(screen.getByRole("button", { name: "Add paragraph block" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add block" }));
   await waitFor(() =>
     expect(screen.getAllByLabelText("Text").at(-1)).toHaveFocus(),
   );
@@ -61,7 +61,9 @@ it("inserts an image row between text blocks, preserves captions on reorder and 
     target: { value: "gallery" },
   });
   fireEvent.click(
-    screen.getByRole("button", { name: "Insert image row after block 1" }),
+    screen.getByRole("button", {
+      name: "Insert image row after Block 1 · Paragraph",
+    }),
   );
   expect(latest.map((block) => block.kind)).toEqual([
     "paragraph",

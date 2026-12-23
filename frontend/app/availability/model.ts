@@ -25,7 +25,11 @@ export const listingSchema = z.object({
   subscriptions: z.array(subscriptionSchema),
   next: z.string(),
 });
-export const linkSchema = z.object({ current: z.boolean() });
+export const linkSchema = z.object({
+  current: z.boolean(),
+  label: z.string().optional(),
+  accounts: z.boolean().optional(),
+});
 export const linkInputSchema = z.object({
   id: z.uuid(),
   version: z.coerce.number().int().min(1).max(2147483645),

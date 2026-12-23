@@ -7,6 +7,7 @@ export default function Page() {
     <Identity
       title={t("contentAdmin.siteContent", { defaultValue: "Site content" })}
       capability="admin"
+      afterSlot
     >
       <ContentEditor />
     </Identity>

@@ -159,8 +159,12 @@ func TestPrivacyExportOwnProjectionAndAuditFailure(t *testing.T) {
 func TestPublishedLegalVersionRejectsStaleOrderConsent(t *testing.T) {
 	f := orderDB(t)
 	ctx := t.Context()
-	owner := privacyOwner(t, f)
 	s := sitecontent.New(f.auth.client, f.auth.service, func() time.Time { return time.Unix(f.auth.clock.Load(), 0) })
+	// Before the promotion below this is a plain administrator.
+	if _, e := s.History(ctx, f.admin, "legal", ""); !errors.Is(e, identity.ErrForbidden) {
+		t.Fatal("administrator read the owner's history", e)
+	}
+	owner := privacyOwner(t, f)
 	input := f.input("custom")
 	release, e := s.Save(ctx, owner, "legal", sitecontent.Input{Publish: true, Label: "approved-test-v2", Data: map[string]any{"text": "Synthetic account terms and privacy policy for a controlled test publication."}})
 	if e != nil {
@@ -179,6 +183,23 @@ func TestPublishedLegalVersionRejectsStaleOrderConsent(t *testing.T) {
 	public, e := s.Public(ctx, "legal")
 	if e != nil || public.ReleaseID != release.ReleaseID {
 		t.Fatal("failed publication changed active terms", e)
+	}
+	if _, e = f.auth.client.User.UpdateOneID(owner.User.ID).SetStaffAlias("Synthetic Publisher").Save(ctx); e != nil {
+		t.Fatal(e)
+	}
+	history, e := s.History(ctx, owner, "legal", "")
+	if e != nil || len(history) != 1 || history[0].By != "Synthetic Publisher" {
+		t.Fatal("history names", history, e)
+	}
+	// Names are for staff who can open this history: not a customer, and never
+	// the public answer.
+	if _, e = s.History(ctx, f.buyer, "legal", ""); e == nil {
+		t.Fatal("history open without its permission")
+	}
+	public, e = s.Public(ctx, "legal")
+	raw, jsonErr := json.Marshal(public)
+	if e != nil || jsonErr != nil || strings.Contains(string(raw), "Synthetic Publisher") {
+		t.Fatal("public terms name staff", e, jsonErr)
 	}
 }
 

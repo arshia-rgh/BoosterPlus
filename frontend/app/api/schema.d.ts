@@ -9563,6 +9563,10 @@ export interface components {
     };
     AvailabilityLinkView: {
       current: boolean;
+      /** @description True for a current link of an account alert, which has no offering name. */
+      accounts?: boolean;
+      /** @description Published package name, returned by inspect while the link is current */
+      label?: string;
     };
     AvailabilityProblem: {
       /** @enum {string} */
@@ -10132,8 +10136,22 @@ export interface components {
       };
       publish: boolean;
     };
+    /** @description A published version in the staff history; by names the publisher to staff only and is empty when the account has no name or is gone. */
+    SiteRelease: {
+      /** @enum {string} */
+      kind: "home" | "legal" | "retention" | "notifications";
+      version: number;
+      release_id: string;
+      label: string;
+      data: {
+        [key: string]: unknown;
+      };
+      /** Format: date-time */
+      updated_at: string;
+      by: string;
+    };
     SiteHistory: {
-      releases: components["schemas"]["SiteContent"][];
+      releases: components["schemas"]["SiteRelease"][];
       next: string;
     };
     PrivacyRequest: {
@@ -10418,6 +10436,10 @@ export interface components {
           quantity?: number;
           article_id: string;
           article_slug: string;
+          /** @description News only: the published article's own cover. Omitted when it has none. */
+          article_image?: string;
+          /** @description News only: the cover's description. */
+          article_image_alt?: string;
           discount?: components["schemas"]["PublicDiscount"];
         };
     CatalogDiscoveryView: {
@@ -11016,6 +11038,7 @@ export interface components {
         revision_id: string;
         /** Format: date-time */
         at: string;
+        by: string;
       }[];
       next: number;
     };

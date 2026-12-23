@@ -2,20 +2,18 @@
   "contact": {
     "backToPLAYORA": "Back to PLAYORA",
     "contactPLAYORA": "Contact PLAYORA",
-    "aQuestionBeforeYouStartHelpWith": "A question before you start, help with an order, or trouble signing in.",
     "supportHours": "Support hours: {{hours}}",
     "messageUs": "Message us",
-    "orderQuestionsSharedProofAndRepliesFrom": "Order questions, shared proof and replies from the team stay together in your private messages.",
     "goToYourMessages": "Go to your messages",
-    "ifYouReNotSignedInYouLlSign": "If you need to sign in, your messages will open afterward.",
     "otherWays": "Other ways",
     "email": "Email",
     "openChannel": "Open PLAYORA on {{name}} (opens in a new tab)",
-    "opensInANewTab": "Opens in a new tab",
     "linkNotAvailableYet": "Link not available yet",
     "canTSignIn": "Can’t sign in?",
-    "emailUsWithAShortDescriptionOf": "Email us with a short description of the problem, from your account email if you can. Never include passwords, authenticator codes or recovery codes.",
-    "emailForAccountAccess": "Email for account access"
+    "emailForAccountAccess": "Email for account access",
+    "chatWithSupport": "Chat with support",
+    "fastestWay": "The fastest way. Your messages stay with your account and orders.",
+    "accountAccessHelp": "Email us from the address on your account and we will help you get back in. Never include passwords, authenticator codes or recovery codes."
   },
   "contentFields": {
     "headline": "Headline",
@@ -66,7 +64,8 @@
     "availabilityEmailIntroduction": "Availability email introduction",
     "emailFooter": "Email footer",
     "publishingNewTermsRequiresTheNewVersion": "After you publish new terms, users must accept them at their next sign-in and when they accept a new order. Existing agreements keep the version already accepted.",
-    "approvedAccountTermsAndPrivacyText": "Approved account terms and privacy text"
+    "approvedAccountTermsAndPrivacyText": "Approved account terms and privacy text",
+    "scheduledEmailsRemainInEnglish": "Scheduled emails remain in English."
   },
   "contentLabels": {
     "home": "Home",
@@ -193,7 +192,6 @@
     "reviewSavedRevision": "Review saved revision",
     "unsavedChangesAreNotInThisPreview": "Unsaved changes are not in this preview. Return to Write and save them first.",
     "publishThisExactSavedRevision": "Publish this exact saved revision",
-    "iReviewedThisSavedContentPreview": "I reviewed this saved content preview",
     "uniquePublishedVersion": "Unique published version",
     "iReviewedTheCompleteContentAndApprove": "I reviewed the complete content and approve publication.",
     "publishReviewedContent": "Publish reviewed content",
@@ -205,8 +203,12 @@
     "nextHistoryPage": "Next history page",
     "contentCouldNotBeRefreshedYourOrdinary": "Content could not be refreshed. Your ordinary draft is preserved and hidden until access can be checked.",
     "checkContentAccess": "Check content access",
-    "unsavedStatus": " · Unsaved changes",
-    "savedStatus": " · Draft saved"
+    "unsavedChanges": "Unsaved changes",
+    "draftSaved": "Draft saved",
+    "saving": "Saving…",
+    "publishing": "Publishing…",
+    "owner": "Owner",
+    "versionHint": "Up to 64 characters. Use a version that hasn’t been used before."
   },
   "homeEditor": {
     "sections": {
@@ -218,60 +220,40 @@
       "faqs": "FAQs",
       "featured": "Featured offerings"
     },
-    "homepageSection": "Homepage section",
     "homepageEditingSections": "Homepage editing sections"
   },
   "howItWorks": {
-    "sections": {
-      "paying": {
-        "title": "Paying",
-        "lead": "You pay from your PLAYORA wallet in USD.",
-        "point1": "Top up your wallet with crypto through NOWPayments.",
-        "point2": "Once a top-up is confirmed, pay for orders from your available balance.",
-        "point3": "Track every payment in your wallet and request a withdrawal there."
-      },
-      "safety": {
-        "title": "Safety",
-        "lead": "Private details stay protected from order to delivery.",
-        "point1": "Game sign-in details go only through protected forms in your order chat.",
-        "point2": "Sensitive actions ask you to confirm it’s you with a code."
-      },
-      "selling": {
-        "title": "Selling",
-        "lead": "Selling an account starts with a private review by the PLAYORA team.",
-        "point1": "Submit the account privately with the details and media we ask for.",
-        "point2": "Our team reviews it and sends an offer with the price, fees and payment timing.",
-        "point3": "Accept the offer only when its terms work for you."
-      },
-      "refunds": {
-        "title": "Refunds",
-        "lead": "Refunds and seller payments follow the terms accepted with the order.",
-        "point1": "To ask about a refund, use Help on the order."
-      }
-    },
     "howPLAYORAWorksPLAYORA": "How it works — PLAYORA",
     "howPLAYORAWorks": "How PLAYORA works",
-    "chooseYourGameReviewTheDetailsAnd": "Each service shows its terms before you commit. Here’s what happens when you buy, pay or sell.",
     "questions": "Questions",
-    "privateQuestions": "Use your account’s messages for private order questions.",
-    "emailLabel": "Email:",
     "chooseYourGame": "Choose your game",
     "contactPLAYORA": "Contact PLAYORA",
     "termsAndPolicies": "Terms and policies",
-    "howBuyingWorks": "How buying works"
+    "howBuyingWorks": "How buying works",
+    "lead": "Choose what you want, add your details, review and pay from your wallet. Then follow every step in your order chat.",
+    "refunds": {
+      "question": "How do refunds work?",
+      "answer": "Refunds and seller payments follow the terms accepted with the order. To ask about a refund, use Help on the order."
+    },
+    "selling": {
+      "question": "How do I sell my account?",
+      "answer": "Selling an account starts with a private review by the PLAYORA team. Submit the account privately with the details and media we ask for. Our team reviews it and sends an offer with the price, fees and payment timing. Accept the offer only when its terms work for you."
+    }
   },
   "policyDocument": {
     "accountTerms": "Account terms",
     "termsAndPolicies": "Terms and policies",
     "developmentPreviewAccountTerms": "Development preview account terms",
     "accountTermsAndPrivacy": "Account terms and privacy",
-    "version": "Version: {{version}}",
+    "version": "Version: <version/>",
     "updated": "Updated <time/>",
     "printThisPolicy": "Print this policy",
-    "requestedVersion": "You are reading the requested agreement version. <current>Read the current published version</current>. Your accepted agreement is not changed by viewing a newer version.",
-    "policyContents": "Policy contents",
     "yourDataAndPrivacy": "Your data and privacy",
-    "askAQuestion": "Ask a question"
+    "askAQuestion": "Ask a question",
+    "document": "Document",
+    "olderVersion": "You are reading an older version. A newer version doesn’t change an agreement you already accepted.",
+    "onThisPage": "On this page",
+    "readTheCurrentVersion": "Read the current version"
   },
   "policyError": {
     "policyUnavailablePLAYORA": "Policy unavailable — PLAYORA",
@@ -285,12 +267,6 @@
     "allTermsPolicies": "All terms & policies",
     "contactSupport": "Contact support"
   },
-  "policyText": {
-    "contentsTitle": "Contents",
-    "contents_one": "Contents · {{countLabel}} section",
-    "contents_other": "Contents · {{countLabel}} sections",
-    "jumpToAPolicySection": "Jump to a policy section"
-  },
   "validation": {
     "dayRange": "Enter a whole number from 1 to 366 days.",
     "sampleRange": "Enter a whole number from 5 to 1,000,000 records.",
@@ -303,7 +279,7 @@
     "maximum": "Use at most {{maximum, number(useGrouping: false)}} characters.",
     "sections": "Use at most {{maximum, number(useGrouping: false)}} sections.",
     "option": "Review this value and choose a supported option.",
-    "review": "Review the content fields below. Your draft changes are still here.",
+    "review": "Check the highlighted fields. Your draft changes are still here.",
     "meaningfulRange": "Use {{minimum, number(useGrouping: false)}}–{{maximum, number(useGrouping: false)}} characters of meaningful text, without control characters.",
     "characterRange": "Use {{minimum, number(useGrouping: false)}}–{{maximum, number(useGrouping: false)}} characters, without control characters.",
     "email": "Enter a valid email address, or leave it blank.",

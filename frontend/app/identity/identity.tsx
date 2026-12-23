@@ -139,7 +139,7 @@ export function Form({
   busyLabel,
   failureField,
   revealField,
-  submitPosition = "end",
+  actions,
   icon,
   size,
 }: {
@@ -158,7 +158,8 @@ export function Form({
   busyLabel?: string;
   failureField?: string;
   revealField?: (target: HTMLElement) => void;
-  submitPosition?: "start" | "end";
+  /** Beside the submit, in one row under the fields and the result (staff editors). */
+  actions?: ReactNode;
   /** Shown before the submit label (the admin avatar menu's Sign out). */
   icon?: ReactNode;
   /** A small submit for actions inside a row (account settings), or the
@@ -335,7 +336,6 @@ export function Form({
         {/* While this form sends, only its fields lock: its busy submit keeps
             focus (#637). Another sign-in method sending locks it whole. */}
         <fieldset disabled={(entry?.busy && !busy) || disabled}>
-          {submitPosition === "start" && submitButton}
           <fieldset
             className="identity-fields"
             role="presentation"
@@ -343,7 +343,7 @@ export function Form({
           >
             {children}
           </fieldset>
-          {submitPosition === "end" && submitButton}
+          {!actions && submitButton}
         </fieldset>
         {footer}
         {cooling && (
@@ -355,6 +355,10 @@ export function Form({
           </p>
         )}
         <Feedback feedbackRef={feedback} kind={failed ? "error" : "status"}>
+          {/* A form with its own row of actions is a staff notice (§6.6). */}
+          {actions && failed && !inlineFailure && (
+            <Icon name="warning-circle" size="sm" />
+          )}
           {inlineFailure
             ? ""
             : problem
@@ -370,6 +374,12 @@ export function Form({
           />
         )}
         <VerificationLink error={problem} />
+        {actions && (
+          <div className="submit-row">
+            <fieldset disabled={disabled}>{submitButton}</fieldset>
+            {actions}
+          </div>
+        )}
       </form>
     </FieldValidation>
   );

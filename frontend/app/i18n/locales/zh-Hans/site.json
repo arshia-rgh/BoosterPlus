@@ -4,18 +4,16 @@
     "messageUs": "联系我们",
     "email": "电子邮箱",
     "backToPLAYORA": "返回PLAYORA",
-    "aQuestionBeforeYouStartHelpWith": "开始前有疑问、需要订单帮助或遇到登录问题。",
     "supportHours": "客服时间：{{hours}}",
-    "orderQuestionsSharedProofAndRepliesFrom": "订单问题、共享凭证和团队回复都会集中保留在您的私密消息中。",
     "goToYourMessages": "前往您的消息",
-    "ifYouReNotSignedInYouLlSign": "如果需要登录，登录后会自动打开消息页面。",
     "otherWays": "其他方式",
     "openChannel": "在{{name}}上打开PLAYORA（在新标签页中打开）",
-    "opensInANewTab": "在新标签页中打开",
     "linkNotAvailableYet": "链接暂不可用",
     "canTSignIn": "无法登录？",
-    "emailUsWithAShortDescriptionOf": "请发送邮件简述问题，尽量使用您的账户邮箱。切勿包含密码、身份验证器代码或恢复码。",
-    "emailForAccountAccess": "账户登录问题请发邮件"
+    "emailForAccountAccess": "账户登录问题请发邮件",
+    "chatWithSupport": "与客服聊天",
+    "fastestWay": "最快的方式。您的消息会与账户和订单保存在一起。",
+    "accountAccessHelp": "请使用账户邮箱给我们发送邮件，我们会帮助您重新登录。切勿包含密码、身份验证器代码或恢复码。"
   },
   "contentFields": {
     "newQuestion": "新问题",
@@ -66,7 +64,8 @@
     "availabilityEmailIntroduction": "名额提醒邮件简介",
     "emailFooter": "邮件页脚",
     "publishingNewTermsRequiresTheNewVersion": "新条款发布后，用户须在下次登录时以及接受新订单时同意新条款。现有协议继续沿用已接受的版本。",
-    "approvedAccountTermsAndPrivacyText": "已批准的账户条款及隐私文本"
+    "approvedAccountTermsAndPrivacyText": "已批准的账户条款及隐私文本",
+    "scheduledEmailsRemainInEnglish": "定时邮件仍使用英文。"
   },
   "contentLabels": {
     "home": "首页",
@@ -195,7 +194,6 @@
     "reviewSavedRevision": "检查已保存的修订版",
     "unsavedChangesAreNotInThisPreview": "此预览不包含未保存更改。请返回“编写”并先保存。",
     "publishThisExactSavedRevision": "发布此确切的已保存修订版",
-    "iReviewedThisSavedContentPreview": "我已检查此已保存内容的预览",
     "uniquePublishedVersion": "唯一的发布版本",
     "iReviewedTheCompleteContentAndApprove": "我已检查完整内容并同意发布。",
     "publishReviewedContent": "发布已审核内容",
@@ -205,8 +203,12 @@
     "nextHistoryPage": "下一页历史记录",
     "contentCouldNotBeRefreshedYourOrdinary": "无法刷新内容。您的普通草稿已保留，并隐藏至可检查访问权限时。",
     "checkContentAccess": "检查内容访问权限",
-    "unsavedStatus": " · 未保存的更改",
-    "savedStatus": " · 草稿已保存"
+    "unsavedChanges": "未保存的更改",
+    "draftSaved": "草稿已保存",
+    "saving": "正在保存…",
+    "publishing": "正在发布…",
+    "owner": "所有者",
+    "versionHint": "最多 64 个字符。请使用未曾用过的版本名。"
   },
   "homeEditor": {
     "sections": {
@@ -218,47 +220,25 @@
       "story": "故事与图像",
       "featured": "精选产品与服务"
     },
-    "homepageSection": "首页分区",
     "homepageEditingSections": "首页编辑分区"
   },
   "howItWorks": {
-    "sections": {
-      "selling": {
-        "title": "出售",
-        "lead": "出售账号从 PLAYORA 团队的非公开审核开始。",
-        "point1": "私密提交账号，并附上我们要求的信息和媒体。",
-        "point2": "我们的团队会进行审核，并发送包含价格、费用和付款时间的报价。",
-        "point3": "仅在条款符合您的要求时接受报价。"
-      },
-      "paying": {
-        "title": "付款",
-        "lead": "您使用PLAYORA钱包以美元付款。",
-        "point1": "通过NOWPayments使用加密货币为钱包充值。",
-        "point2": "充值确认后，即可使用可用余额支付订单。",
-        "point3": "在钱包中跟踪每笔付款，并在其中申请提现。"
-      },
-      "safety": {
-        "title": "安全",
-        "lead": "从下单到交付，私密信息始终受到保护。",
-        "point1": "游戏登录信息仅通过订单聊天中的受保护表单提交。",
-        "point2": "敏感操作需要您使用代码确认身份。"
-      },
-      "refunds": {
-        "title": "退款",
-        "lead": "退款及向卖家支付款项均遵循下单时接受的条款。",
-        "point1": "如需咨询退款，请使用订单中的“帮助”。"
-      }
-    },
     "questions": "常见问题",
     "contactPLAYORA": "联系PLAYORA",
     "howPLAYORAWorksPLAYORA": "使用说明 — PLAYORA",
     "howPLAYORAWorks": "PLAYORA使用说明",
-    "chooseYourGameReviewTheDetailsAnd": "每项服务都会在您确认前列出条款。以下是购买、付款和出售的流程。",
-    "privateQuestions": "有关订单的私密问题，请使用您账户中的消息。",
-    "emailLabel": "邮箱：",
     "chooseYourGame": "选择游戏",
     "termsAndPolicies": "条款与政策",
-    "howBuyingWorks": "购买流程"
+    "howBuyingWorks": "购买流程",
+    "lead": "选择您需要的内容，填写信息，确认后使用钱包付款。之后可在订单聊天中跟进每一步。",
+    "refunds": {
+      "question": "退款如何处理？",
+      "answer": "退款及向卖家支付款项均遵循下单时接受的条款。如需咨询退款，请使用订单中的“帮助”。"
+    },
+    "selling": {
+      "question": "如何出售我的账号？",
+      "answer": "出售账号从 PLAYORA 团队的非公开审核开始。私密提交账号，并附上我们要求的信息和媒体。我们的团队会进行审核，并发送包含价格、费用和付款时间的报价。仅在条款符合您的要求时接受报价。"
+    }
   },
   "policyDocument": {
     "updated": "更新于 <time/>",
@@ -268,10 +248,12 @@
     "accountTerms": "账户条款",
     "developmentPreviewAccountTerms": "开发预览版账户条款",
     "accountTermsAndPrivacy": "账户条款与隐私",
-    "version": "版本：{{version}}",
+    "version": "版本：<version/>",
     "printThisPolicy": "打印此政策",
-    "requestedVersion": "您正在阅读所请求的协议版本。<current>阅读当前已发布版本</current>。查看较新版本不会改变您已接受的协议。",
-    "policyContents": "政策目录"
+    "document": "文档",
+    "olderVersion": "您正在阅读旧版本。较新版本不会改变您已接受的协议。",
+    "onThisPage": "本页内容",
+    "readTheCurrentVersion": "阅读当前版本"
   },
   "policyError": {
     "contactSupport": "联系客服",
@@ -285,11 +267,6 @@
     "currentPolicy": "当前政策",
     "allTermsPolicies": "全部条款与政策"
   },
-  "policyText": {
-    "contentsTitle": "目录",
-    "jumpToAPolicySection": "跳转至政策分区",
-    "contents_other": "目录 · {{countLabel}}个分区"
-  },
   "validation": {
     "dayRange": "请输入1至366之间的整数天数。",
     "sampleRange": "请输入5至1,000,000之间的整数记录数。",
@@ -302,7 +279,7 @@
     "maximum": "最多使用{{maximum, number(useGrouping: false)}}个字符。",
     "sections": "最多使用{{maximum, number(useGrouping: false)}}个分区。",
     "option": "请检查此值并选择受支持的选项。",
-    "review": "请检查下方内容字段。您的草稿更改仍保留。",
+    "review": "请检查标出的字段。您的草稿更改仍保留。",
     "meaningfulRange": "请使用{{minimum, number(useGrouping: false)}}至{{maximum, number(useGrouping: false)}}个有意义文本字符，不含控制字符。",
     "characterRange": "请使用{{minimum, number(useGrouping: false)}}至{{maximum, number(useGrouping: false)}}个字符，不含控制字符。",
     "email": "请输入有效邮箱地址，或留空。",

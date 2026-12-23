@@ -14,6 +14,9 @@ export default function MetricPolicyEditor({
 }) {
   const { t } = useI18n("catalogAdmin");
   const retained = useRef(value);
+  // Site content shows it right under the page's h1, the catalog under an h2.
+  const home = path === "metrics";
+  const Heading = home ? "h2" : "h3";
   useEffect(() => {
     if (value) retained.current = value;
   }, [value]);
@@ -23,13 +26,13 @@ export default function MetricPolicyEditor({
         defaultValue: "Public statistics policy",
       })}
     >
-      <h3>
+      <Heading className={home ? "staff-label" : undefined}>
         {t("metricPolicyEditor.publicStatistics", {
           defaultValue: "Public statistics",
         })}
-      </h3>
+      </Heading>
       <p>
-        {path === "metrics"
+        {home
           ? t("metricPolicyEditor.theHomepageCanShowRoundedMilestonesFor", {
               defaultValue:
                 "The homepage can show rounded milestones for completed orders and customers served. Each measure must meet the minimum sample on its own. Catalog figures are reported separately.",

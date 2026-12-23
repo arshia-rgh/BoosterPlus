@@ -27,6 +27,15 @@ vi.mock("../identity/frame", async () => {
 });
 let current: Content;
 beforeEach(() => {
+  // jsdom has no modal dialog.
+  Object.assign(HTMLDialogElement.prototype, {
+    showModal(this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    },
+    close(this: HTMLDialogElement) {
+      this.removeAttribute("open");
+    },
+  });
   vi.clearAllMocks();
   current = {
     kind: "home",
@@ -43,13 +52,13 @@ beforeEach(() => {
     reload: vi.fn(),
   }));
 });
-function setup() {
+function setup(path = "/admin/content?kind=home") {
   const router = createMemoryRouter(
     [
       { path: "/admin/content", element: <ContentEditor /> },
       { path: "/admin", element: <h1>Operations</h1> },
     ],
-    { initialEntries: ["/admin/content?kind=home"] },
+    { initialEntries: [path] },
   );
   render(<RouterProvider router={router} />);
   return router;
@@ -150,17 +159,12 @@ it("publishes only the reviewed saved revision and resets approval afterward", a
   fireEvent.change(screen.getByLabelText("Unique published version"), {
     target: { value: "reviewed-fixture" },
   });
+  // Without the tick nothing is sent, and the tick says why.
   fireEvent.click(
-    screen.getByLabelText(
-      "I reviewed the complete content and approve publication.",
-    ),
-  );
-  expect(
     screen.getByRole("button", { name: "Publish reviewed content" }),
-  ).toBeDisabled();
-  fireEvent.click(
-    screen.getByLabelText("I reviewed this saved content preview"),
   );
+  expect(await screen.findByText("Tick this box to continue.")).toBeVisible();
+  expect(post).not.toHaveBeenCalled();
   fireEvent.click(
     screen.getByLabelText(
       "I reviewed the complete content and approve publication.",
@@ -216,10 +220,7 @@ it("associates FAQ authoring errors with the visible fields and retains the draf
 it("changes homepage sections without dirtying a saved revision or invalidating publication review", async () => {
   setup();
   fireEvent.click(screen.getByRole("link", { name: "Preview & publish" }));
-  fireEvent.click(
-    await screen.findByLabelText("I reviewed this saved content preview"),
-  );
-  fireEvent.change(screen.getByLabelText("Unique published version"), {
+  fireEvent.change(await screen.findByLabelText("Unique published version"), {
     target: { value: "reviewed-home" },
   });
   fireEvent.click(
@@ -231,9 +232,7 @@ it("changes homepage sections without dirtying a saved revision or invalidating 
   fireEvent.click(
     await screen.findByRole("button", { name: "Story & artwork" }),
   );
-  fireEvent.change(screen.getByLabelText("Homepage section"), {
-    target: { value: "contact" },
-  });
+  fireEvent.click(screen.getByRole("button", { name: "Contact" }));
   expect(
     screen.queryByText(/Unsaved changes are not in this preview/),
   ).not.toBeInTheDocument();
@@ -241,6 +240,11 @@ it("changes homepage sections without dirtying a saved revision or invalidating 
   expect(
     await screen.findByRole("button", { name: "Publish reviewed content" }),
   ).toBeEnabled();
+  expect(
+    screen.getByLabelText(
+      "I reviewed the complete content and approve publication.",
+    ),
+  ).toBeChecked();
   expect(post).not.toHaveBeenCalled();
 });
 it("keeps values mounted across groups and saves one whole-home object without editor-only row identifiers", async () => {
@@ -504,8 +508,55 @@ it("keeps focus on Save private draft through its save and the reload after it (
   });
   expect(post).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByText("Draft saved")).toBeVisible();
   act(() => {
     settle();
   });
   expect(save).toHaveFocus();
+});
+
+it("names who published each version in the history", async () => {
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data: path.includes("history")
+      ? {
+          releases: [
+            { ...current, release_id: "r1", label: "v1", by: "Sample Owner" },
+          ],
+          next: "",
+        }
+      : current,
+    error: null,
+    loading: false,
+    reload: vi.fn(),
+  }));
+  const router = setup();
+  await act(() => router.navigate("?kind=home&section=history"));
+  expect(screen.getByText("Sample Owner").closest("li")).toHaveTextContent(
+    "v1",
+  );
+});
+
+it("starts without approval for content that was never saved", () => {
+  current = { ...current, version: 0 };
+  setup("/admin/content?kind=home&section=preview");
+  const tick = screen.getByRole("checkbox", {
+    name: "I reviewed the complete content and approve publication.",
+  });
+  expect(tick).not.toBeChecked();
+  fireEvent.click(tick);
+  expect(tick).toBeChecked();
+  fireEvent.click(tick);
+  expect(tick).not.toBeChecked();
+});
+
+it("keeps the leave prompt outside the card a phone hides", async () => {
+  const router = setup();
+  fireEvent.change(screen.getByLabelText("Headline", { exact: true }), {
+    target: { value: "Unsent headline" },
+  });
+  act(() => {
+    void router.navigate("/admin");
+  });
+  const prompt = await screen.findByRole("alertdialog");
+  expect(prompt.closest("[data-editor-region]")).toBeNull();
 });

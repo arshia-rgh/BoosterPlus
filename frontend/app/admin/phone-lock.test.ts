@@ -32,7 +32,7 @@ it("marks every phone-hidden entry point named in round 9 (G1)", () => {
   expect(inventory).toMatch(
     /id="account-inventory-add"[\s\S]{0,80}data-edit-entry/,
   );
-  expect(news).toMatch(/className="ui-button"\s+data-edit-entry/);
+  expect(news).toMatch(/<Link\s+data-edit-entry[\s\S]{0,400}New article draft/);
   // Card #573: the staff entry points are header and row links that open
   // dialogs; Manage access keeps its sign-out and suspension buttons marked.
   expect(directory).toMatch(

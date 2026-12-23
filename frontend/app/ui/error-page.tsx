@@ -1,11 +1,19 @@
 import { useI18n } from "../i18n/provider";
 import { useSyncExternalStore } from "react";
+import { preload } from "react-dom";
 import { isRouteErrorResponse, Link, useLocation } from "../portal-router";
 import { useRetryPending } from "./retry-button";
 import { retryLabel } from "./retry-time";
 import "./primitives/aperture.css";
 import "./feedback.css";
 import "./error-page.css";
+// Shown on a storefront error only; no other page loads the picture.
+import art960 from "../catalog/pictures/wow-midnight-eclipse-city-960.avif?url";
+import art1920 from "../catalog/pictures/wow-midnight-eclipse-city-1920.avif?url";
+import artFallback from "../catalog/pictures/wow-midnight-eclipse-city-1920.webp?url";
+const artSet = `${art960} 960w, ${art1920} 1920w`;
+// Covers a 640 px tall section, so at least 1138 px wide.
+const artSizes = "(min-width: 1138px) 100vw, 1138px";
 
 function subscribeConnection(changed: () => void) {
   window.addEventListener("online", changed);
@@ -25,8 +33,10 @@ function serverConnection() {
 type Destination = { label: string; to: string };
 
 /**
- * Error page (02 §6.2, 04 §11): an aperture showing the PLAYORA O, a plain
- * title and one next action. Status, offline and retry handling are kept.
+ * Error page (02 §6.2, 04 §11): a plain title and one next action. A missing
+ * storefront page is the canvas NotFound board, words over dimmed art, and the
+ * storefront's other errors use the same section with their own words. Staff
+ * portals stay plain.
  */
 export default function ErrorPage({
   error,
@@ -152,47 +162,105 @@ export default function ErrorPage({
                     "If something you started was interrupted, check its record before you repeat it.",
                 });
   const canRetry = !online || ![401, 403, 404].includes(status);
-  // One primary action per page; anything else is a quiet link (§8.5).
-  const secondary: Destination[] = !online
-    ? []
-    : status === 404
-      ? staff
-        ? []
-        : [
-            {
-              label: t("ui:navigation.allGames", { defaultValue: "All games" }),
-              to: "/games",
-            },
-          ]
-      : status === 401 || status === 403
-        ? []
-        : [
-            staff
-              ? account
-              : {
-                  label: t("ui:navigation.allGames", {
-                    defaultValue: "All games",
-                  }),
-                  to: "/games",
-                },
-          ];
+  // 401 and 403 are about the person's access, so no art.
+  const art = !staff && ![401, 403].includes(status);
+  // The page's largest paint: in the body it would wait behind every script.
+  if (art)
+    preload(art1920, {
+      as: "image",
+      type: "image/avif",
+      imageSrcSet: artSet,
+      imageSizes: artSizes,
+      fetchPriority: "high",
+    });
+  if (!staff)
+    return (
+      <main id="main" className="not-found" data-status={status}>
+        <title>{`${documentTitle} — PLAYORA`}</title>
+        <meta name="robots" content="noindex,nofollow" />
+        {art && (
+          <picture>
+            <source type="image/avif" srcSet={artSet} sizes={artSizes} />
+            <img src={artFallback} alt="" width="1920" height="1080" />
+          </picture>
+        )}
+        <div className="not-found-copy">
+          {online && (
+            <p className="not-found-small">
+              {t("ui:errorPage.errorCode", {
+                defaultValue: "Error {{status}}",
+                status,
+              })}
+            </p>
+          )}
+          <h1 tabIndex={-1}>{title}</h1>
+          <p className="not-found-lead" role="status">
+            {description}
+          </p>
+          <div className="not-found-actions">
+            {canRetry ? (
+              <button
+                className="btn"
+                data-variant="primary"
+                data-size="lg"
+                type="button"
+                disabled={blocked}
+                onClick={() => {
+                  window.location.reload();
+                }}
+              >
+                {t("errorPage.tryAgain", { defaultValue: "Try again" })}
+              </button>
+            ) : (
+              <Link
+                className="btn"
+                data-variant="primary"
+                data-size="lg"
+                to={status === 404 ? home.to : account.to}
+              >
+                {status === 404 ? home.label : account.label}
+              </Link>
+            )}
+            {online && ![401, 403].includes(status) && (
+              <Link
+                className="btn"
+                data-variant="secondary"
+                data-size="lg"
+                to="/games"
+              >
+                {t("ui:navigation.allGames", { defaultValue: "All games" })}
+              </Link>
+            )}
+          </div>
+          {online && [404, 500, 503].includes(status) && (
+            <p className="not-found-small">
+              {t("ui:errorPage.stillNotWorking", {
+                defaultValue: "Still not working?",
+              })}{" "}
+              <Link to="/contact">
+                {t("errorPage.contactPLAYORA", {
+                  defaultValue: "Contact PLAYORA",
+                })}
+              </Link>
+            </p>
+          )}
+        </div>
+      </main>
+    );
   return (
     <main id="main" className="page system-error-page" data-register="ledger">
       <title>{`${documentTitle} — PLAYORA`}</title>
       <meta name="robots" content="noindex,nofollow" />
-      {/* Staff portals name their workspace; the storefront header already
-          says PLAYORA. */}
-      {staff && (
-        <p className="system-error-workspace">
-          {admin
-            ? t("ui:errorPage.adminWorkspace", {
-                defaultValue: "Admin workspace",
-              })
-            : t("ui:errorPage.boosterWorkspace", {
-                defaultValue: "Booster workspace",
-              })}
-        </p>
-      )}
+      {/* Staff portals name their workspace. */}
+      <p className="system-error-workspace">
+        {admin
+          ? t("ui:errorPage.adminWorkspace", {
+              defaultValue: "Admin workspace",
+            })
+          : t("ui:errorPage.boosterWorkspace", {
+              defaultValue: "Booster workspace",
+            })}
+      </p>
       <div
         className="aperture system-error-aperture"
         data-size="thumb"
@@ -233,22 +301,13 @@ export default function ErrorPage({
             {status === 404 ? home.label : account.label}
           </Link>
         )}
-        {secondary.map((link) => (
-          <Link key={link.to} className="system-error-link" to={link.to}>
-            {link.label}
+        {/* One primary action per page; anything else is a quiet link. */}
+        {online && canRetry && (
+          <Link className="system-error-link" to={account.to}>
+            {account.label}
           </Link>
-        ))}
+        )}
       </div>
-      {!staff && online && (status === 500 || status === 503) && (
-        <p className="system-error-help">
-          {t("ui:errorPage.stillNotWorking", {
-            defaultValue: "Still not working?",
-          })}{" "}
-          <Link to="/contact">
-            {t("errorPage.contactPLAYORA", { defaultValue: "Contact PLAYORA" })}
-          </Link>
-        </p>
-      )}
     </main>
   );
 }

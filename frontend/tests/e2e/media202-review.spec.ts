@@ -921,7 +921,10 @@ const surfaces: Surface[] = [
       );
       await expect(block(2)).toContainText("Uploading 42%");
       await expect(block(3)).toContainText("Video is still being checked.");
-      await expect(block(3)).toContainText("Checking file");
+      // One line says it (card #563), not the panel's own line as well.
+      await expect(
+        block(3).getByText("Checking file", { exact: true }),
+      ).toHaveCount(0);
       await expect(block(4)).toContainText("Ready ✓");
       await expect(block(4)).not.toContainText("This video isn’t H.264");
       await expect(block(5).locator(".media-slot-warning")).toHaveText(
@@ -1081,9 +1084,10 @@ for (const viewport of viewports) {
     await page.keyboard.press("Escape");
     await expect(viewer).toBeHidden();
     await expect(opener).toBeFocused();
-    expect(
-      await page.evaluate(() => document.documentElement.style.overflow),
-    ).toBe("");
+    // The scroll lock goes just after focus is back, so wait for it.
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.style.overflow))
+      .toBe("");
 
     const full = page.getByRole("button", { name: "View full screen" });
     await full.click();
@@ -1938,7 +1942,7 @@ for (const viewport of viewports.filter((v) => [320, 1280].includes(v.width)))
     await load(page, "news-editor");
     const block = page.locator('[data-block-index="2"]');
     await expect(block).toContainText("Uploading 42%");
-    await page.getByRole("button", { name: "Save article draft" }).click();
+    await page.getByRole("button", { name: "Save draft" }).last().click();
     await expect(
       page.getByText("Not saved. Check the highlighted blocks."),
     ).toBeVisible();

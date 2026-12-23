@@ -72,6 +72,23 @@ func readOffering(ctx context.Context, c *ent.Client, slug, packKey, variantKey 
 	}
 	return result, nil
 }
+
+// linkLabel names a published package for its own unsubscribe link. Anything
+// without a published name (a removed package, an account alert) stays unnamed.
+func linkLabel(ctx context.Context, c *ent.Client, targetID string) (label string, accounts bool, e error) {
+	target, e := c.AvailabilityTarget.Get(ctx, targetID)
+	if e != nil {
+		return "", false, e
+	}
+	if target.Criteria != nil {
+		return "", true, nil
+	}
+	offer, e := readTarget(ctx, c, target)
+	if e != nil || !offer.exists {
+		return "", false, e
+	}
+	return offer.label, false, nil
+}
 func (s *Store) view(ctx context.Context, c *ent.Client, row *ent.AvailabilitySubscription) (View, error) {
 	target, e := c.AvailabilityTarget.Get(ctx, row.TargetID)
 	if e != nil {

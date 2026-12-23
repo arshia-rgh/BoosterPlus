@@ -119,7 +119,7 @@ it("adds a video block with description, attribution and optional caption", () =
   fireEvent.change(screen.getByLabelText("New block type"), {
     target: { value: "video" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Add video block" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add block" }));
   expect(latest.at(1)?.kind).toBe("video");
   expect(screen.getByText("Block 2 · Video")).toBeInTheDocument();
   expect(screen.getByLabelText("Video: Add video")).toHaveAttribute(
@@ -206,7 +206,7 @@ it("keeps uploading after a refused save and asks to wait instead of repeating t
             setIssues(refused);
           }}
         >
-          Save article draft
+          Save draft
         </button>
       </FieldValidation>
     );
@@ -228,7 +228,7 @@ it("keeps uploading after a refused save and asks to wait instead of repeating t
   act(() => {
     job.emit({ phase: "uploading", percent: 42, sent: 42, total: 100 });
   });
-  fireEvent.click(screen.getByRole("button", { name: "Save article draft" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
   expect(screen.getAllByText(WAIT_FOR_VIDEO)).toHaveLength(1);
   expect(
     screen.queryByText("Upload a video for this block."),

@@ -1,56 +1,59 @@
-/* Contact (04 §11): two panels, then account-access help. */
+/* Contact (card #563): the canvas Contact board at 1440, 768 and 390. */
 @layer features {
+  .contact-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: 960px;
+    margin-inline: auto;
+    padding: var(--space-10) var(--wrap-margin) 0;
+  }
+  .contact-page :is(h1, h2, p) {
+    margin: 0;
+  }
+  .contact-page h2 {
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    font-stretch: 100%;
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
   .contact-back {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
-    justify-self: start;
-    min-block-size: var(--control-h-md);
-    color: var(--action);
-    font-weight: 500;
-    text-decoration: none;
-  }
-  .contact-hours {
-    color: var(--text-muted);
+    align-self: flex-start;
+    gap: 6px;
+    position: relative;
     font-size: var(--fs-small);
+  }
+  /* The board's 20 px line keeps a 44 px target without moving the title. */
+  .contact-back::before {
+    content: "";
+    position: absolute;
+    inset: -12px 0;
+  }
+  .contact-lead {
+    max-inline-size: 62ch;
+    color: var(--text-muted);
+    font-size: var(--fs-lead);
+    line-height: 1.55;
   }
   .contact-panels {
     display: grid;
     gap: var(--space-4);
   }
-  @media (min-width: 768px) {
-    .contact-panels {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-items: start;
-      gap: var(--space-6);
-    }
+  .contact-icon {
+    color: var(--action);
+    margin-block-end: var(--space-1);
   }
-  .contact-panel,
-  .contact-access {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-3);
-    min-inline-size: 0;
-    padding: var(--card-pad);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    background: var(--surface-1);
-  }
-  .contact-panel h2,
-  .contact-access h2 {
-    font-size: var(--fs-h3);
-  }
-  .contact-panel p,
-  .contact-access p {
+  .contact-copy {
     color: var(--text-muted);
-  }
-  .contact-detail {
-    font-size: var(--fs-small);
+    font-size: var(--fs-control);
+    line-height: 1.5;
   }
   .contact-channels {
-    display: grid;
-    gap: var(--space-2);
-    inline-size: 100%;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -59,55 +62,44 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    min-block-size: var(--control-h-lg);
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
+    padding-block: 10px;
+    border-block-start: 1px solid var(--line);
     color: var(--text);
     text-decoration: none;
   }
-  /* stylelint-disable playora/selector-element-outside-base -- predates the M13 lint; flatten with this family */
-  a.contact-channel .icon {
-    color: var(--action);
-  }
-  /* stylelint-enable playora/selector-element-outside-base */
-  .contact-channel[data-unavailable] {
+  .contact-channel > :is(img, .icon) {
+    flex: none;
     color: var(--text-muted);
   }
   .contact-channel-copy {
-    display: grid;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
     min-inline-size: 0;
-    color: var(--text-muted);
-    font-size: var(--fs-small);
   }
   .contact-channel-name {
-    color: var(--text);
-    font-size: var(--fs-body);
     font-weight: 500;
   }
-  .contact-channel[data-unavailable] .contact-channel-name {
-    color: var(--text-muted);
-  }
-  .contact-email-address {
+  .contact-channel-note {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
     overflow-wrap: anywhere;
   }
+  .contact-channel[data-unavailable] img {
+    filter: grayscale(1);
+  }
   .contact-access-link {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--control-h-md);
-    color: var(--action);
-    font-weight: 500;
+    align-self: flex-start;
   }
   @media (hover: hover) {
-    /* stylelint-disable playora/selector-element-outside-base -- predates the M13 lint; flatten with this family */
-    a.contact-channel:hover {
-      border-color: var(--line-control);
-      background: var(--surface-2);
-    }
-    /* stylelint-enable playora/selector-element-outside-base */
-    .contact-back:hover,
-    .contact-access-link:hover {
+    .contact-channel[href]:hover {
       color: var(--action-hover);
+    }
+  }
+  @media (min-width: 768px) {
+    .contact-panels {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 }

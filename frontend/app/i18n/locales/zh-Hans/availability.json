@@ -49,12 +49,17 @@
   "unsubscribe": {
     "stopPackageAvailabilityEmails": "退订套餐名额提醒邮件",
     "checkingThisUnsubscribeLink": "正在检查退订链接…",
-    "confirmToStopEmailsForThePackage": "确认后，将不再接收此链接中套餐的名额提醒邮件。您的订单更新邮件不受影响。",
     "stopTheseAvailabilityEmails": "退订这些名额提醒邮件",
-    "theseAvailabilityEmailsAreStoppedAnEmail": "您已退订这些名额提醒邮件。已经发出的邮件仍可能送达。",
     "thisLinkIsNoLongerCurrentOr": "此链接已过期或已被使用。",
     "retryLinkCheck": "重试链接检查",
-    "signInToManageAllPackageAlerts": "登录以管理所有套餐通知"
+    "signInToManageAllPackageAlerts": "登录以管理所有套餐通知",
+    "stopNamed": "您将不再收到<package>{{package}}</package>的名额提醒邮件。其他通知和订单邮件不受影响。",
+    "stopUnnamed": "您将不再收到此链接对应的名额提醒邮件。其他通知和订单邮件不受影响。",
+    "stopping": "正在退订…",
+    "stopped": "您已退订这些名额提醒邮件。您可以在“套餐提醒”中重新开启。",
+    "stopAccounts": "您将不再收到有关账号的上架提醒邮件。其他通知和订单邮件不受影响。",
+    "tryAgain": "重试",
+    "notificationSettings": "通知设置"
   },
   "copy": {
     "useAPriceWithUpToTwoDecimalPlaces": "价格最多保留两位小数。",

@@ -93,9 +93,14 @@ type LinkInput struct {
 	Token   string `json:"token"`
 }
 
-// LinkView discloses no identity or offering details to anonymous link holders.
+// LinkView never says who subscribed. Only a holder of a valid signed link learns
+// what the alert is about.
 type LinkView struct {
 	Current bool `json:"current"`
+	// Label is the offering's published name, only while the link is current.
+	Label string `json:"label,omitempty"`
+	// Accounts marks an alert for accounts, which has no offering to name.
+	Accounts bool `json:"accounts,omitempty"`
 }
 
 func validID(v string) bool { u, e := uuid.Parse(v); return e == nil && u.String() == v }

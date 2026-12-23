@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { GameThumbnail } from "../catalog/game-thumbnail";
-import { BoardPicture } from "../catalog/game-band";
+import { BoardPicture } from "../catalog/board-picture";
 import ShopArtwork from "../shop/artwork";
 
 // R-030 (impeccable round 6): a picture that failed before hydration (no

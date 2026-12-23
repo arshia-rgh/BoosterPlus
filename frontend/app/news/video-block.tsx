@@ -102,6 +102,11 @@ export function VideoBlockFields({
   const resolve = useCallback(() => videoGrant(id, "preview", "admin"), [id]);
   const issue = videoBlockIssue(phase, id ? info?.state : undefined, t);
   const state = info?.state;
+  // Checking is progress, not a mistake: the slot's own line says it.
+  const checking =
+    phase === "checking" ||
+    phase === "delayed" ||
+    (!sendingPhase(phase) && (state === "processing" || state === "pending"));
   // A refused save names the empty video field; while the upload is still
   // sending, the block issue above says what to do instead.
   const fieldIssue = sendingPhase(phase)
@@ -109,85 +114,107 @@ export function VideoBlockFields({
     : fieldError(validation, `${path}.url`, t, locale);
   return (
     <>
-      {issue && <p className="field-error">{issue}</p>}
-      <div
-        className="news-video-slot"
-        data-news-field={`${path}.url`}
-        tabIndex={-1}
-      >
-        <MediaSlot
-          title={t("videoBlock.video", { defaultValue: "Video" })}
-          aspect="16:9"
-          help={t("news:messages.videoLimits", {
-            defaultValue: "MP4 or MOV, up to {{size}} MB and {{minutes}} min.",
-            size: formatNumber(VID_MB),
-            minutes: formatNumber(VID_MIN),
-          })}
-          adapter={{
-            kind: "video",
-            purpose: "news",
-            resumeScope: scope,
-            slot,
-          }}
-          inputId={inputId}
-          error={fieldIssue}
-          warning={videoWarning(info, t, locale)}
-          onActivity={onActivity}
-          value={
-            id
-              ? {
-                  id,
-                  kind: "video",
-                  state:
-                    state === "processing" || state === "pending"
-                      ? "checking"
-                      : state === "missing"
-                        ? "rejected"
-                        : state,
-                  durationMs: info?.durationMs || undefined,
-                }
-              : null
-          }
-          resolvePreview={id ? resolve : undefined}
-          bind={(next) => {
-            update({ url: next ? videoPath(next) : "" });
-            validation?.correct(`${path}.url`);
-          }}
-        />
+      {issue && !checking && <p className="field-error">{issue}</p>}
+      <div className="news-media">
+        <div
+          className="news-video-slot"
+          data-news-field={`${path}.url`}
+          tabIndex={-1}
+        >
+          <MediaSlot
+            title={t("videoBlock.video", { defaultValue: "Video" })}
+            aspect="16:9"
+            help={t("news:messages.videoLimits", {
+              defaultValue:
+                "MP4 or MOV, up to {{size}} MB and {{minutes}} min.",
+              size: formatNumber(VID_MB),
+              minutes: formatNumber(VID_MIN),
+            })}
+            adapter={{
+              kind: "video",
+              purpose: "news",
+              resumeScope: scope,
+              slot,
+            }}
+            inputId={inputId}
+            error={fieldIssue}
+            warning={videoWarning(info, t, locale)}
+            onActivity={onActivity}
+            labels={{
+              checking: issue,
+              replace: t("videoBlock.replaceVideo", {
+                defaultValue: "Replace video",
+              }),
+              remove: t("videoBlock.removeFile", {
+                defaultValue: "Remove file",
+              }),
+              removeName: t("blocks.removeFile", {
+                defaultValue: "Remove file from block {{number}}",
+                number: formatNumber(index + 1),
+              }),
+            }}
+            value={
+              id
+                ? {
+                    id,
+                    kind: "video",
+                    state:
+                      state === "processing" || state === "pending"
+                        ? "checking"
+                        : state === "missing"
+                          ? "rejected"
+                          : state,
+                    durationMs: info?.durationMs || undefined,
+                  }
+                : null
+            }
+            resolvePreview={id ? resolve : undefined}
+            bind={(next) => {
+              update({ url: next ? videoPath(next) : "" });
+              validation?.correct(`${path}.url`);
+            }}
+          />
+        </div>
+        <div className="news-media-fields">
+          <Text
+            dir="auto"
+            name={`${path}.alt`}
+            label={t("videoBlock.videoDescription", {
+              defaultValue: "Video description",
+            })}
+            help={t("videoBlock.whatTheVideoShowsForPeopleWho", {
+              defaultValue:
+                "What the video shows, for people who can’t watch it.",
+            })}
+            value={block.alt}
+            change={(alt) => {
+              update({ alt });
+            }}
+          />
+          <Text
+            dir="auto"
+            name={`${path}.source`}
+            label={t("videoBlock.videoAttributionRights", {
+              defaultValue: "Video attribution / rights",
+            })}
+            value={block.source}
+            change={(source) => {
+              update({ source });
+            }}
+          />
+          <Text
+            dir="auto"
+            name={`${path}.text`}
+            label={t("videoBlock.captionOptional", {
+              defaultValue: "Caption (optional)",
+            })}
+            value={block.text}
+            change={(text) => {
+              update({ text });
+            }}
+          />
+        </div>
       </div>
-      <Text
-        name={`${path}.alt`}
-        label={t("videoBlock.videoDescription", {
-          defaultValue: "Video description",
-        })}
-        help={t("videoBlock.whatTheVideoShowsForPeopleWho", {
-          defaultValue: "What the video shows, for people who can’t watch it.",
-        })}
-        value={block.alt}
-        change={(alt) => {
-          update({ alt });
-        }}
-      />
-      <Text
-        name={`${path}.source`}
-        label={t("videoBlock.videoAttributionRights", {
-          defaultValue: "Video attribution / rights",
-        })}
-        value={block.source}
-        change={(source) => {
-          update({ source });
-        }}
-      />
-      <Text
-        name={`${path}.text`}
-        label={t("videoBlock.captionOptional", {
-          defaultValue: "Caption (optional)",
-        })}
-        value={block.text}
-        change={(text) => {
-          update({ text });
-        }}
-      />
     </>
   );
 }

@@ -1,5 +1,14 @@
 import { createTranslator, type Translator } from "../i18n/runtime";
+import { formatDate } from "../ui/format";
+import type { Locale } from "../i18n/locale";
 import { kinds } from "./model";
+/** A publication time: always UTC, as it is entered, and it says so. */
+export function utcTime(value: string, t: Translator, locale: Locale) {
+  return t("news:messages.utcTime", {
+    defaultValue: "{{time}} UTC",
+    time: formatDate(value, { style: "date-time", timeZone: "UTC", locale }),
+  });
+}
 export function articleKinds(t: Translator = createTranslator("en")) {
   return kinds.map(
     ([key, label]) => [key, kindLabel(key, t) || label] as const,
@@ -14,6 +23,19 @@ export function kindLabel(
       ["update", t("news:kinds.update", { defaultValue: "Updates" })],
       ["patch", t("news:kinds.patch", { defaultValue: "Patch notes" })],
       ["guide", t("news:kinds.guide", { defaultValue: "Guides" })],
+    ]).get(kind) ?? kind
+  );
+}
+/** One article's type as visitors read it; staff keep `kindLabel`. */
+export function publicKind(
+  kind: string,
+  t: Translator = createTranslator("en"),
+) {
+  return (
+    new Map([
+      ["update", t("news:publicKinds.update", { defaultValue: "News" })],
+      ["patch", t("news:publicKinds.patch", { defaultValue: "Patch notes" })],
+      ["guide", t("news:publicKinds.guide", { defaultValue: "Guide" })],
     ]).get(kind) ?? kind
   );
 }

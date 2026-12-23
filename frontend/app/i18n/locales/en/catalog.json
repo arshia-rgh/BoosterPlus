@@ -591,7 +591,7 @@
     },
     "news": {
       "title": "News",
-      "body": "Patch notes, tier lists and guides for the games we serve.",
+      "body": "Patch notes, news and guides for the games we serve.",
       "cta": "Read the news"
     },
     "kicker": "{{service}} · {{game}}",

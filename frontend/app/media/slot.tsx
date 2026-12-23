@@ -146,6 +146,11 @@ export type MediaSlotProps = {
   inputId?: string | undefined;
   /** False hides Remove for a ready file (it can still be replaced). */
   removable?: boolean;
+  /** The news editor's own words; a saved video can then also be replaced
+   * while it is still being checked. */
+  labels?:
+    | { checking: string; replace: string; remove: string; removeName: string }
+    | undefined;
   /** Reports the ready item's preview URL (local file or grant), or undefined. */
   onPreview?: ((src: string | undefined) => void) | undefined;
 };
@@ -196,6 +201,7 @@ export function MediaSlot({
   resolvePreview,
   inputId,
   removable = true,
+  labels,
   onPreview,
   authoritativeValue = false,
 }: MediaSlotProps) {
@@ -734,7 +740,9 @@ export function MediaSlot({
       });
       break;
     case "checking":
-      text = t("media:copy.checkingFile", { defaultValue: "Checking file" });
+      text =
+        labels?.checking ||
+        t("media:copy.checkingFile", { defaultValue: "Checking file" });
       break;
     case "delayed":
       text = t("media:copy.checkDelayedWeLlKeepTrying", {
@@ -782,6 +790,7 @@ export function MediaSlot({
   if (restarted && (phase === "preparing" || phase === "uploading"))
     detail = "This is a different file. Starting a new upload.";
 
+  const replaceable = !!labels && phase === "checking" && !job && !!current;
   const choosable =
     !readOnly &&
     removal === "idle" &&
@@ -790,6 +799,7 @@ export function MediaSlot({
       phase === "invalid" ||
       phase === "ready" ||
       phase === "rejected" ||
+      replaceable ||
       (phase === "stopped" && !!resume));
   const addLabel = video
     ? t("media:copy.addVideo", { defaultValue: "Add video" })
@@ -798,7 +808,7 @@ export function MediaSlot({
   const actionPhase: SlotPhase =
     phase === "invalid" && current ? "ready" : phase;
   const chooseName =
-    actionPhase === "ready"
+    actionPhase === "ready" || replaceable
       ? t("media:slot.replaceNamed", {
           defaultValue: "Replace {{title}}",
           title,
@@ -1121,9 +1131,10 @@ export function MediaSlot({
               {t("slot.retry", { defaultValue: "Retry" })}
             </button>
           )}
-          {actionPhase === "ready" && (
+          {(actionPhase === "ready" || replaceable) && (
             <label className="media-slot-action media-slot-choose" htmlFor={id}>
-              {t("slot.replace", { defaultValue: "Replace" })}
+              {labels?.replace ??
+                t("slot.replace", { defaultValue: "Replace" })}
             </label>
           )}
           {phase === "rejected" && (
@@ -1164,9 +1175,10 @@ export function MediaSlot({
               <button
                 type="button"
                 className="media-slot-action"
+                aria-label={labels?.removeName}
                 onClick={() => void remove()}
               >
-                {t("slot.remove", { defaultValue: "Remove" })}
+                {labels?.remove ?? t("slot.remove", { defaultValue: "Remove" })}
               </button>
             )}
           {phase === "removal_uncertain" && (

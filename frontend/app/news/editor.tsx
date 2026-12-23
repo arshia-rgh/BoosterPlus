@@ -1,13 +1,6 @@
 import { OwnConnectionNotice } from "../ui/connection-notice";
 import { retryConnection } from "../ui/connection-notice-store";
-import { fieldIssueMessage } from "../ui/form-validation";
-import {
-  articleKinds,
-  kindLabel,
-  stateLabel,
-  actionLabel,
-  upperFirst,
-} from "./labels";
+import { articleKinds, kindLabel } from "./labels";
 import { useI18n } from "../i18n/provider";
 import {
   resolveLocalizedText,
@@ -15,9 +8,15 @@ import {
   type LocalizedText,
 } from "../i18n/message";
 import { useEditorLock } from "../ui/editor-lock";
-import { ArticleGroup } from "./editor-group";
-import { Loading } from "../ui/loading";
-import ArtworkUpload from "../artwork/upload";
+import { PageActions, PageLead } from "../admin/staff-page";
+import { rendition, validArtwork } from "../artwork/model";
+import { sharedGameArt } from "../shop/artwork";
+import { Icon } from "../ui/icon";
+import { RefreshIcon } from "../ui/list-rows";
+import { Note } from "../ui/note";
+import { Button } from "../ui/primitives";
+import { Dialog } from "../ui/primitives/dialog";
+import { SegmentedControl } from "../ui/primitives/segmented-control";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   Link,
@@ -27,7 +26,7 @@ import {
   type Location,
 } from "../portal-router";
 import { z } from "../validation";
-import { Action, Check, ErrorNotice, Select, Text } from "../catalog/controls";
+import { Check, ErrorNotice, Select, Text } from "../catalog/controls";
 import { APIError, post } from "../identity/api";
 import { AuthorizedIdentity } from "../identity/frame";
 import { sessionEventMatches } from "../identity/portal";
@@ -36,20 +35,36 @@ import { denied } from "../support/chat-state";
 import { RecordShell } from "../ui/record-shell";
 import {
   draftSchema,
-  previewSchema,
-  historySchema,
   articleDefaults,
   type Definition,
   type Draft,
 } from "./model";
+import ArtworkUpload from "../artwork/upload";
 import { BlocksEditor } from "./blocks";
-import { type FieldIssue, FieldValidation } from "../ui/form-validation";
+import {
+  type FieldIssue,
+  FieldValidation,
+  focusValidationTarget,
+} from "../ui/form-validation";
 import { registerField } from "../shop/validation";
 import { ArticleIssues } from "./validation";
-import { ArticleContent } from "./content";
-import "../orders/admin-workspace.css";
+import { ArticleHistory } from "./history";
+import {
+  LifecycleControls,
+  PublicationSummary,
+  PublishingChecklist,
+  RemovalDialog,
+  publicationWord,
+  usePublicationState,
+} from "./publication";
+import { SavedPreview } from "./saved-preview";
+import { SmallButton } from "./small-button";
 import "../shop/shop.css";
+import mark from "../ui/primitives/playora-symbol.svg";
+import "../ui/leave-prompt.css";
+import "../site/content-editor.css";
 import "./news.css";
+import "./news-editor.css";
 export function ArticleEditor() {
   const { id = "" } = useParams();
   return <ArticleSession key={id} id={id} />;
@@ -89,66 +104,106 @@ function ArticleSession({ id }: { id: string }) {
       window.removeEventListener("boosterplus:session-changed", change);
     };
   }, []);
+  const back = <BackToArticles />;
   if (checking && resource.loading)
     return (
-      <Loading
-        compact
-        label={t("editor.checkingArticleAccess", {
-          defaultValue: "Checking article access…",
-        })}
-      />
-    );
-  if (checking && !resource.loading) setChecking(false);
-  if (lost)
-    return (
-      <section role="alert">
-        <p>
-          {t("editor.articleAccessChangedPrivateDetailsAndUnsaved", {
-            defaultValue:
-              "Article access changed. Private details and unsaved drafts have been cleared.",
+      <div className="staff-page">
+        {back}
+        <p className="staff-panel-line" role="status">
+          {t("editor.checkingArticleAccess", {
+            defaultValue: "Checking article access…",
           })}
         </p>
-        <Link to="/admin/login">
-          {t("editor.adminSignIn", { defaultValue: "Admin sign-in" })}
-        </Link>
-        <Action disabled={resource.loading} onClick={reload}>
-          {t("editor.checkArticleAccess", {
-            defaultValue: "Check article access",
-          })}
-        </Action>
-      </section>
+      </div>
+    );
+  if (checking && !resource.loading) setChecking(false);
+  const missing =
+    resource.error instanceof APIError && resource.error.status === 404;
+  if (lost)
+    return (
+      <div className="staff-page">
+        {back}
+        <Note
+          tone="danger"
+          action={
+            <span className="submit-row">
+              {!missing && (
+                <Link
+                  className="btn"
+                  data-variant="secondary"
+                  data-size="sm"
+                  to="/admin/login"
+                >
+                  {t("editor.adminSignIn", { defaultValue: "Admin sign-in" })}
+                </Link>
+              )}
+              <SmallButton disabled={resource.loading} onClick={reload}>
+                {t("editor.checkArticleAccess", {
+                  defaultValue: "Check article access",
+                })}
+              </SmallButton>
+            </span>
+          }
+        >
+          {missing
+            ? t("news:copy.thisArticleIsUnavailable", {
+                defaultValue: "This article is unavailable",
+              })
+            : t("editor.articleAccessChangedPrivateDetailsAndUnsaved", {
+                defaultValue:
+                  "Article access changed. Private details and unsaved drafts have been cleared.",
+              })}
+        </Note>
+      </div>
     );
   const row = resource.data ?? saved;
   return (
-    <>
-      <ErrorNotice error={resource.error} />
-      {resource.loading && (
-        <p role="status">
-          {t("editor.checkingCurrentArticle", {
-            defaultValue: "Checking current article…",
-          })}
-        </p>
+    <div className="staff-page">
+      {back}
+      {resource.loading && !row && (
+        <>
+          {/* These hold the state line's and Save's places, so nothing moves. */}
+          <PageLead wide>{"\u00a0"}</PageLead>
+          <PageActions>
+            <Button
+              type="button"
+              className="btn"
+              variant="secondary"
+              data-edit-entry
+              disabled
+            >
+              {t("editor.saveDraft", { defaultValue: "Save draft" })}
+            </Button>
+          </PageActions>
+          <p className="staff-panel-line" role="status">
+            {t("editor.checkingCurrentArticle", {
+              defaultValue: "Checking current article…",
+            })}
+          </p>
+        </>
       )}
       {!!resource.error && (
-        <section>
-          <p>
-            <OwnConnectionNotice>
-              {t("editor.articleDetailsAreHiddenWhileTheConnection", {
-                defaultValue:
-                  "Article details are hidden while the connection is unavailable. Your ordinary draft stays in this tab.",
-              })}
-            </OwnConnectionNotice>
-          </p>
-          <Action
-            disabled={resource.loading}
-            onClick={() => {
-              retryConnection();
-              reload();
-            }}
-          >
-            {t("editor.retryArticle", { defaultValue: "Retry article" })}
-          </Action>
-        </section>
+        <Note
+          tone="danger"
+          action={
+            <SmallButton
+              disabled={resource.loading}
+              onClick={() => {
+                retryConnection();
+                reload();
+              }}
+            >
+              {t("editor.retryArticle", { defaultValue: "Retry article" })}
+            </SmallButton>
+          }
+        >
+          <OwnConnectionNotice>
+            {t("editor.articleDetailsAreHiddenWhileTheConnection", {
+              defaultValue:
+                "Article details are hidden while the connection is unavailable. Your ordinary draft stays in this tab.",
+            })}
+          </OwnConnectionNotice>
+        </Note>
       )}
       {row && (
         <Editor
@@ -161,7 +216,49 @@ function ArticleSession({ id }: { id: string }) {
           }}
         />
       )}
-    </>
+    </div>
+  );
+}
+/** The page header's way back, with the list's own filters. */
+function BackToArticles() {
+  const { t } = useI18n("news");
+  const location: Location<unknown> = useLocation();
+  const origin =
+    z.object({ newsSearch: z.string().max(2048) }).safeParse(location.state)
+      .data?.newsSearch ?? "";
+  return (
+    <PageActions>
+      <Link
+        className="btn"
+        data-variant="quiet"
+        to={`/admin/news${origin ? `?${origin}` : ""}`}
+      >
+        <Icon name="arrow-left" size="sm" directional />
+        {t("news:copy.backToArticles", { defaultValue: "Back to articles" })}
+      </Link>
+    </PageActions>
+  );
+}
+/** The record's small picture: the draft's own cover, or the PLAYORA mark. */
+function CoverThumb({ asset }: { asset: string }) {
+  const [failed, setFailed] = useState("");
+  const own = validArtwork(asset) && !sharedGameArt(asset) && failed !== asset;
+  return (
+    <span className="news-editor-thumb">
+      {own ? (
+        <img
+          src={rendition(asset, "card", true)}
+          alt=""
+          width={64}
+          height={40}
+          onError={() => {
+            setFailed(asset);
+          }}
+        />
+      ) : (
+        <img src={mark} alt="" width={20} height={20} />
+      )}
+    </span>
   );
 }
 const sections = (t: import("../i18n/runtime").Translator) => [
@@ -184,6 +281,44 @@ const sections = (t: import("../i18n/runtime").Translator) => [
     label: t("news:messages.sectionHistory", { defaultValue: "History" }),
   },
 ];
+const results = new Map([
+  [
+    "publish",
+    localizedText("news:publication.results.publish", {
+      defaultValue: "The article is published.",
+    }),
+  ],
+  [
+    "schedule",
+    localizedText("news:publication.results.schedule", {
+      defaultValue: "The article is scheduled.",
+    }),
+  ],
+  [
+    "unschedule",
+    localizedText("news:publication.results.unschedule", {
+      defaultValue: "The schedule is cancelled.",
+    }),
+  ],
+  [
+    "restore",
+    localizedText("news:publication.results.restore", {
+      defaultValue: "Restored as a private draft.",
+    }),
+  ],
+  [
+    "unpublish",
+    localizedText("news:publication.results.unpublish", {
+      defaultValue: "The article is unpublished.",
+    }),
+  ],
+  [
+    "archive",
+    localizedText("news:publication.results.archive", {
+      defaultValue: "The article is archived.",
+    }),
+  ],
+]);
 function Editor({
   row,
   changed,
@@ -197,7 +332,7 @@ function Editor({
   suspended: boolean;
   accessLost: () => void;
 }) {
-  const { t, locale, formatNumber, formatDate } = useI18n("news");
+  const { t, locale, formatNumber } = useI18n("news");
   // Below 768 the article is for reading (DESIGN §7.4).
   const locked = useEditorLock();
   const initial = articleDefaults(row.definition, row.id);
@@ -207,11 +342,18 @@ function Editor({
       initial.slug !== row.definition.slug ||
         initial.author !== row.definition.author,
     ),
-    [busy, setBusy] = useState(false),
+    [running, setRunning] = useState(""),
     [error, setError] = useState<unknown>(null),
     [status, setStatus] = useState<LocalizedText>(""),
     [at, setAt] = useState(""),
-    [confirm, setConfirm] = useState(false);
+    [confirm, setConfirm] = useState(false),
+    [needsTick, setNeedsTick] = useState(false),
+    [needsTime, setNeedsTime] = useState(false),
+    // The change that waits for its second question.
+    [asking, setAsking] = useState<"unpublish" | "archive" | null>(null),
+    [lastAction, setLastAction] = useState(""),
+    [ready, setReady] = useState("");
+  const busy = !!running;
   const [publicationChoice, setPublicationChoice] = useState("now");
   const [validationAttempt, setValidationAttempt] = useState(0);
   const [corrected, setCorrected] = useState<string[]>([]);
@@ -243,10 +385,29 @@ function Editor({
     ({ currentLocation, nextLocation }) =>
       (dirty || busy) && currentLocation.pathname !== nextLocation.pathname,
   );
-  const prompt = useRef<HTMLElement>(null);
+  const feedback = useRef<HTMLDivElement>(null),
+    newer = useRef<HTMLDivElement>(null),
+    approval = useRef<HTMLDivElement>(null),
+    time = useRef<HTMLDivElement>(null);
+  const invalid = error instanceof APIError && error.issues.length > 0;
+  // The conflict note above the card says it once the newer version is here.
+  const conflict =
+    error instanceof APIError && error.code === "article_conflict";
+  // After a save the loaded row is the older one until its reload ends.
+  const stale = row.version > saved.version;
+  const publication = usePublicationState(saved);
+  // The header's Save is far from the message above the form's buttons.
   useEffect(() => {
-    if (blocker.state === "blocked") prompt.current?.focus();
-  }, [blocker.state]);
+    if (busy) return;
+    if (conflict && stale) focusValidationTarget(newer.current);
+    else if (error && !invalid && !conflict)
+      focusValidationTarget(feedback.current);
+    // The pressed button is gone once its change is made.
+    else if (status && lastAction !== "draft") feedback.current?.focus();
+    // Save turns grey: go on from the message, without moving the page.
+    else if (status && document.activeElement?.matches("body, :disabled"))
+      feedback.current?.focus({ preventScroll: true });
+  }, [error, invalid, conflict, stale, busy, status, lastAction]);
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -275,11 +436,11 @@ function Editor({
     setStatus("");
     clearFields([...Object.keys(patch), "reviewed"]);
   };
-  const stale = row.version !== saved.version;
   async function mutate(action: string) {
     if (lock.current || loading || suspended || stale) return;
     lock.current = true;
-    setBusy(true);
+    setRunning(action);
+    setLastAction(action);
     setError(null);
     setStatus("");
     try {
@@ -308,12 +469,7 @@ function Editor({
               defaultValue: "Saved revision {{version}}.",
               version: result.version,
             })
-          : localizedText("news:messages.actionSaved", {
-              defaultValue: "Article {{action}} action saved.",
-              action: localizedText(`news:actions.${action}`, {
-                defaultValue: action,
-              }),
-            }),
+          : (results.get(action) ?? ""),
       );
       changed();
     } catch (cause) {
@@ -331,9 +487,20 @@ function Editor({
       }
     } finally {
       lock.current = false;
-      if (alive.current) setBusy(false);
+      if (alive.current) setRunning("");
     }
   }
+  /** Every publication change needs the tick, and a schedule its time; what is
+      missing says so at its own field. */
+  const approve = (action: string) => () => {
+    const timeless = action === "schedule" && !at;
+    setNeedsTick(!confirm);
+    setNeedsTime(timeless);
+    if (!confirm) approval.current?.querySelector("input")?.focus();
+    else if (timeless) time.current?.querySelector("input")?.focus();
+    else if (action === "unpublish" || action === "archive") setAsking(action);
+    else void mutate(action);
+  };
   const scheduleRequest =
     new URLSearchParams(location.search).get("field") === "at"
       ? `${location.key}:${String(validationAttempt)}`
@@ -343,9 +510,6 @@ function Editor({
     setShownScheduleRequest(scheduleRequest);
     if (scheduleRequest) setPublicationChoice("schedule");
   }
-  const origin =
-    z.object({ newsSearch: z.string().max(2048) }).safeParse(location.state)
-      .data?.newsSearch ?? "";
   const issues = [
     ...(error instanceof APIError ? error.issues : []).filter(
       (issue) =>
@@ -363,226 +527,244 @@ function Editor({
         ),
     ),
   ];
+  const canPublish = publication.publishable && ready === saved.revision_id;
+  const lifecycle = !["", "draft", "publish", "schedule"].includes(lastAction);
+  const saving = t("editor.saving", { defaultValue: "Saving…" });
+  const blocked = loading || suspended || stale || locked;
+  const result = (
+    <div ref={feedback} tabIndex={-1} className="news-editor-result">
+      {!!error && !invalid && !(conflict && stale) && (
+        <>
+          <ErrorNotice error={error} hideIssues />
+          <SmallButton disabled={busy || loading} onClick={changed}>
+            {t("editor.refreshCurrentArticle", {
+              defaultValue: "Refresh current article",
+            })}
+          </SmallButton>
+        </>
+      )}
+      {status && (
+        <Note tone="success">{resolveLocalizedText(status, t, locale)}</Note>
+      )}
+    </div>
+  );
   return (
-    <div className="news-editor">
+    <>
+      <PageLead wide>
+        {publicationWord(saved, publication.overdue, t, locale)[0]} ·{" "}
+        {dirty
+          ? t("news:copy.unsavedChanges", { defaultValue: "Unsaved changes" })
+          : t("news:messages.savedRevision", {
+              defaultValue: "Saved revision {{version}}",
+              version: formatNumber(saved.version),
+            })}
+      </PageLead>
+      <PageActions>
+        {/* Y6: a shortcut to the form's own Save at its end. */}
+        <Button
+          type="button"
+          className="btn"
+          variant="secondary"
+          data-edit-entry
+          disabled={!dirty || blocked || (busy && running !== "draft")}
+          busy={running === "draft"}
+          busyLabel={saving}
+          onClick={() => {
+            void mutate("draft");
+          }}
+        >
+          {t("editor.saveDraft", { defaultValue: "Save draft" })}
+        </Button>
+      </PageActions>
       {blocker.state === "blocked" && (
-        <section role="alert" tabIndex={-1} ref={prompt}>
-          <h2>
+        <Dialog
+          size="sm"
+          role="alertdialog"
+          className="leave-prompt"
+          aria-labelledby="article-leave-title"
+          aria-describedby="article-leave-text"
+          initialFocus="heading"
+          returnFocus
+          onCancel={() => {
+            blocker.reset();
+          }}
+        >
+          <h2 id="article-leave-title" tabIndex={-1}>
             {t("editor.leaveThisArticle", {
               defaultValue: "Leave this article?",
             })}
           </h2>
-          <p>
+          <p id="article-leave-text">
             {t("editor.unsavedChangesWillBeDiscarded", {
               defaultValue: "Unsaved changes will be discarded.",
             })}
           </p>
-          <Action
-            onClick={() => {
-              blocker.reset();
-            }}
+          <div className="leave-prompt-actions">
+            <button
+              type="button"
+              className="btn"
+              data-variant="primary"
+              onClick={() => {
+                blocker.reset();
+              }}
+            >
+              {t("editor.keepEditing", { defaultValue: "Keep editing" })}
+            </button>
+            <button
+              type="button"
+              className="btn leave-prompt-leave"
+              data-variant="secondary"
+              disabled={busy}
+              onClick={() => {
+                blocker.proceed();
+              }}
+            >
+              {t("editor.discardAndLeave", {
+                defaultValue: "Discard and leave",
+              })}
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {asking && (
+        <RemovalDialog
+          action={asking}
+          state={publication}
+          close={() => {
+            setAsking(null);
+          }}
+          confirm={() => {
+            setAsking(null);
+            void mutate(asking);
+          }}
+        />
+      )}
+      {stale && !suspended && (
+        <div ref={newer} tabIndex={-1}>
+          <Note
+            tone="warning"
+            title={t("editor.aNewerArticleVersionIsAvailable", {
+              defaultValue: "A newer article version is available",
+            })}
+            action={
+              <SmallButton
+                disabled={busy || loading}
+                onClick={() => {
+                  const current = articleDefaults(row.definition, row.id);
+                  setValue(current);
+                  setSaved(row);
+                  setDirty(
+                    current.slug !== row.definition.slug ||
+                      current.author !== row.definition.author,
+                  );
+                  setConfirm(false);
+                  setError(null);
+                  setCorrected([]);
+                }}
+              >
+                {t("news:messages.discardLoad", {
+                  defaultValue:
+                    "Discard local edits and load revision {{version}}",
+                  version: formatNumber(row.version),
+                })}
+              </SmallButton>
+            }
           >
-            {t("editor.keepEditing", { defaultValue: "Keep editing" })}
-          </Action>
-          <Action
-            variant="destructive"
-            disabled={busy}
-            onClick={() => {
-              blocker.proceed();
-            }}
-          >
-            {t("editor.discardAndLeave", { defaultValue: "Discard and leave" })}
-          </Action>
-        </section>
+            {t("editor.yourWorkingTextIsPreservedBelowReview", {
+              defaultValue:
+                "Your edits are still here. Review them before replacing them with the latest saved version.",
+            })}
+          </Note>
+        </div>
       )}
       <FieldValidation.Provider
         value={{
-          issues,
+          issues: needsTick
+            ? [
+                ...issues,
+                {
+                  path: "confirm",
+                  message: t("ui:consentCheckbox.tickThisBoxToContinue", {
+                    defaultValue: "Tick this box to continue.",
+                  }),
+                },
+              ]
+            : issues,
           register: registerField,
           correct: (field) => {
             clearFields([field]);
           },
         }}
       >
-        <div hidden={suspended}>
-          <ArticleIssues issues={issues} attempt={validationAttempt} />
+        <div className="ui-card content-editor news-editor" hidden={suspended}>
           <RecordShell
             id={row.id}
             title={t("editor.article", { defaultValue: "Article" })}
             workspace="Admin workspace"
-            compactReference
+            bare
             pending={suspended}
             status={
-              <>
-                <strong>
-                  {value.title ||
-                    t("news:copy.untitledDraft", {
-                      defaultValue: "Untitled draft",
+              <div className="news-editor-title">
+                <CoverThumb asset={value.asset} />
+                <div>
+                  <h2 className="staff-h3">
+                    <bdi>
+                      {value.title ||
+                        t("news:copy.untitledDraft", {
+                          defaultValue: "Untitled draft",
+                        })}
+                    </bdi>
+                  </h2>
+                  <p className="staff-small staff-subtle">
+                    <bdi>{row.game_name}</bdi>
+                    {"\u00a0· "}
+                    {t("news:messages.detailsSummary", {
+                      defaultValue:
+                        "{{kind}}\u00a0· {{author}}\u00a0· {{sources}}",
+                      kind: kindLabel(value.kind, t),
+                      author:
+                        value.author ||
+                        t("news:copy.authorNotSet", {
+                          defaultValue: "Author not set",
+                        }),
+                      sources: value.source.trim()
+                        ? t("news:copy.sourcesAdded", {
+                            defaultValue: "Sources added",
+                          })
+                        : t("news:copy.sourcesMissing", {
+                            defaultValue: "Sources missing",
+                          }),
                     })}
-                </strong>
-                <span>{row.game_name}</span>
-                <span>
-                  {upperFirst(stateLabel(saved.state, t), locale)} ·{" "}
-                  {dirty
-                    ? t("news:copy.unsavedChanges", {
-                        defaultValue: "Unsaved changes",
-                      })
-                    : t("news:messages.savedRevision", {
-                        defaultValue: "Saved revision {{version}}",
-                        version: formatNumber(saved.version),
-                      })}
-                </span>
-              </>
+                  </p>
+                </div>
+              </div>
             }
-            back={{
-              to: `/admin/news${origin ? `?${origin}` : ""}`,
-              label: t("news:copy.backToArticles", {
-                defaultValue: "Back to articles",
-              }),
-            }}
+            banner={
+              <ArticleIssues issues={issues} attempt={validationAttempt} />
+            }
             sections={sections(t)}
           >
-            {(section) => (
-              <>
-                <ErrorNotice error={error} />
-                {error != null && (
-                  <Action
-                    variant="secondary"
-                    disabled={busy || loading}
-                    onClick={changed}
-                  >
-                    {t("editor.refreshCurrentArticle", {
-                      defaultValue: "Refresh current article",
-                    })}
-                  </Action>
-                )}
-                {status && (
-                  <p role="status">{resolveLocalizedText(status, t, locale)}</p>
-                )}
-                {stale && (
-                  <section role="alert">
-                    <h2 className="section-heading">
-                      {t("editor.aNewerArticleVersionIsAvailable", {
-                        defaultValue: "A newer article version is available",
-                      })}
-                    </h2>
-                    <p>
-                      {t("editor.yourWorkingTextIsPreservedBelowReview", {
-                        defaultValue:
-                          "Your edits are still here. Review them before replacing them with the latest saved version.",
-                      })}
-                    </p>
-                    <Action
-                      disabled={busy || loading}
-                      onClick={() => {
-                        const current = articleDefaults(row.definition, row.id);
-                        setValue(current);
-                        setSaved(row);
-                        setDirty(
-                          current.slug !== row.definition.slug ||
-                            current.author !== row.definition.author,
-                        );
-                        setConfirm(false);
-                        setError(null);
-                        setCorrected([]);
-                      }}
-                    >
-                      {t("news:messages.discardLoad", {
-                        defaultValue:
-                          "Discard local edits and load revision {{version}}",
-                        version: formatNumber(row.version),
-                      })}
-                    </Action>
-                  </section>
-                )}
-                {section === "editor" && (
+            {(section) =>
+              section === "editor" ? (
+                <div className="content-editor-part" data-editor-region>
                   <fieldset
-                    data-editor-region
-                    disabled={busy || loading || stale || locked}
+                    className="content-editor-part"
+                    aria-label={t("editor.workingArticle", {
+                      defaultValue: "Working article",
+                    })}
+                    disabled={busy || blocked}
                   >
-                    <legend>
-                      {t("editor.workingArticle", {
-                        defaultValue: "Working article",
-                      })}
-                    </legend>
-                    <div className="catalog-actions">
-                      {/* Y6: a shortcut to the form's own Save at its end. */}
-                      <Action
-                        variant="secondary"
-                        disabled={!dirty}
-                        onClick={() => {
-                          void mutate("draft");
-                        }}
-                      >
-                        {t("editor.saveDraft", { defaultValue: "Save draft" })}
-                      </Action>
-                    </div>
-                    <Text
-                      name="title"
-                      label={t("editor.title", { defaultValue: "Title" })}
-                      help={t("editor.upTo160Characters", {
-                        defaultValue: "Up to 160 characters.",
-                      })}
-                      value={value.title}
-                      change={(title) => {
-                        update({ title });
-                      }}
-                    />
-                    <BlocksEditor
-                      key={saved.revision_id}
-                      scope={row.id}
-                      value={value.blocks}
-                      change={(blocks) => {
-                        update({ blocks });
-                      }}
-                    />
-                    <ArticleGroup
-                      title={t("editor.articleDetails", {
-                        defaultValue: "Article details",
-                      })}
-                      summary={t("news:messages.detailsSummary", {
-                        defaultValue: "{{kind}} · {{author}} · {{sources}}",
-                        kind: kindLabel(value.kind, t),
-                        author:
-                          value.author ||
-                          t("news:copy.authorNotSet", {
-                            defaultValue: "Author not set",
-                          }),
-                        sources: value.source.trim()
-                          ? t("news:copy.sourcesAdded", {
-                              defaultValue: "Sources added",
-                            })
-                          : t("news:copy.sourcesNeeded", {
-                              defaultValue: "Sources needed",
-                            }),
-                      })}
-                      problems={issues
-                        .filter((issue) =>
-                          [
-                            "slug",
-                            "kind",
-                            "summary",
-                            "author",
-                            "source",
-                            "source_url",
-                            "game_version",
-                          ].includes(issue.path),
-                        )
-                        .map((issue) => JSON.stringify(issue))
-                        .join("|")}
-                    >
+                    <div className="news-editor-row" data-cols="2-1">
                       <Text
-                        name="slug"
-                        label={t("editor.articleURLSlug", {
-                          defaultValue: "Article URL slug",
+                        name="title"
+                        dir="auto"
+                        label={t("editor.title", { defaultValue: "Title" })}
+                        help={t("editor.upTo160Characters", {
+                          defaultValue: "Up to 160 characters.",
                         })}
-                        help={t("editor.filledFromTheTitleWhenBlankOn", {
-                          defaultValue:
-                            "Filled from the title when blank on save. You can edit it: up to 100 lowercase letters, digits or hyphens, starting with a letter. Changing a published slug keeps the old URL as a redirect.",
-                        })}
-                        value={value.slug}
-                        change={(slug) => {
-                          update({ slug });
+                        value={value.title}
+                        change={(title) => {
+                          update({ title });
                         }}
                       />
                       <Select
@@ -600,21 +782,40 @@ function Editor({
                             update({ kind });
                         }}
                       />
-                      <Text
-                        name="summary"
-                        label={t("editor.summary", { defaultValue: "Summary" })}
-                        help={t("editor.aShortIntroductionForReadersUpTo", {
-                          defaultValue:
-                            "A short introduction for readers, up to 600 characters.",
-                        })}
-                        multiline
-                        value={value.summary}
-                        change={(summary) => {
-                          update({ summary });
-                        }}
-                      />
+                    </div>
+                    <Text
+                      name="slug"
+                      label={t("editor.articleURLSlug", {
+                        defaultValue: "Article URL slug",
+                      })}
+                      help={t("editor.filledFromTheTitleWhenBlankOn", {
+                        defaultValue:
+                          "Filled from the title when blank on save. You can edit it: up to 100 lowercase letters, digits or hyphens, starting with a letter. Changing a published slug keeps the old URL as a redirect.",
+                      })}
+                      dir="ltr"
+                      value={value.slug}
+                      change={(slug) => {
+                        update({ slug });
+                      }}
+                    />
+                    <Text
+                      name="summary"
+                      dir="auto"
+                      label={t("editor.summary", { defaultValue: "Summary" })}
+                      help={t("editor.aShortIntroductionForReadersUpTo", {
+                        defaultValue:
+                          "A short introduction for readers, up to 600 characters.",
+                      })}
+                      multiline
+                      value={value.summary}
+                      change={(summary) => {
+                        update({ summary });
+                      }}
+                    />
+                    <div className="news-editor-row">
                       <Text
                         name="author"
+                        dir="auto"
                         label={t("editor.authorAttribution", {
                           defaultValue: "Author attribution",
                         })}
@@ -628,567 +829,419 @@ function Editor({
                         }}
                       />
                       <Text
-                        name="source"
-                        label={t("editor.sourcesAndRights", {
-                          defaultValue: "Sources and rights",
-                        })}
-                        help={t(
-                          "editor.nameTheArticleSInformationSourcesAndAny",
-                          {
-                            defaultValue:
-                              "Name the article’s information sources and any reuse permission, up to 1,000 characters. For your own writing, say it is original. Cover image credit is entered separately below.",
-                          },
-                        )}
-                        multiline
-                        value={value.source}
-                        change={(source) => {
-                          update({ source });
-                        }}
-                      />
-                      <Text
-                        name="source_url"
-                        label={t("editor.sourceURLOptional", {
-                          defaultValue: "Source URL (optional)",
-                        })}
-                        value={value.source_url}
-                        change={(source_url) => {
-                          update({ source_url });
-                        }}
-                      />
-                      <Text
                         name="game_version"
                         label={t("editor.gamePatchVersionOptional", {
                           defaultValue: "Game / patch version (optional)",
                         })}
+                        dir="ltr"
                         value={value.game_version}
                         change={(game_version) => {
                           update({ game_version });
                         }}
                       />
-                    </ArticleGroup>
-                    <ArticleGroup
-                      title={t("editor.cover", { defaultValue: "Cover" })}
-                      summary={
-                        value.asset
-                          ? t(
-                              "news:copy.imageAddedDescriptionAndRightsRequired",
-                              {
-                                defaultValue:
-                                  "Image added · description and rights required",
-                              },
-                            )
-                          : t("news:copy.noCoverImage", {
-                              defaultValue: "No cover image",
-                            })
-                      }
-                      problems={issues
-                        .filter((issue) => issue.path.startsWith("asset"))
-                        .map((issue) => JSON.stringify(issue))
-                        .join("|")}
-                    >
-                      <p>
-                        {t("editor.thisTitleImageAppearsOnNewsCards", {
+                    </div>
+                    <Text
+                      name="source"
+                      dir="auto"
+                      label={t("editor.sourcesAndRights", {
+                        defaultValue: "Sources and rights",
+                      })}
+                      help={t(
+                        "editor.nameTheArticleSInformationSourcesAndAny",
+                        {
                           defaultValue:
-                            "This title image appears on news cards and at the start of the article. Add separate images inside the article body.",
-                        })}
-                      </p>
+                            "Name the article’s information sources and any reuse permission, up to 1,000 characters. For your own writing, say it is original. Cover image credit is entered separately below.",
+                        },
+                      )}
+                      multiline
+                      value={value.source}
+                      change={(source) => {
+                        update({ source });
+                      }}
+                    />
+                    <Text
+                      name="source_url"
+                      label={t("editor.sourceURLOptional", {
+                        defaultValue: "Source URL (optional)",
+                      })}
+                      dir="ltr"
+                      value={value.source_url}
+                      change={(source_url) => {
+                        update({ source_url });
+                      }}
+                    />
+                    <h3 className="staff-label">
+                      {t("editor.cover", { defaultValue: "Cover" })}
+                    </h3>
+                    <p className="staff-small staff-muted">
+                      {t("editor.thisTitleImageAppearsOnNewsCards", {
+                        defaultValue:
+                          "This title image appears on news cards and at the start of the article. Add separate images inside the article body.",
+                      })}
+                    </p>
+                    <div className="news-media">
                       <ArtworkUpload
                         purpose="cover"
-                        pathLabel={t("news:messages.coverPath", {
-                          defaultValue: "Cover image path (optional)",
-                        })}
+                        name="asset_upload"
+                        pathLabel=""
+                        pathEntry={false}
                         value={value.asset}
                         change={(asset) => {
                           update({ asset });
                         }}
-                      />
-                      <Text
-                        name="asset_alt"
-                        label={t("editor.coverImageDescription", {
-                          defaultValue: "Cover image description",
-                        })}
-                        help={t("editor.describeWhatTheImageShowsForReaders", {
-                          defaultValue:
-                            "Describe what the image shows for readers who cannot see it, up to 300 characters. Required when using a cover.",
-                        })}
-                        value={value.asset_alt}
-                        change={(asset_alt) => {
-                          update({ asset_alt });
-                        }}
-                      />
-                      <Text
-                        name="asset_source"
-                        label={t("editor.coverImageAttributionRights", {
-                          defaultValue: "Cover image attribution / rights",
-                        })}
-                        help={t("editor.nameTheImageCreatorOrSourceAnd", {
-                          defaultValue:
-                            "Name the image creator or source and your permission to use it, up to 1,000 characters. Required separately from the article’s sources.",
-                        })}
-                        value={value.asset_source}
-                        change={(asset_source) => {
-                          update({ asset_source });
-                        }}
-                      />
-                    </ArticleGroup>
-                    <div data-news-field="reviewed" tabIndex={-1}>
-                      <Check
-                        label={t(
-                          "editor.iReviewedAccuracyAttributionAndAllMedia",
-                          {
-                            defaultValue:
-                              "I reviewed accuracy, attribution and all media rights for this revision",
+                        slot={{
+                          empty: t("editor.coverImage", {
+                            defaultValue: "Cover image",
+                          }),
+                          removeName: t("editor.removeCoverImage", {
+                            defaultValue: "Remove cover image",
+                          }),
+                          // A description or credit without a cover is refused.
+                          remove: () => {
+                            update({
+                              asset: "",
+                              asset_alt: "",
+                              asset_source: "",
+                            });
                           },
-                        )}
-                        value={value.reviewed}
-                        change={(reviewed) => {
-                          update({ reviewed });
                         }}
                       />
-                      {issues
-                        .filter((v) => v.path === "reviewed")
-                        .map((v) => (
-                          <p className="field-error" key={v.path}>
-                            {fieldIssueMessage(v.message, t, locale)}
-                          </p>
-                        ))}
-                    </div>
-                    <Action
-                      variant="primary"
-                      disabled={!dirty}
-                      onClick={() => {
-                        void mutate("draft");
-                      }}
-                    >
-                      {t("editor.saveArticleDraft", {
-                        defaultValue: "Save article draft",
-                      })}
-                    </Action>
-                  </fieldset>
-                )}
-                {section === "preview" && (
-                  <>
-                    <h2 className="section-heading">
-                      {t("editor.privatePreviewSavedRevision", {
-                        defaultValue: "Private preview · saved revision",
-                      })}
-                    </h2>
-                    <p>
-                      {dirty
-                        ? t("news:messages.privatePreviewDirty", {
-                            defaultValue:
-                              "This preview does not publish. Save your changes to include them in the preview.",
-                          })
-                        : t("news:messages.privatePreviewClean", {
-                            defaultValue:
-                              "This preview does not publish. Only administrators can open this preview.",
+                      <div className="news-media-fields">
+                        <Text
+                          name="asset"
+                          label={t("news:messages.coverPath", {
+                            defaultValue: "Cover image path (optional)",
                           })}
-                    </p>
-                    <SavedPreview
-                      id={row.id}
-                      revision={saved.revision_id}
-                      onReady={previewReady}
-                    />
-                  </>
-                )}
-                {section === "publication" && (
-                  <section className="news-publication">
-                    <h2 className="section-heading">
-                      {t("editor.publication", { defaultValue: "Publication" })}
-                    </h2>
-                    <Action
-                      variant="secondary"
-                      disabled={busy || loading}
-                      onClick={changed}
-                    >
-                      {t("editor.refreshPublicationState", {
-                        defaultValue: "Refresh publication state",
-                      })}
-                    </Action>
-                    <Link to="/admin/jobs?kind=news.publish">
-                      {t("editor.reviewArticleBackgroundTasks", {
-                        defaultValue: "Review article background tasks",
-                      })}
-                    </Link>
-                    <p>
-                      {t("editor.publishTheSavedRevisionAfterPreviewingIts", {
-                        defaultValue:
-                          "Publish the saved revision after previewing its content.",
-                      })}
-                    </p>
-                    {saved.scheduled_at && (
-                      <p role="status">
-                        {t("news:messages.scheduledStatus", {
-                          defaultValue:
-                            "Scheduled for {{time}} · revision {{revision}}. Later working drafts do not replace this scheduled revision. Job: {{state}}. If overdue or failed, refresh, review Background tasks, or cancel and schedule again. Publication is confirmed only by the published state.",
-                          time:
-                            locale === "en"
-                              ? saved.scheduled_at
-                              : formatDate(saved.scheduled_at, {
-                                  dateStyle: "medium",
-                                  timeStyle: "long",
-                                  timeZone: "UTC",
-                                }),
-                          revision: saved.scheduled_revision.slice(0, 8),
-                          state: stateLabel(
-                            row.schedule_state || "checking",
-                            t,
-                          ),
-                        })}
-                      </p>
-                    )}
-                    <p>
-                      {previewed === saved.revision_id
-                        ? t(
-                            "news:copy.savedRevisionPreviewCheckedNoPublicationValidationIssues",
+                          dir="ltr"
+                          value={value.asset}
+                          change={(asset) => {
+                            update({ asset });
+                          }}
+                        />
+                        <Text
+                          name="asset_alt"
+                          dir="auto"
+                          label={t("editor.coverImageDescription", {
+                            defaultValue: "Cover image description",
+                          })}
+                          help={t(
+                            "editor.describeWhatTheImageShowsForReaders",
                             {
                               defaultValue:
-                                "Saved revision preview checked; no publication validation issues.",
-                            },
-                          )
-                        : t(
-                            "news:copy.openPreviewToReviewThisExactSavedRevisionAndResolveItsPublicationChecklist",
-                            {
-                              defaultValue:
-                                "Open Preview to review this exact saved revision and resolve its publication checklist.",
+                                "Describe what the image shows for readers who cannot see it, up to 300 characters. Required when using a cover.",
                             },
                           )}
-                    </p>
-                    <Link to="?section=preview" state={location.state}>
+                          value={value.asset_alt}
+                          change={(asset_alt) => {
+                            update({ asset_alt });
+                          }}
+                        />
+                        <Text
+                          name="asset_source"
+                          dir="auto"
+                          label={t("editor.coverImageAttributionRights", {
+                            defaultValue: "Cover image attribution / rights",
+                          })}
+                          help={t("editor.nameTheImageCreatorOrSourceAnd", {
+                            defaultValue:
+                              "Name the image creator or source and your permission to use it, up to 1,000 characters. Required separately from the article’s sources.",
+                          })}
+                          value={value.asset_source}
+                          change={(asset_source) => {
+                            update({ asset_source });
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <BlocksEditor
+                      key={saved.revision_id}
+                      scope={row.id}
+                      value={value.blocks}
+                      change={(blocks) => {
+                        update({ blocks });
+                      }}
+                    />
+                    <Check
+                      name="reviewed"
+                      label={t(
+                        "editor.iReviewedAccuracyAttributionAndAllMedia",
+                        {
+                          defaultValue:
+                            "I reviewed accuracy, attribution and all media rights for this revision",
+                        },
+                      )}
+                      value={value.reviewed}
+                      change={(reviewed) => {
+                        update({ reviewed });
+                      }}
+                    />
+                  </fieldset>
+                  {result}
+                  <Button
+                    type="button"
+                    className="btn"
+                    disabled={
+                      !dirty || blocked || (busy && running !== "draft")
+                    }
+                    busy={running === "draft"}
+                    busyLabel={saving}
+                    onClick={() => {
+                      void mutate("draft");
+                    }}
+                  >
+                    {t("editor.saveDraft", { defaultValue: "Save draft" })}
+                  </Button>
+                </div>
+              ) : section === "preview" ? (
+                <div className="content-editor-part">
+                  <h3 className="staff-label">
+                    {t("editor.privatePreviewSavedRevision", {
+                      defaultValue: "Private preview · saved revision",
+                    })}
+                  </h3>
+                  {!!error && result}
+                  <Note tone="info">
+                    {dirty
+                      ? t("news:messages.privatePreviewDirty", {
+                          defaultValue:
+                            "This preview does not publish. Save your changes to include them in the preview.",
+                        })
+                      : t("news:messages.privatePreviewClean", {
+                          defaultValue:
+                            "This preview does not publish. Only administrators can open this preview.",
+                        })}
+                  </Note>
+                  <SavedPreview
+                    id={row.id}
+                    revision={saved.revision_id}
+                    game={row.game_name}
+                    onReady={previewReady}
+                  />
+                  {previewed === saved.revision_id && (
+                    <Note tone="success">
+                      {t(
+                        "news:copy.savedRevisionPreviewCheckedNoPublicationValidationIssues",
+                        {
+                          defaultValue:
+                            "Saved revision preview checked; no publication validation issues.",
+                        },
+                      )}
+                    </Note>
+                  )}
+                </div>
+              ) : section === "publication" ? (
+                <div className="content-editor-part">
+                  <h3 className="staff-label">
+                    {t("editor.publication", { defaultValue: "Publication" })}
+                  </h3>
+                  <PublicationSummary
+                    saved={saved}
+                    overdue={publication.overdue}
+                  />
+                  <div className="submit-row">
+                    <Link
+                      className="btn"
+                      data-variant="secondary"
+                      to="?section=preview"
+                      state={location.state}
+                    >
                       {t("editor.previewSavedRevision", {
                         defaultValue: "Preview saved revision",
                       })}
                     </Link>
-                    <fieldset
-                      className="catalog-item"
-                      disabled={busy || loading || dirty || stale || locked}
+                    <SmallButton
+                      variant="quiet"
+                      disabled={busy || loading}
+                      onClick={changed}
                     >
-                      <legend>
-                        {t("news:messages.savedRevision", {
-                          defaultValue: "Saved revision {{version}}",
-                          version: formatNumber(saved.version),
-                        })}
-                      </legend>
-                      <Check
-                        label={t("editor.iPreviewedAndApproveThisExactSaved", {
-                          defaultValue:
-                            "I previewed and approve this exact saved revision and publication change",
-                        })}
-                        value={confirm}
-                        change={setConfirm}
-                      />
-                      <fieldset className="news-publication-choice">
-                        <legend>
-                          {t("editor.publicationChoice", {
-                            defaultValue: "Publication choice",
-                          })}
-                        </legend>
-                        <label>
-                          <input
-                            type="radio"
-                            name="publication-choice"
-                            value="now"
-                            checked={publicationChoice === "now"}
-                            onChange={() => {
-                              setPublicationChoice("now");
-                            }}
-                          />{" "}
-                          {t("news:messages.publishNow", {
-                            defaultValue: "Publish now",
-                          })}
-                        </label>
-                        <label>
-                          <input
-                            type="radio"
-                            name="publication-choice"
-                            value="schedule"
-                            checked={publicationChoice === "schedule"}
-                            onChange={() => {
-                              setPublicationChoice("schedule");
-                            }}
-                          />{" "}
-                          {t("news:messages.schedule", {
-                            defaultValue: "Schedule",
-                          })}
-                        </label>
-                      </fieldset>
-                      <div
-                        className="catalog-actions"
-                        hidden={publicationChoice !== "now"}
-                      >
-                        <Action
-                          variant="primary"
-                          disabled={
-                            !confirm ||
-                            previewed !== saved.revision_id ||
-                            saved.state === "archived"
-                          }
-                          onClick={() => {
-                            void mutate("publish");
-                          }}
-                        >
-                          {t("editor.publishSavedRevisionNow", {
-                            defaultValue: "Publish saved revision now",
-                          })}
-                        </Action>
-                      </div>
-                      <div hidden={publicationChoice !== "schedule"}>
-                        <Text
-                          name="at"
-                          label={t("editor.publishAtUTC", {
-                            defaultValue: "Publish at · UTC",
-                          })}
-                          type="datetime-local"
-                          help={t(
-                            "editor.enterUTCNotYourLocalTimezoneScheduling",
+                      <RefreshIcon />
+                      {t("editor.refreshPublicationState", {
+                        defaultValue: "Refresh publication state",
+                      })}
+                    </SmallButton>
+                    <Link
+                      className="ui-link staff-small news-tasks-link"
+                      to="/admin/jobs?kind=news.publish"
+                    >
+                      {t("editor.reviewArticleBackgroundTasks", {
+                        defaultValue: "Review article background tasks",
+                      })}
+                    </Link>
+                  </div>
+                  {publication.publishable && (
+                    <PublishingChecklist
+                      saved={saved}
+                      previewed={previewIssues.revision === saved.revision_id}
+                      onReady={setReady}
+                    />
+                  )}
+                  {publication.open && !publication.publishable && (
+                    <p className="staff-small staff-muted">
+                      {t("publication.publishedRevision", {
+                        defaultValue:
+                          "The published article is revision {{version}}. Save a new revision to publish changes.",
+                        version: formatNumber(saved.version),
+                      })}
+                    </p>
+                  )}
+                  {dirty && (
+                    <Note tone="info">
+                      {t("editor.saveYourDraftBeforeMakingAPublication", {
+                        defaultValue:
+                          "Save your draft before making a publication change.",
+                      })}
+                    </Note>
+                  )}
+                  {/* Outside the locked group: its Refresh must stay usable. */}
+                  {dirty && result}
+                  <fieldset
+                    className="content-editor-part"
+                    aria-label={t("news:messages.savedRevision", {
+                      defaultValue: "Saved revision {{version}}",
+                      version: formatNumber(saved.version),
+                    })}
+                    disabled={blocked || dirty}
+                  >
+                    <fieldset className="content-editor-part" disabled={busy}>
+                      <div ref={approval}>
+                        <Check
+                          name="confirm"
+                          label={t(
+                            "editor.iPreviewedAndApproveThisExactSaved",
                             {
                               defaultValue:
-                                "Enter UTC, not your local timezone. Scheduling replaces any earlier schedule.",
+                                "I previewed and approve this exact saved revision and publication change",
                             },
                           )}
-                          value={at}
-                          change={setAt}
+                          value={confirm}
+                          change={(checked) => {
+                            setConfirm(checked);
+                            setNeedsTick(false);
+                          }}
                         />
-                        <Action
-                          variant="primary"
-                          disabled={
-                            !confirm ||
-                            !at ||
-                            previewed !== saved.revision_id ||
-                            saved.state === "archived"
-                          }
-                          onClick={() => {
-                            void mutate("schedule");
-                          }}
-                        >
-                          {t("editor.scheduleSavedRevision", {
-                            defaultValue: "Schedule saved revision",
-                          })}
-                        </Action>
                       </div>
-                      <ArticleGroup
-                        title={t("editor.lifecycleScheduleControls", {
-                          defaultValue: "Lifecycle & schedule controls",
-                        })}
-                        summary={t("news:messages.lifecycleSummary", {
-                          defaultValue: "{{state}} · {{schedule}}",
-                          state:
-                            saved.state === "published"
-                              ? t("news:copy.publishedArticle", {
-                                  defaultValue: "Published article",
-                                })
-                              : saved.state === "archived"
-                                ? t("news:copy.archivedArticle", {
-                                    defaultValue: "Archived article",
-                                  })
-                                : t("news:copy.privateDraft", {
-                                    defaultValue: "Private draft",
+                      {canPublish && (
+                        <>
+                          <div className="news-editor-choice">
+                            <span className="staff-label" aria-hidden="true">
+                              {t("editor.publicationChoice", {
+                                defaultValue: "Publication choice",
+                              })}
+                            </span>
+                            <SegmentedControl
+                              label={t("editor.publicationChoice", {
+                                defaultValue: "Publication choice",
+                              })}
+                              value={publicationChoice}
+                              options={[
+                                {
+                                  value: "now",
+                                  label: t("news:messages.publishNow", {
+                                    defaultValue: "Publish now",
                                   }),
-                          schedule: saved.scheduled_revision
-                            ? t("news:messages.publicationScheduled", {
-                                defaultValue: "Publication scheduled",
-                              })
-                            : t("news:messages.noActiveSchedule", {
-                                defaultValue: "No active schedule",
-                              }),
-                        })}
-                      >
-                        <p>
-                          {t(
-                            "editor.unpublishingOrArchivingRemovesPublicReadingSearch",
-                            {
-                              defaultValue:
-                                "Unpublishing or archiving removes public reading, search and sitemap access. Old URLs only redirect while an article is published.",
-                            },
-                          )}
-                        </p>
-                        <div className="catalog-actions">
-                          <Action
-                            disabled={!confirm || !saved.scheduled_revision}
-                            onClick={() => {
-                              void mutate("unschedule");
-                            }}
-                          >
-                            {t("editor.cancelScheduledPublication", {
-                              defaultValue: "Cancel scheduled publication",
-                            })}
-                          </Action>
-                          <Action
-                            disabled={
-                              !confirm ||
-                              (!saved.current_revision &&
-                                !saved.scheduled_revision)
-                            }
-                            onClick={() => {
-                              void mutate("unpublish");
-                            }}
-                          >
-                            {t("editor.unpublishArticle", {
-                              defaultValue: "Unpublish article",
-                            })}
-                          </Action>
-                          <Action
-                            disabled={!confirm}
-                            onClick={() => {
-                              void mutate(
-                                saved.state === "archived"
-                                  ? "restore"
-                                  : "archive",
-                              );
-                            }}
-                          >
-                            {saved.state === "archived"
-                              ? t("news:copy.restoreAsPrivateDraft", {
-                                  defaultValue: "Restore as private draft",
-                                })
-                              : t("news:copy.archiveAndRemovePublicArticle", {
-                                  defaultValue:
-                                    "Archive and remove public article",
+                                },
+                                {
+                                  value: "schedule",
+                                  label: t("news:messages.schedule", {
+                                    defaultValue: "Schedule",
+                                  }),
+                                },
+                              ]}
+                              onChange={(choice) => {
+                                setPublicationChoice(choice);
+                                setConfirm(false);
+                                setNeedsTick(false);
+                                setNeedsTime(false);
+                                setError(null);
+                              }}
+                            />
+                          </div>
+                          {publicationChoice === "schedule" && (
+                            <div className="staff-field-narrow" ref={time}>
+                              <Text
+                                name="at"
+                                error={
+                                  needsTime
+                                    ? t("publication.chooseTime", {
+                                        defaultValue: "Choose a date and time.",
+                                      })
+                                    : undefined
+                                }
+                                label={t("editor.publishAtUTC", {
+                                  defaultValue: "Publish at · UTC",
                                 })}
-                          </Action>
-                        </div>
-                      </ArticleGroup>
+                                type="datetime-local"
+                                help={t(
+                                  "editor.enterUTCNotYourLocalTimezoneScheduling",
+                                  {
+                                    defaultValue:
+                                      "Enter UTC, not your local timezone. Scheduling replaces any earlier schedule.",
+                                  },
+                                )}
+                                value={at}
+                                change={(next) => {
+                                  setAt(next);
+                                  setNeedsTime(false);
+                                }}
+                              />
+                            </div>
+                          )}
+                        </>
+                      )}
                     </fieldset>
-                    {dirty && (
-                      <p>
-                        {t("editor.saveYourDraftBeforeMakingAPublication", {
-                          defaultValue:
-                            "Save your draft before making a publication change.",
+                    {!dirty && !lifecycle && result}
+                    {!canPublish ? null : publicationChoice === "now" ? (
+                      <Button
+                        type="button"
+                        className="btn"
+                        disabled={busy && running !== "publish"}
+                        busy={running === "publish"}
+                        busyLabel={t("editor.publishing", {
+                          defaultValue: "Publishing…",
                         })}
-                      </p>
+                        onClick={approve("publish")}
+                      >
+                        {t("editor.publishSavedRevisionNow", {
+                          defaultValue: "Publish saved revision now",
+                        })}
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        className="btn"
+                        disabled={busy && running !== "schedule"}
+                        busy={running === "schedule"}
+                        busyLabel={saving}
+                        onClick={approve("schedule")}
+                      >
+                        {t("editor.scheduleSavedRevision", {
+                          defaultValue: "Schedule saved revision",
+                        })}
+                      </Button>
                     )}
-                  </section>
-                )}
-                {section === "history" && (
-                  <ArticleHistory id={row.id} version={saved.version} />
-                )}
-              </>
-            )}
+                    <hr />
+                    <LifecycleControls
+                      state={publication}
+                      disabled={busy}
+                      approve={approve}
+                    />
+                    {!dirty && lifecycle && result}
+                  </fieldset>
+                </div>
+              ) : (
+                <>
+                  {!!error && result}
+                  <ArticleHistory
+                    id={row.id}
+                    version={saved.version}
+                    game={row.game_name}
+                  />
+                </>
+              )
+            }
           </RecordShell>
         </div>
       </FieldValidation.Provider>
-    </div>
-  );
-}
-function SavedPreview({
-  id,
-  revision,
-  onReady,
-}: {
-  id: string;
-  revision: string;
-  onReady?: (revision: string, issues: FieldIssue[]) => void;
-}) {
-  const { t } = useI18n("news");
-  const r = useResource(
-    `/admin/news/${id}/preview?revision=${encodeURIComponent(revision)}`,
-    previewSchema,
-  );
-  useEffect(() => {
-    if (r.data && !r.loading && !r.error) onReady?.(revision, r.data.issues);
-  }, [r.data, r.loading, r.error, revision, onReady]);
-  return (
-    <>
-      <ErrorNotice error={r.error} />
-      {r.loading && (
-        <p role="status">
-          {t("editor.loadingSavedPreview", {
-            defaultValue: "Loading saved preview…",
-          })}
-        </p>
-      )}
-      {!!r.error && (
-        <Action onClick={r.reload}>
-          {t("editor.retryPreview", { defaultValue: "Retry preview" })}
-        </Action>
-      )}
-      {r.data && (
-        <>
-          {!onReady && <ArticleIssues issues={r.data.issues} />}
-          <ArticleContent value={r.data.definition} privateVideos />
-        </>
-      )}
-    </>
-  );
-}
-function ArticleHistory({ id, version }: { id: string; version: number }) {
-  const { t, locale, formatNumber, formatDate } = useI18n("news");
-  const [before, setBefore] = useState(0);
-  const r = useResource(
-    `/admin/news/${id}/history?before=${String(before)}&current=${String(version)}`,
-    historySchema,
-  );
-  const [revision, setRevision] = useState("");
-  return (
-    <>
-      <h2 className="section-heading">
-        {t("editor.revisionPublicationHistory", {
-          defaultValue: "Revision & publication history",
-        })}
-      </h2>
-      <ErrorNotice error={r.error} />
-      {r.loading && (
-        <p role="status">
-          {t("editor.loadingHistory", { defaultValue: "Loading history…" })}
-        </p>
-      )}
-      {!!r.error && (
-        <Action onClick={r.reload}>
-          {t("editor.retryHistory", { defaultValue: "Retry history" })}
-        </Action>
-      )}
-      <ol className="news-history">
-        {r.data?.items.map((v) => (
-          <li key={v.version}>
-            {t("news:messages.historyEvent", {
-              defaultValue: "Revision {{version}} · {{action}} · {{time}}",
-              version: formatNumber(v.version),
-              action: actionLabel(v.action, t),
-              time:
-                locale === "en"
-                  ? v.at
-                  : formatDate(v.at, {
-                      dateStyle: "medium",
-                      timeStyle: "long",
-                      timeZone: "UTC",
-                    }),
-            })}
-            {v.revision_id && (
-              <Action
-                onClick={() => {
-                  setRevision(v.revision_id);
-                }}
-              >
-                {t("news:messages.previewEvent", {
-                  defaultValue: "Preview revision from event {{version}}",
-                  version: formatNumber(v.version),
-                })}
-              </Action>
-            )}
-          </li>
-        ))}
-      </ol>
-      <div className="catalog-actions">
-        {r.data?.next && (
-          <Action
-            onClick={() => {
-              setBefore(r.data?.next ?? 0);
-            }}
-          >
-            {t("editor.olderHistory", { defaultValue: "Older history" })}
-          </Action>
-        )}
-        {before > 0 && (
-          <Action
-            onClick={() => {
-              setBefore(0);
-            }}
-          >
-            {t("editor.newestHistory", { defaultValue: "Newest history" })}
-          </Action>
-        )}
-      </div>
-      {revision && <SavedPreview id={id} revision={revision} />}
     </>
   );
 }

@@ -11,7 +11,8 @@ import { tabularFigures } from "../ui/tabular-figures";
 import { serviceHref } from "../experience/navigation";
 import { gameGroups, gameState } from "./game-state";
 import { rowPicture } from "./page-pictures";
-import { BoardPicture, StatePill } from "./game-band";
+import { BoardPicture } from "./board-picture";
+import { StatePill } from "./game-band";
 
 type Game = Listing["games"][number];
 

@@ -39,6 +39,14 @@ it.each([401, 403, 404, 429, 503, 500])(
     ).toHaveLength(1);
   },
 );
+it("fetches the picture of a missing page first, the same file it shows", () => {
+  const { container } = show(404);
+  const source = container.querySelector("picture source");
+  const link = document.head.querySelector('link[rel="preload"][as="image"]');
+  expect(link).toHaveAttribute("fetchpriority", "high");
+  expect(link).toHaveAttribute("imagesrcset", source?.getAttribute("srcset"));
+  expect(link).toHaveAttribute("imagesizes", source?.getAttribute("sizes"));
+});
 it.each([401, 403])(
   "sends HTTP %s back to the customer account to check access",
   (status) => {
@@ -62,10 +70,20 @@ it("offers home and all games for a missing storefront page (04 §11)", () => {
     "href",
     "/games",
   );
-  expect(document.querySelector(".system-error-aperture")).toHaveAttribute(
-    "aria-hidden",
-    "true",
-  );
+  // Decorative art behind the words (canvas NotFound).
+  expect(document.querySelector(".not-found img")).toHaveAttribute("alt", "");
+});
+it.each([
+  [401, false],
+  [403, false],
+  [429, true],
+  [500, true],
+  [503, true],
+])("shows HTTP %s in the same section, with art: %s", (status, art) => {
+  show(status);
+  expect(document.querySelector("main.not-found")).not.toBeNull();
+  expect(document.querySelector(".not-found img") !== null).toBe(art);
+  expect(screen.getByText(`Error ${String(status)}`)).toBeVisible();
 });
 it("names the unavailable part of PLAYORA for HTTP 503 with Try again", () => {
   show(503);

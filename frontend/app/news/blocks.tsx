@@ -4,9 +4,10 @@ import { useI18n } from "../i18n/provider";
 import ArtworkUpload from "../artwork/upload";
 import ImageRowEditor from "./image-row-editor";
 import { VideoBlockFields } from "./video-block";
-import { useState, useRef, useContext } from "react";
+import { useState, useRef, useContext, useId } from "react";
+import { Icon } from "../ui/icon";
 import { FieldValidation } from "../ui/form-validation";
-import { Action, Select, Text } from "../catalog/controls";
+import { Select, Text } from "../catalog/controls";
 import { blockKinds, emptyBlock, type Block } from "./model";
 export function BlocksEditor({
   value,
@@ -21,14 +22,17 @@ export function BlocksEditor({
   const { t, locale, formatNumber } = useI18n("news");
   const [keys, setKeys] = useState(() => value.map((_, i) => String(i)));
   const nextKey = useRef(value.length);
+  const ids = useId();
   const validation = useContext(FieldValidation);
   const container = useRef<HTMLElement>(null);
   const focus = (i: number) => {
     requestAnimationFrame(() => {
+      const block = container.current?.querySelector<HTMLElement>(
+        `[data-block-index="${String(i)}"]`,
+      );
       (
-        container.current?.querySelector<HTMLElement>(
-          `[data-block-index="${String(i)}"] input, [data-block-index="${String(i)}"] textarea, [data-block-index="${String(i)}"] button`,
-        ) ??
+        block?.querySelector<HTMLElement>("input, textarea") ??
+        block?.querySelector<HTMLElement>("button:not(:disabled)") ??
         container.current?.querySelector<HTMLElement>('[name="new_block_kind"]')
       )?.focus();
     });
@@ -47,10 +51,7 @@ export function BlocksEditor({
   const label =
     kind === "gallery"
       ? t("news:messages.imageRow", { defaultValue: "image row" })
-      : t("news:messages.kindBlock", {
-          defaultValue: "{{kind}} block",
-          kind: blockLabel(kind, t),
-        });
+      : blockLabel(kind, t);
   return (
     <section
       ref={container}
@@ -58,40 +59,120 @@ export function BlocksEditor({
       data-news-field="blocks"
       tabIndex={-1}
     >
-      {/* D2 (round 29): a section of the record, under its h1. */}
-      <h2 className="section-heading">
+      <h3 className="staff-label">
         {t("blocks.articleBody", { defaultValue: "Article body" })}
-      </h2>
-      <p>
+      </h3>
+      <p className="staff-small staff-muted">
         {t("blocks.addTextImagesVideosOrOtherContent", {
           defaultValue: "Add text, images, videos or other content blocks.",
         })}
       </p>
-      <Select
-        name="new_block_kind"
-        label={t("blocks.newBlockType", { defaultValue: "New block type" })}
-        value={kind}
-        options={blockKinds.map((v) => [
-          v,
-          v === "gallery"
-            ? t("news:copy.imageRowUpTo4Images", {
-                defaultValue: "Image row · up to 4 images",
-              })
-            : blockTitle(v, t),
-        ])}
-        change={(v) => {
-          const selected = blockKinds.find((b) => b === v);
-          if (selected) setKind(selected);
-        }}
-      />
       {value.map((b, i) => (
-        <fieldset
-          className="news-block"
+        <div
+          role="group"
+          className="ui-panel news-block"
           key={keys.at(i) ?? `external-${String(i)}`}
-          name={`blocks.${String(i)}`}
+          aria-labelledby={`${ids}-${String(i)}`}
+          data-news-field={`blocks.${String(i)}`}
           data-block-index={i}
           tabIndex={-1}
         >
+          <div className="content-editor-head">
+            <span className="staff-label" id={`${ids}-${String(i)}`}>
+              {t("news:messages.blockHeading", {
+                defaultValue: "Block {{number}} · {{kind}}",
+                number: formatNumber(i + 1),
+                kind: blockTitle(b.kind, t),
+              })}
+            </span>
+            <span className="news-block-actions">
+              <button
+                type="button"
+                className="btn"
+                data-size="sm"
+                data-variant="quiet"
+                disabled={i === 0}
+                onClick={() => {
+                  const previous = value.at(i - 1);
+                  if (previous) {
+                    setKeys((old) =>
+                      old.map((key, index) =>
+                        index === i - 1
+                          ? (old.at(i) ?? key)
+                          : index === i
+                            ? (old.at(i - 1) ?? key)
+                            : key,
+                      ),
+                    );
+                    change(
+                      value.map((item, index) =>
+                        index === i - 1 ? b : index === i ? previous : item,
+                      ),
+                    );
+                    focus(i - 1);
+                  }
+                }}
+                aria-label={t("news:messages.moveUp", {
+                  defaultValue: "Move block {{number}} up",
+                  number: formatNumber(i + 1),
+                })}
+              >
+                {t("catalog:controls.moveUp", { defaultValue: "Move up" })}
+              </button>
+              <button
+                type="button"
+                className="btn"
+                data-size="sm"
+                data-variant="quiet"
+                disabled={i === value.length - 1}
+                onClick={() => {
+                  const following = value.at(i + 1);
+                  if (following) {
+                    setKeys((old) =>
+                      old.map((key, index) =>
+                        index === i + 1
+                          ? (old.at(i) ?? key)
+                          : index === i
+                            ? (old.at(i + 1) ?? key)
+                            : key,
+                      ),
+                    );
+                    change(
+                      value.map((item, index) =>
+                        index === i + 1 ? b : index === i ? following : item,
+                      ),
+                    );
+                    focus(i + 1);
+                  }
+                }}
+                aria-label={t("news:messages.moveDown", {
+                  defaultValue: "Move block {{number}} down",
+                  number: formatNumber(i + 1),
+                })}
+              >
+                {t("catalog:controls.moveDown", { defaultValue: "Move down" })}
+              </button>
+              <button
+                type="button"
+                className="btn"
+                data-size="sm"
+                // A row removal is a quiet secondary; red is for record-level
+                // actions (#695).
+                data-variant="secondary"
+                onClick={() => {
+                  setKeys((old) => old.filter((_, index) => index !== i));
+                  change(value.filter((_, index) => index !== i));
+                  focus(Math.min(i, value.length - 2));
+                }}
+                aria-label={t("news:messages.removeBlock", {
+                  defaultValue: "Remove block {{number}}",
+                  number: formatNumber(i + 1),
+                })}
+              >
+                {t("catalog:controls.remove", { defaultValue: "Remove" })}
+              </button>
+            </span>
+          </div>
           {validation?.issues
             .filter((v) => v.path === `blocks.${String(i)}`)
             .map((v) => (
@@ -99,15 +180,9 @@ export function BlocksEditor({
                 {fieldIssueMessage(v.message, t, locale)}
               </p>
             ))}
-          <legend>
-            {t("news:messages.blockHeading", {
-              defaultValue: "Block {{number}} · {{kind}}",
-              number: formatNumber(i + 1),
-              kind: blockTitle(b.kind, t),
-            })}
-          </legend>
           {!["list", "image", "video"].includes(b.kind) && (
             <Text
+              dir="auto"
               name={`blocks.${String(i)}.text`}
               label={
                 b.kind === "gallery"
@@ -159,47 +234,72 @@ export function BlocksEditor({
             />
           )}
           {b.kind === "image" && (
-            <>
+            <div className="news-media">
               <ArtworkUpload
                 purpose="inline"
-                name={`blocks.${String(i)}.url`}
-                pathLabel={t("news:messages.localImagePath", {
-                  defaultValue: "Local image path",
-                })}
+                name={`blocks.${String(i)}.upload`}
+                pathLabel=""
+                pathEntry={false}
                 value={b.url}
                 change={(url) => {
                   update(i, { url });
                 }}
-              />
-              <Text
-                name={`blocks.${String(i)}.alt`}
-                label={t("blocks.imageDescription", {
-                  defaultValue: "Image description",
-                })}
-                value={b.alt}
-                change={(alt) => {
-                  update(i, { alt });
+                slot={{
+                  empty: blockTitle("image", t),
+                  removeName: t("blocks.removeFile", {
+                    defaultValue: "Remove file from block {{number}}",
+                    number: formatNumber(i + 1),
+                  }),
+                  remove: () => {
+                    update(i, { url: "" });
+                  },
                 }}
               />
-              <Text
-                name={`blocks.${String(i)}.source`}
-                label={t("blocks.imageAttributionRights", {
-                  defaultValue: "Image attribution / rights",
-                })}
-                value={b.source}
-                change={(source) => {
-                  update(i, { source });
-                }}
-              />
-              <Text
-                name={`blocks.${String(i)}.text`}
-                label={t("blocks.caption", { defaultValue: "Caption" })}
-                value={b.text}
-                change={(text) => {
-                  update(i, { text });
-                }}
-              />
-            </>
+              <div className="news-media-fields">
+                <Text
+                  name={`blocks.${String(i)}.url`}
+                  label={t("news:messages.localImagePath", {
+                    defaultValue: "Local image path",
+                  })}
+                  dir="ltr"
+                  value={b.url}
+                  change={(url) => {
+                    update(i, { url });
+                  }}
+                />
+                <Text
+                  dir="auto"
+                  name={`blocks.${String(i)}.alt`}
+                  label={t("blocks.imageDescription", {
+                    defaultValue: "Image description",
+                  })}
+                  value={b.alt}
+                  change={(alt) => {
+                    update(i, { alt });
+                  }}
+                />
+                <Text
+                  dir="auto"
+                  name={`blocks.${String(i)}.source`}
+                  label={t("blocks.imageAttributionRights", {
+                    defaultValue: "Image attribution / rights",
+                  })}
+                  value={b.source}
+                  change={(source) => {
+                    update(i, { source });
+                  }}
+                />
+                <Text
+                  dir="auto"
+                  name={`blocks.${String(i)}.text`}
+                  label={t("blocks.caption", { defaultValue: "Caption" })}
+                  value={b.text}
+                  change={(text) => {
+                    update(i, { text });
+                  }}
+                />
+              </div>
+            </div>
           )}
           {b.kind === "video" && (
             <VideoBlockFields
@@ -223,6 +323,7 @@ export function BlocksEditor({
           )}
           {b.kind === "list" && (
             <Text
+              dir="auto"
               label={t("blocks.listItemsOnePerLine", {
                 defaultValue: "List items · one per line",
               })}
@@ -236,6 +337,7 @@ export function BlocksEditor({
           {b.kind === "table" && (
             <>
               <Text
+                dir="auto"
                 label={t("blocks.columnHeadingsOnePerLine", {
                   defaultValue: "Column headings · one per line",
                 })}
@@ -246,6 +348,7 @@ export function BlocksEditor({
                 }}
               />
               <Text
+                dir="auto"
                 label={t("blocks.tableRowsOneRowPerLine", {
                   defaultValue:
                     "Table rows · one row per line, cells separated by |",
@@ -264,118 +367,80 @@ export function BlocksEditor({
               />
             </>
           )}
-          <div className="catalog-actions news-block-actions">
-            <Action
-              variant="secondary"
+          <div className="news-block-insert">
+            <button
+              type="button"
+              className="btn"
+              data-size="sm"
+              data-variant="quiet"
+              id={`${ids}-before-${String(i)}`}
+              aria-labelledby={`${ids}-before-${String(i)} ${ids}-${String(i)}`}
               disabled={value.length >= 100}
               onClick={() => {
                 insert(i);
               }}
             >
-              {t("news:messages.insertBefore", {
-                defaultValue: "Insert {{label}} before block {{number}}",
+              {t("blocks.insertBefore", {
+                defaultValue: "Insert {{label}} before",
                 label,
-                number: formatNumber(i + 1),
               })}
-            </Action>
-            <Action
-              variant="secondary"
+            </button>
+            <button
+              type="button"
+              className="btn"
+              data-size="sm"
+              data-variant="quiet"
+              id={`${ids}-after-${String(i)}`}
+              aria-labelledby={`${ids}-after-${String(i)} ${ids}-${String(i)}`}
               disabled={value.length >= 100}
               onClick={() => {
                 insert(i + 1);
               }}
             >
-              {t("news:messages.insertAfter", {
-                defaultValue: "Insert {{label}} after block {{number}}",
+              {t("blocks.insertAfter", {
+                defaultValue: "Insert {{label}} after",
                 label,
-                number: formatNumber(i + 1),
               })}
-            </Action>
-            <Action
-              variant="secondary"
-              disabled={i === 0}
-              onClick={() => {
-                const previous = value.at(i - 1);
-                if (previous) {
-                  setKeys((old) =>
-                    old.map((key, index) =>
-                      index === i - 1
-                        ? (old.at(i) ?? key)
-                        : index === i
-                          ? (old.at(i - 1) ?? key)
-                          : key,
-                    ),
-                  );
-                  change(
-                    value.map((item, index) =>
-                      index === i - 1 ? b : index === i ? previous : item,
-                    ),
-                  );
-                  focus(i - 1);
-                }
-              }}
-            >
-              {t("news:messages.moveUp", {
-                defaultValue: "Move block {{number}} up",
-                number: formatNumber(i + 1),
-              })}
-            </Action>
-            <Action
-              variant="secondary"
-              disabled={i === value.length - 1}
-              onClick={() => {
-                const following = value.at(i + 1);
-                if (following) {
-                  setKeys((old) =>
-                    old.map((key, index) =>
-                      index === i + 1
-                        ? (old.at(i) ?? key)
-                        : index === i
-                          ? (old.at(i + 1) ?? key)
-                          : key,
-                    ),
-                  );
-                  change(
-                    value.map((item, index) =>
-                      index === i + 1 ? b : index === i ? following : item,
-                    ),
-                  );
-                  focus(i + 1);
-                }
-              }}
-            >
-              {t("news:messages.moveDown", {
-                defaultValue: "Move block {{number}} down",
-                number: formatNumber(i + 1),
-              })}
-            </Action>
-            <Action
-              // A row removal is a quiet secondary; red is for record-level
-              // actions (#695).
-              variant="secondary"
-              onClick={() => {
-                setKeys((old) => old.filter((_, index) => index !== i));
-                change(value.filter((_, index) => index !== i));
-                focus(Math.min(i, value.length - 2));
-              }}
-            >
-              {t("news:messages.removeBlock", {
-                defaultValue: "Remove block {{number}}",
-                number: formatNumber(i + 1),
-              })}
-            </Action>
+            </button>
           </div>
-        </fieldset>
+        </div>
       ))}
-      <Action
-        variant="secondary"
-        disabled={value.length >= 100}
-        onClick={() => {
-          insert(value.length);
-        }}
-      >
-        {t("news:messages.addBlock", { defaultValue: "Add {{label}}", label })}
-      </Action>
+      <div className="submit-row news-block-add">
+        <Select
+          name="new_block_kind"
+          label={t("blocks.newBlockType", { defaultValue: "New block type" })}
+          value={kind}
+          options={blockKinds.map((v) => [
+            v,
+            v === "gallery"
+              ? t("news:copy.imageRowUpTo4Images", {
+                  defaultValue: "Image row · up to 4 images",
+                })
+              : blockTitle(v, t),
+          ])}
+          change={(v) => {
+            const selected = blockKinds.find((b) => b === v);
+            if (selected) setKind(selected);
+          }}
+        />
+        <button
+          type="button"
+          className="btn"
+          data-variant="secondary"
+          disabled={value.length >= 100}
+          onClick={() => {
+            insert(value.length);
+          }}
+        >
+          <Icon name="plus" size="sm" />
+          {t("news:messages.addBlock", { defaultValue: "Add block" })}
+        </button>
+      </div>
+      <p className="staff-small staff-subtle news-block-note">
+        {t("blocks.insertUsesThisType", {
+          defaultValue: "Insert uses this type too.",
+        })}
+      </p>
     </section>
   );
 }

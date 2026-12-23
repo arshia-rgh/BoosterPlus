@@ -39335,6 +39335,14 @@
         "properties": {
           "current": {
             "type": "boolean"
+          },
+          "accounts": {
+            "type": "boolean",
+            "description": "True for a current link of an account alert, which has no offering name."
+          },
+          "label": {
+            "type": "string",
+            "description": "Published package name, returned by inspect while the link is current"
           }
         },
         "required": ["current"]
@@ -41373,6 +41381,48 @@
         },
         "required": ["version", "label", "data", "publish"]
       },
+      "SiteRelease": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A published version in the staff history; by names the publisher to staff only and is empty when the account has no name or is gone.",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["home", "legal", "retention", "notifications"]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483645
+          },
+          "release_id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "version",
+          "release_id",
+          "label",
+          "data",
+          "updated_at",
+          "by"
+        ]
+      },
       "SiteHistory": {
         "type": "object",
         "additionalProperties": false,
@@ -41380,7 +41430,7 @@
           "releases": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/SiteContent"
+              "$ref": "#/components/schemas/SiteRelease"
             },
             "maxItems": 50
           },
@@ -42368,6 +42418,14 @@
               "article_slug": {
                 "type": "string",
                 "maxLength": 100
+              },
+              "article_image": {
+                "type": "string",
+                "description": "News only: the published article's own cover. Omitted when it has none."
+              },
+              "article_image_alt": {
+                "type": "string",
+                "description": "News only: the cover's description."
               },
               "discount": {
                 "$ref": "#/components/schemas/PublicDiscount"
@@ -44698,9 +44756,12 @@
                 "at": {
                   "type": "string",
                   "format": "date-time"
+                },
+                "by": {
+                  "type": "string"
                 }
               },
-              "required": ["version", "action", "revision_id", "at"]
+              "required": ["version", "action", "revision_id", "at", "by"]
             },
             "maxItems": 50
           },

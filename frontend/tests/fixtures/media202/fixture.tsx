@@ -598,7 +598,7 @@ function NewsEditorView({ streaming = false }: { streaming?: boolean }) {
             openGate("news-saved");
           }}
         >
-          Save article draft
+          Save draft
         </button>
         <p role="status">{status}</p>
       </div>

@@ -4,18 +4,16 @@
     "messageUs": "お問い合わせ",
     "email": "メール",
     "backToPLAYORA": "PLAYORAに戻る",
-    "aQuestionBeforeYouStartHelpWith": "開始前のご質問、ご注文に関するサポート、ログインの問題はこちら。",
     "supportHours": "サポート時間：{{hours}}",
-    "orderQuestionsSharedProofAndRepliesFrom": "注文に関するご質問、共有した証拠、チームからの返信は、非公開メッセージにまとめて保管されます。",
     "goToYourMessages": "メッセージへ",
-    "ifYouReNotSignedInYouLlSign": "ログインが必要な場合は、ログイン後にメッセージ画面が開きます。",
     "otherWays": "その他の連絡方法",
     "openChannel": "{{name}}でPLAYORAを開く（新しいタブで開きます）",
-    "opensInANewTab": "新しいタブで開きます",
     "linkNotAvailableYet": "リンクはまだありません",
     "canTSignIn": "ログインできませんか？",
-    "emailUsWithAShortDescriptionOf": "可能であればアカウントのメールアドレスから、問題の概要をお送りください。パスワード、認証アプリのコード、リカバリーコードは絶対に記載しないでください。",
-    "emailForAccountAccess": "アカウントへのアクセスについてメールする"
+    "emailForAccountAccess": "アカウントへのアクセスについてメールする",
+    "chatWithSupport": "サポートとチャット",
+    "fastestWay": "最も早い方法です。メッセージはアカウントとご注文に紐づけて保管されます。",
+    "accountAccessHelp": "アカウントのメールアドレスからご連絡ください。再びログインできるようサポートします。パスワード、認証アプリのコード、リカバリーコードは絶対に記載しないでください。"
   },
   "contentFields": {
     "newQuestion": "新しい質問",
@@ -66,7 +64,8 @@
     "availabilityEmailIntroduction": "提供状況メールの導入文",
     "emailFooter": "メールのフッター",
     "publishingNewTermsRequiresTheNewVersion": "新しい規約を公開すると、利用者は次回ログイン時と新しい注文に同意する際に、新規約に同意する必要があります。既存の契約には、すでに同意した版が引き続き適用されます。",
-    "approvedAccountTermsAndPrivacyText": "承認済みのアカウント規約とプライバシー文書"
+    "approvedAccountTermsAndPrivacyText": "承認済みのアカウント規約とプライバシー文書",
+    "scheduledEmailsRemainInEnglish": "予約配信メールは英語のままです。"
   },
   "contentLabels": {
     "home": "ホーム",
@@ -195,7 +194,6 @@
     "reviewSavedRevision": "保存済み改訂を確認",
     "unsavedChangesAreNotInThisPreview": "未保存の変更はこのプレビューに含まれません。「編集」に戻って先に保存してください。",
     "publishThisExactSavedRevision": "この保存済み改訂をそのまま公開",
-    "iReviewedThisSavedContentPreview": "この保存済み内容のプレビューを確認しました",
     "uniquePublishedVersion": "一意の公開バージョン",
     "iReviewedTheCompleteContentAndApprove": "すべての内容を確認し、公開を承認します。",
     "publishReviewedContent": "確認済み内容を公開",
@@ -205,8 +203,12 @@
     "nextHistoryPage": "履歴の次のページ",
     "contentCouldNotBeRefreshedYourOrdinary": "内容を更新できませんでした。通常の下書きは保持され、アクセス権を確認できるまで非表示になります。",
     "checkContentAccess": "内容へのアクセスを確認",
-    "unsavedStatus": " · 未保存の変更",
-    "savedStatus": " · 下書き保存済み"
+    "unsavedChanges": "未保存の変更",
+    "draftSaved": "下書き保存済み",
+    "saving": "保存しています…",
+    "publishing": "公開しています…",
+    "owner": "オーナー",
+    "versionHint": "64文字以内。まだ使われていないバージョン名を入力してください。"
   },
   "homeEditor": {
     "sections": {
@@ -218,47 +220,25 @@
       "story": "ストーリーと画像",
       "featured": "おすすめの商品・サービス"
     },
-    "homepageSection": "ホームページのセクション",
     "homepageEditingSections": "ホームページの編集セクション"
   },
   "howItWorks": {
-    "sections": {
-      "selling": {
-        "title": "販売",
-        "lead": "アカウントの販売は、PLAYORAチームによる非公開の審査から始まります。",
-        "point1": "必要な情報とメディアを添えて、非公開でアカウントを提出します。",
-        "point2": "チームが確認し、価格、手数料、支払時期を記載したオファーをお送りします。",
-        "point3": "条件にご納得いただけた場合のみ、オファーを承諾してください。"
-      },
-      "paying": {
-        "title": "支払い",
-        "lead": "PLAYORAウォレットからUSDで支払います。",
-        "point1": "NOWPaymentsを通じて暗号資産でウォレットにチャージします。",
-        "point2": "チャージの確認後、利用可能残高から注文の支払いができます。",
-        "point3": "ウォレットで各支払いを確認し、出金も申請できます。"
-      },
-      "safety": {
-        "title": "安全性",
-        "lead": "注文から納品まで、非公開情報は保護されます。",
-        "point1": "ゲームのログイン情報は、注文チャットの保護されたフォームでのみ共有します。",
-        "point2": "重要な操作では、コードによる本人確認をお願いします。"
-      },
-      "refunds": {
-        "title": "返金",
-        "lead": "返金と出品者への支払いは、注文時に同意した条件に従います。",
-        "point1": "返金についてのお問い合わせは、注文の「ヘルプ」からどうぞ。"
-      }
-    },
     "questions": "よくある質問",
     "contactPLAYORA": "PLAYORAに問い合わせる",
     "howPLAYORAWorksPLAYORA": "ご利用の流れ — PLAYORA",
     "howPLAYORAWorks": "PLAYORAの仕組み",
-    "chooseYourGameReviewTheDetailsAnd": "各サービスの利用条件は、申し込み前に確認できます。購入・支払い・売却の流れをご案内します。",
-    "privateQuestions": "注文に関する非公開のご質問は、アカウントのメッセージをご利用ください。",
-    "emailLabel": "メール：",
     "chooseYourGame": "ゲームを選ぶ",
     "termsAndPolicies": "規約とポリシー",
-    "howBuyingWorks": "購入の流れ"
+    "howBuyingWorks": "購入の流れ",
+    "lead": "欲しいものを選び、必要な情報を入力し、内容を確認してウォレットで支払います。その後は、注文チャットで進行状況を一つずつ確認できます。",
+    "refunds": {
+      "question": "返金はどのように行われますか？",
+      "answer": "返金と出品者への支払いは、注文時に同意した条件に従います。返金についてのお問い合わせは、注文の「ヘルプ」からどうぞ。"
+    },
+    "selling": {
+      "question": "自分のアカウントはどうすれば売れますか？",
+      "answer": "アカウントの販売は、PLAYORAチームによる非公開の審査から始まります。必要な情報とメディアを添えて、非公開でアカウントを提出します。チームが確認し、価格、手数料、支払時期を記載したオファーをお送りします。条件にご納得いただけた場合のみ、オファーを承諾してください。"
+    }
   },
   "policyDocument": {
     "updated": "更新 <time/>",
@@ -268,10 +248,12 @@
     "accountTerms": "アカウント規約",
     "developmentPreviewAccountTerms": "開発プレビューのアカウント規約",
     "accountTermsAndPrivacy": "アカウント規約とプライバシー",
-    "version": "バージョン：{{version}}",
+    "version": "バージョン：<version/>",
     "printThisPolicy": "このポリシーを印刷",
-    "requestedVersion": "指定された合意のバージョンを表示しています。<current>現在公開されているバージョンを読む</current>。新しいバージョンを閲覧しても、同意済みの合意は変更されません。",
-    "policyContents": "ポリシーの目次"
+    "document": "文書",
+    "olderVersion": "以前のバージョンを表示しています。新しいバージョンが出ても、すでに同意した内容は変わりません。",
+    "onThisPage": "このページの内容",
+    "readTheCurrentVersion": "現在のバージョンを読む"
   },
   "policyError": {
     "contactSupport": "サポートに連絡",
@@ -285,11 +267,6 @@
     "currentPolicy": "現在のポリシー",
     "allTermsPolicies": "すべての規約とポリシー"
   },
-  "policyText": {
-    "contentsTitle": "目次",
-    "jumpToAPolicySection": "ポリシーのセクションへ移動",
-    "contents_other": "目次 · {{countLabel}}セクション"
-  },
   "validation": {
     "dayRange": "1～366日の整数を入力してください。",
     "sampleRange": "5～1,000,000件の整数を入力してください。",
@@ -302,7 +279,7 @@
     "maximum": "{{maximum, number(useGrouping: false)}}文字以内で入力してください。",
     "sections": "{{maximum, number(useGrouping: false)}}セクション以内にしてください。",
     "option": "この値を確認し、対応する選択肢を選んでください。",
-    "review": "以下の内容フィールドを確認してください。下書きの変更は残っています。",
+    "review": "印の付いた項目を確認してください。下書きの変更は残っています。",
     "meaningfulRange": "意味のある文章を{{minimum, number(useGrouping: false)}}～{{maximum, number(useGrouping: false)}}文字で入力してください。制御文字は使用できません。",
     "characterRange": "{{minimum, number(useGrouping: false)}}～{{maximum, number(useGrouping: false)}}文字で入力してください。制御文字は使用できません。",
     "email": "有効なメールアドレスを入力するか、空欄にしてください。",

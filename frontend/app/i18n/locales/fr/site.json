@@ -4,18 +4,16 @@
     "messageUs": "Nous écrire",
     "email": "E-mail",
     "backToPLAYORA": "Retour à PLAYORA",
-    "aQuestionBeforeYouStartHelpWith": "Une question avant de commencer, de l’aide pour une commande ou un problème de connexion.",
     "supportHours": "Horaires de l’assistance : {{hours}}",
-    "orderQuestionsSharedProofAndRepliesFrom": "Les questions sur vos commandes, les preuves partagées et les réponses de l’équipe restent réunies dans vos messages privés.",
     "goToYourMessages": "Accéder à vos messages",
-    "ifYouReNotSignedInYouLlSign": "Si vous devez vous connecter, vos messages s’ouvriront après la connexion.",
     "otherWays": "Autres moyens",
     "openChannel": "Ouvrir PLAYORA sur {{name}} (nouvel onglet)",
-    "opensInANewTab": "S’ouvre dans un nouvel onglet",
     "linkNotAvailableYet": "Lien pas encore disponible",
     "canTSignIn": "Impossible de vous connecter ?",
-    "emailUsWithAShortDescriptionOf": "Écrivez-nous une brève description du problème, depuis l’adresse de votre compte si possible. N’incluez jamais de mots de passe, de codes d’authentification ou de récupération.",
-    "emailForAccountAccess": "Écrire pour l’accès au compte"
+    "emailForAccountAccess": "Écrire pour l’accès au compte",
+    "chatWithSupport": "Discuter avec l’assistance",
+    "fastestWay": "Le moyen le plus rapide. Vos messages restent liés à votre compte et à vos commandes.",
+    "accountAccessHelp": "Écrivez-nous depuis l’adresse de votre compte et nous vous aiderons à y accéder de nouveau. N’incluez jamais de mots de passe, de codes d’authentification ou de récupération."
   },
   "contentFields": {
     "newQuestion": "Nouvelle question",
@@ -66,7 +64,8 @@
     "availabilityEmailIntroduction": "Introduction de l’e-mail de disponibilité",
     "emailFooter": "Pied de page de l’e-mail",
     "publishingNewTermsRequiresTheNewVersion": "Après la publication de nouvelles conditions, les utilisateurs doivent les accepter à leur prochaine connexion et lorsqu’ils acceptent une nouvelle commande. Les accords existants conservent la version déjà acceptée.",
-    "approvedAccountTermsAndPrivacyText": "Texte approuvé des conditions de compte et de confidentialité"
+    "approvedAccountTermsAndPrivacyText": "Texte approuvé des conditions de compte et de confidentialité",
+    "scheduledEmailsRemainInEnglish": "Les e-mails programmés restent en anglais."
   },
   "contentLabels": {
     "home": "Accueil",
@@ -195,7 +194,6 @@
     "reviewSavedRevision": "Vérifier la révision enregistrée",
     "unsavedChangesAreNotInThisPreview": "Les modifications non enregistrées ne figurent pas dans cet aperçu. Revenez à Rédiger et enregistrez-les d’abord.",
     "publishThisExactSavedRevision": "Publier cette révision enregistrée exacte",
-    "iReviewedThisSavedContentPreview": "J’ai vérifié cet aperçu du contenu enregistré",
     "uniquePublishedVersion": "Version publiée unique",
     "iReviewedTheCompleteContentAndApprove": "J’ai vérifié l’intégralité du contenu et j’approuve sa publication.",
     "publishReviewedContent": "Publier le contenu vérifié",
@@ -205,8 +203,12 @@
     "nextHistoryPage": "Page suivante de l’historique",
     "contentCouldNotBeRefreshedYourOrdinary": "Impossible d’actualiser le contenu. Votre brouillon ordinaire est conservé et masqué jusqu’à la vérification de l’accès.",
     "checkContentAccess": "Vérifier l’accès au contenu",
-    "unsavedStatus": " · Modifications non enregistrées",
-    "savedStatus": " · Brouillon enregistré"
+    "unsavedChanges": "Modifications non enregistrées",
+    "draftSaved": "Brouillon enregistré",
+    "saving": "Enregistrement…",
+    "publishing": "Publication…",
+    "owner": "Propriétaire",
+    "versionHint": "64 caractères maximum. Utilisez une version qui n’a jamais servi."
   },
   "homeEditor": {
     "sections": {
@@ -218,47 +220,25 @@
       "story": "Récit et visuels",
       "featured": "Offres mises en avant"
     },
-    "homepageSection": "Section de la page d’accueil",
     "homepageEditingSections": "Sections d’édition de la page d’accueil"
   },
   "howItWorks": {
-    "sections": {
-      "selling": {
-        "title": "Vendre",
-        "lead": "La vente d’un compte commence par un examen privé réalisé par l’équipe PLAYORA.",
-        "point1": "Soumettez le compte en privé avec les informations et médias demandés.",
-        "point2": "Notre équipe l’examine et envoie une offre précisant le prix, les frais et le calendrier de paiement.",
-        "point3": "N’acceptez l’offre que si ses conditions vous conviennent."
-      },
-      "paying": {
-        "title": "Payer",
-        "lead": "Vous payez en USD depuis votre portefeuille PLAYORA.",
-        "point1": "Rechargez votre portefeuille en crypto via NOWPayments.",
-        "point2": "Une fois le rechargement confirmé, payez vos commandes avec votre solde disponible.",
-        "point3": "Suivez chaque paiement dans votre portefeuille et demandez-y un retrait."
-      },
-      "safety": {
-        "title": "Sécurité",
-        "lead": "Les informations privées restent protégées de la commande à la livraison.",
-        "point1": "Les identifiants de jeu passent uniquement par les formulaires protégés du chat de votre commande.",
-        "point2": "Les actions sensibles demandent un code pour confirmer votre identité."
-      },
-      "refunds": {
-        "title": "Remboursements",
-        "lead": "Les remboursements et paiements aux vendeurs suivent les conditions acceptées avec la commande.",
-        "point1": "Pour toute question sur un remboursement, utilisez Aide dans la commande."
-      }
-    },
     "questions": "Questions",
     "contactPLAYORA": "Contacter PLAYORA",
     "howPLAYORAWorksPLAYORA": "Comment ça marche — PLAYORA",
     "howPLAYORAWorks": "Comment fonctionne PLAYORA",
-    "chooseYourGameReviewTheDetailsAnd": "Chaque service présente ses conditions avant que vous vous engagiez. Voici comment acheter, payer ou vendre.",
-    "privateQuestions": "Utilisez les messages de votre compte pour les questions privées sur vos commandes.",
-    "emailLabel": "E-mail :",
     "chooseYourGame": "Choisissez votre jeu",
     "termsAndPolicies": "Conditions et politiques",
-    "howBuyingWorks": "Comment acheter"
+    "howBuyingWorks": "Comment acheter",
+    "lead": "Choisissez ce que vous voulez, ajoutez vos informations, vérifiez et payez avec votre portefeuille. Suivez ensuite chaque étape dans le chat de votre commande.",
+    "refunds": {
+      "question": "Comment fonctionnent les remboursements ?",
+      "answer": "Les remboursements et paiements aux vendeurs suivent les conditions acceptées avec la commande. Pour toute question sur un remboursement, utilisez Aide dans la commande."
+    },
+    "selling": {
+      "question": "Comment vendre mon compte ?",
+      "answer": "La vente d’un compte commence par un examen privé réalisé par l’équipe PLAYORA. Soumettez le compte en privé avec les informations et médias demandés. Notre équipe l’examine et envoie une offre précisant le prix, les frais et le calendrier de paiement. N’acceptez l’offre que si ses conditions vous conviennent."
+    }
   },
   "policyDocument": {
     "updated": "Mis à jour <time/>",
@@ -268,10 +248,12 @@
     "accountTerms": "Conditions du compte",
     "developmentPreviewAccountTerms": "Aperçu de développement des conditions du compte",
     "accountTermsAndPrivacy": "Conditions du compte et confidentialité",
-    "version": "Version : {{version}}",
+    "version": "Version : <version/>",
     "printThisPolicy": "Imprimer cette politique",
-    "requestedVersion": "Vous lisez la version demandée de l’accord. <current>Lire la version actuellement publiée</current>. Consulter une version plus récente ne modifie pas l’accord que vous avez accepté.",
-    "policyContents": "Sommaire de la politique"
+    "document": "Document",
+    "olderVersion": "Vous lisez une version antérieure. Une version plus récente ne modifie pas un accord que vous avez déjà accepté.",
+    "onThisPage": "Sur cette page",
+    "readTheCurrentVersion": "Lire la version actuelle"
   },
   "policyError": {
     "contactSupport": "Contacter l’assistance",
@@ -285,13 +267,6 @@
     "currentPolicy": "Politique actuelle",
     "allTermsPolicies": "Toutes les conditions et politiques"
   },
-  "policyText": {
-    "contentsTitle": "Sommaire",
-    "jumpToAPolicySection": "Aller à une section de la politique",
-    "contents_one": "Sommaire · {{countLabel}} section",
-    "contents_many": "Sommaire · {{countLabel}} sections",
-    "contents_other": "Sommaire · {{countLabel}} sections"
-  },
   "validation": {
     "dayRange": "Saisissez un nombre entier de 1 à 366 jours.",
     "sampleRange": "Saisissez un nombre entier de 5 à 1 000 000 enregistrements.",
@@ -304,7 +279,7 @@
     "maximum": "Utilisez au maximum {{maximum, number(useGrouping: false)}} caractères.",
     "sections": "Utilisez au maximum {{maximum, number(useGrouping: false)}} sections.",
     "option": "Vérifiez cette valeur et choisissez une option prise en charge.",
-    "review": "Vérifiez les champs de contenu ci-dessous. Vos modifications de brouillon sont toujours là.",
+    "review": "Vérifiez les champs signalés. Vos modifications de brouillon sont toujours là.",
     "meaningfulRange": "Utilisez de {{minimum, number(useGrouping: false)}} à {{maximum, number(useGrouping: false)}} caractères de texte pertinent, sans caractères de contrôle.",
     "characterRange": "Utilisez de {{minimum, number(useGrouping: false)}} à {{maximum, number(useGrouping: false)}} caractères, sans caractères de contrôle.",
     "email": "Saisissez une adresse e-mail valide ou laissez vide.",

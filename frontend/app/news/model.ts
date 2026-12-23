@@ -117,6 +117,7 @@ export const historySchema = z.object({
       action: z.string(),
       revision_id: z.string(),
       at: z.string(),
+      by: z.string(),
     }),
   ),
   next: z.number().int(),

@@ -63,7 +63,7 @@ const router = createBrowserRouter([
               <PageTitleProvider>
                 {/* The real route's Identity frame renders the page header,
                     which carries the admin's small-screen editing note. */}
-                <PageHeader title="Article editor" />
+                <PageHeader title="Article editor" afterSlot />
                 <ArticleEditor />
               </PageTitleProvider>
             </main>

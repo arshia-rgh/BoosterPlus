@@ -1,0 +1,33 @@
+/* Stop availability emails (card #563): the canvas Unsubscribe board. */
+@layer features {
+  .unsubscribe-page {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-5);
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: 640px;
+    margin-inline: auto;
+    padding: 72px var(--wrap-margin) 0;
+  }
+  .unsubscribe-page :is(h1, p) {
+    margin: 0;
+  }
+  .unsubscribe-page > .ui-note {
+    align-self: stretch;
+  }
+  .unsubscribe-lead {
+    color: var(--text-muted);
+    font-size: var(--fs-lead);
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+  .unsubscribe-alerts {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-h-md);
+    /* The board's line sits 20 px below; the 44 px target takes its air. */
+    margin-block: -10px;
+  }
+}

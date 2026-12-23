@@ -95,9 +95,21 @@ func TestArticleRevisionsAuthorityAndPublication(t *testing.T) {
 	if _, e = s.Preview(ctx, f.admin, row.ID, second); e != nil {
 		t.Fatal("lost correction history", e)
 	}
+	if _, e = f.auth.client.User.UpdateOneID(f.admin.User.ID).SetStaffAlias("  Synthetic   Editor ").Save(ctx); e != nil {
+		t.Fatal(e)
+	}
 	history, e := s.History(ctx, f.admin, row.ID, 0)
 	if e != nil || len(history.Items) != 7 {
 		t.Fatal("history", len(history.Items), e)
+	}
+	for _, item := range history.Items {
+		if item.By != "Synthetic Editor" {
+			t.Fatal("history names", item)
+		}
+	}
+	// Names are for staff who can open this history, and nobody else.
+	if _, e = s.History(ctx, f.buyer, row.ID, 0); e == nil {
+		t.Fatal("customer read the article history")
 	}
 }
 func TestArticleSchedulePinnedRevisionCancellationAndReplay(t *testing.T) {
@@ -271,6 +283,9 @@ func TestArticlePublicSearchCorrectionsAndUnpublish(t *testing.T) {
 		}
 	}
 	saveDiscovery(t, f, config)
+	if _, e := f.auth.client.User.UpdateOneID(f.admin.User.ID).SetStaffAlias("Synthetic Editor").Save(ctx); e != nil {
+		t.Fatal(e)
+	}
 	row, e := s.Create(ctx, f.admin, f.game.ID, d)
 	if e != nil {
 		t.Fatal(e)
@@ -299,6 +314,11 @@ func TestArticlePublicSearchCorrectionsAndUnpublish(t *testing.T) {
 	page, e = s.Browse(ctx, f.game.Slug, news.Filters{Kind: "guide", Search: "Synthetic"})
 	if e != nil || len(page.Items) != 1 || len(page.Items[0].Definition.Blocks) != 0 {
 		t.Fatal("public summaries", e)
+	}
+	// Neither the public article nor the list names the staff behind it.
+	raw, e := json.Marshal([]any{public, page})
+	if e != nil || strings.Contains(string(raw), "Synthetic Editor") || strings.Contains(string(raw), f.admin.User.ID) {
+		t.Fatal("public news names staff", e)
 	}
 	row, e = s.Change(ctx, f.admin, row.ID, "publish", news.Change{Version: row.Version, RevisionID: row.RevisionID})
 	if e != nil {
@@ -334,6 +354,7 @@ func TestArticlePromotionAndSitemapOnlyUseCurrentPublication(t *testing.T) {
 	s := articleStore(f)
 	ctx := t.Context()
 	d := articleDefinition()
+	d.Asset, d.AssetAlt, d.AssetSource = "/catalog-assets/test.webp", "Synthetic cover", "Isolated fixture artwork."
 	config := f.game.Configuration
 	config.Discovery = &catalog.Discovery{Capabilities: catalog.Capabilities(config, false)}
 	for i := range config.Discovery.Capabilities {
@@ -361,6 +382,9 @@ func TestArticlePromotionAndSitemapOnlyUseCurrentPublication(t *testing.T) {
 	p := projection.Promotions[0]
 	if p.Currency != "" || p.AmountMinor != "" || p.Remaining != nil || p.Indicative || p.ArticleSlug != d.Slug {
 		t.Fatal("fabricated editorial commerce", p)
+	}
+	if p.ArticleImage != d.Asset || p.ArticleImageAlt != d.AssetAlt {
+		t.Fatal("featured article picture", p.ArticleImage, p.ArticleImageAlt)
 	}
 	sitemap, e := s.Sitemap(ctx, f.game.Slug)
 	if e != nil || len(sitemap) != 1 || sitemap[0].Slug != d.Slug {

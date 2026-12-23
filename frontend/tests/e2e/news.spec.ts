@@ -59,32 +59,23 @@ test("staff article draft, exact preview, publication, game reading, correction 
     game = fixture(info.project.name, "news_game");
   const source = new URLSearchParams({ game, q: id, state: "draft" });
   await page.goto(`/admin/news?${source.toString()}`);
-  // ListFilters (§6.9): the title search, then the author in the Filters
-  // dialog; both are URL state that history restores.
+  // The title search and the article type are URL state that history restores.
   const titleSearch = page.getByLabel("Search article title or reference");
   await titleSearch.fill("Other guide");
-  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await titleSearch.press("Enter");
   await expect(page).toHaveURL(/q=Other\+guide/);
-  await page.getByRole("button", { name: /^Filters/ }).click();
-  const filters = page.getByRole("dialog", { name: "Filter articles" });
-  await filters.getByLabel("Author", { exact: true }).fill("Different author");
-  await filters
-    .getByRole("button", { name: "Apply filters", exact: true })
-    .click();
-  await expect(page).toHaveURL(/author=Different\+author/);
-  const authorChip = page.getByRole("button", {
-    name: "Remove author filter: Different author",
-  });
-  await expect(authorChip).toBeVisible();
+  const type = page.getByRole("combobox", { name: "Article type" });
+  await type.selectOption("patch");
+  await expect(page).toHaveURL(/kind=patch/);
   await page.goBack();
-  await expect(authorChip).toHaveCount(0);
+  await expect(type).toHaveValue("");
   await expect(titleSearch).toHaveValue("Other guide");
   await page.goBack();
   await expect(titleSearch).toHaveValue(id);
   await page.goForward();
   await page.goForward();
   await expect(titleSearch).toHaveValue("Other guide");
-  await expect(authorChip).toBeVisible();
+  await expect(type).toHaveValue("patch");
   await page.goBack();
   await page.goBack();
   await expect(titleSearch).toHaveValue(id);
@@ -95,11 +86,9 @@ test("staff article draft, exact preview, publication, game reading, correction 
     .getByRole("table", { name: "Articles", exact: true })
     .getByRole("link", { name: "Synthetic guide", exact: true })
     .click();
-  await expect(
-    page
-      .getByRole("region", { name: `Article ${id}`, exact: true })
-      .getByText("Editorial fixture game", { exact: true }),
-  ).toBeVisible();
+  await expect(page.locator(".news-editor-title")).toContainText(
+    "Editorial fixture game",
+  );
   if ((page.viewportSize()?.width ?? 1280) < 768) {
     // R-088: on a phone the article editor is read-only.
     await expect(
@@ -119,13 +108,9 @@ test("staff article draft, exact preview, publication, game reading, correction 
   await expect(page.getByLabel("Title", { exact: true })).toHaveValue(
     "Synthetic reader guide",
   );
-  await page
-    .locator(".disclosure > .disclosure-trigger")
-    .filter({ hasText: "Cover" })
-    .click();
   const cover = page.locator('.artwork-upload[data-purpose="cover"]');
   await cover
-    .getByLabel("Choose a replacement image")
+    .getByLabel("Replace image", { exact: true })
     .setInputFiles("tests/fixtures/proof.png");
   await cover
     .getByRole("button", { name: "Prepare image versions", exact: true })
@@ -136,10 +121,7 @@ test("staff article draft, exact preview, publication, game reading, correction 
   await cover
     .getByRole("button", { name: "Use this image", exact: true })
     .click();
-  await cover.getByText("Existing artwork path", { exact: true }).click();
-  const artworkPath = await cover
-    .getByLabel("Cover image path (optional)")
-    .inputValue();
+  const artworkPath = await page.getByLabel("Cover image path").inputValue();
   expect(artworkPath).toMatch(/^\/api\/v1\/artwork\/[a-f0-9-]{36}\/wide$/);
   expect((await request.get(artworkPath)).status()).toBe(404);
   await page
@@ -151,12 +133,18 @@ test("staff article draft, exact preview, publication, game reading, correction 
       { exact: true },
     )
     .check();
-  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Save draft", exact: true })
+    .last()
+    .click();
   await expect(page.getByText(/^Saved revision \d+\.$/)).toBeVisible();
   await capture(page, "editor", info.project.name === "desktop");
   await page.getByRole("link", { name: "Preview", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Synthetic reader guide", exact: true }),
+    page.getByRole("article").getByRole("heading", {
+      name: "Synthetic reader guide",
+      exact: true,
+    }),
   ).toBeVisible();
   await capture(page, "preview", info.project.name === "desktop");
   await page.getByRole("link", { name: "Publication", exact: true }).click();
@@ -171,14 +159,11 @@ test("staff article draft, exact preview, publication, game reading, correction 
     .getByRole("button", { name: "Publish saved revision now", exact: true })
     .click();
   await expect(
-    page.getByText("Article publish action saved.", { exact: true }),
+    page.getByText("The article is published.", { exact: true }),
   ).toBeVisible();
-  // The editor's way back is the breadcrumb's "News", with the list's
-  // filters (R-092; was "Back to articles").
+  // The editor's way back keeps the list's filters.
   await page
-    .getByRole("navigation", { name: "Breadcrumb" })
-    .getByRole("link", { name: "News", exact: true })
-    .filter({ visible: true })
+    .getByRole("link", { name: "Back to articles", exact: true })
     .click();
   await expect(page).toHaveURL(new RegExp(`q=${id}`));
   await expect(page.getByText(/No articles match these filters/)).toBeVisible();
@@ -277,11 +262,10 @@ test("staff article draft, exact preview, publication, game reading, correction 
   }
   await capture(page, "featured-public", info.project.name === "desktop");
   await page
-    .getByLabel("Search news and guides", { exact: true })
+    .getByLabel("Search articles", { exact: true })
     .fill("Synthetic reader");
-  await page
-    .getByRole("button", { name: "Search articles", exact: true })
-    .click();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/q=Synthetic\+reader/);
   await capture(page, "index", info.project.name === "desktop");
   await page
     .getByRole("link", { name: "Synthetic reader guide", exact: true })
@@ -310,14 +294,10 @@ test("staff article draft, exact preview, publication, game reading, correction 
   await page
     .getByRole("link", { name: "Back to news & guides", exact: false })
     .click();
-  await expect(
-    page.getByLabel("Search news and guides", { exact: true }),
-  ).toHaveValue("Synthetic reader");
+  await expect(page.getByLabel("Search articles", { exact: true })).toHaveValue(
+    "Synthetic reader",
+  );
   await page.goto(`/admin/news/${id}`);
-  await page
-    .locator(".disclosure > .disclosure-trigger")
-    .filter({ hasText: "Article details" })
-    .click();
   await page
     .getByLabel("Article URL slug", { exact: true })
     .fill("synthetic-corrected-guide");
@@ -327,11 +307,17 @@ test("staff article draft, exact preview, publication, game reading, correction 
       { exact: true },
     )
     .check();
-  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Save draft", exact: true })
+    .last()
+    .click();
   await expect(page.getByText(/^Saved revision \d+\.$/)).toBeVisible();
   await page.getByRole("link", { name: "Preview", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Synthetic reader guide", exact: true }),
+    page.getByRole("article").getByRole("heading", {
+      name: "Synthetic reader guide",
+      exact: true,
+    }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Publication", exact: true }).click();
   await page
@@ -344,7 +330,7 @@ test("staff article draft, exact preview, publication, game reading, correction 
     .getByRole("button", { name: "Publish saved revision now", exact: true })
     .click();
   await expect(
-    page.getByText("Article publish action saved.", { exact: true }),
+    page.getByText("The article is published.", { exact: true }),
   ).toBeVisible();
   expect(
     (
@@ -388,14 +374,14 @@ test("staff article draft, exact preview, publication, game reading, correction 
     )
     .check();
   await page
-    .locator(".disclosure > .disclosure-trigger")
-    .filter({ hasText: "Lifecycle & schedule controls" })
+    .getByRole("button", { name: "Unpublish article", exact: true })
     .click();
   await page
+    .getByRole("alertdialog", { name: "Unpublish this article?" })
     .getByRole("button", { name: "Unpublish article", exact: true })
     .click();
   await expect(
-    page.getByText("Article unpublish action saved.", { exact: true }),
+    page.getByText("The article is unpublished.", { exact: true }),
   ).toBeVisible();
   expect(
     (
@@ -416,9 +402,72 @@ test("staff article draft, exact preview, publication, game reading, correction 
     .getByRole("link", { name: "Back to news & guides", exact: true })
     .click();
   await expect(
+    page.getByRole("heading", { name: "No matching articles", exact: true }),
+  ).toBeVisible();
+  // Schedule, cancel, archive and restore: each state offers only its own
+  // changes (card #563).
+  await page.goto(`/admin/news/${id}?section=preview`);
+  await expect(
     page.getByText(
-      "No articles match. Try another search or come back later.",
+      "Saved revision preview checked; no publication validation issues.",
       { exact: true },
     ),
   ).toBeVisible();
+  await page.getByRole("link", { name: "Publication", exact: true }).click();
+  await page.getByRole("button", { name: "Schedule", exact: true }).click();
+  await page
+    .getByLabel("Publish at · UTC", { exact: true })
+    .fill(new Date(Date.now() + 86_400_000).toISOString().slice(0, 16));
+  const approve = page.getByLabel(
+    "I previewed and approve this exact saved revision and publication change",
+    { exact: true },
+  );
+  await approve.check();
+  await page
+    .getByRole("button", { name: "Schedule saved revision", exact: true })
+    .click();
+  await expect(
+    page.getByText(/^Scheduled for .+ UTC · revision [a-f0-9]{8}\./),
+  ).toBeVisible();
+  await capture(page, "scheduled", info.project.name === "desktop");
+  await expect(
+    page.getByRole("button", { name: "Unpublish article", exact: true }),
+  ).toHaveCount(0);
+  await approve.check();
+  await page
+    .getByRole("button", { name: "Cancel scheduled publication", exact: true })
+    .click();
+  await expect(
+    page.getByText("The schedule is cancelled.", { exact: true }),
+  ).toBeVisible();
+  await approve.check();
+  await page
+    .getByRole("button", { name: "Archive article", exact: true })
+    .click();
+  await page
+    .getByRole("alertdialog", { name: "Archive this article?" })
+    .getByRole("button", { name: "Archive article", exact: true })
+    .click();
+  await expect(
+    page.getByText("The article is archived.", { exact: true }),
+  ).toBeVisible();
+  await approve.check();
+  await page
+    .getByRole("button", { name: "Restore as private draft", exact: true })
+    .click();
+  await expect(
+    page.getByText("Restored as a private draft.", { exact: true }),
+  ).toBeVisible();
+  // An old revision opens under the history and returns to its row.
+  await page.getByRole("link", { name: "History", exact: true }).click();
+  const old = page.getByRole("button", { name: /^Preview revision \d+$/ });
+  await old.last().click();
+  await expect(
+    page.getByRole("heading", { name: /^Revision \d+ · / }),
+  ).toBeFocused();
+  await capture(page, "old-revision", info.project.name === "desktop");
+  await page
+    .getByRole("button", { name: "Close preview", exact: true })
+    .click();
+  await expect(old.last()).toBeFocused();
 });

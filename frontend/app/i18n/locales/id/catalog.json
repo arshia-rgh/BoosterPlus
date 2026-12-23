@@ -591,7 +591,7 @@
     },
     "news": {
       "title": "Berita",
-      "body": "Catatan patch, tier list, dan panduan untuk game yang kami layani.",
+      "body": "Catatan patch, berita, dan panduan untuk game yang kami layani.",
       "cta": "Baca berita"
     },
     "kicker": "{{service}} · {{game}}",

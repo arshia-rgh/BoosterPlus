@@ -45,6 +45,8 @@ export const promotionViewSchema = z.object({
   listing_id: z.string().optional(),
   article_id: z.string().optional(),
   article_slug: z.string().optional(),
+  article_image: z.string().optional(),
+  article_image_alt: z.string().optional(),
   product_id: z.string().optional(),
   quantity: z.number().int().min(1).max(100).optional(),
   release_id: z.string(),
@@ -72,6 +74,27 @@ export const discoveryViewSchema = z.object({
   promotions: z.array(promotionViewSchema).max(12),
 });
 export type DiscoveryView = z.infer<typeof discoveryViewSchema>;
+/** Where a featured offer leads, with its variant, amount and coupon. */
+export function promotionHref(
+  slug: string,
+  offer: DiscoveryView["promotions"][number],
+) {
+  const query = new URLSearchParams();
+  if (offer.variant) query.set("variant", offer.variant);
+  if (offer.quantity) query.set("quantity", String(offer.quantity));
+  if (offer.coupon_code) query.set("coupon", offer.coupon_code);
+  const search = query.size ? `?${query.toString()}` : "";
+  switch (offer.target) {
+    case "package":
+      return `/games/${slug}/packages/${encodeURIComponent(offer.package ?? "")}${search}`;
+    case "news":
+      return `/games/${slug}/news/${encodeURIComponent(offer.article_slug ?? "")}`;
+    case "shop":
+      return `/games/${slug}/shop/${encodeURIComponent(offer.product_id ?? "")}${search}`;
+    case "account":
+      return `/games/${slug}/accounts/${encodeURIComponent(offer.listing_id ?? "")}`;
+  }
+}
 export function capabilitiesFor(release: Release, t?: TFunction) {
   return (Object.keys(serviceNames) as ServiceKind[]).map((service) => {
     const policy = release.configuration.discovery?.capabilities.find(

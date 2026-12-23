@@ -140,12 +140,10 @@ export async function availabilityJourney(
     });
     await page.goto(link);
     await expect(
-      page.getByRole("button", { name: "Retry link check", exact: true }),
+      page.getByRole("button", { name: "Try again", exact: true }),
     ).toBeVisible();
     await secondaryCapture(page, "unsubscribe-retry", device);
-    await page
-      .getByRole("button", { name: "Retry link check", exact: true })
-      .click();
+    await page.getByRole("button", { name: "Try again", exact: true }).click();
     await expect(
       page.getByRole("button", { name: "Stop these availability emails" }),
     ).toBeVisible();

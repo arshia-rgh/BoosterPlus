@@ -223,9 +223,9 @@ it("never skips a heading level when an article starts with a subheading (round 
     <ArticleContent value={{ ...emptyDefinition, title: "Draft", blocks }} />,
   );
   expect(tags(preview.container)).toEqual([
-    "H3.subsection-heading",
+    "H3.news-subheading",
     "H3.",
-    "H4.",
+    "H4.news-subheading",
   ]);
   preview.unmount();
   // Published: sections h2, subheadings h3.
@@ -236,8 +236,28 @@ it("never skips a heading level when an article starts with a subheading (round 
     />,
   );
   expect(tags(published.container)).toEqual([
-    "H2.section-heading news-subheading",
+    "H2.news-subheading",
     "H2.",
-    "H3.",
+    "H3.news-subheading",
   ]);
+});
+
+it("keeps a failed cover's space for the stand-in, and none without a cover", () => {
+  const show = (asset: string) =>
+    render(
+      <ArticleContent
+        value={{ ...emptyDefinition, title: "Fixture", asset }}
+        publishedAt="2026-12-01T10:00:00Z"
+        coverFallback={<span>Stand-in</span>}
+      />,
+    );
+  const view = show("/catalog-assets/test.webp");
+  expect(screen.queryByText("Stand-in")).toBeNull();
+  const image = view.container.querySelector(".news-cover img");
+  fireEvent.error(image as HTMLImageElement);
+  expect(screen.getByText("Stand-in").closest(".news-cover")).not.toBeNull();
+  expect(screen.queryByRole("button")).toBeNull();
+  view.unmount();
+  const bare = show("");
+  expect(bare.container.querySelector(".news-cover")).toBeNull();
 });

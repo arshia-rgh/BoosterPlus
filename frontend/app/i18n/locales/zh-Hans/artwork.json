@@ -47,7 +47,10 @@
     "uploadsStayPrivateUntilThePageIsPublished": "页面发布前，上传内容保持私密。仅上传您有权公开使用的图像；切勿包含账号凭据或个人信息。",
     "restoreDefaultGameArtwork": "恢复默认游戏图像",
     "existingArtworkPath": "现有图像路径",
-    "keepTheBundledPathOrUseA": "请保留内置路径或使用已检查的上传文件。不支持外部URL和私密订单图片。"
+    "keepTheBundledPathOrUseA": "请保留内置路径或使用已检查的上传文件。不支持外部URL和私密订单图片。",
+    "replaceImage": "替换图片",
+    "uploadImage": "上传图片",
+    "slotLimits": "PNG、JPG 或 WebP，不超过 4 MB。"
   },
   "messages": {
     "chooseAJPEGPNGOrWebPImage": "请选择不超过4 MB（4,194,304字节）的JPEG、PNG或WebP图片。不支持SVG及动画格式。",

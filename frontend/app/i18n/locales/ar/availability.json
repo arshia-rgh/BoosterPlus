@@ -49,12 +49,17 @@
   "unsubscribe": {
     "stopPackageAvailabilityEmails": "إيقاف رسائل توفر الباقات",
     "checkingThisUnsubscribeLink": "جارٍ التحقق من رابط إلغاء الاشتراك…",
-    "confirmToStopEmailsForThePackage": "أكّد لإيقاف رسائل التوفر الإلكترونية الخاصة بالباقة الواردة في هذا الرابط. لن تتأثر رسائل تحديثات طلباتك.",
     "stopTheseAvailabilityEmails": "إيقاف رسائل التوفر هذه",
-    "theseAvailabilityEmailsAreStoppedAnEmail": "ألغيت اشتراكك في رسائل التوفر هذه. قد تصلك رسالة أُرسلت قبل الإلغاء.",
     "thisLinkIsNoLongerCurrentOr": "انتهت صلاحية هذا الرابط أو سبق استخدامه.",
     "retryLinkCheck": "إعادة التحقق من الرابط",
-    "signInToManageAllPackageAlerts": "سجّل الدخول لإدارة جميع تنبيهات الباقات"
+    "signInToManageAllPackageAlerts": "سجّل الدخول لإدارة جميع تنبيهات الباقات",
+    "stopNamed": "لن تصلك بعد الآن رسائل التوفر الخاصة بـ <package>{{package}}</package>. لن تتأثر التنبيهات الأخرى ورسائل الطلبات.",
+    "stopUnnamed": "لن تصلك بعد الآن رسائل التوفر المرتبطة بهذا الرابط. لن تتأثر التنبيهات الأخرى ورسائل الطلبات.",
+    "stopping": "جارٍ إيقاف هذه الرسائل…",
+    "stopped": "ألغيت اشتراكك في رسائل التوفر هذه. يمكنك تفعيلها مجددًا من تنبيهات الباقات.",
+    "stopAccounts": "لن تصلك بعد الآن رسائل التوفر الخاصة بالحسابات. لن تتأثر التنبيهات الأخرى ورسائل الطلبات.",
+    "tryAgain": "حاول مرة أخرى",
+    "notificationSettings": "إعدادات الإشعارات"
   },
   "copy": {
     "useAPriceWithUpToTwoDecimalPlaces": "استخدم سعرًا بمنزلتين عشريتين كحد أقصى.",

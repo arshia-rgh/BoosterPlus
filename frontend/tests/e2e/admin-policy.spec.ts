@@ -4,20 +4,11 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { z } from "zod";
 import { fixture, signIn, enroll } from "./identity-fixtures";
-async function homeSection(page: Page, key: string, label: string) {
-  const picker = page.getByRole("combobox", {
-    name: "Homepage section",
-    exact: true,
-  });
-  if (await picker.isVisible()) await picker.selectOption(key);
-  else
-    await page
-      .getByRole("navigation", {
-        name: "Homepage editing sections",
-        exact: true,
-      })
-      .getByRole("button", { name: label, exact: true })
-      .click();
+async function homeSection(page: Page, label: string) {
+  await page
+    .getByRole("navigation", { name: "Homepage editing sections", exact: true })
+    .getByRole("button", { name: label, exact: true })
+    .click();
 }
 async function openHomeService(page: Page, kind: string) {
   const group = page
@@ -35,15 +26,10 @@ async function publish(page: Page, label: string, device: string) {
   await page
     .getByRole("button", { name: "Save private draft", exact: true })
     .click();
-  await expect(
-    page.getByText("Request completed.", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Draft saved", { exact: true })).toBeVisible();
   await page
     .getByRole("link", { name: "Preview & publish", exact: true })
     .click();
-  await page
-    .getByLabel("I reviewed this saved content preview", { exact: true })
-    .check();
   await secondaryCapture(
     page,
     `content-${new URL(page.url()).searchParams.get("kind") ?? "home"}-preview`,
@@ -120,18 +106,18 @@ test("@global-policy owner publishes content and retention, customer exports dat
   }
   await expect(page.getByLabel("Headline", { exact: true })).toBeVisible();
   await page.getByLabel("Headline", { exact: true }).fill("YOUR NEXT\nLEVEL.");
-  await homeSection(page, "contact", "Contact");
+  await homeSection(page, "Contact");
   await page
     .getByLabel("Support hours and timezone")
     .fill("Synthetic test support · UTC");
 
-  await homeSection(page, "services", "Service introductions");
+  await homeSection(page, "Service introductions");
   await page.getByLabel("Use reviewed service introductions").check();
   await page
     .getByRole("button", { name: "Save private draft", exact: true })
     .click();
   await expect(
-    page.getByRole("alert").filter({ hasText: "Review the content fields" }),
+    page.getByRole("alert").filter({ hasText: "Check the highlighted fields" }),
   ).toBeVisible();
   await expect(
     page.getByRole("list", { name: "Fields to check" }),
@@ -160,7 +146,7 @@ test("@global-policy owner publishes content and retention, customer exports dat
   await expect(page.getByLabel("boost section title")).toHaveValue(
     "Reviewed boost",
   );
-  await homeSection(page, "statistics", "Public statistics");
+  await homeSection(page, "Public statistics");
   await page
     .getByLabel("Allow source-based public statistics after publication")
     .check();
@@ -178,7 +164,7 @@ test("@global-policy owner publishes content and retention, customer exports dat
         path: info.outputPath(`di03-content-${String(width)}.png`),
       });
   }
-  await homeSection(page, "services", "Service introductions");
+  await homeSection(page, "Service introductions");
   await openHomeService(page, "boost");
   await page.getByLabel("boost section title").scrollIntoViewIfNeeded();
   await page.screenshot({
@@ -417,17 +403,24 @@ test("@global-policy owner publishes content and retention, customer exports dat
   ).toBeVisible();
   await secondaryCapture(page, "how-it-works", info.project.name);
   await page.goto("/terms?version=" + version);
+  // Below 1024 px the documents are one select.
+  const documents = page.getByLabel("Document", { exact: true });
+  const picker = await documents.isVisible();
   const publishedPrivacyLink = page
-    .getByRole("navigation", { name: "Policy contents" })
-    .getByRole("link", {
-      name: "Reviewed privacy details",
-      exact: true,
-    });
-  await expect(publishedPrivacyLink).toBeVisible();
-  await expect(publishedPrivacyLink).toHaveAttribute(
-    "href",
-    `/policies/privacy?version=${version}`,
-  );
+    .getByRole("navigation", { name: "Terms and policies", exact: true })
+    .getByRole("link", { name: "Reviewed privacy details", exact: true });
+  if (picker)
+    await expect(
+      documents.getByRole("option", {
+        name: "Reviewed privacy details",
+        exact: true,
+      }),
+    ).toHaveCount(1);
+  else
+    await expect(publishedPrivacyLink).toHaveAttribute(
+      "href",
+      `/policies/privacy?version=${version}`,
+    );
   await page.screenshot({
     path: info.outputPath("di03-historical-policy.png"),
     fullPage: true,
@@ -436,9 +429,9 @@ test("@global-policy owner publishes content and retention, customer exports dat
     page.getByText("Version: " + version, { exact: true }),
   ).toBeVisible();
   await secondaryCapture(page, "policy-version", info.project.name);
-  await page
-    .getByRole("link", { name: "Reviewed privacy details", exact: true })
-    .click();
+  if (picker)
+    await documents.selectOption({ label: "Reviewed privacy details" });
+  else await publishedPrivacyLink.click();
   await expect(page).toHaveURL(
     new RegExp(`/policies/privacy\\?version=${version}`),
   );
@@ -454,7 +447,7 @@ test("@global-policy owner publishes content and retention, customer exports dat
     page.getByRole("region", { name: "Page motion" }),
   ).not.toBeVisible();
   await expect(
-    page.getByRole("navigation", { name: "Policy contents" }),
+    page.getByRole("navigation", { name: "Terms and policies", exact: true }),
   ).not.toBeVisible();
   await page.screenshot({
     path: `.cache/di13-policy-print-${info.project.name}.png`,
@@ -464,7 +457,7 @@ test("@global-policy owner publishes content and retention, customer exports dat
 
   await page
     .getByRole("link", {
-      name: "Read the current published version",
+      name: "Read the current version",
       exact: true,
     })
     .click();

@@ -108,9 +108,11 @@ type HistoryEntry struct {
 	Action     string    `json:"action"`
 	RevisionID string    `json:"revision_id"`
 	At         time.Time `json:"at"`
+	// By names the staff member for other staff; empty when the account has no name or is gone.
+	By string `json:"by"`
 }
 
-// History is bounded and omits internal actor identifiers from editorial content.
+// History is bounded. It names staff only to staff and omits their identifiers.
 type History struct {
 	Items []HistoryEntry `json:"items"`
 	Next  int            `json:"next"`
@@ -138,8 +140,16 @@ func (s *Store) History(ctx context.Context, p *identity.Principal, id string, b
 			out.Next = rows[49].Version
 			rows = rows[:50]
 		}
+		actors := make([]string, 0, len(rows))
 		for _, r := range rows {
-			out.Items = append(out.Items, HistoryEntry{r.Version, r.Action, r.RevisionID, r.CreatedAt})
+			actors = append(actors, r.ActorID)
+		}
+		names, e := identity.StaffNames(ctx, tx.Client(), actors...)
+		if e != nil {
+			return e
+		}
+		for _, r := range rows {
+			out.Items = append(out.Items, HistoryEntry{r.Version, r.Action, r.RevisionID, r.CreatedAt, names[r.ActorID]})
 		}
 		return nil
 	})

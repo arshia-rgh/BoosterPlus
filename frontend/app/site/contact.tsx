@@ -6,14 +6,18 @@ import {
   type ContactLinks,
 } from "./contact-config";
 import { Icon } from "../ui/icon";
-import "./public-info.css";
+import discord from "../brand/social/discord.svg";
+import whatsapp from "../brand/social/whatsapp.svg";
+import instagram from "../brand/social/instagram.svg";
+import "../ui/primitives/surfaces.css";
 import "./contact.css";
 
 /**
- * Contact (04 §11): "Message us" and "Other ways". Email and hours come from
- * the published home content when present; social destinations are only the
- * owner-confirmed ones. No channel is invented, and no sign-in is checked
- * here: private messages keep their own sign-in guard.
+ * Contact (the canvas Contact board): "Message us", "Other ways" and account
+ * access. Email and hours come from the published home content when present;
+ * social destinations are only the owner-confirmed ones. No channel is
+ * invented, and no sign-in is checked here: private messages keep their own
+ * sign-in guard.
  */
 export default function Contact({
   links = contactLinks,
@@ -25,52 +29,69 @@ export default function Contact({
   hours?: string | undefined;
 }) {
   const { t } = useI18n("site");
+  const { t: ui } = useI18n("ui");
   const address = email || contactEmail;
   const at = address.indexOf("@") + 1;
+  // Published hours that say otherwise replace the round-the-clock line.
+  const limited = hours !== "" && !/24\s*\/\s*7/.test(hours);
   const channels = [
-    { id: "discord", name: "Discord", href: links.discord },
-    { id: "whatsapp", name: "WhatsApp", href: links.whatsapp },
-    { id: "instagram", name: "Instagram", href: links.instagram },
+    {
+      id: "discord",
+      name: "Discord",
+      icon: discord,
+      href: links.discord,
+      note: t("contact.chatWithSupport", { defaultValue: "Chat with support" }),
+    },
+    {
+      id: "whatsapp",
+      name: "WhatsApp",
+      icon: whatsapp,
+      href: links.whatsapp,
+      note: t("contact.messageUs", { defaultValue: "Message us" }),
+    },
+    {
+      id: "instagram",
+      name: "Instagram",
+      icon: instagram,
+      href: links.instagram,
+      note: (
+        <bdi dir="ltr">
+          @
+          {links.instagram &&
+            new URL(links.instagram).pathname.replaceAll("/", "")}
+        </bdi>
+      ),
+    },
   ] as const;
   return (
-    <main
-      id="main"
-      className="page public-info contact-page"
-      data-register="ledger"
-    >
-      <Link className="contact-back" to="/">
+    <main id="main" className="contact-page">
+      <Link className="ui-link contact-back" to="/">
         <Icon name="arrow-left" size="sm" directional />
         {t("contact.backToPLAYORA", { defaultValue: "Back to PLAYORA" })}
       </Link>
-      <header className="info-header">
-        <h1>
-          {t("contact.contactPLAYORA", { defaultValue: "Contact PLAYORA" })}
-        </h1>
-        <p className="reading-lead">
-          {t("contact.aQuestionBeforeYouStartHelpWith", {
-            defaultValue:
-              "A question before you start, help with an order, or trouble signing in.",
-          })}
-        </p>
-        {hours && (
-          <p className="contact-hours">
-            {t("contact.supportHours", {
+      <h1>
+        {t("contact.contactPLAYORA", { defaultValue: "Contact PLAYORA" })}
+      </h1>
+      <p className="contact-lead">
+        {limited
+          ? t("contact.supportHours", {
               defaultValue: "Support hours: {{hours}}",
               hours,
+            })
+          : ui("navigation.footerSupport", {
+              defaultValue: "Support answers 24/7.",
             })}
-          </p>
-        )}
-      </header>
-
+      </p>
       <div className="contact-panels">
-        <section className="contact-panel" aria-labelledby="contact-message">
+        <section className="ui-card" aria-labelledby="contact-message">
+          <Icon name="chats-circle" className="contact-icon" />
           <h2 id="contact-message">
             {t("contact.messageUs", { defaultValue: "Message us" })}
           </h2>
-          <p>
-            {t("contact.orderQuestionsSharedProofAndRepliesFrom", {
+          <p className="contact-copy">
+            {t("contact.fastestWay", {
               defaultValue:
-                "Order questions, shared proof and replies from the team stay together in your private messages.",
+                "The fastest way. Your messages stay with your account and orders.",
             })}
           </p>
           <Link className="btn" data-variant="primary" to="/support">
@@ -78,15 +99,9 @@ export default function Contact({
               defaultValue: "Go to your messages",
             })}
           </Link>
-          <p className="contact-detail">
-            {t("contact.ifYouReNotSignedInYouLlSign", {
-              defaultValue:
-                "If you need to sign in, your messages will open afterward.",
-            })}
-          </p>
         </section>
-
-        <section className="contact-panel" aria-labelledby="contact-other">
+        <section className="ui-card" aria-labelledby="contact-other">
+          <Icon name="globe-simple" className="contact-icon" />
           <h2 id="contact-other">
             {t("contact.otherWays", { defaultValue: "Other ways" })}
           </h2>
@@ -98,73 +113,80 @@ export default function Contact({
                   <span className="contact-channel-name">
                     {t("contact.email", { defaultValue: "Email" })}
                   </span>{" "}
-                  <span className="contact-email-address" dir="ltr">
-                    {address.slice(0, at)}
-                    <wbr />
-                    {address.slice(at)}
+                  <span className="contact-channel-note">
+                    <bdi dir="ltr">
+                      {address.slice(0, at)}
+                      <wbr />
+                      {address.slice(at)}
+                    </bdi>
                   </span>
                 </span>
               </Anchor>
             </li>
-            {channels.map(({ id, name, href }) => (
-              <li key={id}>
-                {href ? (
-                  <Anchor
-                    className="contact-channel"
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={t("contact.openChannel", {
-                      defaultValue:
-                        "Open PLAYORA on {{name}} (opens in a new tab)",
-                      name,
-                    })}
-                  >
-                    <Icon name="arrow-square-out" />
-                    <span className="contact-channel-copy">
-                      <span className="contact-channel-name">{name}</span>
-                      <span>
-                        {t("contact.opensInANewTab", {
-                          defaultValue: "Opens in a new tab",
-                        })}
-                      </span>
+            {channels.map(({ id, name, icon, href, note }) => {
+              const words = (
+                <>
+                  <img src={icon} alt="" width="24" height="24" />
+                  <span className="contact-channel-copy">
+                    <span className="contact-channel-name">{name}</span>
+                    <span className="contact-channel-note">
+                      {href
+                        ? note
+                        : t("contact.linkNotAvailableYet", {
+                            defaultValue: "Link not available yet",
+                          })}
                     </span>
-                  </Anchor>
-                ) : (
-                  <div className="contact-channel" data-unavailable="true">
-                    <Icon name="minus-circle" />
-                    <span className="contact-channel-copy">
-                      <span className="contact-channel-name">{name}</span>
-                      <span>
-                        {t("contact.linkNotAvailableYet", {
-                          defaultValue: "Link not available yet",
-                        })}
-                      </span>
-                    </span>
-                  </div>
-                )}
-              </li>
-            ))}
+                  </span>
+                </>
+              );
+              return (
+                <li key={id}>
+                  {href ? (
+                    <Anchor
+                      className="contact-channel"
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={t("contact.openChannel", {
+                        defaultValue:
+                          "Open PLAYORA on {{name}} (opens in a new tab)",
+                        name,
+                      })}
+                    >
+                      {words}
+                      <Icon name="arrow-square-out" size="sm" directional />
+                    </Anchor>
+                  ) : (
+                    <div className="contact-channel" data-unavailable="true">
+                      {words}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </section>
       </div>
-
-      <aside className="contact-access" aria-labelledby="contact-access-title">
+      <section className="ui-card" aria-labelledby="contact-access-title">
         <h2 id="contact-access-title">
           {t("contact.canTSignIn", { defaultValue: "Can’t sign in?" })}
         </h2>
-        <p>
-          {t("contact.emailUsWithAShortDescriptionOf", {
+        <p className="contact-copy">
+          {t("contact.accountAccessHelp", {
             defaultValue:
-              "Email us with a short description of the problem, from your account email if you can. Never include passwords, authenticator codes or recovery codes.",
+              "Email us from the address on your account and we will help you get back in. Never include passwords, authenticator codes or recovery codes.",
           })}
         </p>
-        <Anchor className="contact-access-link" href={`mailto:${address}`}>
+        <Anchor
+          className="btn contact-access-link"
+          data-variant="secondary"
+          href={`mailto:${address}`}
+        >
           {t("contact.emailForAccountAccess", {
             defaultValue: "Email for account access",
           })}
         </Anchor>
-      </aside>
+      </section>
     </main>
   );
 }

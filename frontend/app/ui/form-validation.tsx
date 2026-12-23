@@ -410,7 +410,8 @@ export function ValidationSummary({
                   else focusValidationTarget(document.getElementById(field.id));
                 }}
               >
-                {field.label}: {fieldIssueMessage(issue.message, t, locale)}
+                {field.label.replace(/[.。]$/u, "")}:{" "}
+                {fieldIssueMessage(issue.message, t, locale)}
               </a>
             ) : (
               fieldIssueMessage(issue.message, t, locale)

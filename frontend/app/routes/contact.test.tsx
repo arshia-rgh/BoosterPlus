@@ -72,7 +72,7 @@ it("keeps all unconfigured social channels unavailable without misleading tab st
   );
   for (const channel of ["Discord", "WhatsApp", "Instagram"]) {
     const card = screen.getByText(channel).closest("li");
-    expect(card?.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(card?.querySelector("img, svg")).not.toHaveAccessibleName();
     expect(card).toHaveTextContent("Link not available yet");
     expect(card?.querySelector("a, button, [tabindex]")).toBeNull();
     expect(

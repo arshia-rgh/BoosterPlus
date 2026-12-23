@@ -40,9 +40,9 @@ import { offLabel, type PriceView } from "../ui/price";
 import { PriceRange } from "../ui/price-range";
 import { percentLabel } from "../ui/price-line-label";
 import { Dialog } from "../ui/primitives/dialog";
-import { BoardPicture } from "./game-band";
-import { collageTile, servicePicture } from "./page-pictures";
-import { byDisplayOrder } from "./game-state";
+import { BoardPicture } from "./board-picture";
+import { GameCollage } from "./game-collage";
+import { servicePicture } from "./page-pictures";
 
 // The hub's legacy ?service=shop view loads the shop on demand, so the games
 // pages never carry the shop item stage (and its scene code) themselves
@@ -79,7 +79,7 @@ function pathQuery(path: string) {
 }
 
 export function GameCatalog() {
-  const { t, locale } = useI18n("catalog");
+  const { t } = useI18n("catalog");
   const listing = useLoaderData<
     Listing & {
       figures?: Record<string, ResourceSeed<GameFigures> & { at: number }>;
@@ -87,12 +87,6 @@ export function GameCatalog() {
   >();
   const [params] = useSearchParams();
   const path = offeringPath(params);
-  const tiles = listing.games.toSorted(byDisplayOrder).flatMap((game) => {
-    const tile = collageTile(game.slug, game.art_approved);
-    return tile ? [{ game, ...tile }] : [];
-  });
-  const drawn = tiles.filter((tile) => tile.sources);
-  const list = new Intl.ListFormat(locale, { type: "conjunction" });
   // No search box until the API searches every game (04 §3): filtering one
   // cursor page while claiming a count was misleading.
   return (
@@ -114,42 +108,7 @@ export function GameCatalog() {
               })}
             </p>
           </div>
-          {tiles.length > 0 && (
-            <div
-              className="game-collage"
-              {...(drawn.length > 0
-                ? {
-                    role: "img",
-                    "aria-label": t("games.collage", {
-                      defaultValue: "Artwork from {{games}}",
-                      games: list.format(drawn.map((tile) => tile.game.name)),
-                    }),
-                  }
-                : { "aria-hidden": true })}
-            >
-              {tiles.map(({ game, short, sources }) => (
-                <div
-                  key={game.slug}
-                  className="game-tile"
-                  data-game={game.slug}
-                >
-                  {sources && (
-                    <BoardPicture
-                      sources={sources}
-                      sizes="(min-width: 1024px) 210px, 33vw"
-                      width={480}
-                      height={270}
-                      eager
-                    />
-                  )}
-                  <span className="game-tile-label" aria-hidden="true">
-                    <span className="game-square" />
-                    {short}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
+          <GameCollage games={listing.games} />
         </div>
       </section>
       <div className="wrap game-directory-list">

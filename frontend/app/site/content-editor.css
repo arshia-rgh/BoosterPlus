@@ -1,34 +1,265 @@
-/* R-084: the site content editor opens with its h1, then the editor choice
-   as a segmented control (the list density control's look), then the policy
-   as muted help. */
+/* AdmContent board: one card with the editor choice, the saved revision, two
+   rows of tabs, a two-column form, and Save beside Check at the end. */
 @layer features {
-  .content-editor-kinds {
-    display: inline-flex;
+  .content-editor-kinds,
+  .content-editor-head {
+    display: flex;
     flex-wrap: wrap;
-    gap: 2px;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .content-editor-kinds > div {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .content-editor .record-heading {
+    padding: 0;
+    border: 0;
+  }
+  .content-editor .record-status p {
     margin: 0;
-    padding: 2px;
+  }
+  .content-editor .record-sections {
+    margin-block: var(--space-4);
+  }
+  .content-editor .ui-note {
+    margin-block-start: var(--space-4);
+  }
+  /* Flex: the shared grid column is narrower than the 22 px box. */
+  .content-editor .catalog-check {
+    display: flex;
+    gap: var(--space-3);
+  }
+  .content-editor .catalog-check ~ .field-error {
+    margin: 0;
+    font-size: var(--fs-small);
+  }
+  .content-editor fieldset {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .content-editor .staff-tab {
+    border: 0;
+    background: transparent;
+    font: 400 var(--fs-control) / 1.2 var(--font-sans);
+  }
+  .content-editor .staff-tab[aria-current="page"] {
+    font-weight: 600;
+  }
+  .content-editor-kinds .segmented-control,
+  .content-editor .catalog-check {
+    margin: 0;
+  }
+  .content-editor .btn:not([data-size="sm"]) {
+    padding-inline: 18px;
+  }
+  .content-editor :is(input, textarea, select) {
+    font-weight: 400;
+  }
+  .content-editor :is(.content-days input, input[name="label"]) {
+    font-family: var(--font-mono);
+  }
+  .content-editor legend {
+    margin-block-end: var(--space-2);
+    padding: 0;
+    font-weight: 600;
+  }
+  .content-editor .staff-refresh-button {
+    inline-size: var(--control-h-md);
+    block-size: var(--control-h-md);
     border: 1px solid var(--line);
     border-radius: var(--radius-sm);
   }
-  .content-editor-kinds > button {
-    min-block-size: var(--control-h-sm);
-    padding-inline: var(--space-3);
+  .home-editor-fields,
+  .content-editor-part,
+  .content-editor .identity-session-action,
+  .content-editor .ui-action-fields {
+    display: grid;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    margin: 0;
+  }
+  .content-editor-part > :is(h2, h3, .btn) {
+    justify-self: start;
+    margin: 0;
+  }
+  .content-editor-part .ui-note {
+    margin: 0;
+  }
+  .content-editor
+    :is(.error-notice, .catalog-issues, .ui-feedback[data-kind="error"]) {
+    inline-size: 100%;
+    margin: 0;
+    padding: 14px var(--space-4);
     border: 0;
-    border-radius: var(--radius-xs);
-    background: transparent;
-    color: var(--text-muted);
-    font: inherit;
-    font-size: var(--fs-small);
-    cursor: pointer;
-  }
-  .content-editor-kinds > button[aria-pressed="true"] {
-    background: var(--surface-3);
+    border-radius: var(--radius-md);
+    background: var(--danger-bg);
     color: var(--text);
+    font-size: var(--fs-control);
   }
-  .content-editor-help {
-    margin: var(--space-2) 0 var(--space-6);
+  .content-editor .ui-feedback:has(> .icon) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .content-editor :is(.error-notice, .ui-feedback) > .icon {
+    flex: none;
+    color: var(--danger);
+  }
+  /* The list of fields sits inside the same notice as its sentence. */
+  .content-editor .ui-feedback + .ui-validation-summary {
+    margin: calc(-1 * var(--space-4)) 0 0;
+    padding: 0 0 14px;
+    padding-inline: var(--space-8) var(--space-4);
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    background: var(--danger-bg);
+    font-size: var(--fs-control);
+  }
+  .content-editor .ui-feedback:has(+ .ui-validation-summary) {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    padding-block-end: var(--space-1);
+  }
+  .content-editor :is(.catalog-issues-title, .catalog-issues > ul) {
+    margin-block: 0;
+  }
+  /* The newer revision's own notice says it once. */
+  .content-editor :is([data-stale] .ui-feedback, .ui-feedback:empty) {
+    display: none;
+  }
+
+  /* The fields: two columns from 768, long texts across both. */
+  .content-fields {
+    display: grid;
+    gap: var(--space-4);
+    align-items: start;
+    min-inline-size: 0;
+  }
+  .content-fields[hidden] {
+    display: none;
+  }
+  .content-fields > *,
+  .content-fields section > * {
+    margin: 0;
+  }
+  .content-fields .ui-note {
+    margin: 0;
+  }
+  .content-fields section,
+  .content-fields section fieldset,
+  .content-fields .disclosure-panel {
+    display: grid;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+  .content-fields .disclosure-panel[hidden] {
+    display: none;
+  }
+  .content-fields .btn {
+    justify-self: start;
+  }
+  .content-fields :is(section, .disclosure-panel, .content-fields) > p {
     color: var(--text-muted);
     font-size: var(--fs-small);
+  }
+  .content-fields .catalog-label {
+    display: grid;
+    gap: 6px;
+  }
+  .content-fields textarea {
+    inline-size: 100%;
+    min-block-size: 112px;
+    padding: var(--space-3) 14px;
+    resize: vertical;
+  }
+  .content-days {
+    display: grid;
+    gap: var(--space-4);
+    align-items: end;
+  }
+  @media (min-width: 768px) {
+    .content-fields {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .content-fields > :not(.catalog-label, .content-days),
+    .content-fields > .content-days,
+    .content-fields > [data-wide] {
+      grid-column: 1 / -1;
+    }
+    /* A short text that may hold a line break: one line high until dragged. */
+    .content-fields textarea[name="headline"] {
+      min-block-size: var(--control-h-field);
+      block-size: var(--control-h-field);
+    }
+    .content-days {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+
+  .submit-row,
+  .content-editor-beside {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .submit-row > fieldset {
+    display: contents;
+  }
+
+  .content-preview {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-6);
+    overflow-wrap: anywhere;
+  }
+  .content-preview :is(h3, p, dl, ol, dd) {
+    margin: 0;
+  }
+  .content-preview dl {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .content-preview dt {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .content-history {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .content-history > li:has(> .disclosure) {
+    padding-block: 0;
+  }
+  .content-history .disclosure {
+    border: 0;
+  }
+  .content-editor .staff-field-narrow {
+    max-inline-size: 360px;
+  }
+  .content-history .disclosure-trigger {
+    min-block-size: 56px;
+    font-weight: 400;
+  }
+  .content-history .disclosure-summary {
+    flex: 1;
+    justify-content: space-between;
+  }
+  .content-history .content-preview {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  /* Two long labels: they stack as equals, not as a short and a long one. */
+  [aria-labelledby="content-leave-title"] .leave-prompt-actions > .btn {
+    flex: 1 1 auto;
   }
 }

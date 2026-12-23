@@ -19,7 +19,7 @@ vi.mock("../orders/resource", () => ({
     reload: vi.fn(),
   }),
 }));
-// jsdom has no modal dialog; ListFilters opens its Filters dialog with it.
+// jsdom has no modal dialog.
 const originalShow = Object.getOwnPropertyDescriptor(
   HTMLDialogElement.prototype,
   "showModal",
@@ -53,64 +53,55 @@ afterEach(() => {
     else Reflect.deleteProperty(HTMLDialogElement.prototype, name);
   }
 });
-it("restores the title search and author filter through history while keeping newer typing", async () => {
+it("applies the search on Enter and each select at once, and follows history", async () => {
   const router = createMemoryRouter(
     [{ path: "/admin/news", element: <Articles /> }],
-    {
-      initialEntries: ["/admin/news?q=First&author=Writer"],
-    },
+    { initialEntries: ["/admin/news?q=First&after=next&lang=ar"] },
   );
   render(<RouterProvider router={router} />);
   const title = screen.getByLabelText("Search article title or reference");
-  // Applied filters are chips (§6.9 ListFilters).
-  expect(
-    screen.getByRole("button", { name: "Remove author filter: Writer" }),
-  ).toBeInTheDocument();
+  const form = screen.getByRole("search", { name: "Filter articles" });
   fireEvent.change(title, { target: { value: "Second" } });
-  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  fireEvent.submit(form);
+  // A filter returns to the first page and keeps the page's language.
   await waitFor(() => {
-    expect(router.state.location.search).toBe("?q=Second&author=Writer");
+    expect(router.state.location.search).toBe("?q=Second&lang=ar");
   });
-  fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
-  const filters = screen.getByRole("dialog", { name: "Filter articles" });
-  expect(within(filters).getByLabelText("Author")).toHaveValue("Writer");
-  fireEvent.change(within(filters).getByLabelText("Author"), {
-    target: { value: "Editor" },
+  fireEvent.change(screen.getByLabelText("Article state"), {
+    target: { value: "scheduled" },
   });
-  fireEvent.change(within(filters).getByLabelText("Article state"), {
-    target: { value: "published" },
-  });
-  fireEvent.click(
-    within(filters).getByRole("button", { name: "Apply filters" }),
-  );
   await waitFor(() => {
     expect(router.state.location.search).toBe(
-      "?q=Second&author=Editor&state=published",
+      "?q=Second&lang=ar&state=scheduled",
     );
   });
   await act(async () => {
-    await router.navigate(-1);
-  });
-  expect(title).toHaveValue("Second");
-  expect(
-    screen.getByRole("button", { name: "Remove author filter: Writer" }),
-  ).toBeInTheDocument();
-  await act(async () => {
-    await router.navigate(-1);
+    await router.navigate(-2);
   });
   expect(title).toHaveValue("First");
-  await act(async () => {
-    await router.navigate(2);
-  });
-  expect(title).toHaveValue("Second");
-  expect(
-    screen.getByRole("button", {
-      name: "Remove article state filter: Published",
-    }),
-  ).toBeInTheDocument();
+  expect(screen.getByLabelText("Article state")).toHaveValue("");
 });
 
-it("shows Clear all only for applied filters and keeps inline creation guarded", async () => {
+it("offers to clear the filters only when some apply", async () => {
+  const router = createMemoryRouter(
+    [{ path: "/admin/news", element: <Articles /> }],
+    { initialEntries: ["/admin/news?state=draft&kind=guide"] },
+  );
+  render(<RouterProvider router={router} />);
+  expect(
+    screen.getByRole("heading", { name: "No articles found" }),
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  await waitFor(() => {
+    expect(router.state.location.search).toBe("");
+  });
+  expect(
+    screen.getByRole("heading", { name: "No articles yet" }),
+  ).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
+});
+
+it("creates in a dialog that asks before typing is discarded", async () => {
   const router = createMemoryRouter(
     [
       {
@@ -126,48 +117,68 @@ it("shows Clear all only for applied filters and keeps inline creation guarded",
     { initialEntries: ["/admin/news"] },
   );
   render(<RouterProvider router={router} />);
-  // Clear all appears only once a filter is applied (§6.9 ListFilters).
-  expect(
-    screen.queryByRole("button", { name: "Clear all" }),
-  ).not.toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Search article title or reference"), {
-    target: { value: "Sent" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Search" }));
-  await waitFor(() => {
-    expect(router.state.location.search).toBe("?q=Sent");
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
-  await waitFor(() => {
-    expect(router.state.location.search).toBe("");
-  });
-  // Clear all returns focus to Filters once the chips are gone.
-  await waitFor(() => {
-    expect(screen.getByRole("button", { name: /^Filters/ })).toHaveFocus();
-  });
-  expect(
-    screen.getByLabelText("Search article title or reference"),
-  ).toHaveValue("");
-  // The page header's primary action opens the panel through the URL.
-  fireEvent.click(screen.getByRole("link", { name: "New article draft" }));
+  const [open] = screen.getAllByRole("link", { name: "New article draft" });
+  if (!open) throw new Error("New article link missing");
+  fireEvent.click(open);
   await waitFor(() => {
     expect(router.state.location.search).toBe("?new=1");
   });
+  const dialog = screen.getByRole("dialog", { name: "Create an article" });
   expect(
-    screen.getByRole("heading", { name: "Create an article" }),
+    within(dialog).getByRole("heading", { name: "Create an article" }),
   ).toHaveFocus();
-  expect(
-    screen.getByRole("link", { name: "New article draft" }),
-  ).toHaveAttribute("aria-disabled", "true");
-  fireEvent.change(screen.getByLabelText("New article title"), {
+  expect(open).toHaveAttribute("aria-disabled", "true");
+  fireEvent.change(within(dialog).getByLabelText("New article title"), {
     target: { value: "Keep this private draft" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Cancel new article" }));
-  expect(
-    await screen.findByRole("heading", { name: "Discard this new article?" }),
-  ).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Keep new article" }));
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Cancel new article" }),
+  );
+  const ask = await screen.findByRole("alertdialog", {
+    name: "Discard this new article?",
+  });
+  fireEvent.click(
+    within(ask).getByRole("button", { name: "Keep new article" }),
+  );
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(within(dialog).getByLabelText("New article title")).toHaveValue(
+    "Keep this private draft",
+  );
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Cancel new article" }),
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Discard new article" }),
+  );
+  await waitFor(() => {
+    expect(router.state.location.search).toBe("");
+  });
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("asks before browser Back throws away a new article", async () => {
+  const router = createMemoryRouter(
+    [{ path: "/admin/news", element: <Articles /> }],
+    { initialEntries: ["/admin/news", "/admin/news?new=1"] },
+  );
+  render(<RouterProvider router={router} />);
+  fireEvent.change(await screen.findByLabelText("New article title"), {
+    target: { value: "Keep this private draft" },
+  });
+  await act(() => router.navigate(-1));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Keep new article" }),
+  );
+  expect(router.state.location.search).toBe("?new=1");
   expect(screen.getByLabelText("New article title")).toHaveValue(
     "Keep this private draft",
   );
+  await act(() => router.navigate(-1));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Discard new article" }),
+  );
+  await waitFor(() => {
+    expect(router.state.location.search).toBe("");
+  });
+  expect(screen.queryByRole("dialog")).toBeNull();
 });

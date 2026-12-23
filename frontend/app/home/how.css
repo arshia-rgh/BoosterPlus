@@ -1,0 +1,94 @@
+/* The buying steps and the questions: shared by the home page and How it
+   works (R-074, #606), from the canvas Main board. */
+@layer features {
+  .home-steps {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .home-step {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 40px;
+    block-size: 40px;
+    border-radius: 50%;
+    background: var(--surface-3);
+    color: var(--action);
+    font-weight: 600;
+  }
+  .home-steps :is(h3, p) {
+    margin: 0;
+  }
+  .home-steps h3 {
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .home-steps p {
+    color: var(--text-muted);
+    font-size: var(--fs-control);
+  }
+  @media (min-width: 768px) {
+    .home-steps {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .home-faq {
+    flex: 2 1 560px;
+    min-inline-size: 0;
+  }
+  .home-faq-item {
+    border-block-start: 1px solid var(--line);
+  }
+  .home-faq-item h3 {
+    margin: 0;
+    font: inherit;
+  }
+  .home-faq-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    inline-size: 100%;
+    min-block-size: 64px;
+    padding: var(--space-3) 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-size: var(--fs-lead);
+    font-weight: 500;
+    text-align: start;
+    cursor: pointer;
+  }
+  .home-faq-trigger bdi {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .home-faq-trigger:hover bdi {
+    color: var(--action-hover);
+  }
+  .home-faq-mark {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: 32px;
+    block-size: 32px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    color: var(--action);
+  }
+  .home-faq [role="region"] p {
+    max-inline-size: 640px;
+    margin: 0;
+    color: var(--text-muted);
+    margin-block-end: var(--space-5);
+    line-height: 1.6;
+  }
+}

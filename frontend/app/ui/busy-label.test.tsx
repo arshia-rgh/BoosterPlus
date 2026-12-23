@@ -59,8 +59,6 @@ it("treats a held Enter as one press on a button that saves", () => {
 
 /** Pages that batch 4 rebuilds (#562, #563, #571, #572): fixed there. Shrink only. */
 const rebuilt = [
-  "news/error.tsx",
-  "news/list.tsx",
   "resale/agreement-template.tsx",
   "resale/inventory.tsx",
   "resale/listing-preview.tsx",

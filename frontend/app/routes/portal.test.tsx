@@ -71,7 +71,7 @@ it("marks preview terms as unsuitable for public launch", async () => {
   const data = await termsLoader({
     request: new Request("http://localhost/terms"),
   });
-  render(<Terms loaderData={data} />);
+  render(<Terms loaderData={data} />, { wrapper: MemoryRouter });
   expect(
     screen.getByRole("heading", { name: "Development preview account terms" }),
   ).toBeInTheDocument();
@@ -111,7 +111,7 @@ it("serves operator-approved text and fails closed in production", async () => {
   const data = await termsLoader({
     request: new Request("http://localhost/terms"),
   });
-  render(<Terms loaderData={data} />);
+  render(<Terms loaderData={data} />, { wrapper: MemoryRouter });
   expect(
     screen.getByRole("heading", { name: "Account terms and privacy" }),
   ).toBeInTheDocument();
@@ -149,7 +149,7 @@ it("loads a named immutable legal version", async () => {
     request: new Request("http://localhost/terms?version=v2"),
   });
   expect(historical.version).toBe("v2");
-  render(<Terms loaderData={historical} />);
+  render(<Terms loaderData={historical} />, { wrapper: MemoryRouter });
   expect(
     screen.getByRole("link", { name: "Historical privacy" }),
   ).toHaveAttribute("href", "/policies/privacy?version=v2");

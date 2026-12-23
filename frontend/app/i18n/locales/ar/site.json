@@ -4,18 +4,16 @@
     "messageUs": "راسلنا",
     "email": "البريد الإلكتروني",
     "backToPLAYORA": "العودة إلى PLAYORA",
-    "aQuestionBeforeYouStartHelpWith": "سؤال قبل البدء، أو مساعدة بشأن طلب، أو مشكلة في تسجيل الدخول.",
     "supportHours": "ساعات الدعم: {{hours}}",
-    "orderQuestionsSharedProofAndRepliesFrom": "تبقى أسئلة الطلب والإثباتات المشتركة وردود الفريق معًا في رسائلك الخاصة.",
     "goToYourMessages": "الانتقال إلى رسائلك",
-    "ifYouReNotSignedInYouLlSign": "إذا طُلب منك تسجيل الدخول، فستُفتح رسائلك بعده.",
     "otherWays": "طرق أخرى",
     "openChannel": "فتح PLAYORA على {{name}} (يفتح في علامة تبويب جديدة)",
-    "opensInANewTab": "يفتح في علامة تبويب جديدة",
     "linkNotAvailableYet": "الرابط غير متاح بعد",
     "canTSignIn": "لا يمكنك تسجيل الدخول؟",
-    "emailUsWithAShortDescriptionOf": "راسلنا بوصف موجز للمشكلة، من بريد حسابك إن أمكن. لا تُضمّن كلمات مرور أو رموز المصادقة أو رموز الاسترداد مطلقًا.",
-    "emailForAccountAccess": "راسلنا بشأن الوصول إلى حسابك"
+    "emailForAccountAccess": "راسلنا بشأن الوصول إلى حسابك",
+    "chatWithSupport": "تحدّث مع الدعم",
+    "fastestWay": "أسرع طريقة. تبقى رسائلك مع حسابك وطلباتك.",
+    "accountAccessHelp": "راسلنا من البريد المسجّل في حسابك وسنساعدك على الدخول مجددًا. لا تُضمّن كلمات مرور أو رموز المصادقة أو رموز الاسترداد مطلقًا."
   },
   "contentFields": {
     "newQuestion": "سؤال جديد",
@@ -66,7 +64,8 @@
     "availabilityEmailIntroduction": "مقدمة رسالة التوفر",
     "emailFooter": "تذييل البريد الإلكتروني",
     "publishingNewTermsRequiresTheNewVersion": "بعد نشر شروط جديدة، يجب على المستخدمين قبولها عند تسجيل الدخول التالي وعند قبول طلب جديد. وتبقى النسخة التي سبق قبولها سارية على الاتفاقات القائمة.",
-    "approvedAccountTermsAndPrivacyText": "النص المعتمد لشروط الحساب والخصوصية"
+    "approvedAccountTermsAndPrivacyText": "النص المعتمد لشروط الحساب والخصوصية",
+    "scheduledEmailsRemainInEnglish": "تبقى رسائل البريد المجدولة باللغة الإنجليزية."
   },
   "contentLabels": {
     "home": "الرئيسية",
@@ -195,7 +194,6 @@
     "reviewSavedRevision": "مراجعة النسخة المحفوظة",
     "unsavedChangesAreNotInThisPreview": "التغييرات غير المحفوظة غير مدرجة في هذه المعاينة. ارجع إلى «كتابة» واحفظها أولًا.",
     "publishThisExactSavedRevision": "نشر هذه النسخة المحفوظة تحديدًا",
-    "iReviewedThisSavedContentPreview": "راجعت معاينة هذا المحتوى المحفوظ",
     "uniquePublishedVersion": "إصدار منشور فريد",
     "iReviewedTheCompleteContentAndApprove": "راجعت المحتوى كاملًا وأوافق على نشره.",
     "publishReviewedContent": "نشر المحتوى المراجَع",
@@ -205,8 +203,12 @@
     "nextHistoryPage": "صفحة السجل التالية",
     "contentCouldNotBeRefreshedYourOrdinary": "تعذر تحديث المحتوى. مسودتك العادية محفوظة ومخفية حتى يمكن التحقق من صلاحية الوصول.",
     "checkContentAccess": "التحقق من الوصول إلى المحتوى",
-    "unsavedStatus": " · تغييرات غير محفوظة",
-    "savedStatus": " · حُفظت المسودة"
+    "unsavedChanges": "تغييرات غير محفوظة",
+    "draftSaved": "حُفظت المسودة",
+    "saving": "جارٍ الحفظ…",
+    "publishing": "جارٍ النشر…",
+    "owner": "المالك",
+    "versionHint": "حتى 64 حرفًا. استخدم إصدارًا لم يُستخدم من قبل."
   },
   "homeEditor": {
     "sections": {
@@ -218,47 +220,25 @@
       "story": "القصة والصور",
       "featured": "العروض المميزة"
     },
-    "homepageSection": "قسم الصفحة الرئيسية",
     "homepageEditingSections": "أقسام تحرير الصفحة الرئيسية"
   },
   "howItWorks": {
-    "sections": {
-      "selling": {
-        "title": "البيع",
-        "lead": "يبدأ بيع الحساب بمراجعة خاصة يجريها فريق PLAYORA.",
-        "point1": "قدّم الحساب بشكل خاص مع التفاصيل والوسائط التي نطلبها.",
-        "point2": "يراجعه فريقنا ويرسل عرضًا يتضمن السعر والرسوم وموعد الدفع.",
-        "point3": "اقبل العرض فقط عندما تناسبك شروطه."
-      },
-      "paying": {
-        "title": "الدفع",
-        "lead": "تدفع بالدولار الأمريكي من محفظة PLAYORA.",
-        "point1": "اشحن محفظتك بالعملات المشفرة عبر NOWPayments.",
-        "point2": "بعد تأكيد الشحن، ادفع للطلبات من رصيدك المتاح.",
-        "point3": "تابع كل دفعة في محفظتك واطلب السحب منها."
-      },
-      "safety": {
-        "title": "الأمان",
-        "lead": "تبقى التفاصيل الخاصة محمية من الطلب حتى التسليم.",
-        "point1": "تُرسل بيانات دخول اللعبة عبر النماذج المحمية في دردشة طلبك فقط.",
-        "point2": "تتطلب الإجراءات الحساسة تأكيد هويتك برمز."
-      },
-      "refunds": {
-        "title": "المبالغ المستردة",
-        "lead": "تتبع المبالغ المستردة ودفعات البائع الشروط المقبولة مع الطلب.",
-        "point1": "للاستفسار عن استرداد المبلغ، استخدم «المساعدة» في صفحة الطلب."
-      }
-    },
     "questions": "الأسئلة",
     "contactPLAYORA": "تواصل مع PLAYORA",
     "howPLAYORAWorksPLAYORA": "كيف تعمل الخدمة — PLAYORA",
     "howPLAYORAWorks": "كيف تعمل PLAYORA",
-    "chooseYourGameReviewTheDetailsAnd": "تظهر شروط كل خدمة قبل الموافقة عليها. تعرّف على خطوات الشراء والدفع والبيع.",
-    "privateQuestions": "استخدم رسائل حسابك لأسئلة الطلب الخاصة.",
-    "emailLabel": "البريد الإلكتروني:",
     "chooseYourGame": "اختر لعبتك",
     "termsAndPolicies": "الشروط والسياسات",
-    "howBuyingWorks": "طريقة الشراء"
+    "howBuyingWorks": "طريقة الشراء",
+    "lead": "اختر ما تريده، وأضف تفاصيلك، ثم راجع الطلب وادفع من محفظتك. بعد ذلك تابع كل خطوة في محادثة طلبك.",
+    "refunds": {
+      "question": "كيف يتم استرداد المبالغ؟",
+      "answer": "تتبع المبالغ المستردة ودفعات البائع الشروط المقبولة مع الطلب. للاستفسار عن استرداد المبلغ، استخدم «المساعدة» في صفحة الطلب."
+    },
+    "selling": {
+      "question": "كيف أبيع حسابي؟",
+      "answer": "يبدأ بيع الحساب بمراجعة خاصة يجريها فريق PLAYORA. قدّم الحساب بشكل خاص مع التفاصيل والوسائط التي نطلبها. يراجعه فريقنا ويرسل عرضًا يتضمن السعر والرسوم وموعد الدفع. اقبل العرض فقط عندما تناسبك شروطه."
+    }
   },
   "policyDocument": {
     "updated": "آخر تحديث <time/>",
@@ -268,10 +248,12 @@
     "accountTerms": "شروط الحساب",
     "developmentPreviewAccountTerms": "معاينة تطوير لشروط الحساب",
     "accountTermsAndPrivacy": "شروط الحساب والخصوصية",
-    "version": "الإصدار: {{version}}",
+    "version": "الإصدار: <version/>",
     "printThisPolicy": "طباعة هذه السياسة",
-    "requestedVersion": "أنت تقرأ إصدار الاتفاق المطلوب. <current>اقرأ الإصدار المنشور الحالي</current>. لا تتغير الاتفاقية التي قبلتها عند عرض إصدار أحدث.",
-    "policyContents": "محتويات السياسة"
+    "document": "المستند",
+    "olderVersion": "أنت تقرأ إصدارًا أقدم. لا يغيّر الإصدار الأحدث اتفاقًا قبلته من قبل.",
+    "onThisPage": "في هذه الصفحة",
+    "readTheCurrentVersion": "اقرأ الإصدار الحالي"
   },
   "policyError": {
     "contactSupport": "التواصل مع الدعم",
@@ -285,16 +267,6 @@
     "currentPolicy": "السياسة الحالية",
     "allTermsPolicies": "كل الشروط والسياسات"
   },
-  "policyText": {
-    "contentsTitle": "المحتويات",
-    "jumpToAPolicySection": "الانتقال إلى قسم من السياسة",
-    "contents_zero": "المحتويات · عدد الأقسام: {{countLabel}}",
-    "contents_one": "المحتويات · عدد الأقسام: {{countLabel}}",
-    "contents_two": "المحتويات · عدد الأقسام: {{countLabel}}",
-    "contents_few": "المحتويات · {{countLabel}} أقسام",
-    "contents_many": "المحتويات · {{countLabel}} قسمًا",
-    "contents_other": "المحتويات · {{countLabel}} قسم"
-  },
   "validation": {
     "dayRange": "أدخل عددًا صحيحًا من 1 إلى 366 يومًا.",
     "sampleRange": "أدخل عددًا صحيحًا من 5 إلى 1,000,000 سجل.",
@@ -307,7 +279,7 @@
     "maximum": "استخدم {{maximum, number(useGrouping: false)}} حرفًا كحد أقصى.",
     "sections": "استخدم {{maximum, number(useGrouping: false)}} قسمًا كحد أقصى.",
     "option": "راجع هذه القيمة واختر خيارًا مدعومًا.",
-    "review": "راجع حقول المحتوى أدناه. تغييرات مسودتك ما زالت هنا.",
+    "review": "تحقق من الحقول المميزة. تغييرات مسودتك ما زالت هنا.",
     "meaningfulRange": "استخدم {{minimum, number(useGrouping: false)}}–{{maximum, number(useGrouping: false)}} حرفًا من نص ذي معنى، دون محارف تحكم.",
     "characterRange": "استخدم {{minimum, number(useGrouping: false)}}–{{maximum, number(useGrouping: false)}} حرفًا، دون محارف تحكم.",
     "email": "أدخل بريدًا إلكترونيًا صالحًا، أو اتركه فارغًا.",

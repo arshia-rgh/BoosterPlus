@@ -1,0 +1,284 @@
+/* Terms and policies (card #563): the canvas Terms board. */
+@layer features {
+  .policy-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-10);
+    padding-block-start: var(--space-8);
+    overflow-wrap: anywhere;
+  }
+  .policy-article {
+    display: flex;
+    flex: 1 1 640px;
+    flex-direction: column;
+    gap: 18px;
+    min-inline-size: 0;
+    max-inline-size: 760px;
+  }
+  .policy-article > :is(h1, p) {
+    margin: 0;
+  }
+  .policy-crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .policy-crumbs a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 24px;
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+  .policy-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .policy-meta p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    margin: 0;
+  }
+  .policy-current {
+    display: block;
+    margin-block-start: var(--space-1);
+    color: var(--action);
+    font-size: var(--fs-small);
+  }
+  .policy-aside.ui-card {
+    gap: var(--space-4);
+  }
+  .policy-documents:not(:last-child) {
+    padding-block-end: var(--space-4);
+    border-block-end: 1px solid var(--line);
+  }
+  .policy-documents > :is(nav, .policy-side-title),
+  .policy-clauses > .policy-side-title {
+    display: none;
+  }
+  .policy-side-title {
+    margin-block-end: var(--space-2);
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .policy-jump {
+    border: 0;
+  }
+  .policy-jump > :is(.disclosure-panel, .disclosure-trigger) {
+    padding: 0;
+  }
+  .policy-side {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .policy-side a {
+    display: flex;
+    align-items: center;
+    min-block-size: 44px;
+    padding: var(--space-1) 14px;
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    font-size: var(--fs-control);
+    line-height: 1.4;
+    text-decoration: none;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+  .policy-side a[aria-current] {
+    background: var(--surface-2);
+    color: var(--text);
+    font-weight: 600;
+    box-shadow: inset 3px 0 0 var(--action);
+  }
+  .policy-side [aria-current]:dir(rtl) {
+    box-shadow: inset -3px 0 0 var(--action);
+  }
+  @media (forced-colors: active) {
+    .policy-side a[aria-current] {
+      border: 1px solid CanvasText;
+    }
+  }
+  @media (hover: hover) {
+    .policy-crumbs a:hover {
+      color: var(--action-hover);
+    }
+    .policy-side a:hover {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+  }
+  .policy-body {
+    max-inline-size: none;
+    color: var(--text-muted);
+    font-size: var(--fs-lead);
+    line-height: 1.65;
+  }
+  .policy-body > * {
+    margin-block: 0;
+  }
+  .policy-body > * + * {
+    margin-block-start: 18px;
+  }
+  .policy-body :is(h2, h3, h4) {
+    color: var(--text);
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    font-stretch: 100%;
+    line-height: 1.3;
+    letter-spacing: 0;
+    scroll-margin-block-start: calc(var(--sticky-top) + var(--space-6));
+  }
+  .policy-body > .policy-facts + * {
+    margin-block-start: 30px;
+  }
+  /* 18 px between blocks and the board's 12 px above a clause. */
+  .policy-body > * + :is(h2, h3) {
+    margin-block-start: 30px;
+  }
+  /* A text that holds two documents: each one's own title is larger. */
+  .policy-body:has(h3) > h2 {
+    font-size: var(--fs-h2);
+    font-weight: 560;
+  }
+  .policy-body h4 {
+    font-size: var(--fs-body);
+  }
+  .policy-body ul {
+    padding-inline-start: var(--space-5);
+  }
+  .policy-body li + li {
+    margin-block-start: var(--space-2);
+  }
+  .policy-body :is(h2, h3, h4):focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .policy-facts > div {
+    padding-block: var(--space-4);
+    border-block-start: 1px solid var(--line);
+  }
+  .policy-facts dt {
+    font-weight: 600;
+  }
+  .policy-facts dd {
+    margin: var(--space-2) 0 0;
+  }
+  .policy-fact-label {
+    display: block;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    font-weight: 400;
+  }
+  .policy-facts dt {
+    color: var(--text);
+  }
+  /* Room for columns: one line of labels, then a line for each row. */
+  @media (min-width: 768px) {
+    .policy-facts > div {
+      display: grid;
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
+      gap: var(--space-4);
+    }
+    .policy-facts dd {
+      margin: 0;
+    }
+    .policy-facts > div + div .policy-fact-label {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+  .policy-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  /* 1024 and up: the clauses stay beside the text. */
+  @media (min-width: 1024px) {
+    .policy-page {
+      flex-direction: row;
+      align-items: flex-start;
+    }
+    .policy-aside {
+      position: sticky;
+      inset-block-start: calc(var(--sticky-top) + var(--space-6));
+      flex: 0 1 280px;
+      max-block-size: calc(100dvh - var(--sticky-top) - var(--space-12));
+      overflow-y: auto;
+    }
+    .policy-jump > .disclosure-trigger {
+      display: none;
+    }
+    .policy-jump > .disclosure-panel[hidden] {
+      display: block;
+    }
+    .policy-documents > :is(nav, .policy-side-title),
+    .policy-clauses > .policy-side-title {
+      display: block;
+    }
+    .policy-picker {
+      display: none;
+    }
+  }
+
+  /* Print (02 §2.5): black on white, navigation hidden, link URLs shown. */
+  @media print {
+    /* stylelint-disable selector-max-specificity -- must win over every screen colour above */
+    #main.policy-page,
+    #main.policy-page * {
+      border-color: var(--print-ink);
+      background: var(--print-paper);
+      color: var(--print-ink);
+    }
+    #main.policy-page {
+      display: block;
+      max-inline-size: none;
+      padding: 0;
+    }
+    #main.policy-page :is(.policy-aside, .policy-crumbs, .policy-footer),
+    #main.policy-page .policy-meta .btn {
+      display: none;
+    }
+    /* stylelint-enable selector-max-specificity */
+    .policy-article {
+      display: block;
+      max-inline-size: none;
+    }
+    .policy-body a[href^="http"]::after {
+      content: " (" attr(href) ")";
+    }
+    .policy-body :is(h2, h3, h4, dt) {
+      break-after: avoid;
+    }
+    .policy-body p {
+      orphans: 3;
+      widows: 3;
+    }
+    .policy-facts > div {
+      break-inside: avoid;
+    }
+    .policy-page {
+      page: playora-policy;
+    }
+  }
+}
+@page playora-policy {
+  margin: 16mm;
+}

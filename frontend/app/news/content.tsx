@@ -1,12 +1,14 @@
 import { Trans } from "react-i18next";
-import { kindLabel } from "./labels";
+import { publicKind } from "./labels";
 import { useI18n } from "../i18n/provider";
 import {
+  Fragment,
   useCallback,
   useEffect,
   useMemo,
   useState,
   type MouseEvent,
+  type ReactNode,
 } from "react";
 import { useImageFailureRef } from "../ui/image-failure";
 import type { Definition, Block } from "./model";
@@ -20,13 +22,16 @@ import { sharedGameArt } from "../shop/artwork";
 import { ArtworkImage } from "../artwork/image";
 import "../shop/shop.css";
 import "./news.css";
+import "./news-public.css";
 import { formatDate } from "../ui/format";
+import { Disclosure } from "../ui/primitives/disclosure";
 export function ArticleContent({
   value,
   privateVideos = false,
   publishedAt,
   updatedAt,
   game,
+  coverFallback,
 }: {
   value: Definition;
   publishedAt?: string;
@@ -35,6 +40,8 @@ export function ArticleContent({
   game?: string | undefined;
   /** Staff preview: unpublished videos play through private grants. */
   privateVideos?: boolean;
+  /** Fills the cover's space when its file fails, so the text never jumps. */
+  coverFallback?: ReactNode;
 }) {
   const { t, i18n, formatNumber } = useI18n("news");
   const Title = publishedAt ? "h1" : "h2";
@@ -45,7 +52,7 @@ export function ArticleContent({
     .filter(({ block }) => block.kind === "heading");
   // A subheading with no section heading before it would skip a level
   // (axe heading-order), so it takes the section level and keeps the
-  // subheading look (the D2 classes).
+  // subheading look.
   const firstSection = value.blocks.findIndex(
     (block) => block.kind === "heading" && block.level !== 3,
   );
@@ -54,9 +61,6 @@ export function ArticleContent({
     block.level === 3 &&
     firstSection !== -1 &&
     firstSection < index;
-  const promoted = publishedAt
-    ? "section-heading news-subheading"
-    : "subsection-heading";
   const viewer = useMediaViewer();
   const images = useMemo(() => articleImages(value), [value]);
   // R-073: shared key art is never an article's own picture.
@@ -82,6 +86,11 @@ export function ArticleContent({
       })),
     [images, privateVideos, title, t, formatNumber],
   );
+  const contents = t("content.inThisArticle", {
+    defaultValue: "In this article",
+  });
+  const coverSource = cover && value.asset_source;
+  const sourceLink = !!value.source_url && safeLink(value.source_url);
   const openImage = (position: number, event: MouseEvent<HTMLElement>) => {
     viewer.open(position, { opener: event.currentTarget });
   };
@@ -89,93 +98,75 @@ export function ArticleContent({
     <article className="news-article">
       <header className="news-article-header">
         <p className="news-kind">
-          {game && (
-            <>
-              <span className="news-game-tag">{game}</span>
-              <span aria-hidden="true">·</span>{" "}
-            </>
-          )}
-          {kindLabel(value.kind, t)}
+          {joined([
+            publicKind(value.kind, t),
+            game,
+            publishedAt && <ArticleDate value={publishedAt} />,
+          ])}
         </p>
-        <Title>
-          {value.title ||
-            t("news:copy.untitledArticle", {
-              defaultValue: "Untitled article",
-            })}
-        </Title>
-        <p className="news-summary">{value.summary}</p>
-        <div className="news-byline">
-          <strong>
-            {t("news:messages.byAuthor", {
-              defaultValue: "By {{author}}",
-              author:
-                value.author ||
-                (publishedAt
-                  ? "PLAYORA Editorial Team"
-                  : t("news:copy.authorNotSet", {
-                      defaultValue: "Author not set",
-                    })),
-            })}
-          </strong>
-          {publishedAt && (
-            <span>
-              <Trans
-                i18n={i18n}
-                t={t}
-                i18nKey="news:messages.published"
-                defaults="Published <date/>"
-                components={{ date: <ArticleDate value={publishedAt} /> }}
-              />
-            </span>
-          )}
-          {updatedAt && updatedAt !== publishedAt && (
-            <span>
-              <Trans
-                i18n={i18n}
-                t={t}
-                i18nKey="news:messages.updated"
-                defaults="Updated <date/>"
-                components={{ date: <ArticleDate value={updatedAt} /> }}
-              />
-            </span>
-          )}
-          {value.game_version && (
-            <span>
-              {t("news:messages.gameVersion", {
-                defaultValue: "Game version {{version}}",
-                version: value.game_version,
-              })}
-            </span>
-          )}
+        <div className="news-heading">
+          <Title dir="auto">{title}</Title>
+          <p className="news-byline">
+            {joined([
+              t("news:messages.byAuthor", {
+                defaultValue: "By {{author}}",
+                author:
+                  value.author ||
+                  (publishedAt
+                    ? "PLAYORA Editorial Team"
+                    : t("news:copy.authorNotSet", {
+                        defaultValue: "Author not set",
+                      })),
+              }),
+              updatedAt && updatedAt !== publishedAt && (
+                <Trans
+                  i18n={i18n}
+                  t={t}
+                  i18nKey="news:messages.updated"
+                  defaults="Updated <date/>"
+                  components={{ date: <ArticleDate value={updatedAt} /> }}
+                />
+              ),
+              value.game_version && (
+                <span className="news-game-version">
+                  {t("news:messages.gameVersion", {
+                    defaultValue: "Game version {{version}}",
+                    version: value.game_version,
+                  })}
+                </span>
+              ),
+            ])}
+          </p>
         </div>
       </header>
       {/* R-073: only the article's own image, with no caption under it;
-          its credit moves to Sources & attribution. */}
+          its credit is in "Sources and picture credits". */}
       {cover && (
         <figure className="news-cover">
           <ArticleImage
             source={cover}
             alt={value.asset_alt}
-            placement="complete"
+            placement="lead"
             position={images.hero}
             open={openImage}
+            fallback={coverFallback}
           />
         </figure>
       )}
+      {value.summary && (
+        <p className="news-summary" dir="auto">
+          {value.summary}
+        </p>
+      )}
       {headings.length > 1 && (
-        <nav
-          className="news-contents"
-          aria-label={t("content.articleContents", {
-            defaultValue: "Article contents",
-          })}
-        >
-          <SectionHeading>
-            {t("content.inThisArticle", { defaultValue: "In this article" })}
-          </SectionHeading>
+        <nav className="news-contents" aria-label={contents}>
+          <span aria-hidden="true">{contents}</span>
           <ul>
             {headings.map(({ block, index }) => (
               <li key={index}>
-                <a href={`#article-section-${String(index)}`}>{block.text}</a>
+                <a href={`#article-section-${String(index)}`}>
+                  <bdi dir="auto">{block.text}</bdi>
+                </a>
               </li>
             ))}
           </ul>
@@ -188,36 +179,53 @@ export function ArticleContent({
             value={block}
             index={index}
             heading={nested(block, index) ? Subheading : SectionHeading}
-            headingClass={
-              block.level === 3 && !nested(block, index) ? promoted : undefined
-            }
+            headingClass={block.level === 3 ? "news-subheading" : undefined}
             privateVideos={privateVideos}
             positions={images.blocks.at(index) ?? []}
             openImage={openImage}
           />
         ))}
       </div>
-      <aside className="news-attribution">
-        <SectionHeading>
-          {t("content.sourcesAttribution", {
-            defaultValue: "Sources & attribution",
+      {(value.source || coverSource || sourceLink) && (
+        <Disclosure
+          className="news-sources"
+          summary={t("content.sourcesAndPictureCredits", {
+            defaultValue: "Sources and picture credits",
           })}
-        </SectionHeading>
-        <p>{value.source}</p>
-        {cover && value.asset_source && (
-          <p>
-            {t("content.coverImageSource", {
-              defaultValue: "Cover image: {{source}}",
-              source: value.asset_source,
-            })}
-          </p>
-        )}
-        {value.source_url && safeLink(value.source_url) && (
-          <a href={value.source_url} rel="noopener noreferrer">
-            {t("content.readTheSource", { defaultValue: "Read the source" })}
-          </a>
-        )}
-      </aside>
+        >
+          {value.source && (
+            <p>
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="news:content.sources"
+                defaults="Sources: <source/>"
+                components={{ source: <bdi dir="auto">{value.source}</bdi> }}
+              />
+            </p>
+          )}
+          {coverSource && (
+            <p>
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="news:content.coverSource"
+                defaults="Cover: <source/>"
+                components={{ source: <bdi dir="auto">{coverSource}</bdi> }}
+              />
+            </p>
+          )}
+          {sourceLink && (
+            <a
+              className="ui-link"
+              href={value.source_url}
+              rel="noopener noreferrer"
+            >
+              {t("content.readTheSource", { defaultValue: "Read the source" })}
+            </a>
+          )}
+        </Disclosure>
+      )}
       {items.length > 0 && (
         <MediaViewer
           {...viewer.props}
@@ -230,6 +238,16 @@ export function ArticleContent({
       )}
     </article>
   );
+}
+
+/** "Guide · Mobile Legends · 20 Dec": each part keeps its own direction. */
+function joined(parts: ReactNode[]) {
+  return parts.filter(Boolean).map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 && " · "}
+      <bdi>{part}</bdi>
+    </Fragment>
+  ));
 }
 
 function ArticleDate({ value }: { value: string }) {
@@ -253,11 +271,12 @@ function ArticleImage({
   position,
   open,
   caption,
+  fallback,
 }: {
   source: string;
   alt: string;
   lazy?: boolean;
-  placement?: "content" | "complete";
+  placement?: "content" | "lead";
   position: number | undefined;
   open: (position: number, event: MouseEvent<HTMLElement>) => void;
   /**
@@ -265,6 +284,7 @@ function ArticleImage({
    * failed picture removes the whole figure, caption included (round 7).
    */
   caption?: { text?: string | undefined; source?: string | undefined };
+  fallback?: ReactNode;
 }) {
   const { t, formatNumber } = useI18n("news");
   // R-073: a picture that fails leaves nothing behind, never "Artwork
@@ -275,6 +295,8 @@ function ArticleImage({
     setFailed(source);
   }, [source]);
   const failedRef = useImageFailureRef(fail);
+  if (failed === source && fallback)
+    return <div className="news-image news-card-media">{fallback}</div>;
   if (!validArtwork(source) || failed === source) return null;
   const picture = (
     <div className="news-image">
@@ -287,6 +309,11 @@ function ArticleImage({
         width="640"
         height="400"
         loading={lazy ? "lazy" : "eager"}
+        // The cover is the page's largest paint: 796 px wide at most.
+        {...(placement === "lead" && {
+          fetchPriority: "high" as const,
+          sizes: "(min-width: 860px) 796px, 100vw",
+        })}
         ref={failedRef}
         onError={fail}
       />
@@ -464,7 +491,9 @@ function ContentBlock({
               {b.rows?.map((row, i) => (
                 <tr key={i}>
                   {row.map((text, j) => (
-                    <td key={j}>{text}</td>
+                    <td key={j} data-label={b.headers?.at(j)}>
+                      {text}
+                    </td>
                   ))}
                 </tr>
               ))}

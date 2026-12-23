@@ -1,8 +1,10 @@
 import { useI18n } from "../i18n/provider";
 import { useContext, useRef, useState } from "react";
 import ArtworkUpload from "../artwork/upload";
-import { Action, Text, move } from "../catalog/controls";
+import { Text, move } from "../catalog/controls";
+import { SmallButton } from "./small-button";
 import { FieldValidation, fieldError } from "../ui/form-validation";
+import { blockTitle } from "./labels";
 import type { Block } from "./model";
 
 export default function ImageRowEditor({
@@ -68,59 +70,87 @@ export default function ImageRowEditor({
               number: formatNumber(i + 1),
             })}
           </legend>
-          <ArtworkUpload
-            purpose="inline"
-            name={`${path}.${String(i)}.url`}
-            label={t("news:messages.uploadImageNumber", {
-              defaultValue: "Upload image {{number}}",
-              number: formatNumber(i + 1),
-            })}
-            pathLabel={t("news:messages.imagePath", {
-              defaultValue: "Image {{number}} path",
-              number: formatNumber(i + 1),
-            })}
-            value={image.url}
-            change={(url) => {
-              update(i, { url });
-            }}
-          />
-          <Text
-            name={`${path}.${String(i)}.alt`}
-            label={t("news:messages.imageDescription", {
-              defaultValue: "Image {{number}} description",
-              number: formatNumber(i + 1),
-            })}
-            value={image.alt}
-            change={(alt) => {
-              update(i, { alt });
-            }}
-          />
-          <Text
-            name={`${path}.${String(i)}.source`}
-            label={t("news:messages.imageRights", {
-              defaultValue: "Image {{number}} attribution / rights",
-              number: formatNumber(i + 1),
-            })}
-            value={image.source}
-            change={(source) => {
-              update(i, { source });
-            }}
-          />
-          <Text
-            name={`${path}.${String(i)}.caption`}
-            label={t("news:messages.imageCaption", {
-              defaultValue: "Image {{number}} caption (optional)",
-              number: formatNumber(i + 1),
-            })}
-            value={image.caption}
-            change={(caption) => {
-              update(i, { caption });
-            }}
-          />
-          <div className="catalog-actions">
+          <div className="news-media">
+            <ArtworkUpload
+              purpose="inline"
+              name={`${path}.${String(i)}.upload`}
+              label={t("news:messages.uploadImageNumber", {
+                defaultValue: "Upload image {{number}}",
+                number: formatNumber(i + 1),
+              })}
+              pathLabel=""
+              pathEntry={false}
+              value={image.url}
+              change={(url) => {
+                update(i, { url });
+              }}
+              slot={{
+                empty: blockTitle("image", t),
+                removeName: t("imageRowEditor.removeFile", {
+                  defaultValue: "Remove file from image {{number}}",
+                  number: formatNumber(i + 1),
+                }),
+                remove: () => {
+                  update(i, { url: "" });
+                },
+              }}
+            />
+            <div className="news-media-fields">
+              <Text
+                name={`${path}.${String(i)}.url`}
+                dir="ltr"
+                label={t("news:messages.imagePath", {
+                  defaultValue: "Image {{number}} path",
+                  number: formatNumber(i + 1),
+                })}
+                value={image.url}
+                change={(url) => {
+                  update(i, { url });
+                }}
+              />
+              <Text
+                dir="auto"
+                name={`${path}.${String(i)}.alt`}
+                label={t("news:messages.imageDescription", {
+                  defaultValue: "Image {{number}} description",
+                  number: formatNumber(i + 1),
+                })}
+                value={image.alt}
+                change={(alt) => {
+                  update(i, { alt });
+                }}
+              />
+              <Text
+                dir="auto"
+                name={`${path}.${String(i)}.source`}
+                label={t("news:messages.imageRights", {
+                  defaultValue: "Image {{number}} attribution / rights",
+                  number: formatNumber(i + 1),
+                })}
+                value={image.source}
+                change={(source) => {
+                  update(i, { source });
+                }}
+              />
+              <Text
+                dir="auto"
+                name={`${path}.${String(i)}.caption`}
+                label={t("news:messages.imageCaption", {
+                  defaultValue: "Image {{number}} caption (optional)",
+                  number: formatNumber(i + 1),
+                })}
+                value={image.caption}
+                change={(caption) => {
+                  update(i, { caption });
+                }}
+              />
+            </div>
+          </div>
+          <div className="submit-row">
             {([-1, 1] as const).map((direction) => (
-              <Action
+              <SmallButton
                 key={direction}
+                variant="quiet"
                 disabled={direction === -1 ? i === 0 : i === images.length - 1}
                 onClick={() => {
                   setKeys((old) => move(old, i, direction));
@@ -137,9 +167,9 @@ export default function ImageRowEditor({
                       defaultValue: "Move image {{number}} later",
                       number: formatNumber(i + 1),
                     })}
-              </Action>
+              </SmallButton>
             ))}
-            <Action
+            <SmallButton
               onClick={() => {
                 setKeys((old) => old.filter((_, index) => index !== i));
                 change(images.filter((_, index) => index !== i));
@@ -150,13 +180,15 @@ export default function ImageRowEditor({
                 defaultValue: "Remove image {{number}}",
                 number: formatNumber(i + 1),
               })}
-            </Action>
+            </SmallButton>
           </div>
         </fieldset>
       ))}
       <button
         type="button"
-        className="button"
+        className="btn"
+        data-variant="secondary"
+        data-size="sm"
         data-add-image
         disabled={images.length >= 4}
         onClick={() => {

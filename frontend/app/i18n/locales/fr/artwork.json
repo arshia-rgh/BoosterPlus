@@ -47,7 +47,10 @@
     "uploadsStayPrivateUntilThePageIsPublished": "Les fichiers restent privés jusqu’à la publication de la page. N’envoyez que des visuels que vous pouvez utiliser publiquement ; n’incluez jamais d’identifiants de compte ni de données personnelles.",
     "restoreDefaultGameArtwork": "Restaurer le visuel de jeu par défaut",
     "existingArtworkPath": "Chemin du visuel existant",
-    "keepTheBundledPathOrUseA": "Conservez le chemin fourni ou utilisez un fichier vérifié. Les URL externes et les images privées de commandes ne sont pas prises en charge."
+    "keepTheBundledPathOrUseA": "Conservez le chemin fourni ou utilisez un fichier vérifié. Les URL externes et les images privées de commandes ne sont pas prises en charge.",
+    "replaceImage": "Remplacer l’image",
+    "uploadImage": "Importer une image",
+    "slotLimits": "PNG, JPG ou WebP, 4 Mo maximum."
   },
   "messages": {
     "chooseAJPEGPNGOrWebPImage": "Choisissez une image JPEG, PNG ou WebP de 4 Mo maximum (4 194 304 octets). Les formats SVG et animés ne sont pas pris en charge.",
