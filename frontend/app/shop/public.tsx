@@ -56,6 +56,7 @@ import { useResource, type ResourceSeed } from "../orders/resource";
 import { NumberStepper } from "../ui/number-stepper";
 import "../ui/list-rows.css";
 import { Icon } from "../ui/icon";
+import { Note } from "../ui/note";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { SegmentedControl } from "../ui/primitives/segmented-control";
 import {
@@ -892,6 +893,8 @@ function ProductFlow({
     terms_version: string;
   };
   const [pending, setPending] = useState<Reservation | null>(null);
+  // The kept request was sent before, and its answer was lost.
+  const [retry, setRetry] = useState(false);
   const refreshSession = session.reload;
   const forget = () => {
     setRecipient({});
@@ -925,6 +928,17 @@ function ProductFlow({
       focusValidationTarget(failurePanel.current);
     }
   }, [busy, request.waiting, error]);
+  const lost = !!pending && !!error;
+  const lostActions = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // The notice pushes the pressed button down, on a phone off the screen.
+    if (lost)
+      for (const part of [
+        lostActions.current?.previousElementSibling,
+        lostActions.current,
+      ])
+        part?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, [lost]);
   const [release, setRelease] = useState(product.release_id);
   const [changedTerms, setChangedTerms] = useState(false);
   const conflict =
@@ -1157,6 +1171,7 @@ function ProductFlow({
     };
     const generation = epoch.current;
     setPending(reservation);
+    if (!pending) setRetry(false);
     // Keeping the reference waits before the send: the order stays bound to the
     // person who pressed the button (#862).
     const release = holdPeople("customer");
@@ -1182,6 +1197,7 @@ function ProductFlow({
       const payment = paymentPage(order.order_id);
       committed.current = payment.to;
       await navigate(payment.to, { state: payment.state });
+      setRetry(false);
     } catch (cause) {
       if (generation !== epoch.current) return;
       if (
@@ -1191,9 +1207,9 @@ function ProductFlow({
       ) {
         setPending(null);
         if (cause.status === 409) refreshOffer();
-      }
+        focusFailure.current = true;
+      } else setRetry(true);
       setError(cause);
-      focusFailure.current = true;
     } finally {
       release();
       lock.current = false;
@@ -1210,7 +1226,7 @@ function ProductFlow({
       </Action>
     </>
   );
-  const recovery = !!error && (
+  const recovery = !!error && !pending && (
     <section
       aria-label={t("public.reservationRecovery", {
         defaultValue: "Reservation recovery",
@@ -1229,39 +1245,13 @@ function ProductFlow({
       ) : (
         <ErrorNotice error={error} />
       )}
-      {!pending && (
-        <Action onClick={refreshOffer}>
-          {conflict
-            ? t("public.checkAgain", { defaultValue: "Check again" })
-            : t("public.reloadPriceAndAvailability", {
-                defaultValue: "Reload price and availability",
-              })}
-        </Action>
-      )}
-      {pending && (
-        <div role="alert">
-          <p>
-            {t("public.theReservationResultIsUncertainYourExact", {
-              defaultValue:
-                "We don’t know yet whether your reservation went through. Your selection is locked until we find out, and retrying won’t create a second order.",
+      <Action onClick={refreshOffer}>
+        {conflict
+          ? t("public.checkAgain", { defaultValue: "Check again" })
+          : t("public.reloadPriceAndAvailability", {
+              defaultValue: "Reload price and availability",
             })}
-          </p>
-          <div className="catalog-actions">
-            <Action
-              variant="primary"
-              disabled={busy || session.loading || !!session.error || !signedIn}
-              onClick={() => void reserve()}
-            >
-              {t("public.retryReservation", {
-                defaultValue: "Retry reservation",
-              })}
-            </Action>
-            <Link to="/orders">
-              {t("public.checkMyOrders", { defaultValue: "Check my orders" })}
-            </Link>
-          </div>
-        </div>
-      )}
+      </Action>
     </section>
   );
   // Completed steps go back with options and recipient kept (§6.5); not
@@ -1281,6 +1271,67 @@ function ProductFlow({
             },
           },
         };
+  // A lost answer is not a refusal: only this speaks, above the button that
+  // sends the same request again (§8.5, #901).
+  const again = !!pending && retry;
+  const confirm = (
+    <>
+      {lost && (
+        <Note tone="danger">
+          {t("public.theReservationResultIsUncertainYourExact", {
+            defaultValue:
+              "We don’t know yet whether your reservation went through. Your selection is locked until we find out, and retrying won’t create a second order.",
+          })}
+        </Note>
+      )}
+      <div
+        ref={lostActions}
+        className={again ? "shop-actions shop-lost" : "shop-actions"}
+      >
+        {stepBack && (
+          <Action variant="quiet" onClick={stepBack.delivery.onClick}>
+            {t("public.back", { defaultValue: "Back" })}
+          </Action>
+        )}
+        {/* One element while it is lost, sent again and lost again, so the
+            focus stays on it. */}
+        <Action
+          variant="primary"
+          size="lg"
+          // A saved order whose Payment page was interrupted can be
+          // opened again: the same request returns it.
+          disabled={
+            !signedIn ||
+            (pending
+              ? session.loading || !!session.error
+              : !valid || !quoted || locked)
+          }
+          onClick={() => void reserve()}
+          busy={busy}
+          busyLabel={t("public.placingOrder", {
+            defaultValue: "Placing order…",
+          })}
+        >
+          {again
+            ? t("public.retryReservation", {
+                defaultValue: "Retry reservation",
+              })
+            : t("public.continueToPayment", {
+                defaultValue: "Continue to payment",
+              })}
+        </Action>
+        {lost && (
+          <Link
+            className="button secondary compact"
+            data-size="lg"
+            to="/orders"
+          >
+            {t("public.checkMyOrders", { defaultValue: "Check my orders" })}
+          </Link>
+        )}
+      </div>
+    </>
+  );
   const policy = product.definition.policy;
   const reviewItem = [product.definition.title, variant?.label]
     .filter(Boolean)
@@ -1349,7 +1400,7 @@ function ProductFlow({
           back={stepBack}
         />
         {sessionProblem}
-        {step !== "review" && recovery}
+        {step !== "review" && (pending ? confirm : recovery)}
         {changedTerms && (
           <p role="alert">
             {t("public.thePublishedProductChangedYourDraftIs", {
@@ -1730,36 +1781,7 @@ function ProductFlow({
               }}
             />
             {recovery}
-            <div className="shop-actions">
-              {stepBack && (
-                <Action variant="quiet" onClick={stepBack.delivery.onClick}>
-                  {t("public.back", { defaultValue: "Back" })}
-                </Action>
-              )}
-              {!(pending && error) && (
-                <Action
-                  variant="primary"
-                  size="lg"
-                  // A saved order whose Payment page was interrupted can be
-                  // opened again: the same request returns it.
-                  disabled={
-                    !signedIn ||
-                    (pending
-                      ? session.loading || !!session.error
-                      : !valid || !quoted || locked)
-                  }
-                  onClick={() => void reserve()}
-                  busy={busy}
-                  busyLabel={t("public.placingOrder", {
-                    defaultValue: "Placing order…",
-                  })}
-                >
-                  {t("public.continueToPayment", {
-                    defaultValue: "Continue to payment",
-                  })}
-                </Action>
-              )}
-            </div>
+            {confirm}
           </section>
         )}
       </ShopDetailIntro>

@@ -508,6 +508,34 @@ describe.each(["own stock", "supplier"] as const)("%s", (kind) => {
     expect(orders.size).toBe(1);
   });
 
+  it("asks to continue, not to retry, once the retried order is saved", async () => {
+    answers = ["cut"];
+    payment = new Promise(() => {});
+    const { router } = mount();
+    await confirm();
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: product.definition.supplier
+          ? "Check this order"
+          : "Retry reservation",
+      }),
+    );
+    await waitFor(() => {
+      expect(sent).toHaveLength(2);
+    });
+    await act(() =>
+      router.navigate({ search: router.state.location.search, hash: "#main" }),
+    );
+    await settled();
+    expect(
+      screen.getByRole("button", { name: /^Continue to payment/ }),
+    ).toBeEnabled();
+    expect(
+      screen.queryByRole("button", { name: /^(Retry|Check this)/ }),
+    ).toBeNull();
+    expect(new Set(sent).size).toBe(1);
+  });
+
   it("does not call a saved order unsaved when they leave before Payment opens", async () => {
     payment = new Promise(() => {});
     const { router } = mount();

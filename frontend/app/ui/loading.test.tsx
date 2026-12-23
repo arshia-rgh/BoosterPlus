@@ -26,6 +26,7 @@ it("keeps the waiting ring still in money panels", () => {
     ".finance-card",
     ".ov-wallet",
     ".shop-step-card",
+    ".shop-lost",
     ".wallet-admin",
     ".wallet-financial-review",
     ".wl-fieldset",
