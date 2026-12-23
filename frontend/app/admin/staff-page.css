@@ -560,7 +560,8 @@
   }
 
   /* Link tabs (canvas `.tabs`): 48 px, 15 px muted; the current one in
-     text at 600 over a 2 px jade line; one row with a 40 px end fade. */
+     text at 600 over a 2 px jade line; one row, its edge fades in
+     primitives/tabs.css. */
   /* Tabs above a page column (Overview's owner views): the board's 24 px. */
   .staff-tabs:has(+ .staff-page) {
     margin-block-end: var(--space-6);
@@ -570,15 +571,9 @@
     flex-wrap: nowrap;
     gap: var(--space-1);
     min-inline-size: 0;
-    padding-inline-end: 36px;
     overflow-x: auto;
     border-block-end: 1px solid var(--line);
     scrollbar-width: none;
-    mask-image: linear-gradient(
-      var(--inline-start-fade),
-      var(--mask-solid) calc(100% - 36px),
-      transparent
-    );
   }
   .staff-tab {
     display: inline-flex;
@@ -736,14 +731,6 @@
   }
 
   @media (min-width: 768px) {
-    .staff-tabs {
-      padding-inline-end: 40px;
-      mask-image: linear-gradient(
-        var(--inline-start-fade),
-        var(--mask-solid) calc(100% - 40px),
-        transparent
-      );
-    }
     .staff-tiles {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }

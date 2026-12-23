@@ -11,6 +11,7 @@ import { useI18n } from "../i18n/provider";
 import { Link, useSearchParams } from "../portal-router";
 import { APIError, get, post } from "../identity/api";
 import { AuthorizedIdentity } from "../identity/frame";
+import { MoneyPage } from "../identity/shown-user";
 import { useResource } from "../orders/resource";
 import { Check, ErrorNotice, Text } from "../catalog/controls";
 import { RegionError } from "../ui/feedback";
@@ -194,6 +195,7 @@ function WithdrawalQueueView() {
   const ready = !!queue.data && !queue.error;
   return (
     <>
+      <MoneyPage />
       <section
         className="ui-card finance-card"
         aria-labelledby="finance-withdrawals-heading"

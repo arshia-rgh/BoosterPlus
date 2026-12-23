@@ -1,15 +1,8 @@
-import {
-  fireEvent,
-  render,
-  renderHook,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Tabs } from "./primitives/tabs";
 import { TableRegion } from "./primitives";
-import { useViewNav } from "../admin/view-nav";
 import { RecordShell } from "./record-shell";
 
 beforeEach(() => {
@@ -73,46 +66,7 @@ it("keeps table arrow scrolling physical and leaves child inputs alone", () => {
   expect(scroll).toHaveBeenCalledTimes(2);
 });
 
-it("centers RTL admin tabs and marks both overflow edges using negative scrollLeft", () => {
-  const nav = document.createElement("nav");
-  const selected = document.createElement("a");
-  selected.setAttribute("aria-current", "page");
-  nav.append(selected);
-  document.body.append(nav);
-  Object.defineProperties(nav, {
-    scrollWidth: { value: 800 },
-    clientWidth: { value: 200 },
-  });
-  nav.scrollLeft = -100;
-  vi.spyOn(nav, "getBoundingClientRect").mockReturnValue(
-    new DOMRect(100, 0, 200, 44),
-  );
-  vi.spyOn(selected, "getBoundingClientRect").mockReturnValue(
-    new DOMRect(20, 0, 60, 44),
-  );
-  const scroll = vi.fn((options?: ScrollToOptions | number) => {
-    if (typeof options === "object") nav.scrollLeft = options.left ?? 0;
-  });
-  nav.scrollTo = scroll;
-  const { unmount } = renderHook(() => {
-    useViewNav({ current: nav }, "selected");
-  });
-  expect(scroll).toHaveBeenCalledWith({ left: -250 });
-  expect(nav).toHaveAttribute("data-more-start");
-  expect(nav).toHaveAttribute("data-more-end");
-  nav.scrollLeft = -600;
-  fireEvent.scroll(nav);
-  expect(nav).toHaveAttribute("data-more-start");
-  expect(nav).not.toHaveAttribute("data-more-end");
-  nav.scrollLeft = 0;
-  fireEvent.scroll(nav);
-  expect(nav).not.toHaveAttribute("data-more-start");
-  expect(nav).toHaveAttribute("data-more-end");
-  unmount();
-  nav.remove();
-});
-
-it("recenters the current record section after switching direction without losing a draft", async () => {
+it("brings the current record section back into view after switching direction without losing a draft", async () => {
   document.documentElement.setAttribute("dir", "ltr");
   render(
     <MemoryRouter initialEntries={["/orders/order-1/messages"]}>
@@ -143,7 +97,7 @@ it("recenters the current record section after switching direction without losin
   screen.getByRole("textbox", { name: "Draft" }).focus();
   document.documentElement.setAttribute("dir", "rtl");
   await waitFor(() => {
-    expect(navigation.scrollLeft).toBe(-380);
+    expect(navigation.scrollLeft).toBe(-340);
   });
   expect(screen.getByRole("textbox", { name: "Draft" })).toHaveFocus();
   expect(screen.getByRole("textbox", { name: "Draft" })).toHaveValue(

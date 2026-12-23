@@ -1,5 +1,5 @@
 import { useRef, type ReactNode, type Ref } from "react";
-import { useOwnPageHeading } from "../ui/page-header";
+import { OwnedHeaderNote, useOwnPageHeading } from "../ui/page-header";
 import { TableRegion } from "../ui/primitives";
 import type { ListTone } from "../ui/list-rows";
 import "../ui/primitives/surfaces.css";
@@ -24,16 +24,19 @@ export function WalletHead({
   const heading = useRef<HTMLHeadingElement>(null);
   useOwnPageHeading(true, heading);
   return (
-    <header className="page-heading wl-head">
-      <div>
-        {crumbs}
-        <h1 ref={heading} tabIndex={-1}>
-          {title}
-        </h1>
-        {lead && <p className="wl-lead">{lead}</p>}
-      </div>
-      {actions && <div className="page-heading-actions">{actions}</div>}
-    </header>
+    <>
+      <header className="page-heading wl-head">
+        <div>
+          {crumbs}
+          <h1 ref={heading} tabIndex={-1}>
+            {title}
+          </h1>
+          {lead && <p className="wl-lead">{lead}</p>}
+        </div>
+        {actions && <div className="page-heading-actions">{actions}</div>}
+      </header>
+      <OwnedHeaderNote />
+    </>
   );
 }
 

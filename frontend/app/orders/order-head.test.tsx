@@ -63,7 +63,7 @@ it.each([
   } as unknown as Detail;
   render(
     <MemoryRouter>
-      <PageTitleProvider>
+      <PageTitleProvider note={<p>Not sent.</p>}>
         <PageHeader title="Order details" />
         <div hidden={!owns}>
           <OrderHead
@@ -77,4 +77,7 @@ it.each([
     </MemoryRouter>,
   );
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(h1);
+  // The page's note follows the title that is shown (#862).
+  expect(screen.getAllByText("Not sent.")).toHaveLength(1);
+  expect(screen.getByText("Not sent.")).toBeVisible();
 });

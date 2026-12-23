@@ -1,3 +1,4 @@
+import { movesMoney } from "../../tests/another-person";
 import {
   act,
   fireEvent,
@@ -159,7 +160,33 @@ function mount(
     },
   );
   render(<RouterProvider router={router} />);
+  return router;
 }
+
+it.each([
+  ["custom", "payment", true],
+  ["custom", "fulfillment", false],
+  ["shop", "fulfillment", true],
+  ["account", "fulfillment", false],
+  ["custom", "quote", false],
+])(
+  "marks the money sections of a %s order: %s (#862)",
+  async (kind, section, money) => {
+    vi.mocked(get).mockResolvedValue(
+      detailSchema.parse({ ...detail, order: { ...detail.order, kind } }),
+    );
+    const router = mount(section);
+    await screen.findByRole("heading", { name: "Order order" });
+    await waitFor(() => {
+      expect(movesMoney()).toBe(money);
+    });
+    // The section stays mounted once visited, but the page no longer shows it.
+    await act(() => router.navigate("/admin/orders/order?section=quote"));
+    await waitFor(() => {
+      expect(movesMoney()).toBe(false);
+    });
+  },
+);
 
 it("keeps admin record identity, queue context and ordinary drafts across local sections", async () => {
   vi.mocked(get).mockResolvedValue(detail);

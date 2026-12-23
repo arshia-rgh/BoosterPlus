@@ -1,7 +1,8 @@
 import { useI18n } from "../i18n/provider";
-import { useViewNav } from "../admin/view-nav";
+import { tabRow } from "../ui/primitives/tabs";
 import { SectionPicker } from "../ui/section-picker";
 import { RecordDraftBoundary } from "../ui/record-drafts";
+import { MoneyPage } from "../identity/shown-user";
 import SellerPayoutQueue from "../resale/payout-queue";
 import CaseQueue from "./case-queue";
 import { AuthorizedIdentity } from "../identity/frame";
@@ -111,9 +112,6 @@ function FinanceWorkspace() {
     void navigate(`${financeViewPath("reconcile")}?${query.toString()}`);
     setFocusReconciliation((value) => value + 1);
   }
-  // One scrolling tab row with edge hints; the current view in sight.
-  const viewNav = useRef<HTMLElement>(null);
-  useViewNav(viewNav, view);
   const sections = financeViews
     .filter((item) => owner || !("owner" in item))
     .map((item) => ({
@@ -135,7 +133,7 @@ function FinanceWorkspace() {
         })}
       </PageLead>
       <nav
-        ref={viewNav}
+        ref={tabRow}
         className="admin-view-nav finance-tabs"
         aria-label={t("finance.financeViews", {
           defaultValue: "Finance views",
@@ -163,6 +161,7 @@ function FinanceWorkspace() {
         <CaseQueue />
       </div>
       <div className="finance-view" hidden={view !== "payouts"}>
+        {view === "payouts" && <MoneyPage />}
         <SellerPayoutQueue />
       </div>
       {view === "payments" && (

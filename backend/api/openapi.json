@@ -1021,6 +1021,93 @@
         "description": "Staff-only read of a customer account, recorded in the staff audit as users.profile_read. Customers and boosters are refused."
       }
     },
+    "/api/v1/admin/users/search": {
+      "post": {
+        "operationId": "searchUsers",
+        "summary": "searchUsers",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Users"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "after": {
+                    "type": "string"
+                  },
+                  "search": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "customer",
+                      "booster",
+                      "administrator",
+                      "owner"
+                    ]
+                  },
+                  "portal_filter": {
+                    "type": "string",
+                    "enum": ["", "customer", "admin", "booster"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/admin/users/{id}": {
       "get": {
         "operationId": "getUser",
@@ -33776,14 +33863,17 @@
         "properties": {
           "display_name": {
             "type": "string",
-            "maxLength": 100
+            "maxLength": 100,
+            "description": "Optional (card #807). Left out, the saved value stays; an empty string clears it."
           },
           "staff_alias": {
             "type": "string",
-            "maxLength": 80
+            "maxLength": 80,
+            "description": "Optional (card #807). Left out, the saved value stays; an empty string clears it."
           },
           "notify_updates": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Optional (card #807). Left out, the saved value stays."
           },
           "notify_availability": {
             "type": "boolean",
@@ -33794,8 +33884,7 @@
             "maxLength": 64,
             "description": "Optional, customer accounts only (card #557). An IANA zone name such as Asia/Tokyo; an empty string clears it. Left out, the saved value stays. Staff accounts get 403."
           }
-        },
-        "required": ["display_name", "staff_alias", "notify_updates"]
+        }
       },
       "SessionList": {
         "type": "object",

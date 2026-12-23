@@ -17,6 +17,7 @@ import {
 import { z } from "../validation";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { AuthorizedIdentity } from "../identity/frame";
+import { MoneyPage } from "../identity/shown-user";
 import { sessionEventMatches } from "../identity/portal";
 import { denied } from "../support/chat-state";
 import { RecordShell } from "../ui/record-shell";
@@ -354,6 +355,7 @@ function Workspace({
                 />
               </>
             )}
+            {admin && visible && section === "payout" && <MoneyPage />}
             {["agreement", "payout"].includes(section) && (
               <SellerOffers
                 progress={progress}

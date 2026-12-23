@@ -8,7 +8,8 @@
     min-inline-size: 0;
   }
   /* The customer workspace column; staff cards run to the content edge. */
-  .settings[data-portal="customer"] {
+  .settings[data-portal="customer"],
+  [data-switched-notice]:has(~ .settings[data-portal="customer"]) {
     max-inline-size: 60rem;
   }
   /* The lead sits under the page h1 (customer boards). */
@@ -23,12 +24,6 @@
     box-shadow: inset 0 -2px 0 var(--action);
     color: var(--text);
     font-weight: 600;
-  }
-  @media (min-width: 768px) {
-    .settings-tabs {
-      padding-inline-end: 0;
-      mask-image: none;
-    }
   }
 
   /* Cards: a 20 px title, then rows 16 px apart. */
@@ -288,8 +283,8 @@
     padding-inline: var(--space-6);
   }
   /* The storefront draws a compact form's submit as secondary (controls.css
-     patterns); here it is the card's primary action. */
-  .settings .ui-button[data-variant="primary"] {
+     patterns); here it is the card's primary action. Google keeps its own. */
+  .settings .ui-button[data-variant="primary"]:where(:not(.google-sign-in)) {
     --btn-bg: var(--action);
     --btn-fg: var(--on-action);
     --btn-ring: transparent;

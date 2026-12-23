@@ -321,10 +321,6 @@
     color: var(--text);
     font-weight: 600;
   }
-  .game-band-tabs:not([data-overflow]) {
-    padding-inline-end: 0;
-    mask-image: none;
-  }
 
   /* ---- Page rhythm: sections under the band ---- */
   .game-shell :is(h2, h3, p, ul, ol) {

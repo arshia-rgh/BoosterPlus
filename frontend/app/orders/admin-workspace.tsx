@@ -24,6 +24,7 @@ import {
   type VerificationReason,
 } from "../identity/portal";
 import { APIError } from "../identity/api";
+import { MoneyPage } from "../identity/shown-user";
 import { safeReturnPath, VerificationLink } from "../account/return-path";
 import { focusValidationTarget } from "../ui/form-validation";
 import { denied } from "../support/chat-state";
@@ -512,6 +513,7 @@ function Workspace({
                 )}
                 {section === "fulfillment" && (
                   <>
+                    {visible && detail.order.kind === "shop" && <MoneyPage />}
                     {!boost && (
                       <h3>
                         {t("adminWorkspace.delivery", {
@@ -592,6 +594,7 @@ function Workspace({
                 )}
                 {section === "payment" && (
                   <>
+                    {visible && <MoneyPage />}
                     {detail.contract ? (
                       <Cases
                         detail={detail}

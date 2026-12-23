@@ -24,8 +24,7 @@ import { useResource } from "../orders/resource";
 import { Feedback, RegionError } from "../ui/feedback";
 import { setMotionSetting, useMotionSetting } from "../ui/reduced-motion";
 import "../ui/feedback.css";
-import { revealInRow } from "../ui/primitives/tabs";
-import "../ui/primitives/tabs.css";
+import { tabRow } from "../ui/primitives/tabs";
 import "./account-settings.css";
 import {
   type RefObject,
@@ -43,6 +42,7 @@ import {
   command,
   codesSchema,
   errorMessage,
+  holdPeople,
   sessionsSchema,
   type Session,
 } from "./api";
@@ -1349,8 +1349,6 @@ function PreferencesTab({
           }
           submit={async () => {
             await command("/me/profile", {
-              display_name: user.display_name,
-              staff_alias: user.staff_alias,
               notify_updates: updates,
               // Left out, the saved value stays (card #557).
               ...(customer && availability !== undefined
@@ -1459,8 +1457,7 @@ function TimeZone({
   const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
   const [problem, setProblem] = useState<unknown>(null);
   const timer = useRef<number | undefined>(undefined);
-  // Saves run one after another so the latest choice always lands last, and
-  // each reads the session's profile when it is sent, not when it was queued.
+  // Saves run one after another so the latest choice always lands last.
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const queued = useRef(0);
   const pending = useRef<string | undefined>(undefined);
@@ -1468,7 +1465,12 @@ function TimeZone({
   useEffect(() => {
     latest.current = { user: session.user, refresh };
   });
+  // The choice waits before it is sent, also when this closes because someone
+  // else has signed in: it stays bound to the person who made it (#862).
+  const held = useRef<(() => void) | undefined>(undefined);
   const save = useRef((next: string) => {
+    const release = held.current;
+    held.current = undefined;
     pending.current = undefined;
     const ticket = ++queued.current;
     setState("saving");
@@ -1476,14 +1478,9 @@ function TimeZone({
     const run = queue.current.then(() => {
       const { user: current, refresh: reload } = latest.current;
       if (!current) return;
-      return command("/me/profile", {
-        display_name: current.display_name,
-        staff_alias: current.staff_alias,
-        notify_updates: current.notify_updates,
-        time_zone: next,
-      }).then(reload);
+      return command("/me/profile", { time_zone: next }).then(reload);
     });
-    queue.current = run.catch(() => undefined);
+    queue.current = run.catch(() => undefined).finally(release);
     run.then(
       () => {
         if (ticket === queued.current) setState("saved");
@@ -1526,6 +1523,8 @@ function TimeZone({
           aria-describedby={`${id}-hint`}
           onChange={(event) => {
             const next = event.target.value;
+            held.current?.();
+            held.current = holdPeople(session.portal);
             setZone(next);
             pending.current = next;
             window.clearTimeout(timer.current);
@@ -1627,10 +1626,7 @@ function ProfileTab({
           submit={async (data) => {
             await command("/me/profile", {
               display_name: value(data, "display_name"),
-              staff_alias: customer
-                ? user.staff_alias
-                : value(data, "staff_alias"),
-              notify_updates: user.notify_updates,
+              ...(!customer && { staff_alias: value(data, "staff_alias") }),
             });
             await refresh();
             setName(value(data, "display_name").trim());
@@ -1778,13 +1774,6 @@ export function Account({
   const { t } = useI18n("identity");
   const portal = session.portal;
   const base = portal === "customer" ? "/account" : `/${portal}/account`;
-  const tabs = useRef<HTMLElement>(null);
-  // The row scrolls sideways at 390 px: bring the current tab clear of the fade.
-  useEffect(() => {
-    const row = tabs.current;
-    const tab = row?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (row && tab) revealInRow(row, tab);
-  }, [section]);
   if (!session.user) return null;
   const leads = {
     profile: t("identity.settingsLead", {
@@ -1811,7 +1800,7 @@ export function Account({
         <p className="settings-lead">{leads[section]}</p>
       )}
       <nav
-        ref={tabs}
+        ref={tabRow}
         className="tabs-list settings-tabs"
         aria-label={t("identity.accountSettings", {
           defaultValue: "Account settings",

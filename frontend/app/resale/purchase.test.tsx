@@ -23,6 +23,7 @@ const panelContinue = () =>
   within(
     screen.getByRole("region", { name: "Purchase this account" }),
   ).getByRole("button", { name: "Continue" });
+import { anotherPersonSignedIn } from "../../tests/another-person";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
@@ -554,4 +555,21 @@ it("repeats the step on a phone action bar and steps back from the review (§7.5
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(panelContinue()).toHaveFocus();
   expect(post).not.toHaveBeenCalled();
+});
+
+it("does not reserve as someone who signed in in another tab, and says so (#862)", async () => {
+  const writes = await anotherPersonSignedIn();
+  mount("?step=review");
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
+  // The form is hidden for a moment while it looks for a saved request.
+  await waitFor(() => {
+    expect(
+      screen.getByText(
+        "You’re now signed in as someone else, so this was not sent. Check who is signed in before you continue.",
+      ),
+    ).toBeVisible();
+  });
+  expect(writes).not.toHaveBeenCalled();
+  vi.unstubAllGlobals();
 });

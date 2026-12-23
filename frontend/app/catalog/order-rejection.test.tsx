@@ -1,6 +1,12 @@
 import "../../tests/dialog";
 import { useState } from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import DynamicForm from "./dynamic-form";
@@ -10,7 +16,7 @@ import {
   emptyVariant,
   type Service,
 } from "./model";
-import { APIError, get, post } from "../identity/api";
+import { APIError, get, post, sessionSchema, showUser } from "../identity/api";
 
 /** The form's own step button (the phone bar repeats it; CSS shows one). */
 function stepButton(name: string) {
@@ -21,6 +27,7 @@ function stepButton(name: string) {
   return own;
 }
 
+import { anotherPersonSignedIn, liveSession } from "../../tests/another-person";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
@@ -293,4 +300,268 @@ it("merges ranks and their stars into one goal line in the review", async () => 
   expect(dialog).toHaveTextContent("GoalEpic III, 2 stars → Legend V");
   expect(dialog).not.toHaveTextContent("Current stars");
   expect(dialog).toHaveTextContent("RegionEurope");
+});
+
+it("does not order as someone who signed in in another tab, and says so (#862)", async () => {
+  vi.mocked(get).mockImplementation((path) =>
+    Promise.resolve(
+      path.includes("/me/order-requests/")
+        ? { order_id: "" }
+        : {
+            portal: "customer",
+            csrf_token: "x".repeat(48),
+            user: { id: "buyer", role: "customer" },
+            mfa_required: false,
+            terms_version: "v1",
+            terms_url: "/terms",
+          },
+    ),
+  );
+  vi.mocked(post).mockResolvedValue({
+    release_id: "release",
+    evaluator: "manual-review-v1",
+    expires_at: "2099-01-01T00:00:00Z",
+    outcome: "manual_review",
+    currency: "",
+    amount_minor: "",
+    answers: { goal: "Legend", region: "Europe" },
+    issues: [],
+    lines: [],
+  });
+  render(
+    <MemoryRouter>
+      <Journey />
+    </MemoryRouter>,
+  );
+  fireEvent.click(stepButton("Review order"));
+  const submit = await screen.findByRole("button", {
+    name: "Request a quote",
+  });
+  fireEvent.click(screen.getByRole("checkbox"));
+  const writes = await anotherPersonSignedIn();
+  fireEvent.click(submit);
+  // The session change closes the review; the reason stays on the form.
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+  expect(
+    screen.getByText(
+      "You’re now signed in as someone else, so this was not sent. Check who is signed in before you continue.",
+    ),
+  ).toBeVisible();
+  expect(writes).not.toHaveBeenCalled();
+  vi.unstubAllGlobals();
+});
+
+it("gives the reason once when checking the order finds someone else signed in (#862)", async () => {
+  await liveSession("customer", () => ({}));
+  render(
+    <MemoryRouter>
+      <Journey />
+    </MemoryRouter>,
+  );
+  // The site header shows who is signed in, so the check itself can be stopped.
+  const release = showUser({
+    portal: "customer",
+    id: "buyer",
+    refused: () => {},
+    started: () => {},
+  });
+  fireEvent.click(stepButton("Review order"));
+  await screen.findByText(/^You’re now signed in as someone else/);
+  await waitFor(() => {
+    expect(stepButton("Review order")).toBeEnabled();
+  });
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  release();
+  vi.unstubAllGlobals();
+});
+
+it("leaves the reason a revised request was not sent to its order page (#862)", async () => {
+  const answers = { goal: "Legend", region: "Europe" };
+  await liveSession("customer", () => ({ answers, issues: [] }));
+  const saved = vi.fn(() =>
+    post("/orders/order/revise", {}, sessionSchema, "customer"),
+  );
+  render(
+    <MemoryRouter>
+      <DynamicForm
+        config={config}
+        service={service}
+        slug="game"
+        releaseID="release"
+        stage="order"
+        initialAnswers={answers}
+        onCommit={async () => {
+          await saved();
+        }}
+      />
+    </MemoryRouter>,
+  );
+  fireEvent.click(stepButton("Check selections"));
+  const save = await screen.findByRole("button", {
+    name: "Save revised request",
+  });
+  const refused = vi.fn();
+  const release = showUser({
+    portal: "customer",
+    id: "buyer",
+    refused,
+    started: () => {},
+  });
+  // The order page reads its session only later: the form is still here.
+  window.addEventListener("boosterplus:session-changed", hold, true);
+  fireEvent.click(save);
+  await waitFor(() => {
+    expect(save).toBeEnabled();
+  });
+  expect(refused).toHaveBeenCalled();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  window.removeEventListener("boosterplus:session-changed", hold, true);
+  release();
+  vi.unstubAllGlobals();
+});
+function hold(event: Event) {
+  event.stopImmediatePropagation();
+}
+
+/** The form is open for the buyer when another tab signs someone else in. */
+async function reviewedByBuyer(wait: number, recovery: number) {
+  const person = { id: "buyer" };
+  const later = <T,>(value: () => T, ms: number) =>
+    new Promise<T>((resolve) => {
+      const answer = value();
+      setTimeout(() => {
+        resolve(answer);
+      }, ms);
+    });
+  vi.mocked(get).mockImplementation((path) =>
+    path.includes("/me/order-requests/")
+      ? later(() => ({ order_id: "" }), recovery)
+      : later(
+          () => ({
+            portal: "customer",
+            csrf_token: "x".repeat(48),
+            user: { id: person.id, role: "customer" },
+            mfa_required: false,
+            terms_version: "v1",
+            terms_url: "/terms",
+          }),
+          wait,
+        ),
+  );
+  vi.mocked(post).mockResolvedValue({
+    release_id: "release",
+    evaluator: "manual-review-v1",
+    expires_at: "2099-01-01T00:00:00Z",
+    outcome: "manual_review",
+    currency: "",
+    amount_minor: "",
+    answers: { goal: "Legend", region: "Europe" },
+    issues: [],
+    lines: [],
+  });
+  render(
+    <MemoryRouter>
+      <Journey />
+    </MemoryRouter>,
+  );
+  fireEvent.click(stepButton("Review order"));
+  const submit = await screen.findByRole("button", {
+    name: "Request a quote",
+  });
+  fireEvent.click(await screen.findByRole("checkbox"));
+  const writes = await anotherPersonSignedIn();
+  person.id = "someone-else";
+  return { submit, writes };
+}
+// Clicking back into a window also focuses it, and the form then rereads who
+// is signed in, before or after its own lookup of a saved order.
+it.each([
+  ["at the same time as", 30, 30],
+  ["before", 10, 60],
+  ["after", 60, 10],
+])(
+  "does not order as someone else when the session is reread %s the saved order (#862)",
+  async (_, wait, recovery) => {
+    const { submit, writes } = await reviewedByBuyer(wait, recovery);
+    window.dispatchEvent(new Event("focus"));
+    submit.click();
+    expect(
+      await screen.findByText(
+        "You’re now signed in as someone else, so this was not sent. Check who is signed in before you continue.",
+        undefined,
+        { timeout: 4000 },
+      ),
+    ).toBeVisible();
+    expect(writes).not.toHaveBeenCalled();
+    // Not the "Resume your request" heading, if that card came up too.
+    await waitFor(() => {
+      expect(
+        screen.getByText(/signed in as someone else/).closest("[tabindex]"),
+      ).toHaveFocus();
+    });
+    vi.unstubAllGlobals();
+  },
+);
+const estimate = {
+  release_id: "release",
+  version: 1,
+  evaluator: "manual-review-v1",
+  expires_at: "2099-01-01T00:00:00Z",
+  outcome: "manual_review",
+  currency: "",
+  amount_minor: "",
+  answers: { goal: "Legend", region: "Europe" },
+  issues: [],
+  lines: [],
+};
+async function live() {
+  const session = await liveSession("customer", (url) =>
+    url.includes("order-requests")
+      ? { order_id: "" }
+      : url.endsWith("/estimate")
+        ? estimate
+        : { answers: { goal: "Legend", region: "Europe" }, issues: [] },
+  );
+  // The header reads the session too, whatever this form is doing.
+  const header = () => get("/auth/session", sessionSchema, "customer");
+  await header();
+  render(
+    <MemoryRouter>
+      <Journey />
+    </MemoryRouter>,
+  );
+  expect(await screen.findByDisplayValue("Europe")).toBeInTheDocument();
+  return { session, header };
+}
+it("drops the order details when someone else is found signed in, with the review closed (#862)", async () => {
+  const { session, header } = await live();
+  session.id = "second-person";
+  await act(async () => {
+    await header();
+  });
+  expect(screen.queryByDisplayValue("Europe")).not.toBeInTheDocument();
+  vi.unstubAllGlobals();
+});
+it("drops them after a failed session read and a retry, with the review open (#862)", async () => {
+  const { session } = await live();
+  fireEvent.click(stepButton("Review order"));
+  await screen.findByRole("button", { name: "Request a quote" });
+  session.offline = true;
+  session.id = "second-person";
+  fireEvent.focus(window);
+  const retry = await screen.findByRole("button", {
+    name: "Check sign-in again",
+  });
+  session.offline = false;
+  fireEvent.click(retry);
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+  expect(screen.queryByDisplayValue("Europe")).not.toBeInTheDocument();
+  expect(session.writes.filter((write) => write.endsWith("/orders"))).toEqual(
+    [],
+  );
+  vi.unstubAllGlobals();
 });

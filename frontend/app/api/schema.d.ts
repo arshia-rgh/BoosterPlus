@@ -376,6 +376,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/users/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** searchUsers */
+    post: operations["searchUsers"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/users/{id}": {
     parameters: {
       query?: never;
@@ -7890,9 +7907,12 @@ export interface components {
       recovery_codes: string[];
     };
     ProfileChange: {
-      display_name: string;
-      staff_alias: string;
-      notify_updates: boolean;
+      /** @description Optional (card #807). Left out, the saved value stays; an empty string clears it. */
+      display_name?: string;
+      /** @description Optional (card #807). Left out, the saved value stays; an empty string clears it. */
+      staff_alias?: string;
+      /** @description Optional (card #807). Left out, the saved value stays. */
+      notify_updates?: boolean;
       /** @description Optional (card #557). Left out, the saved value stays. */
       notify_availability?: boolean;
       /** @description Optional, customer accounts only (card #557). An IANA zone name such as Asia/Tokyo; an empty string clears it. Left out, the saved value stays. Staff accounts get 403. */
@@ -13631,6 +13651,50 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["CustomerProfile"];
+        };
+      };
+      /** @description Request rejected; stable public error code. No secrets are returned. */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  searchUsers: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+        Origin: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          after?: string;
+          search?: string;
+          state?: string;
+          /** @enum {string} */
+          role?: "" | "customer" | "booster" | "administrator" | "owner";
+          /** @enum {string} */
+          portal_filter?: "" | "customer" | "admin" | "booster";
+        };
+      };
+    };
+    responses: {
+      /** @description Successful response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Users"];
         };
       };
       /** @description Request rejected; stable public error code. No secrets are returned. */

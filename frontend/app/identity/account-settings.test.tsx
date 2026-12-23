@@ -13,12 +13,6 @@ import CustomerActivity from "../account/activity";
 import Identity from "./identity";
 import { setMotionSetting } from "../ui/reduced-motion";
 import fixtures from "../../tests/fixtures/mfa/enrollment.json";
-import { revealInRow } from "../ui/primitives/tabs";
-
-vi.mock("../ui/primitives/tabs", async (actual) => ({
-  ...(await actual<typeof import("../ui/primitives/tabs")>()),
-  revealInRow: vi.fn(),
-}));
 
 // Customer settings tabs rebuilt to the canvas boards (card #564).
 const user = {
@@ -201,9 +195,6 @@ it("saves the time zone on its own and keeps the other profile fields", async ()
     bodies.find((body) => String(body.url).endsWith("/me/profile")),
   ).toEqual({
     url: "/api/v1/me/profile",
-    display_name: "Person",
-    staff_alias: "",
-    notify_updates: true,
     time_zone: "Asia/Tokyo",
   });
 });
@@ -241,6 +232,56 @@ it("sends time zone saves in order so the latest choice lands last", async () =>
   expect(identity.time_zone).toBe("Asia/Tokyo");
 });
 
+it.each(["display name", "time zone"])(
+  "keeps a display name and a time zone saved together when the %s lands last (card #807)",
+  async (last) => {
+    let release = () => {};
+    const hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { bodies, identity } = open("profile", { hold });
+    const select = await screen.findByLabelText("Time zone");
+    const name = screen.getByLabelText("Display name");
+    const form = name.closest("form");
+    if (!form) throw new Error("Missing profile form");
+    const saves = () =>
+      bodies.filter((body) => String(body.url).endsWith("/me/profile")).length;
+    const steps = [
+      async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        fireEvent.change(select, { target: { value: "Asia/Tokyo" } });
+        await act(async () => {
+          vi.advanceTimersByTime(700);
+          await Promise.resolve();
+        });
+        vi.useRealTimers();
+      },
+      () => {
+        fireEvent.change(name, { target: { value: "Renamed" } });
+        fireEvent.submit(form);
+        return Promise.resolve();
+      },
+    ];
+    // The first save is held until the second has landed.
+    if (last === "display name") steps.reverse();
+    let sent = 0;
+    for (const step of steps) {
+      await step();
+      sent++;
+      await waitFor(() => {
+        expect(saves()).toBe(sent);
+      });
+    }
+    release();
+    expect(await screen.findByText("Time zone saved.")).toBeVisible();
+    expect(await screen.findByText("Profile saved.")).toBeVisible();
+    expect(identity).toMatchObject({
+      display_name: "Renamed",
+      time_zone: "Asia/Tokyo",
+    });
+  },
+);
+
 it("still saves a time zone picked just before leaving the tab", async () => {
   const { bodies, unmount } = open("profile");
   const select = await screen.findByLabelText("Time zone");
@@ -251,6 +292,70 @@ it("still saves a time zone picked just before leaving the tab", async () => {
       bodies.filter((body) => String(body.url).endsWith("/me/profile")),
     ).toEqual([expect.objectContaining({ time_zone: "Asia/Tokyo" })]);
   });
+});
+
+/** Another tab signs someone else in, and this window gets focus again. */
+async function switchTo(identity: typeof user) {
+  Object.assign(identity, {
+    id: "customer-reference-2",
+    display_name: "Other",
+  });
+  fireEvent.focus(window);
+  await waitFor(() => {
+    expect(screen.getByLabelText("Display name")).toHaveValue("Other");
+  });
+}
+const saves = (bodies: Record<string, unknown>[]) =>
+  bodies
+    .filter((body) => String(body.url).endsWith("/me/profile"))
+    .map((body) => body.time_zone);
+it("does not save one person's time zone on the account of someone who signed in meanwhile (#862)", async () => {
+  const { bodies, identity } = open("profile");
+  fireEvent.change(await screen.findByLabelText("Time zone"), {
+    target: { value: "Asia/Tokyo" },
+  });
+  await switchTo(identity);
+  expect(
+    await screen.findByText(
+      "You’re now signed in as someone else, so this was not sent. Check who is signed in before you continue.",
+    ),
+  ).toBeVisible();
+  expect(saves(bodies)).toEqual([]);
+  // The new person's own choice is theirs to save.
+  fireEvent.change(screen.getByLabelText("Time zone"), {
+    target: { value: "Europe/Paris" },
+  });
+  await waitFor(
+    () => {
+      expect(saves(bodies)).toEqual(["Europe/Paris"]);
+    },
+    { timeout: 3000 },
+  );
+});
+it("does not send a choice queued behind a slow save as someone else (#862)", async () => {
+  let release = () => {};
+  const { bodies, identity } = open("profile", {
+    hold: new Promise((resolve) => {
+      release = resolve;
+    }),
+  });
+  const select = await screen.findByLabelText("Time zone");
+  fireEvent.change(select, { target: { value: "Asia/Tokyo" } });
+  await waitFor(
+    () => {
+      expect(saves(bodies)).toEqual(["Asia/Tokyo"]);
+    },
+    { timeout: 3000 },
+  );
+  fireEvent.change(select, { target: { value: "Europe/Paris" } });
+  await switchTo(identity);
+  release();
+  expect(
+    await screen.findByText(
+      "You’re now signed in as someone else, so this was not sent. Check who is signed in before you continue.",
+    ),
+  ).toBeVisible();
+  expect(saves(bodies)).toEqual(["Asia/Tokyo"]);
 });
 
 it("returns a Google link to the Profile tab it started from", async () => {
@@ -282,13 +387,28 @@ it("returns a Google link to the Profile tab it started from", async () => {
 });
 
 it("scrolls the current tab into its row on load", async () => {
-  open("preferences");
-  const current = await screen.findByRole("link", { name: "Preferences" });
-  expect(current).toHaveAttribute("aria-current", "page");
-  expect(vi.mocked(revealInRow)).toHaveBeenLastCalledWith(
-    current.closest("nav"),
-    current,
-  );
+  // A 300 px row with the current tab 500 px in.
+  const rects = vi
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockImplementation(function (this: HTMLElement) {
+      return this.matches('.settings-tabs [aria-current="page"]')
+        ? new DOMRect(500, 0, 100, 48)
+        : new DOMRect(0, 0, 300, 48);
+    });
+  const scrolled = vi.spyOn(Element.prototype, "scrollLeft", "set");
+  try {
+    open("preferences");
+    const current = await screen.findByRole("link", { name: "Preferences" });
+    expect(current).toHaveAttribute("aria-current", "page");
+    // 600 - (300 - 40 px of fade) = 340.
+    await waitFor(() => {
+      expect(scrolled).toHaveBeenCalledWith(340);
+    });
+    expect(scrolled.mock.contexts[0]).toBe(current.closest("nav"));
+  } finally {
+    rects.mockRestore();
+    scrolled.mockRestore();
+  }
 });
 
 it("keeps replaced recovery codes on screen after switching tab", async () => {
@@ -356,11 +476,11 @@ it("sends the package availability switch with email preferences", async () => {
   fireEvent.submit(form);
   expect(await screen.findByText("Email preferences saved.")).toBeVisible();
   const body = bodies.find((item) => String(item.url).endsWith("/me/profile"));
-  expect(body).toMatchObject({
+  expect(body).toEqual({
+    url: "/api/v1/me/profile",
     notify_updates: true,
     notify_availability: true,
   });
-  expect(body).not.toHaveProperty("time_zone");
 });
 
 it.each([

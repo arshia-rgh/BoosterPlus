@@ -60,6 +60,7 @@ export default function SelectionSummary({
   price,
   pricingHref,
   retry,
+  notice,
   barAction,
   barEstimate,
   barAmount,
@@ -77,6 +78,8 @@ export default function SelectionSummary({
   /** Where "How pricing works" leads, under the estimate (R-062). */
   pricingHref?: string | undefined;
   retry?: (() => void) | undefined;
+  /** Above the card's Continue; at the card's end where the bar has it. */
+  notice?: ReactNode;
   /** Phones: the step's submit inside the bottom bar (04 §5.2, §7.5). */
   barAction?: string | undefined;
   /** Phones: the bar's estimate text, which opens the details sheet. */
@@ -420,6 +423,7 @@ export default function SelectionSummary({
             {/* R-061: estimate, then the step's action, then its status;
                 the answers sit in a closed list below, so the card fits
                 the screen and never scrolls the price away. */}
+            {notice && <div className="selection-notice">{notice}</div>}
             {(barAction || retry) && (
               <div className="selection-summary-actions">
                 {continueButton("selection-card-continue")}

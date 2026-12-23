@@ -52,6 +52,7 @@ import {
   useContext,
 } from "react";
 import { AuthorizedIdentity, IdentityFrame } from "./frame";
+import { SwitchedNotice, useShownUser } from "./shown-user";
 // #344: only /account shows the overview, and only account settings and a
 // staff authenticator step show these forms; other workspace pages, such as
 // an order, leave them unloaded.
@@ -597,6 +598,11 @@ function PortalIdentity({
         )}`
       : null;
   const shown = redirect ? null : session;
+  const switched = useShownUser(
+    portal,
+    entry ? null : shown?.user?.id,
+    location.pathname,
+  );
   // The sign-in forms load only on the sign-in page, beside the session read:
   // the order page's first-load budget (#344) has no room for them. The login
   // route imports the module too, so it is already preloaded there.
@@ -617,6 +623,7 @@ function PortalIdentity({
   const frame = createElement(Frame, {
     session: entry ? null : shown,
     pending: !entry && !session && !failure,
+    failed: !!failure,
     title,
     navigation:
       shown?.user && !entry && portal !== "admin" ? (
@@ -685,7 +692,7 @@ function PortalIdentity({
             }}
           />
         )}
-        <PageTitleProvider>
+        <PageTitleProvider note={<SwitchedNotice refusal={switched} />}>
           {/* Round 12 (L4): inside the provider, so a record can name the
               document once its data has loaded. */}
           <PageDocumentTitle

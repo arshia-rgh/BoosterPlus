@@ -11,10 +11,10 @@ import { FieldValidation } from "../ui/form-validation";
 import { BlocksEditor } from "../news/blocks";
 import { emptyBlock, type Block } from "../news/model";
 import ArtworkUpload from "./upload";
-import { get } from "../identity/api";
+import { senderSession } from "../identity/api";
 vi.mock("../identity/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../identity/api")>()),
-  get: vi.fn(),
+  senderSession: vi.fn(),
 }));
 const asset = "/api/v1/artwork/11111111-1111-4111-8111-111111111111/wide";
 const variant = {
@@ -39,7 +39,17 @@ const fetchMock = vi.fn();
 beforeEach(() => {
   vi.resetAllMocks();
   window.history.replaceState({}, "", "/admin/catalog/game");
-  vi.mocked(get).mockResolvedValue({ csrf_token: "test-csrf" });
+  vi.mocked(senderSession).mockResolvedValue({
+    portal: "admin",
+    user: null,
+    csrf_token: "test-csrf",
+    google_enabled: false,
+    google_linked: false,
+    mfa_required: false,
+    capabilities: ["admin"],
+    terms_version: "test",
+    terms_url: "/terms",
+  });
   vi.stubGlobal("fetch", fetchMock);
   vi.stubGlobal(
     "Image",
@@ -225,4 +235,24 @@ it("moves the pending image with its article block instead of attaching it to an
       screen.getByRole("group", { name: "Block 1 · Image" }),
     ).queryByAltText("Large image preview"),
   ).toBeNull();
+});
+
+it("sends nothing when another administrator has signed in (#862)", async () => {
+  vi.mocked(senderSession).mockRejectedValue(
+    new Error(
+      "You’re now signed in as someone else, so this was not sent. Check who is signed in before you continue.",
+    ),
+  );
+  render(<Editor />);
+  fireEvent.change(document.querySelector('input[type="file"]') as Element, {
+    target: { files: [new File(["png"], "a.png", { type: "image/png" })] },
+  });
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Prepare image versions" }),
+  );
+  await screen.findByText(
+    "You’re now signed in as someone else, so this was not sent. Check who is signed in before you continue.",
+  );
+  expect(senderSession).toHaveBeenCalledWith("admin");
+  expect(fetchMock).not.toHaveBeenCalled();
 });

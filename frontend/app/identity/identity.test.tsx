@@ -1,3 +1,4 @@
+import { MoneyPage } from "./shown-user";
 import {
   act,
   render,
@@ -5,7 +6,8 @@ import {
   waitFor,
   fireEvent,
 } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import Identity, { Form, Text } from "./identity";
 import {
@@ -506,3 +508,345 @@ it.each([
     }
   },
 );
+
+// The session cookie is shared by tabs, so another tab can change who is signed
+// in while this page still shows the person before them (#862).
+const refused =
+  "You’re now signed in as someone else, so this was not sent. Check who is signed in before you continue.";
+function signedIn() {
+  const state = {
+    id: "test-id",
+    mfa: false,
+    writes: vi.fn<(url: string) => void>(),
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((url: string, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        state.writes(url);
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            ...session,
+            user: { ...user, id: state.id },
+            mfa_required: state.mfa,
+            capabilities: ["account"],
+          }),
+        ),
+      );
+    }),
+  );
+  return state;
+}
+function privatePage(act: () => void) {
+  return render(
+    <MemoryRouter>
+      <Identity title="Your account">
+        <button onClick={act}>Act</button>
+      </Identity>
+    </MemoryRouter>,
+  );
+}
+it.each([
+  ["another person's withdrawal", "/wallet/withdrawals", "other-id", 0],
+  ["the same person's withdrawal", "/wallet/withdrawals", "test-id", 1],
+  ["a sign-out by anyone", "/auth/logout", "other-id", 1],
+])(
+  "sends an action only as the person on the page: %s",
+  async (_, path, now, sends) => {
+    const state = signedIn();
+    const outcome = vi.fn<(result: string) => void>();
+    privatePage(() => {
+      command(path).then(
+        () => {
+          outcome("sent");
+        },
+        (error: unknown) => {
+          outcome(errorMessage(error));
+        },
+      );
+    });
+    const button = await screen.findByRole("button", { name: "Act" });
+    state.id = now;
+    fireEvent.click(button);
+    await waitFor(() => {
+      expect(outcome).toHaveBeenCalledWith(sends ? "sent" : refused);
+    });
+    expect(state.writes).toHaveBeenCalledTimes(sends);
+    if (sends) {
+      expect(screen.queryByText(refused)).toBeNull();
+      return;
+    }
+    // The form is replaced with the new person's; the reason stays in view.
+    await waitFor(() => {
+      expect(button).not.toBeInTheDocument();
+    });
+    await screen.findByRole("button", { name: "Act" });
+    expect(screen.getByRole("alert")).toHaveTextContent(refused);
+  },
+);
+/** As a chat thread or a video preview does. */
+function SendsOnLoad() {
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    void command("/conversations/one/read").then(() => {
+      setLoaded(true);
+    });
+  }, []);
+  return loaded ? <p>Loaded</p> : null;
+}
+it("drops the refusal once it no longer applies (#862)", async () => {
+  const state = signedIn();
+  render(
+    <MemoryRouter initialEntries={["/account/one"]}>
+      <Link to="/account/two">Next record</Link>
+      <Link to="/account/one">First record</Link>
+      <Identity title="Your account">
+        <button
+          onClick={() => {
+            command("/wallet/withdrawals").catch(() => {});
+          }}
+        >
+          Act
+        </button>
+        <SendsOnLoad />
+      </Identity>
+    </MemoryRouter>,
+  );
+  const act = () => screen.findByRole("button", { name: "Act" });
+  const sentOnLoad = async (times: number) => {
+    await waitFor(() => {
+      expect(state.writes).toHaveBeenCalledTimes(times);
+    });
+    // Let the answer settle, so it could have ended the notice.
+    await waitFor(() => {
+      expect(screen.getByText("Loaded")).toBeVisible();
+    });
+  };
+  async function refuse(id: string) {
+    const button = await act();
+    state.id = id;
+    fireEvent.click(button);
+    await screen.findByText(refused);
+    await waitFor(() => {
+      expect(button).not.toBeInTheDocument();
+    });
+  }
+  await act();
+  await sentOnLoad(1);
+  await refuse("someone-else");
+  // Refused again: the click that led there does not count either.
+  await refuse("other-id");
+  // The new person's page sends again as it loads; that is not their action.
+  await sentOnLoad(3);
+  expect(screen.getByText(refused)).toBeVisible();
+  fireEvent.click(await act());
+  await waitFor(() => {
+    expect(screen.queryByText(refused)).toBeNull();
+  });
+  expect(state.writes).toHaveBeenCalledTimes(4);
+  await refuse("test-id");
+  fireEvent.click(screen.getByRole("link", { name: "Next record" }));
+  await waitFor(() => {
+    expect(screen.queryByText(refused)).toBeNull();
+  });
+  // Coming back does not bring it back.
+  fireEvent.click(screen.getByRole("link", { name: "First record" }));
+  await act();
+  expect(screen.queryByText(refused)).toBeNull();
+});
+it("ends the notice as the next action begins, not when it is answered (#862)", async () => {
+  const state = signedIn();
+  privatePage(() => {
+    command("/wallet/withdrawals").catch(() => {});
+  });
+  const button = await screen.findByRole("button", { name: "Act" });
+  state.id = "other-id";
+  fireEvent.click(button);
+  await screen.findByText(refused);
+  await waitFor(() => {
+    expect(button).not.toBeInTheDocument();
+  });
+  const next = await screen.findByRole("button", { name: "Act" });
+  const fetching = fetch;
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    await held;
+    return fetching(url, init);
+  });
+  fireEvent.click(next);
+  await waitFor(() => {
+    expect(screen.queryByText(refused)).toBeNull();
+  });
+  expect(state.writes).not.toHaveBeenCalled();
+  answer();
+  await waitFor(() => {
+    expect(state.writes).toHaveBeenCalledTimes(1);
+  });
+});
+const checkHistory =
+  "An earlier attempt may have gone through. Check the history first.";
+it.each([true, false])(
+  "asks for a look at the history only where the action moves money: %s (#862)",
+  async (money) => {
+    const state = signedIn();
+    render(
+      <MemoryRouter>
+        <Identity title="Wallet detail">
+          {money && <MoneyPage />}
+          <button
+            onClick={() => {
+              command("/admin/credit").catch(() => {});
+            }}
+          >
+            Act
+          </button>
+        </Identity>
+      </MemoryRouter>,
+    );
+    const button = await screen.findByRole("button", { name: "Act" });
+    state.id = "other-id";
+    fireEvent.click(button);
+    const notice = await screen.findByRole("alert");
+    expect(notice).toHaveTextContent(refused);
+    expect(notice).toHaveAttribute("data-tone", "warning");
+    expect(notice.textContent.includes(checkHistory)).toBe(money);
+  },
+);
+it("moves the focus to the notice only when the pressed button is gone (#862)", async () => {
+  const state = signedIn();
+  render(
+    <MemoryRouter>
+      <Identity title="Your account">
+        <button
+          onClick={() => {
+            command("/wallet/withdrawals").catch(() => {});
+          }}
+        >
+          Act
+        </button>
+      </Identity>
+      <button
+        onClick={() => {
+          command("/wallet/withdrawals").catch(() => {});
+        }}
+      >
+        Outside the page
+      </button>
+    </MemoryRouter>,
+  );
+  const refuse = async (name: string, id: string) => {
+    const inside = await screen.findByRole("button", { name: "Act" });
+    const button = await screen.findByRole("button", { name });
+    state.id = id;
+    // Safari leaves a clicked button unfocused.
+    if (name !== "Act") button.focus();
+    fireEvent.click(button);
+    await screen.findByText(refused);
+    await waitFor(() => {
+      expect(inside).not.toBeInTheDocument();
+    });
+    await screen.findByRole("button", { name: "Act" });
+    return button;
+  };
+  const stays = await refuse("Outside the page", "other-id");
+  expect(stays).toHaveFocus();
+  // Clicking on empty space is not a lost button.
+  stays.blur();
+  document.body.append(document.createElement("i"));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(document.body).toHaveFocus();
+  await refuse("Act", "test-id");
+  await waitFor(() => {
+    expect(screen.getByRole("alert").parentElement).toHaveFocus();
+  });
+});
+it.each(["keydown", "beforeinput"])(
+  "leaves the focus with someone typing (%s) when the page sends by itself (#862)",
+  async (typed) => {
+    const state = signedIn();
+    function Tip() {
+      const [open, setOpen] = useState(true);
+      return open ? (
+        <button
+          onClick={() => {
+            setOpen(false);
+          }}
+        >
+          Got it
+        </button>
+      ) : null;
+    }
+    render(
+      <MemoryRouter>
+        <Identity title="Your account">
+          <p>Your page</p>
+        </Identity>
+        <Tip />
+        <input aria-label="Goal" />
+      </MemoryRouter>,
+    );
+    await screen.findByText("Your page");
+    fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+    const goal = screen.getByLabelText("Goal");
+    goal.focus();
+    fireEvent(goal, new Event(typed, { bubbles: true }));
+    state.id = "other-id";
+    await expect(command("/estimate")).rejects.toThrow(refused);
+    await screen.findByText("Your page");
+    expect(screen.getByText(refused)).toBeVisible();
+    expect(goal).toHaveFocus();
+  },
+);
+it("forgets the person once their page is gone or on the sign-in page", async () => {
+  const state = signedIn();
+  const page = privatePage(() => {});
+  await screen.findByRole("button", { name: "Act" });
+  page.unmount();
+  state.id = "other-id";
+  await command("/availability");
+  // Someone still at the authenticator step stays on the sign-in page, and
+  // signing in there may replace them.
+  state.mfa = true;
+  render(
+    <MemoryRouter initialEntries={["/login"]}>
+      <Identity title="Sign in" />
+    </MemoryRouter>,
+  );
+  await screen.findByRole("button", { name: /authenticator/i });
+  state.id = "test-id";
+  await command("/auth/mfa/verify");
+  expect(state.writes).toHaveBeenCalledTimes(2);
+});
+it("does not save one person's profile on another's account (#862, #873)", async () => {
+  const state = signedIn();
+  show();
+  const save = await screen.findByRole("button", { name: "Save profile" });
+  state.id = "other-id";
+  fireEvent.click(save);
+  expect(await screen.findByText(refused)).toBeVisible();
+  await waitFor(() => {
+    expect(save).not.toBeInTheDocument();
+  });
+  expect(state.writes).not.toHaveBeenCalled();
+});
+it("tells the whole page when any part finds someone else signed in (#862)", async () => {
+  const state = signedIn();
+  const changed = vi.fn();
+  window.addEventListener("boosterplus:session-changed", changed);
+  const read = () => get("/auth/session", sessionSchema, "customer");
+  await read();
+  changed.mockClear();
+  await read();
+  expect(changed).not.toHaveBeenCalled();
+  state.id = "other-id";
+  await read();
+  await read();
+  expect(changed).toHaveBeenCalledTimes(1);
+  window.removeEventListener("boosterplus:session-changed", changed);
+});

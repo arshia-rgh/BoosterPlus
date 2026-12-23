@@ -130,6 +130,9 @@
     color: var(--text-subtle);
     font-size: var(--fs-micro);
   }
+  .discount-editor .discount-hint[role="alert"] {
+    color: var(--danger);
+  }
   .discount-editor .discount-check input {
     inline-size: 22px;
     block-size: 22px;

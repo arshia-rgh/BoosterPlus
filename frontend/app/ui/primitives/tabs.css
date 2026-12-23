@@ -1,5 +1,7 @@
-/* Tabs (design system 2.1): one row that scrolls with an end fade, never
-   wrapping; the selected tab is scrolled into view (tabs.tsx). */
+/* Tabs (design system 2.2): one row that scrolls, never wrapping. Each edge
+   that hides tabs fades, up to --row-fade. It is full once a quarter of that
+   is hidden, so a few hidden pixels still show. tabRow (tabs.tsx) measures
+   them and keeps the selected tab clear. */
 @layer primitives {
   /* Inside a grid or flex parent the row scrolls instead of widening it. */
   .tabs {
@@ -13,11 +15,14 @@
     overflow-x: auto;
     border-block-end: 1px solid var(--line);
     scrollbar-width: none;
-    padding-inline-end: 40px;
-    scroll-padding-inline-end: 40px;
+  }
+  :is(.tabs-list, .record-sections, .staff-tabs, .admin-view-nav) {
+    --row-fade: 40px;
     mask-image: linear-gradient(
       var(--inline-start-fade),
-      var(--mask-solid) calc(100% - 40px),
+      transparent,
+      var(--mask-solid) min(var(--row-fade), 4 * var(--hidden-start, 0px))
+        calc(100% - min(var(--row-fade), 4 * var(--hidden-end, 0px))),
       transparent
     );
   }
@@ -53,12 +58,8 @@
     }
   }
   @media not (min-width: 768px) {
-    .tabs-list {
-      mask-image: linear-gradient(
-        var(--inline-start-fade),
-        var(--mask-solid) calc(100% - 36px),
-        transparent
-      );
+    :is(.tabs-list, .record-sections, .staff-tabs, .admin-view-nav) {
+      --row-fade: 36px;
     }
   }
   .tab-panel {

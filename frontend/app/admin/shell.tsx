@@ -17,6 +17,8 @@ import {
 } from "react";
 import { Link, useLocation, useNavigate } from "../portal-router";
 import type { FrameProps } from "../identity/frame";
+import { signedOutEvent } from "../identity/portal";
+import { forgetSearches } from "./directory-search";
 import { useUnreadActivity } from "../account/activity-count";
 import { Icon } from "../ui/icon";
 import { useDismiss } from "../ui/data-table";
@@ -459,6 +461,7 @@ let lastAuthorized: FrameProps["session"] = null;
 export default function AdminShell({
   session: current,
   pending = false,
+  failed = false,
   title,
   children,
   navigation,
@@ -474,6 +477,21 @@ export default function AdminShell({
     session.user.portal === "admin" &&
     !session.mfa_required &&
     session.capabilities.includes("admin");
+  useEffect(() => {
+    const leave = () => {
+      forgetSearches();
+    };
+    window.addEventListener(signedOutEvent, leave);
+    return () => {
+      window.removeEventListener(signedOutEvent, leave);
+    };
+  }, []);
+  // An expired session or another person: only who is signed in now keeps
+  // what they typed (#846). A failed read says nothing about that.
+  const keeper = authorized ? session.user?.id : undefined;
+  useEffect(() => {
+    if (!pending && !failed) forgetSearches(keeper);
+  }, [pending, failed, keeper]);
   useEffect(() => {
     // A settled read decides: an authorized session is kept for the next
     // navigation, anything else (signed out, no access) forgets it.

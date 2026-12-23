@@ -12,7 +12,7 @@ import { sellerConsentText } from "../resale/owned-terms";
 import { networkLabel, paymentRoutes } from "../payments/routes";
 import { joinSeparators } from "../ui/separators";
 import { isAmount } from "../ui/money";
-import { OwnedPageTitle } from "../ui/page-header";
+import { OwnedHeaderNote, OwnedPageTitle } from "../ui/page-header";
 import { PhoneEditNote } from "../ui/editor-lock";
 import { RecordReturn } from "../ui/record-return";
 import { useRef, useState } from "react";
@@ -488,6 +488,7 @@ export function SellerRequestReview() {
                 })}
               </OwnedPageTitle>
             </header>
+            <OwnedHeaderNote />
             <RegionError
               error={resource.error}
               message={t("sellerRequests.thisRequestDidnTLoad", {
@@ -634,6 +635,7 @@ export function SellerRequestReview() {
           {t("sellerRequests.openListing", { defaultValue: "Open listing" })}
         </Link>
       </header>
+      <OwnedHeaderNote />
       <p className="staff-lead">
         <Trans
           i18n={i18n}

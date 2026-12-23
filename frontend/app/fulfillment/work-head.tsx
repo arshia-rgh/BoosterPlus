@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from "react";
-import { useOwnPageHeading } from "../ui/page-header";
+import { OwnedHeaderNote, useOwnPageHeading } from "../ui/page-header";
 import "./pro-work.css";
 
 /**
@@ -25,15 +25,18 @@ export function WorkHead({
   const heading = useRef<HTMLHeadingElement>(null);
   useOwnPageHeading(!pending, heading);
   return (
-    <header className="page-heading work-head">
-      <div>
-        {crumbs}
-        <h1 ref={heading} tabIndex={-1}>
-          {title}
-        </h1>
-        {lead && <p className="work-lead">{lead}</p>}
-      </div>
-      {actions && <div className="page-heading-actions">{actions}</div>}
-    </header>
+    <>
+      <header className="page-heading work-head">
+        <div>
+          {crumbs}
+          <h1 ref={heading} tabIndex={-1}>
+            {title}
+          </h1>
+          {lead && <p className="work-lead">{lead}</p>}
+        </div>
+        {actions && <div className="page-heading-actions">{actions}</div>}
+      </header>
+      <OwnedHeaderNote />
+    </>
   );
 }

@@ -1,11 +1,18 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useCallback, useLayoutEffect, useReducer } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useLayoutEffect,
+  useReducer,
+} from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import DynamicForm from "../catalog/dynamic-form";
 import { emptyConfiguration, emptyField, type Service } from "../catalog/model";
 import { APIError, command, get, post } from "../identity/api";
 import IntakeImage from "./intake-image";
+import { SwitchedNotice, useShownUser } from "../identity/shown-user";
+import { anotherPersonSignedIn } from "../../tests/another-person";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
@@ -391,4 +398,64 @@ it("translates required and optional markers while preserving the supplied field
       name: "Authored screenshot label (اختياري)",
     }),
   ).toBeInTheDocument();
+});
+
+/** The order page around the form only listens here, and says why. */
+function OrderPage({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <SwitchedNotice refusal={useShownUser("customer", null)} />
+      {children}
+    </>
+  );
+}
+
+it("does not upload a private image as someone who signed in in another tab, and says so (#862)", async () => {
+  vi.mocked(get).mockResolvedValue(session);
+  const writes = await anotherPersonSignedIn();
+  const service: Service = {
+    key: "boost",
+    name: "Boost",
+    description: "",
+    evaluator: "manual-review-v1",
+    rules: [],
+    fields: [
+      {
+        ...emptyField("screenshot"),
+        type: "attachment",
+        stage: "order",
+        label: "Rank screenshot",
+      },
+    ],
+  };
+  render(
+    <MemoryRouter>
+      <OrderPage>
+        <DynamicForm
+          config={{ ...emptyConfiguration("Game"), services: [service] }}
+          service={service}
+          slug="game"
+          releaseID="release"
+          stage="order"
+          intakeScope={scope}
+          onCommit={vi.fn()}
+        />
+      </OrderPage>
+    </MemoryRouter>,
+  );
+  fireEvent.change(await screen.findByLabelText("Choose rank screenshot"), {
+    target: { files: [image()] },
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Upload image" }));
+  expect(
+    await screen.findByText(
+      "You’re now signed in as someone else, so this was not sent. Check who is signed in before you continue.",
+    ),
+  ).toBeVisible();
+  // The session change replaces the image field; the reason stays.
+  expect(
+    screen.queryByRole("button", { name: "Upload image" }),
+  ).not.toBeInTheDocument();
+  expect(writes).not.toHaveBeenCalled();
+  vi.unstubAllGlobals();
 });

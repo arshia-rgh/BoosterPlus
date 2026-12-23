@@ -14,6 +14,7 @@ import {
   APIError,
   command,
   get,
+  query,
   sessionSchema,
   userSchema,
 } from "../identity/api";
@@ -24,6 +25,7 @@ import Governance from "./governance";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
+  query: vi.fn(),
   command: vi.fn(),
 }));
 const show = Object.getOwnPropertyDescriptor(
@@ -673,12 +675,13 @@ it("separates the booster directory from customer records while preserving admin
 });
 
 it("opens a booster's access from a link that names them by ID only (#816)", async () => {
+  const id = "c4e2b9d1-66a8-4b57-8f03-0e9d7a5c3b21";
   vi.mocked(get).mockImplementation(async (path) => {
     await Promise.resolve();
     return path.endsWith("/sessions")
       ? { sessions: [] }
       : {
-          users: [{ ...directoryUser, portal: "booster", role: "booster" }],
+          users: [{ ...directoryUser, id, portal: "booster", role: "booster" }],
           next: "",
         };
   });
@@ -687,12 +690,12 @@ it("opens a booster's access from a link that names them by ID only (#816)", asy
     false,
     undefined,
     "booster",
-    `/admin/team/boosters?search=${directoryUser.id}&access=${directoryUser.id}`,
+    `/admin/team/boosters?search=${id}&access=${id}`,
   );
   const dialog = await screen.findByRole("dialog", { name: "Manage access" });
   expect(within(dialog).getByText(/Target Administrator/)).toBeVisible();
   expect(get).toHaveBeenCalledWith(
-    expect.stringMatching(/search=target-admin&.*portal_filter=booster/),
+    `/admin/users?search=${id}&state=&role=&portal_filter=booster&after=`,
     expect.anything(),
     expect.anything(),
   );
@@ -722,6 +725,7 @@ it("lets an owner add booster access from the booster directory (card #573)", as
 
 it("clears directory filters without crossing the selected staff audience", async () => {
   vi.mocked(get).mockResolvedValue({ users: [], next: "" });
+  vi.mocked(query).mockResolvedValue({ users: [], next: "" });
   mount(false);
   await screen.findByText(/No matching identities/);
   const filters = screen.getByRole("search", { name: "Filter this list" });
@@ -731,8 +735,9 @@ it("clears directory filters without crossing the selected staff audience", asyn
   fireEvent.change(search, { target: { value: "someone" } });
   fireEvent.submit(filters);
   await waitFor(() => {
-    expect(get).toHaveBeenLastCalledWith(
-      expect.stringContaining("search=someone"),
+    expect(query).toHaveBeenLastCalledWith(
+      "/admin/users/search",
+      expect.stringContaining('"search":"someone"'),
       expect.anything(),
       "admin",
     );

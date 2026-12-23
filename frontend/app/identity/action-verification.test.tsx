@@ -11,8 +11,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { z } from "../validation";
 import { ActionVerificationDialog } from "./action-verification-dialog";
 import { registerVerification } from "./action-verification";
-import { post } from "./api";
-import { notifySession, type Portal } from "./portal";
+import { get, post, sessionSchema, showUser } from "./api";
+import { notifySession, notifySignedOut, type Portal } from "./portal";
 
 const settledActions: Promise<unknown>[] = [];
 beforeEach(() => {
@@ -293,6 +293,71 @@ it("never substitutes action verification for unfinished staff sign-in MFA", asy
     expect(f.mutations()).toBe(0);
   } finally {
     unregister();
+  }
+});
+it.each([
+  ["someone else signs in", "other-id", "local", true],
+  ["they verify, but someone else signed in", "other-id", "verify", true],
+  ["the session ends", null, "local", false],
+])(
+  "says the action was not sent as someone else only when so: %s (#862)",
+  async (_, now, how, refuses) => {
+    const f = fixture("customer");
+    const id = f.identity.user.id;
+    const refused = vi.fn();
+    const release = showUser({
+      portal: "customer",
+      id,
+      refused,
+      started: () => {},
+    });
+    try {
+      mount();
+      const outcome = action().catch((error: unknown) => error);
+      await screen.findByLabelText("Six-digit authenticator code");
+      if (now) f.identity.user.id = now;
+      else Object.assign(f.identity, { user: null });
+      if (how === "verify") verify();
+      else {
+        await get("/auth/session", sessionSchema, "customer");
+        if (!now) notifySignedOut("customer");
+      }
+      expect(await outcome).toMatchObject(
+        refuses
+          ? {
+              message: expect.stringContaining(
+                "signed in as someone else",
+              ) as string,
+            }
+          : { code: "verification_cancelled" },
+      );
+      expect(refused).toHaveBeenCalledTimes(refuses ? 1 : 0);
+      expect(f.mutations()).toBe(0);
+    } finally {
+      release();
+    }
+  },
+);
+it("sends nothing when someone else is signed in right after verifying (#862)", async () => {
+  const f = fixture("customer");
+  const refused = vi.fn();
+  const release = showUser({
+    portal: "customer",
+    id: f.identity.user.id,
+    refused,
+    started: () => {},
+  });
+  const unregister = registerVerification(() => {
+    f.identity.user.id = "other-id";
+    return Promise.resolve();
+  });
+  try {
+    await expect(action()).rejects.toThrow("signed in as someone else");
+    expect(refused).toHaveBeenCalledTimes(1);
+    expect(f.mutations()).toBe(0);
+  } finally {
+    unregister();
+    release();
   }
 });
 it("retains the original submitted body while waiting for verification", async () => {

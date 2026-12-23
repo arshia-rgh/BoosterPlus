@@ -359,29 +359,23 @@ it("shows a not-open game's hub without its catalog description (card #370)", ()
   ).toHaveTextContent("Boosting is not available for Example game yet.");
 });
 
-it("centres the current tab on its own scroller, never with scrollIntoView (round 7)", () => {
+it("brings the current tab into view on its own scroller, never with scrollIntoView (round 7)", () => {
   // scrollIntoView would move the sequential focus starting point, so the
   // first Tab would skip the skip link and the header.
   const intoView = vi.fn();
-  const scrollTo = vi.fn();
   Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
     value: intoView,
     configurable: true,
   });
-  // The tabs' <nav> is the scroller (card #560).
-  const list = HTMLElement.prototype;
-  Object.defineProperty(list, "scrollWidth", {
-    value: 800,
-    configurable: true,
-  });
-  Object.defineProperty(list, "clientWidth", {
-    value: 300,
-    configurable: true,
-  });
-  Object.defineProperty(list, "scrollTo", {
-    value: scrollTo,
-    configurable: true,
-  });
+  // The tabs' <nav> is the scroller (card #560): 300 px, Reviews 500 px in.
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      return this.matches('.game-band-tabs [aria-current="page"]')
+        ? new DOMRect(500, 0, 100, 48)
+        : new DOMRect(0, 0, 300, 48);
+    },
+  );
+  const scrolled = vi.spyOn(Element.prototype, "scrollLeft", "set");
   try {
     const router = createMemoryRouter(
       [
@@ -396,10 +390,12 @@ it("centres the current tab on its own scroller, never with scrollIntoView (roun
     );
     render(<RouterProvider router={router} />);
     expect(intoView).not.toHaveBeenCalled();
-    expect(scrollTo).toHaveBeenCalledOnce();
+    expect(scrolled).toHaveBeenCalledWith(340);
+    expect(scrolled.mock.contexts[0]).toBe(
+      screen.getByRole("navigation", { name: "Example game sections" }),
+    );
   } finally {
-    for (const key of ["scrollWidth", "clientWidth", "scrollTo"])
-      Reflect.deleteProperty(list, key);
+    vi.restoreAllMocks();
   }
 });
 // Card #459 (owner O9): the tabs list only active services, like the header.
@@ -511,20 +507,16 @@ it("fades the band's tabs only while they overflow", () => {
       disconnect = vi.fn();
     },
   );
-  const list = HTMLElement.prototype;
-  const show = (scrollWidth: number) => {
-    Object.defineProperty(list, "scrollWidth", {
-      value: scrollWidth,
-      configurable: true,
-    });
-    Object.defineProperty(list, "clientWidth", {
-      value: 300,
-      configurable: true,
-    });
-    Object.defineProperty(list, "scrollTo", {
-      value: vi.fn(),
-      configurable: true,
-    });
+  // Each tab is 100 px wide; the row is as wide as `width`.
+  const show = (width: number) => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        const row = this.closest(".game-band-tabs");
+        return row && row !== this
+          ? new DOMRect([...row.children].indexOf(this) * 100, 0, 100, 48)
+          : new DOMRect(0, 0, width, 48);
+      },
+    );
     return render(
       <RouterProvider
         router={createMemoryRouter(
@@ -541,19 +533,20 @@ it("fades the band's tabs only while they overflow", () => {
       />,
     );
   };
-  const tabs = () =>
-    screen.getByRole("navigation", { name: "Example game sections" });
+  const hidden = () =>
+    screen
+      .getByRole("navigation", { name: "Example game sections" })
+      .style.getPropertyValue("--hidden-end");
   try {
-    const short = show(300);
-    expect(tabs()).not.toHaveAttribute("data-overflow");
-    short.unmount();
-    show(800);
-    expect(tabs()).toHaveAttribute("data-overflow");
+    const wide = show(1000);
+    expect(hidden()).toBe("0px");
+    wide.unmount();
+    show(150);
+    expect(Number.parseInt(hidden(), 10)).toBeGreaterThan(0);
     expect(observe).toHaveBeenCalled();
   } finally {
     vi.unstubAllGlobals();
-    for (const key of ["scrollWidth", "clientWidth", "scrollTo"])
-      Reflect.deleteProperty(list, key);
+    vi.restoreAllMocks();
   }
 });
 

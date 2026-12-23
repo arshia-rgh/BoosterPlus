@@ -2,24 +2,22 @@ import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
 // Card #637: a busy (aria-disabled) authenticator submit keeps the
-// primitives' surface-2 look, so its jade fill must skip busy and disabled.
+// primitives' surface-2 look. Its jade is a button property (#867), which
+// the shared busy and disabled colours replace; a direct jade would not be.
 it("paints the authenticator submit jade only when it can be pressed", () => {
   const sheet = readFileSync("app/identity/mfa-setup.css", "utf8").replace(
     /\/\*[\s\S]*?\*\//g,
     "",
   );
-  const jade = [
-    ...sheet.matchAll(/([^{}]+)\{[^}]*background:\s*var\(--action[^)]*\)/g),
-  ]
-    .map((match) => (match[1] ?? "").trim())
-    .filter((selector) => selector.includes('[type="submit"]'));
-  expect(jade.length).toBeGreaterThan(0);
-  for (const selector of jade)
-    expect(selector).toContain(':not(:disabled, [aria-disabled="true"])');
+  expect(sheet).toMatch(
+    /\.mfa-enable \.ui-button\[type="submit"\] \{\s*--btn-bg: var\(--action\);/,
+  );
+  expect(sheet).not.toMatch(
+    /\[type="submit"\][^{}]*\{[^}]*background:\s*var\(--action/,
+  );
 });
 
-// The admin host paints primaries jade in features, so busy needs its own
-// surface-2 rule after that fill (#637).
+// The admin keeps its own busy rule on surface-2, after the variants (#637).
 it("draws a busy admin button on surface-2 after the jade primary fill", () => {
   const sheet = readFileSync("app/admin/shell.css", "utf8");
   const fill = sheet.indexOf('[data-variant="primary"]) {');
