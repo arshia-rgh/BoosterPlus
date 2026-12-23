@@ -1,3 +1,4 @@
+import { loadDiscoverySeed } from "../catalog/discovery-loader.server";
 import { publicAPIHeaders } from "../portal/routing.server";
 import { redirect } from "../portal-router";
 import { z } from "../validation";
@@ -94,21 +95,22 @@ export async function loadArticle({
       { status: 302, headers: { "Cache-Control": "no-store" } },
     );
   }
+  // Read beside the rest: a slow or failed offer read is null, never an error.
+  const offers = loadDiscoverySeed(request, slug);
   let related: z.infer<typeof publicPageSchema>["items"] = [];
-  let relatedUnavailable = false;
   try {
     const page = await readNews(
       `games/${encodeURIComponent(slug)}/news?kind=${value.definition.kind}`,
       publicPageSchema,
     );
-    related = page.items.filter((v) => v.id !== value.id).slice(0, 3);
+    related = page.items.filter((v) => v.id !== value.id).slice(0, 2);
   } catch {
-    relatedUnavailable = true;
+    // The article still reads without "More news".
   }
   return {
     article: value,
     related,
-    relatedUnavailable,
+    offers: await offers,
     origin: configuredPublicOrigin(),
   };
 }

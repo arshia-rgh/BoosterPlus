@@ -2,11 +2,12 @@ import type { ReactNode } from "react";
 import { Icon, type IconName } from "./icon";
 import "./note.css";
 
-export type NoteTone = "neutral" | "info" | "warning" | "danger";
+export type NoteTone = "neutral" | "info" | "success" | "warning" | "danger";
 
 const noteIcons: Record<NoteTone, IconName> = {
   neutral: "info",
   info: "info",
+  success: "check",
   warning: "warning",
   danger: "warning",
 };

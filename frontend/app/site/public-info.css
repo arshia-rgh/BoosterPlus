@@ -1,5 +1,4 @@
-/* Information pages: reading template (DESIGN §7.4, 04 §11). Policies add
-   a sticky contents column from 1024 and a "Contents" disclosure below. */
+/* A policy that is not available (site/policy-error.tsx). */
 @layer features {
   .public-info {
     display: grid;
@@ -34,73 +33,19 @@
     color: var(--text-muted);
     font-size: var(--fs-small);
   }
-  .reading-lead {
-    color: var(--text-muted);
-    font-size: var(--fs-lead);
-  }
   .public-info :is(p, li) a {
     color: var(--action);
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
 
-  /* How it works: four reading sections in one 68ch column. */
-  .info-header,
-  .info-section {
-    display: grid;
-    gap: var(--space-3);
-    max-inline-size: 68ch;
-  }
-  .info-section {
-    padding-block-start: var(--space-6);
-    border-block-start: 1px solid var(--line);
-  }
-  /* R-074: the buying track, then two-column rows with 1 px rules: the
-     title in the narrow column, its sentences in the wide one. */
-  .info-buying {
-    display: grid;
-    gap: var(--space-4);
-    max-inline-size: 68ch;
-  }
-  .info-rows {
-    display: grid;
-    max-inline-size: 68rem;
-  }
-  .info-row {
-    display: grid;
-    gap: var(--space-2) var(--space-8);
-    padding-block: var(--space-6);
-    border-block-start: 1px solid var(--line);
-  }
-  .info-row h2 {
-    margin: 0;
-    font-size: var(--fs-h3);
-  }
-  .info-row-body {
-    display: grid;
-    gap: var(--space-2);
-    max-inline-size: 68ch;
-  }
-  .info-row-body p {
-    margin: 0;
-    color: var(--text-muted);
-  }
-  .info-row-body .info-row-lead {
-    color: var(--text);
-  }
-  @media (min-width: 768px) {
-    .info-row {
-      grid-template-columns: minmax(10rem, 1fr) minmax(0, 3fr);
-    }
-  }
   .info-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3) var(--space-6);
   }
-  .info-actions a:not(.btn),
-  .policy-footer a {
+  .info-actions a {
     display: inline-flex;
     align-items: center;
     min-block-size: var(--control-h-md);
@@ -108,250 +53,9 @@
     font-weight: 500;
     text-decoration: none;
   }
-
-  /* Policies. */
-  .policy-header {
-    display: grid;
-    gap: var(--space-3);
-  }
-  .policy-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3) var(--space-6);
-    max-inline-size: 68ch;
-  }
-  .policy-meta p {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-4);
-    color: var(--text-muted);
-    font-size: var(--fs-small);
-  }
-  .policy-version {
-    padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    background: var(--surface-1);
-    font-size: var(--fs-small);
-  }
-  .policy-contents {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-5);
-    border-block-end: 1px solid var(--line);
-  }
-  .policy-contents a {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--control-h-md);
-    border-block-end: 2px solid transparent;
-    color: var(--text-muted);
-    text-decoration: none;
-  }
-  .policy-contents a[aria-current="page"] {
-    border-block-end-color: var(--action);
-    color: var(--text);
-  }
   @media (hover: hover) {
-    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-    .policy-contents a:hover,
-    .info-actions a:not(.btn):hover,
-    .policy-footer a:hover {
-      color: var(--action-hover);
-    }
-    /* stylelint-enable selector-max-specificity */
-  }
-  .policy-reader {
-    display: grid;
-    gap: var(--space-4);
-    min-inline-size: 0;
-  }
-  .policy-jump {
-    border-block: 1px solid var(--line);
-  }
-  .policy-jump-title {
-    display: none;
-  }
-  .policy-jump ul {
-    display: grid;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .policy-jump a {
-    display: block;
-    padding-block: var(--space-2);
-    color: var(--text-muted);
-    font-size: var(--fs-small);
-    line-height: 1.4;
-    text-decoration: none;
-  }
-  @media (hover: hover) {
-    .policy-jump a:hover {
+    .info-actions a:hover {
       color: var(--action-hover);
     }
   }
-  .policy-body {
-    max-inline-size: 68ch;
-    font-size: var(--fs-body);
-    line-height: 1.7;
-  }
-  .policy-body p {
-    margin-block: var(--space-4);
-    white-space: pre-wrap;
-  }
-  .policy-body :is(h2, h3, h4) {
-    line-height: 1.35;
-    scroll-margin-block-start: calc(var(--sticky-top) + var(--space-6));
-  }
-  .policy-body :is(h2, h3) {
-    margin-block: var(--space-10) var(--space-3);
-    padding-block-start: var(--space-6);
-    border-block-start: 1px solid var(--line);
-  }
-  .policy-body h2 {
-    font-size: var(--fs-h2);
-  }
-  .policy-body h3 {
-    font-size: var(--fs-h3);
-  }
-  .policy-body h4 {
-    margin-block: var(--space-6) var(--space-2);
-    font-size: var(--fs-body);
-  }
-  .policy-body > :first-child {
-    margin-block-start: 0;
-    padding-block-start: 0;
-    border: 0;
-  }
-  .policy-body :is(h2, h3, h4):focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-  .policy-body :is(h2, h3, h4):focus:not(:focus-visible) {
-    outline: none;
-  }
-  /* stylelint-enable selector-max-specificity */
-  .policy-body ul {
-    padding-inline-start: var(--space-5);
-  }
-  .policy-body li {
-    margin-block: var(--space-2);
-  }
-  .policy-facts {
-    margin-block: var(--space-6);
-  }
-  .policy-facts > div {
-    padding-block: var(--space-4);
-    border-block-start: 1px solid var(--line);
-  }
-  .policy-facts dt {
-    font-weight: 600;
-  }
-  .policy-facts dd {
-    margin: var(--space-2) 0 0;
-  }
-  .policy-fact-label {
-    display: block;
-    color: var(--text-muted);
-    font-size: var(--fs-small);
-    font-weight: 400;
-  }
-  .policy-footer {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3) var(--space-6);
-    padding-block-start: var(--space-6);
-    border-block-start: 1px solid var(--line);
-  }
-
-  /* 1024 and up: contents in a sticky three-column list beside the body. */
-  @media (min-width: 1024px) {
-    .policy-page {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      column-gap: var(--space-8);
-    }
-    .policy-page > * {
-      grid-column: 4 / -1;
-    }
-    .policy-page > .policy-reader {
-      grid-column: 1 / -1;
-      grid-template-columns: subgrid;
-      align-items: start;
-    }
-    .policy-reader > .policy-body {
-      grid-column: 4 / -1;
-    }
-    .policy-reader:not([data-contents]) > .policy-body {
-      grid-row: 1;
-    }
-    .policy-reader > .policy-jump {
-      position: sticky;
-      inset-block-start: calc(var(--sticky-top) + var(--space-6));
-      grid-column: 1 / 4;
-      max-block-size: calc(100dvh - var(--sticky-top) - var(--space-12));
-      overflow-y: auto;
-      border: 0;
-    }
-    .policy-jump > .disclosure-trigger {
-      display: none;
-    }
-    .policy-jump > .disclosure-panel[hidden] {
-      display: block;
-    }
-    .policy-jump-title {
-      display: block;
-      margin-block-end: var(--space-2);
-      color: var(--text);
-      font-weight: 600;
-    }
-  }
-
-  /* Print (02 §2.5): black on white, navigation hidden, link URLs shown. */
-  @media print {
-    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-    #main.public-info,
-    #main.public-info * {
-      border-color: var(--print-ink);
-      background: var(--print-paper);
-      color: var(--print-ink);
-    }
-    /* stylelint-enable selector-max-specificity */
-    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-    #main.public-info {
-      display: block;
-      max-inline-size: none;
-      padding: 0;
-    }
-    /* stylelint-enable selector-max-specificity */
-    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-    #main.public-info :is(.policy-contents, .policy-jump, .policy-footer),
-    #main.public-info .policy-meta .btn,
-    #main.public-info .info-actions {
-      display: none;
-    }
-    /* stylelint-enable selector-max-specificity */
-    .policy-body a[href^="http"]::after {
-      content: " (" attr(href) ")";
-    }
-    .policy-body :is(h2, h3, h4, dt) {
-      break-after: avoid;
-    }
-    .policy-body p {
-      orphans: 3;
-      widows: 3;
-    }
-    .policy-facts > div {
-      break-inside: avoid;
-    }
-    .policy-page {
-      page: playora-policy;
-    }
-  }
-}
-@page playora-policy {
-  margin: 16mm;
 }

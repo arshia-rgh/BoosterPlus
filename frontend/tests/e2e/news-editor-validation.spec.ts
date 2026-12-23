@@ -233,7 +233,7 @@ async function open(
   await expect(
     (options.width ?? 1280) >= 768
       ? page.getByLabel("Title", { exact: true })
-      : page.locator("h1.record-title"),
+      : page.getByRole("heading", { level: 1, name: "Article editor" }),
   ).toBeVisible();
   return { row: () => row, publications: () => publications };
 }
@@ -268,10 +268,9 @@ for (const width of [320, 390]) {
         .filter({ hasText: "Editing needs a larger screen." }),
     ).toBeVisible();
     // The record header keeps the saved article readable.
-    // Round 12 (L4): the record title is the page's h1.
-    await expect(page.locator("h1.record-title")).toHaveText(/^Article/);
+    await expect(page.locator("h1")).toHaveText("Article editor");
     await expect(
-      page.locator(".record-shell").getByText("MLBB: New Hero Guide", {
+      page.locator(".news-editor-title").getByText("MLBB: New Hero Guide", {
         exact: true,
       }),
     ).toBeVisible();
@@ -314,10 +313,10 @@ for (const width of [320, 390]) {
   });
 }
 // D3 (round 12, L4): exactly one h1 per page state, locked below 768 and
-// editable from 768. It is the record's title, and route focus lands on it
-// after a client-side move into the record.
+// editable from 768. It is the page's title (board AdmArticle), and route
+// focus lands on it after a client-side move into the article.
 for (const width of [390, 1024]) {
-  test(`the record title is the single h1 and takes route focus at ${String(width)}`, async ({
+  test(`the page title is the single h1 and takes route focus at ${String(width)}`, async ({
     page,
   }) => {
     await open(page, { width });
@@ -327,8 +326,7 @@ for (const width of [390, 1024]) {
     await expect(page).toHaveURL(`${origin}/admin/news/${id}`);
     const heading = page.locator("h1");
     await expect(heading).toHaveCount(1);
-    await expect(heading).toHaveText(/^Article /);
-    await expect(heading).toHaveClass(/record-title/);
+    await expect(heading).toHaveText("Article editor");
     await expect(heading).toBeFocused();
   });
 }
@@ -356,10 +354,6 @@ for (const width of [768, 1280]) {
     page,
   }) => {
     const state = await open(page, { width, blank: true });
-    await page
-      .locator(".news-editor-group > .disclosure-trigger")
-      .filter({ hasText: "Article details" })
-      .click();
     await expect(page.getByLabel("Article URL slug")).toHaveValue(
       "mlbb-new-hero-guide",
     );
@@ -373,17 +367,23 @@ for (const width of [768, 1280]) {
       "mlbb-new-hero-guide",
     );
     await review(page).check();
-    await page.getByRole("button", { name: "Save draft", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Save draft", exact: true })
+      .last()
+      .click();
     await expect(page.getByText("Saved revision 2.")).toBeVisible();
     expect(state.row().definition.author).toBe("PLAYORA Editorial Team");
     await page.getByRole("link", { name: "Publication", exact: true }).click();
     const publish = page.getByRole("button", {
       name: "Publish saved revision now",
     });
-    await expect(publish).toBeDisabled();
+    await expect(publish).toHaveCount(0);
+    await expect(
+      page.getByRole("region", { name: "Before publishing" }),
+    ).toContainText("To do");
     await page.getByRole("link", { name: "Preview", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: "Updated title" }),
+      page.getByRole("article").getByRole("heading", { name: "Updated title" }),
     ).toBeVisible();
     await page.getByRole("link", { name: "Publication", exact: true }).click();
     await page
@@ -422,8 +422,11 @@ for (const width of [768, 1280]) {
     await capture(page, `corrected-${String(width)}`);
     await page.getByRole("link", { name: "Publication", exact: true }).click();
     await expect(
+      page.getByRole("region", { name: "Before publishing" }),
+    ).toContainText("To do");
+    await expect(
       page.getByRole("button", { name: "Publish saved revision now" }),
-    ).toBeDisabled();
+    ).toHaveCount(0);
   });
 }
 
@@ -439,15 +442,14 @@ test("prepared uploaded cover reports separate description and credit errors", a
   // The narrowest editing width; below 768 the editor is read-only.
   await open(page, { width: 768 });
   await page
-    .locator(".news-editor-group > .disclosure-trigger")
-    .filter({ hasText: "Cover" })
-    .click();
-  await page
-    .getByLabel("Choose a replacement image")
+    .locator('.artwork-upload[data-purpose="cover"] input[type="file"]')
     .setInputFiles({ name: "fixture.png", mimeType: "image/png", buffer: png });
   await page.getByRole("button", { name: "Prepare image versions" }).click();
   await page.getByRole("button", { name: "Use this image" }).click();
-  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Save draft", exact: true })
+    .last()
+    .click();
   await expect(page.getByText("Saved revision 2.")).toBeVisible();
   await page.getByRole("link", { name: "Preview", exact: true }).click();
   const description = page.getByLabel("Cover image description");
@@ -463,11 +465,16 @@ test("prepared uploaded cover reports separate description and credit errors", a
     .getByLabel("Cover image attribution / rights")
     .fill("Original fixture artwork.");
   await review(page).check();
-  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Save draft", exact: true })
+    .last()
+    .click();
   await expect(page.getByText("Saved revision 3.")).toBeVisible();
   await page.getByRole("link", { name: "Preview", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "MLBB: New Hero Guide" }),
+    page
+      .getByRole("article")
+      .getByRole("heading", { name: "MLBB: New Hero Guide" }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Check these article details" }),
@@ -479,12 +486,11 @@ test("save failure preserves edits and does not claim a saved revision", async (
   page,
 }) => {
   await open(page, { fail: true });
-  await page
-    .locator(".news-editor-group > .disclosure-trigger")
-    .filter({ hasText: "Article details" })
-    .click();
   await page.getByLabel("Author attribution").fill("Private draft author");
-  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Save draft", exact: true })
+    .last()
+    .click();
   await expect(
     page.getByRole("button", { name: "Refresh current article" }),
   ).toBeVisible();
@@ -505,7 +511,10 @@ test("delayed save errors focus the newly rejected field without restoring old f
   await source.fill("Original PLAYORA article.");
   const author = page.getByLabel("Author attribution");
   await author.fill("z".repeat(121));
-  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Save draft", exact: true })
+    .last()
+    .click();
   await expect(source).not.toHaveAttribute("aria-invalid");
   await expect(author).toBeFocused();
   await expect(author).toHaveAttribute("aria-invalid", "true");

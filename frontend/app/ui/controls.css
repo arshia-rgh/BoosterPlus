@@ -586,12 +586,7 @@
 @layer patterns {
   /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
   body.storefront-app
-    :is(
-      .identity-session-action,
-      .news-block-actions,
-      .order-toolbar,
-      .overview-failure
-    )
+    :is(.identity-session-action, .order-toolbar, .overview-failure)
     .button:is(:not([data-variant]), [data-variant="primary"]),
   body.storefront-app .button:is(.secondary-action, .account-secondary-action) {
     --btn-bg: var(--surface-1);

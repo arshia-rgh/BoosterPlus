@@ -22,8 +22,7 @@
     "payFromYourPLAYORAWalletAndFollow": "ادفع من محفظتك في PLAYORA وتابع طلبك مباشرة.",
     "payFromYourPLAYORAWalletTopUp": "ادفع من محفظتك في PLAYORA. اشحنها بالعملات المشفرة عبر صفحة NOWPayments الآمنة. تُدفع السحوبات بعملة USDT على شبكة BNB Smart Chain.",
     "paymentTerms": "شروط الدفع",
-    "howPLAYORAWorks": "كيف تعمل PLAYORA",
-    "addYourGameIdAndChoices": "أضف معرّف اللعبة والخيارات التي تحدد طلبك."
+    "howPLAYORAWorks": "كيف تعمل PLAYORA"
   },
   "promises": {
     "refundTitle": "استرداد كامل",
@@ -115,7 +114,7 @@
     "news": {
       "title": "الأخبار",
       "cta": "اقرأ الأخبار",
-      "body": "ملاحظات التحديثات وقوائم الترتيب والأدلة للألعاب التي نخدمها."
+      "body": "ملاحظات التحديثات والأخبار والأدلة للألعاب التي نخدمها."
     },
     "title": "ما تقدّمه PLAYORA للاعبي {{game}}",
     "leadFour": "أربعة مداخل، وكلها تنتهي بخطوة الدفع الهادئة نفسها.",

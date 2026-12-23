@@ -136,11 +136,28 @@ func TestAvailabilityConsentOpeningsAndSignedUnsubscribe(t *testing.T) {
 	link := linkFromMessage(t, message)
 	bad := link
 	bad.Token = strings.Repeat("0", 64)
+	if got, e := f.alerts.Link(ctx, bad, false); e != nil || got.Current || got.Label != "" {
+		t.Fatal("forged link names a package", got.Label, e)
+	}
 	if got, e := f.alerts.Link(ctx, bad, true); e != nil || got.Current {
 		t.Fatal("forged link", e)
 	}
-	if got, e := f.alerts.Link(ctx, link, false); e != nil || !got.Current {
-		t.Fatal("inspect", e)
+	if got, e := f.alerts.Link(ctx, link, false); e != nil || !got.Current || got.Label != v.Label {
+		t.Fatal("inspect", got.Label, e)
+	}
+	// A catalog fault leaves the package unnamed and the link still works.
+	broken, e := f.auth.client.Game.Get(ctx, f.game.ID)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = f.auth.client.Game.UpdateOneID(f.game.ID).SetCurrentRelease(uuid.NewString()).Save(ctx); e != nil {
+		t.Fatal(e)
+	}
+	if got, linkErr := f.alerts.Link(ctx, link, false); linkErr != nil || !got.Current || got.Label != "" {
+		t.Fatal("catalog fault blocks unsubscribing", got.Label, linkErr)
+	}
+	if _, e = f.auth.client.Game.UpdateOneID(f.game.ID).SetCurrentRelease(broken.CurrentRelease).Save(ctx); e != nil {
+		t.Fatal(e)
 	}
 	row, e := f.auth.client.AvailabilitySubscription.Get(ctx, v.ID)
 	if e != nil || row.State != "active" {

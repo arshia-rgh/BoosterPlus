@@ -181,7 +181,7 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, after string) (
 
 // Link inspects or confirms a scoped unsubscribe. GET requests never change consent.
 func (s *Store) Link(ctx context.Context, input LinkInput, confirm bool) (LinkView, error) {
-	result := LinkView{}
+	result, targetID := LinkView{}, ""
 	if !validID(input.ID) || input.Version < 1 || input.Version >= maxVersion || len(input.Token) != 64 {
 		return result, nil
 	}
@@ -198,6 +198,7 @@ func (s *Store) Link(ctx context.Context, input LinkInput, confirm bool) (LinkVi
 		}
 		result.Current = true
 		if !confirm {
+			targetID = row.TargetID
 			return nil
 		}
 		if _, e = tx.AvailabilitySubscription.UpdateOne(row).SetState("unsubscribed").AddVersion(1).SetUpdatedAt(s.now()).Save(ctx); e != nil {
@@ -205,5 +206,12 @@ func (s *Store) Link(ctx context.Context, input LinkInput, confirm bool) (LinkVi
 		}
 		return s.audit(ctx, tx, "", "scoped-unsubscribe-link", "unsubscribed", row.ID)
 	})
+	if e == nil && targetID != "" {
+		// Read apart from the check, and only for show: a catalog fault must never
+		// stand between a person and unsubscribing. The page has wording without it.
+		if label, accounts, labelErr := linkLabel(ctx, s.client, targetID); labelErr == nil {
+			result.Label, result.Accounts = label, accounts
+		}
+	}
 	return result, e
 }

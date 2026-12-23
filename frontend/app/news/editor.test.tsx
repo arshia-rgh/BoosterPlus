@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
@@ -16,6 +17,8 @@ vi.mock("../identity/api", async (original) => ({
   post: vi.fn(),
 }));
 vi.mock("../orders/resource", () => ({ useResource: vi.fn() }));
+// As in the route: the page header's slots hold the lead and the actions.
+const { PageHeader, PageTitleProvider } = await import("../ui/page-header");
 const id = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
   reload = vi.fn();
 let previewFindings: { path: string; message: string }[] = [];
@@ -45,6 +48,15 @@ beforeEach(() => {
   error = null;
   previewFindings = [];
   HTMLElement.prototype.scrollIntoView = vi.fn();
+  // jsdom has no modal dialog.
+  Object.assign(HTMLDialogElement.prototype, {
+    showModal(this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    },
+    close(this: HTMLDialogElement) {
+      this.removeAttribute("open");
+    },
+  });
   vi.mocked(useResource).mockImplementation((path) => ({
     data: error
       ? null
@@ -62,7 +74,15 @@ afterEach(() => vi.clearAllMocks());
 function mount(section = "editor") {
   const router = createMemoryRouter(
     [
-      { path: "/admin/news/:id", element: <ArticleEditor /> },
+      {
+        path: "/admin/news/:id",
+        element: (
+          <PageTitleProvider>
+            <PageHeader title="Article editor" afterSlot />
+            <ArticleEditor />
+          </PageTitleProvider>
+        ),
+      },
       { path: "/admin/news", element: <h1>Article list destination</h1> },
     ],
     {
@@ -77,6 +97,20 @@ function mount(section = "editor") {
   );
   return { ...render(<RouterProvider router={router} />), router };
 }
+/** The header and the form both say "Save draft"; the form's own is last. */
+function formSave() {
+  const saves = screen.getAllByRole("button", { name: "Save draft" });
+  expect(saves).toHaveLength(2);
+  return saves[1] as HTMLElement;
+}
+const consent =
+  "I previewed and approve this exact saved revision and publication change";
+async function openPreviewAndReturn() {
+  fireEvent.click(screen.getByRole("link", { name: "Preview" }));
+  await screen.findByText(/no publication validation issues/);
+  fireEvent.click(screen.getByRole("link", { name: "Publication" }));
+  await screen.findByRole("heading", { name: "Before publishing" });
+}
 it("retains article drafts across sections and returns to the filtered list only after discard", async () => {
   const { router } = mount();
   fireEvent.change(screen.getByLabelText("Title"), {
@@ -89,14 +123,9 @@ it("retains article drafts across sections and returns to the filtered list only
   fireEvent.click(screen.getByRole("link", { name: "Write" }));
   expect(await screen.findByLabelText("Title")).toHaveValue("Private edits");
   fireEvent.click(screen.getByRole("link", { name: /Back to articles/ }));
-  expect(await screen.findByRole("alert")).toHaveFocus();
-  // #636: the choice that loses work is destructive; Keep editing is not jade.
   expect(
-    screen.getByRole("button", { name: "Discard and leave" }),
-  ).toHaveAttribute("data-variant", "destructive");
-  expect(screen.getByRole("button", { name: "Keep editing" })).toHaveClass(
-    "secondary",
-  );
+    await screen.findByRole("heading", { name: "Leave this article?" }),
+  ).toHaveFocus();
   fireEvent.click(screen.getByRole("button", { name: "Discard and leave" }));
   await screen.findByText("Article list destination");
   expect(router.state.location.search).toBe("?state=draft&q=fixture");
@@ -112,10 +141,10 @@ it("allows preview and history after a draft error, then returns to its field on
   );
   const { router } = mount();
   fireEvent.change(screen.getByLabelText("Title"), { target: { value: "" } });
-  fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+  fireEvent.click(formSave());
   await waitFor(() => expect(screen.getByLabelText("Title")).toHaveFocus());
   fireEvent.click(screen.getByRole("link", { name: "Preview" }));
-  await screen.findByRole("heading", { name: "Fixture article" });
+  await screen.findAllByRole("heading", { name: "Fixture article" });
   expect(router.state.location.search).toContain("section=preview");
   fireEvent.click(screen.getByRole("link", { name: "History" }));
   await waitFor(() => {
@@ -124,7 +153,7 @@ it("allows preview and history after a draft error, then returns to its field on
   expect(screen.queryByLabelText("Title")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("link", { name: "Write" }));
   expect(await screen.findByLabelText("Title")).toHaveValue("");
-  fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+  fireEvent.click(formSave());
   await waitFor(() => expect(screen.getByLabelText("Title")).toHaveFocus());
   expect(screen.getByLabelText("Title")).toHaveAccessibleDescription(
     /Enter the article title/,
@@ -141,7 +170,7 @@ it("refreshes a revision conflict without overwriting the working draft", async 
   fireEvent.change(screen.getByLabelText("Title"), {
     target: { value: "Keep this edit" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+  fireEvent.click(formSave());
   await waitFor(() => {
     expect(reload).toHaveBeenCalled();
   });
@@ -168,22 +197,215 @@ it("keeps the leave prompt accessible while a connection failure hides private c
   fireEvent.click(screen.getByRole("button", { name: "Discard and leave" }));
   await screen.findByText("Article list destination");
 });
-it("requires a successful exact saved preview before publication", async () => {
+it("offers publishing only once every check is done and the saved revision was previewed", async () => {
   mount("publication");
+  const checks = () =>
+    screen.getByRole("region", { name: "Before publishing" });
+  expect(checks()).toHaveTextContent("Preview the saved revisionTo do");
+  expect(
+    screen.getByRole("link", { name: "Preview the saved revision" }),
+  ).toHaveAttribute("href", `/admin/news/${id}?section=preview`);
+  expect(
+    screen.queryByRole("button", { name: "Publish saved revision now" }),
+  ).toBeNull();
+  await openPreviewAndReturn();
+  expect(checks()).not.toHaveTextContent("To do");
+  // Without the tick nothing is sent, and the tick says why.
   fireEvent.click(
-    screen.getByLabelText(
-      "I previewed and approve this exact saved revision and publication change",
-    ),
-  );
-  expect(
     screen.getByRole("button", { name: "Publish saved revision now" }),
-  ).toBeDisabled();
-  fireEvent.click(screen.getByRole("link", { name: "Preview" }));
-  await screen.findByRole("heading", { name: "Fixture article" });
+  );
+  const tick = screen.getByLabelText(consent);
+  expect(tick).toHaveFocus();
+  expect(tick).toHaveAccessibleDescription(/Tick this box to continue/);
+  fireEvent.click(screen.getByRole("button", { name: "Archive article" }));
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(post).not.toHaveBeenCalled();
+  vi.mocked(post).mockResolvedValue({
+    ...row,
+    state: "published",
+    current_revision: "first",
+  });
+  fireEvent.click(tick);
+  expect(tick).not.toHaveAttribute("aria-invalid");
+  fireEvent.click(
+    screen.getByRole("button", { name: "Publish saved revision now" }),
+  );
+  expect(await screen.findByText("The article is published.")).toBeVisible();
+  expect(tick).not.toBeChecked();
+});
+it("doesn't call the just-saved revision older while the reload is still running", async () => {
+  mount();
+  vi.mocked(post).mockResolvedValue({ ...row, version: 2 });
+  fireEvent.change(screen.getByLabelText("Title"), {
+    target: { value: "Edited" },
+  });
+  const save = formSave();
+  save.focus();
+  fireEvent.click(save);
+  const done = await screen.findByText("Saved revision 2.");
+  expect(done).toBeVisible();
+  // Save is grey now, so the keyboard goes on from the message.
+  await waitFor(() => {
+    expect(document.activeElement).toContainElement(done);
+  });
+  expect(screen.queryByText(/A newer article version is available/)).toBeNull();
+});
+it("keeps Refresh usable when a header Save fails in Publication", async () => {
+  mount();
+  vi.mocked(post).mockRejectedValue(
+    Object.assign(new APIError("Unavailable"), { status: 503 }),
+  );
+  fireEvent.change(screen.getByLabelText("Title"), {
+    target: { value: "Edited" },
+  });
   fireEvent.click(screen.getByRole("link", { name: "Publication" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Save draft" }));
   expect(
-    await screen.findByRole("button", { name: "Publish saved revision now" }),
+    await screen.findByRole("button", { name: "Refresh current article" }),
   ).toBeEnabled();
+});
+it("links an open check to the field the server refuses, and keeps publishing away", () => {
+  previewFindings = [
+    { path: "source_url", message: "Enter a full URL." },
+    { path: "blocks.2.alt", message: "Describe this image." },
+  ];
+  mount("publication");
+  expect(
+    screen.getByRole("link", { name: "Author, sources and rights" }),
+  ).toHaveAttribute(
+    "href",
+    `/admin/news/${id}?section=editor&field=source_url`,
+  );
+  expect(screen.getByRole("link", { name: "Article body" })).toHaveAttribute(
+    "href",
+    `/admin/news/${id}?section=editor&field=blocks.2.alt`,
+  );
+  expect(screen.queryByText("Publication choice")).toBeNull();
+});
+it("clears the tick when the publication choice changes", async () => {
+  mount("publication");
+  await openPreviewAndReturn();
+  fireEvent.click(screen.getByLabelText(consent));
+  fireEvent.click(screen.getByRole("button", { name: "Schedule" }));
+  expect(screen.getByLabelText("Publish at · UTC")).toBeVisible();
+  expect(screen.getByLabelText(consent)).not.toBeChecked();
+  const send = screen.getByRole("button", { name: "Schedule saved revision" });
+  fireEvent.click(screen.getByLabelText(consent));
+  fireEvent.click(send);
+  const time = screen.getByLabelText("Publish at · UTC");
+  expect(time).toHaveFocus();
+  expect(time).toHaveAccessibleDescription(/Choose a date and time\./u);
+  fireEvent.change(time, { target: { value: "2027-01-05T12:00" } });
+  expect(time).toBeValid();
+});
+it.each<[string, Partial<Draft>, string[]]>([
+  ["a draft", {}, ["Archive article"]],
+  [
+    "a scheduled article",
+    { state: "scheduled", scheduled_revision: "first" },
+    ["Cancel scheduled publication", "Archive article"],
+  ],
+  [
+    "a public article",
+    { state: "published", current_revision: "first" },
+    ["Unpublish article", "Archive and remove public article"],
+  ],
+  [
+    "a public article with a scheduled revision",
+    {
+      state: "scheduled",
+      current_revision: "older",
+      scheduled_revision: "first",
+    },
+    [
+      "Cancel scheduled publication",
+      "Unpublish article",
+      "Archive and remove public article",
+    ],
+  ],
+  ["an archived article", { state: "archived" }, ["Restore as private draft"]],
+])("shows only the lifecycle controls that fit %s", (_, change, names) => {
+  row = { ...row, ...change };
+  mount("publication");
+  expect(
+    screen
+      .getAllByRole("button", { name: /article|publication$|private draft/i })
+      .map((button) => button.textContent)
+      .filter((name) => name !== "Refresh publication state"),
+  ).toEqual(names);
+});
+it("asks again before unpublishing, then says it is done and takes focus there", async () => {
+  row = { ...row, state: "published", current_revision: "first" };
+  mount("publication");
+  expect(
+    screen.getByText(/^The published article is revision 1\./),
+  ).toBeVisible();
+  expect(screen.queryByText("Before publishing")).toBeNull();
+  fireEvent.click(screen.getByLabelText(consent));
+  fireEvent.click(screen.getByRole("button", { name: "Unpublish article" }));
+  const dialog = screen.getByRole("alertdialog", {
+    name: "Unpublish this article?",
+  });
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Keep published" }),
+  );
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(post).not.toHaveBeenCalled();
+  vi.mocked(post).mockResolvedValue({
+    ...row,
+    state: "unpublished",
+    current_revision: "",
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Unpublish article" }));
+  fireEvent.click(
+    within(screen.getByRole("alertdialog")).getByRole("button", {
+      name: "Unpublish article",
+    }),
+  );
+  const done = await screen.findByText("The article is unpublished.");
+  await waitFor(() => {
+    expect(document.activeElement).toContainElement(done);
+  });
+  expect(post).toHaveBeenCalledOnce();
+  expect(screen.getByLabelText(consent)).not.toBeChecked();
+});
+it("says a due article isn't published yet, in UTC, and not before its time has passed", () => {
+  const at = (minutes: number) =>
+    new Date(Date.now() + minutes * 60_000).toISOString();
+  row = {
+    ...row,
+    state: "scheduled",
+    scheduled_revision: "firstrevision",
+    scheduled_at: at(60),
+  };
+  const later = mount("publication");
+  expect(
+    screen.getByText(/^Scheduled for .+ UTC · revision firstrev\./),
+  ).toBeVisible();
+  later.unmount();
+  row = { ...row, scheduled_at: at(-5) };
+  mount("publication");
+  expect(
+    screen.getByText(/^This article was due on .+ UTC and isn’t published yet/),
+  ).toBeVisible();
+  expect(screen.getByText("Overdue")).toBeVisible();
+});
+it.each([
+  ["draft", "Private draft"],
+  ["scheduled", "Scheduled"],
+  ["published", "Published"],
+  ["unpublished", "Unpublished"],
+  ["archived", "Archived"],
+])("names a %s article in the header", (state, name) => {
+  row = { ...row, state };
+  mount();
+  expect(
+    screen.getByText(
+      (_, element) =>
+        element?.tagName === "P" &&
+        element.textContent === `${name} · Saved revision 1`,
+    ),
+  ).toBeVisible();
 });
 it("clears private editorial drafts on portal access loss", async () => {
   const { router } = mount();
@@ -227,7 +449,7 @@ it("fills missing defaults as an unsaved reviewable change and preserves supplie
   expect(screen.getByLabelText("Author attribution")).toHaveValue(
     "PLAYORA Editorial Team",
   );
-  expect(screen.getByRole("button", { name: "Save draft" })).toBeEnabled();
+  expect(formSave()).toBeEnabled();
   expect(
     screen.getByLabelText(
       "I reviewed accuracy, attribution and all media rights for this revision",
@@ -266,9 +488,10 @@ it("clears only edited findings without moving focus or approving publication", 
   expect(rights).toHaveFocus();
   expect(rights).not.toHaveAttribute("aria-invalid");
   fireEvent.click(screen.getByRole("link", { name: "Publication" }));
+  await screen.findByRole("heading", { name: "Before publishing" });
   expect(
-    await screen.findByRole("button", { name: "Publish saved revision now" }),
-  ).toBeDisabled();
+    screen.queryByRole("button", { name: "Publish saved revision now" }),
+  ).toBeNull();
 });
 
 it("focuses a delayed save rejection without reviving corrected preview findings", async () => {
@@ -289,7 +512,7 @@ it("focuses a delayed save rejection without reviving corrected preview findings
   fireEvent.change(screen.getByLabelText("Author attribution"), {
     target: { value: "x".repeat(121) },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+  fireEvent.click(formSave());
   expect(source).not.toHaveAttribute("aria-invalid");
   act(() => {
     rejectSave?.(
@@ -316,15 +539,23 @@ it("focuses a delayed save rejection without reviving corrected preview findings
   );
 });
 
-it("keeps article details mounted and opens cover errors without losing body edits", async () => {
+it("clears the cover's description and rights together with the cover", () => {
+  row.definition.asset = "/assets/cover.webp";
+  row.definition.asset_alt = "Old words";
+  row.definition.asset_source = "Old rights";
   mount();
-  const details = screen
-    .getByText("Article details", { selector: "strong" })
-    .closest(".disclosure");
-  if (!details) throw new Error("Missing article details disclosure");
-  expect(details).not.toHaveAttribute("data-open");
+  fireEvent.click(screen.getByRole("button", { name: "Remove cover image" }));
+  for (const label of [
+    "Cover image path (optional)",
+    "Cover image description",
+    "Cover image attribution / rights",
+  ])
+    expect(screen.getByLabelText(label)).toHaveValue("");
+});
+it("goes to a refused cover field without losing other edits", async () => {
+  mount();
   fireEvent.change(screen.getByLabelText("Title"), {
-    target: { value: "Unsaved body-first article" },
+    target: { value: "Unsaved article" },
   });
   vi.mocked(post).mockRejectedValueOnce(
     Object.assign(new APIError("Missing cover rights"), {
@@ -333,48 +564,91 @@ it("keeps article details mounted and opens cover errors without losing body edi
       issues: [{ path: "asset_source", message: "Enter cover image rights." }],
     }),
   );
-  fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
-  const rights = screen.getByLabelText("Cover image attribution / rights");
-  await waitFor(() => expect(rights).toHaveFocus());
-  expect(rights.closest(".disclosure")).toHaveAttribute("data-open");
-  expect(screen.getByLabelText("Title")).toHaveValue(
-    "Unsaved body-first article",
+  fireEvent.click(formSave());
+  await waitFor(() =>
+    expect(
+      screen.getByLabelText("Cover image attribution / rights"),
+    ).toHaveFocus(),
   );
+  expect(screen.getByLabelText("Title")).toHaveValue("Unsaved article");
 });
-it("requires the exact saved preview and consent for either publication choice", async () => {
-  row.definition.author = "Editor";
-  mount("publication");
-  fireEvent.click(screen.getByLabelText("Schedule", { selector: "input" }));
-  expect(screen.getByLabelText("Publish at · UTC")).toBeVisible();
-  expect(
-    screen.getByRole("button", { name: "Schedule saved revision" }),
-  ).toBeDisabled();
-  fireEvent.change(screen.getByLabelText("Publish at · UTC"), {
-    target: { value: "2026-11-05T12:00" },
-  });
-  fireEvent.click(
-    screen.getByLabelText(
-      "I previewed and approve this exact saved revision and publication change",
-    ),
+it("says an article that no longer exists is unavailable, with the way back", () => {
+  error = Object.assign(new APIError("Not found"), { status: 404 });
+  mount();
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "This article is unavailable",
   );
   expect(
-    screen.getByRole("button", { name: "Schedule saved revision" }),
-  ).toBeDisabled();
-  fireEvent.click(screen.getByRole("link", { name: "Preview" }));
-  await screen.findByText(/Private preview · saved revision/);
-  fireEvent.click(screen.getByRole("link", { name: "Publication" }));
-  expect(
-    await screen.findByRole("button", { name: "Schedule saved revision" }),
-  ).toBeEnabled();
-  expect(post).not.toHaveBeenCalled();
+    screen.getByRole("link", { name: "Back to articles" }),
+  ).toHaveAttribute("href", "/admin/news?state=draft&q=fixture");
 });
-
 it("draws the form's own Save as the editor's one primary (#636)", () => {
   mount();
   expect(
-    screen.getByRole("button", { name: "Save article draft" }),
-  ).not.toHaveClass("secondary");
-  expect(screen.getByRole("button", { name: "Save draft" })).toHaveClass(
-    "secondary",
-  );
+    screen
+      .getAllByRole("button", { name: "Save draft" })
+      .map((button) => button.dataset["variant"]),
+  ).toEqual(["secondary", "primary"]);
+});
+
+it("names the staff member beside each history entry, or no one once they are gone", () => {
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data: path.includes("/history?")
+      ? {
+          items: ["Sample Editor", ""].map((by, i) => ({
+            version: 2 - i,
+            action: "saved",
+            revision_id: "",
+            at: "2026-12-20T09:00:00Z",
+            by,
+          })),
+          next: 0,
+        }
+      : row,
+    error: null,
+    loading: false,
+    reload,
+  }));
+  mount("history");
+  const [named, gone] = screen.getAllByText(/^Revision \d/);
+  expect(named?.closest("li")).toHaveTextContent("Sample Editor");
+  expect(gone?.closest("li")?.querySelector("bdi")).toBeNull();
+  // Neither event has a revision to open.
+  expect(screen.queryByRole("button", { name: /Preview revision/ })).toBeNull();
+});
+it("opens an old revision under the history and returns to its row, without counting as the preview", async () => {
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data: path.includes("/history?")
+      ? {
+          items: [
+            {
+              version: 2,
+              action: "saved",
+              revision_id: "second",
+              at: "2026-12-20T09:00:00Z",
+              by: "Sample Editor",
+            },
+          ],
+          next: 0,
+        }
+      : path.includes("/preview?")
+        ? { definition: row.definition, issues: [] }
+        : row,
+    error: null,
+    loading: false,
+    reload,
+  }));
+  mount("history");
+  const button = screen.getByRole("button", { name: "Preview revision 2" });
+  fireEvent.click(button);
+  expect(screen.getByRole("heading", { name: /^Revision 2 · / })).toHaveFocus();
+  expect(
+    screen.getByText(/doesn’t count as the check before publishing/),
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Close preview" }));
+  expect(button).toHaveFocus();
+  fireEvent.click(screen.getByRole("link", { name: "Publication" }));
+  expect(
+    await screen.findByRole("region", { name: "Before publishing" }),
+  ).toHaveTextContent("Preview the saved revisionTo do");
 });

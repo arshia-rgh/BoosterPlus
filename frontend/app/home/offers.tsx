@@ -5,7 +5,7 @@ import { useResource } from "../orders/resource";
 import type { ServiceKind } from "../catalog/public-discovery";
 import {
   discoveryViewSchema,
-  type DiscoveryView,
+  promotionHref,
 } from "../catalog/public-discovery";
 import type { DiscoverySeed } from "../catalog/discovery-loader.server";
 import {
@@ -33,21 +33,6 @@ export type PricedItems = {
   /** Available shop items from the shop's first page. */
   shop: PublicProduct[];
 };
-
-type Offer = DiscoveryView["promotions"][number];
-
-function offerHref(slug: string, offer: Offer) {
-  const query = new URLSearchParams();
-  if (offer.variant) query.set("variant", offer.variant);
-  if (offer.quantity) query.set("quantity", String(offer.quantity));
-  if (offer.coupon_code) query.set("coupon", offer.coupon_code);
-  const search = query.size ? `?${query.toString()}` : "";
-  if (offer.target === "package")
-    return `/games/${slug}/packages/${encodeURIComponent(offer.package ?? "")}${search}`;
-  if (offer.target === "shop")
-    return `/games/${slug}/shop/${encodeURIComponent(offer.product_id ?? "")}${search}`;
-  return `/games/${slug}/accounts/${encodeURIComponent(offer.listing_id ?? "")}`;
-}
 
 // Card #456: an offer shows only while its service is active.
 const offerService = {
@@ -119,7 +104,7 @@ export function HomeOffers({
     ? offers.map((offer) => (
         <OfferCard
           key={offer.key}
-          to={offerHref(slug, offer)}
+          to={promotionHref(slug, offer)}
           plate={<FeaturedPlate offer={offer} slug={slug} />}
           kicker={kicker(offerService[offer.target])}
           title={<bdi dir="auto">{offer.title}</bdi>}

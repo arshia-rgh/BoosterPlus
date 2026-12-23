@@ -100,7 +100,7 @@ export function parseContent<T>(
   if (result.success) return result.data;
   const presentation = localizedText("site:validation.review", {
     defaultValue:
-      "Review the content fields below. Your draft changes are still here.",
+      "Check the highlighted fields. Your draft changes are still here.",
   });
   const error = new APIError(resolveLocalizedText(presentation, t, locale));
   error.presentation = presentation;

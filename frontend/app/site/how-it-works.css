@@ -1,0 +1,85 @@
+/* How PLAYORA works (card #563): the canvas HowItWorks board. */
+@layer features {
+  .how-band {
+    border-block: 1px solid var(--line);
+    background: var(--surface-sunken);
+  }
+  .how-band-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-8);
+    padding-block: var(--space-12);
+  }
+  .how-band-copy {
+    display: flex;
+    flex: 1 1 480px;
+    flex-direction: column;
+    gap: 14px;
+    min-inline-size: 0;
+  }
+  .how-band .game-collage {
+    flex-basis: 480px;
+    block-size: 280px;
+  }
+  /* One row of games keeps its tiles' shape, not half an empty box. */
+  .how-band .game-collage:not(:has(> :nth-child(4))) {
+    grid-template-rows: 1fr;
+    block-size: 135px;
+  }
+  .how-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    padding-block-start: 56px;
+  }
+  .how-body > .home-faq {
+    flex: none;
+  }
+  .how-body > :is(.how-services, .how-services + h2) {
+    margin-block-start: var(--space-8);
+  }
+  .how-services {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .how-services > .ui-card {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 18px;
+  }
+  .how-service-art {
+    flex: none;
+    inline-size: 96px;
+    block-size: 96px;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+  }
+  .how-service-art img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  .how-services p {
+    margin: 6px 0 0;
+    color: var(--text-muted);
+    font-size: var(--fs-control);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .how-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+  @media (min-width: 768px) {
+    .how-services {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}

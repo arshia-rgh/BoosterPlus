@@ -388,6 +388,9 @@ it("keeps the done green a status dot only (register R-004)", async () => {
       !file.endsWith("ui/list-rows.css") &&
       // The status dot itself (DESIGN §6.6, card #555).
       !file.endsWith("ui/primitives/surfaces.css") &&
+      // The green tick of a done notice and of a finished check (card #563).
+      !file.endsWith("ui/note.css") &&
+      !file.endsWith("news/news-editor.css") &&
       /var\(--(?:success|status-done|green-dot)\)/.test(
         readFileSync(file, "utf8"),
       ),

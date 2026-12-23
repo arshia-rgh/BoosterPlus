@@ -49,12 +49,17 @@
   "unsubscribe": {
     "stopPackageAvailabilityEmails": "Stop package availability emails",
     "checkingThisUnsubscribeLink": "Checking this unsubscribe link…",
-    "confirmToStopEmailsForThePackage": "Confirm to stop availability emails for the package in this link. Your order update emails aren’t affected.",
     "stopTheseAvailabilityEmails": "Stop these availability emails",
-    "theseAvailabilityEmailsAreStoppedAnEmail": "You’ve unsubscribed from these availability emails. An email already on its way may still arrive.",
     "thisLinkIsNoLongerCurrentOr": "This link has expired or has already been used.",
     "retryLinkCheck": "Retry link check",
-    "signInToManageAllPackageAlerts": "Sign in to manage all package alerts"
+    "signInToManageAllPackageAlerts": "Sign in to manage all package alerts",
+    "stopNamed": "You will stop getting availability emails for <package>{{package}}</package>. Other alerts and order emails are not affected.",
+    "stopUnnamed": "You will stop getting the availability emails in this link. Other alerts and order emails are not affected.",
+    "stopping": "Stopping these emails…",
+    "stopped": "You’ve unsubscribed from these availability emails. You can turn them back on in Package alerts.",
+    "stopAccounts": "You will stop getting availability emails about accounts. Other alerts and order emails are not affected.",
+    "tryAgain": "Try again",
+    "notificationSettings": "Notification settings"
   },
   "copy": {
     "useAPriceWithUpToTwoDecimalPlaces": "Use a price with up to two decimal places.",

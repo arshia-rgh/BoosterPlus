@@ -54,20 +54,22 @@ export function ContentPreview({ content }: { content: Content }) {
   const { t } = useI18n("site");
   return (
     <section
-      className="catalog-section"
+      className="ui-panel content-preview"
       aria-label={t("contentPreview.readableSavedContent", {
         defaultValue: "Readable saved content",
       })}
     >
       <h3>
         {contentLabel(content.kind, t)} ·{" "}
-        {content.label ||
-          t("contentPreview.draft", {
-            defaultValue: "Draft {{version}}",
-            version: content.version,
-          })}
+        <bdi>
+          {content.label ||
+            t("contentPreview.draft", {
+              defaultValue: "Draft {{version}}",
+              version: content.version,
+            })}
+        </bdi>
       </h3>
-      <p>
+      <p className="staff-small staff-subtle">
         {t("contentPreview.savedRevision", {
           defaultValue:
             "Saved revision {{version}}. Values below are rendered as text; publication uses this exact saved content.",

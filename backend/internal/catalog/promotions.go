@@ -44,22 +44,25 @@ type Promotion struct {
 // PromotionView is indicative anonymous discovery. Customer eligibility and
 // capacity are checked again in the existing purchase transaction.
 type PromotionView struct {
-	Key           string `json:"key"`
-	Title         string `json:"title"`
-	Description   string `json:"description"`
-	Service       string `json:"service"`
-	Target        string `json:"target"`
-	Package       string `json:"package,omitempty"`
-	Variant       string `json:"variant,omitempty"`
-	ListingID     string `json:"listing_id,omitempty"`
-	ArticleID     string `json:"article_id,omitempty"`
-	ArticleSlug   string `json:"article_slug,omitempty"`
-	ProductID     string `json:"product_id,omitempty"`
-	Quantity      int    `json:"quantity,omitempty"`
-	ReleaseID     string `json:"release_id"`
-	Currency      string `json:"currency"`
-	AmountMinor   string `json:"amount_minor"`
-	OriginalMinor string `json:"original_minor,omitempty"`
+	Key         string `json:"key"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	Service     string `json:"service"`
+	Target      string `json:"target"`
+	Package     string `json:"package,omitempty"`
+	Variant     string `json:"variant,omitempty"`
+	ListingID   string `json:"listing_id,omitempty"`
+	ArticleID   string `json:"article_id,omitempty"`
+	ArticleSlug string `json:"article_slug,omitempty"`
+	// ArticleImage and ArticleImageAlt are the published article's own cover.
+	ArticleImage    string `json:"article_image,omitempty"`
+	ArticleImageAlt string `json:"article_image_alt,omitempty"`
+	ProductID       string `json:"product_id,omitempty"`
+	Quantity        int    `json:"quantity,omitempty"`
+	ReleaseID       string `json:"release_id"`
+	Currency        string `json:"currency"`
+	AmountMinor     string `json:"amount_minor"`
+	OriginalMinor   string `json:"original_minor,omitempty"`
 	// Discount is the automatic discount behind OriginalMinor, when one applies.
 	Discount      *discounts.Public `json:"discount,omitempty"`
 	CouponCode    string            `json:"coupon_code,omitempty"`

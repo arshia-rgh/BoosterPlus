@@ -22,8 +22,7 @@
     "payFromYourPLAYORAWalletAndFollow": "Bayar dari dompet PLAYORA dan pantau pesanan secara langsung.",
     "payFromYourPLAYORAWalletTopUp": "Bayar dari dompet PLAYORA. Top up dengan kripto di halaman aman NOWPayments. Penarikan dibayarkan dalam USDT di BNB Smart Chain.",
     "paymentTerms": "Ketentuan pembayaran",
-    "howPLAYORAWorks": "Cara kerja PLAYORA",
-    "addYourGameIdAndChoices": "Tambahkan ID game Anda dan pilihan yang membentuk pesanan."
+    "howPLAYORAWorks": "Cara kerja PLAYORA"
   },
   "promises": {
     "refundTitle": "Pengembalian dana penuh",
@@ -110,7 +109,7 @@
     "news": {
       "title": "Berita",
       "cta": "Baca berita",
-      "body": "Catatan patch, tier list, dan panduan untuk game yang kami layani."
+      "body": "Catatan patch, berita, dan panduan untuk game yang kami layani."
     },
     "title": "Yang dilakukan PLAYORA untuk pemain {{game}}",
     "leadFour": "Empat pilihan. Semuanya berakhir di checkout yang sama dan tenang.",

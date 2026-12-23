@@ -1,157 +1,172 @@
 import { useI18n } from "../i18n/provider";
-import { Anchor } from "../portal-router";
+import { Link } from "../portal-router";
+import type { Listing } from "../catalog/model";
+import { BoardPicture } from "../catalog/board-picture";
+import { GameCollage } from "../catalog/game-collage";
+import { bandPicture, servicePicture } from "../catalog/page-pictures";
+import { homeGames } from "../home/home-games";
+import { BuyingSteps, FaqList, useFaqs } from "../home/how";
 import type { HomeContent } from "./model";
-import { BuyingSteps } from "./buying-steps";
-import "./public-info.css";
+import "../ui/primitives/surfaces.css";
+import "./how-it-works.css";
 
-// Working text (DESIGN §15.2 item 9). 04 §11 asks for this copy to come from
-// the CMS; the published home content has no fields for it yet, so the
-// current wording stays here as the initial content.
-const sections = [
-  {
-    id: "paying",
-    title: "Paying",
-    lead: "You pay from your PLAYORA wallet in USD.",
-    points: [
-      "Top up your wallet with crypto through NOWPayments.",
-      "Once a top-up is confirmed, pay for orders from your available balance.",
-      "Track every payment in your wallet and request a withdrawal there.",
-    ],
-  },
-  {
-    id: "safety",
-    title: "Safety",
-    lead: "Private details stay protected from order to delivery.",
-    points: [
-      "Game sign-in details go only through protected forms in your order chat.",
-      "Sensitive actions ask you to confirm it’s you with a code.",
-    ],
-  },
-  {
-    id: "refunds",
-    title: "Refunds",
-    lead: "Refunds and seller payments follow the terms accepted with the order.",
-    points: ["To ask about a refund, use Help on the order."],
-  },
-  {
-    id: "selling",
-    title: "Selling",
-    lead: "Selling an account starts with a private review by the PLAYORA team.",
-    points: [
-      "Submit the account privately with the details and media we ask for.",
-      "Our team reviews it and sends an offer with the price, fees and payment timing.",
-      "Accept the offer only when its terms work for you.",
-    ],
-  },
-] as const;
-
-export default function HowItWorks({ content }: { content: HomeContent }) {
-  const { t } = useI18n("site");
+/**
+ * How PLAYORA works (card #563, the canvas HowItWorks board): the band with
+ * every game, the home page's buying steps (#606), the four services and the
+ * questions. A published service introduction shows on English pages; other
+ * languages keep the translated line, as on the game hub.
+ */
+export default function HowItWorks({
+  content,
+  defaultContent = false,
+  catalog = null,
+}: {
+  content: HomeContent;
+  defaultContent?: boolean;
+  catalog?: Listing | null;
+}) {
+  const { t, locale } = useI18n("site");
+  const { t: game } = useI18n("catalog");
+  const games = homeGames(catalog);
+  const lead = games.find((item) => item.slug === "mobile-legends");
+  const services = [
+    {
+      kind: "boost",
+      title: game("hub.boost.title", { defaultValue: "Boosting" }),
+      body: game("hub.boost.body", {
+        defaultValue: "Fixed packages, or a custom climb to the rank you want.",
+      }),
+    },
+    {
+      kind: "shop",
+      title: game("hub.shop.title", { defaultValue: "Shop" }),
+      body: game("hub.shop.body", {
+        defaultValue: "Top-ups, passes and bundles for your game account.",
+      }),
+    },
+    {
+      kind: "accounts",
+      title: game("hub.accounts.title", { defaultValue: "Accounts" }),
+      body: game("hub.accounts.body", {
+        defaultValue:
+          "Ready accounts, with what each one includes listed before you buy.",
+      }),
+    },
+    {
+      kind: "news",
+      title: game("hub.news.title", { defaultValue: "News" }),
+      body: game("hub.news.body", {
+        defaultValue: "Patch notes, news and guides for the games we serve.",
+      }),
+    },
+  ] as const;
+  const faqs = [
+    ...useFaqs(content, defaultContent, games),
+    {
+      question: t("howItWorks.refunds.question", {
+        defaultValue: "How do refunds work?",
+      }),
+      answer: t("howItWorks.refunds.answer", {
+        defaultValue:
+          "Refunds and seller payments follow the terms accepted with the order. To ask about a refund, use Help on the order.",
+      }),
+    },
+    {
+      question: t("howItWorks.selling.question", {
+        defaultValue: "How do I sell my account?",
+      }),
+      answer: t("howItWorks.selling.answer", {
+        defaultValue:
+          "Selling an account starts with a private review by the PLAYORA team. Submit the account privately with the details and media we ask for. Our team reviews it and sends an offer with the price, fees and payment timing. Accept the offer only when its terms work for you.",
+      }),
+    },
+  ];
   return (
-    <main id="main" className="page public-info" data-register="ledger">
+    <main id="main" className="how-page" data-register="world">
       <title>
         {t("howItWorks.howPLAYORAWorksPLAYORA", {
           defaultValue: "How it works — PLAYORA",
         })}
       </title>
-      <header className="info-header">
-        <h1>
-          {t("howItWorks.howPLAYORAWorks", {
-            defaultValue: "How PLAYORA works",
-          })}
-        </h1>
-        <p className="reading-lead">
-          {t("howItWorks.chooseYourGameReviewTheDetailsAnd", {
-            defaultValue:
-              "Each service shows its terms before you commit. Here’s what happens when you buy, pay or sell.",
-          })}
-        </p>
-      </header>
-      {/* R-074: the same four-step track as home, then two-column rows
-          with 1 px rules; single sentences are paragraphs, not bullets. */}
-      <section className="info-buying" aria-labelledby="info-buying">
-        <h2 id="info-buying">
+      <section className="how-band">
+        <div className="wrap how-band-wrap">
+          <div className="how-band-copy">
+            <h1 className="game-h1">
+              {t("howItWorks.howPLAYORAWorks", {
+                defaultValue: "How PLAYORA works",
+              })}
+            </h1>
+            <p className="game-lead">
+              {t("howItWorks.lead", {
+                defaultValue:
+                  "Choose what you want, add your details, review and pay from your wallet. Then follow every step in your order chat.",
+              })}
+            </p>
+          </div>
+          <GameCollage games={games} />
+        </div>
+      </section>
+      <div className="wrap how-body">
+        <h2 id="how-buying" className="game-h2">
           {t("howItWorks.howBuyingWorks", {
             defaultValue: "How buying works",
           })}
         </h2>
         <BuyingSteps />
-      </section>
-      <div className="info-rows">
-        {sections.map((section) => (
-          <section
-            key={section.id}
-            className="info-row"
-            aria-labelledby={`info-${section.id}`}
-          >
-            <h2 id={`info-${section.id}`}>
-              {t(`howItWorks.sections.${section.id}.title`, {
-                defaultValue: section.title,
-              })}
-            </h2>
-            <div className="info-row-body">
-              <p className="info-row-lead">
-                {t(`howItWorks.sections.${section.id}.lead`, {
-                  defaultValue: section.lead,
-                })}
-              </p>
-              {section.points.map((point, index) => (
-                <p key={point}>
-                  {t(
-                    `howItWorks.sections.${section.id}.point${String(index + 1)}`,
-                    { defaultValue: point },
-                  )}
-                </p>
-              ))}
-            </div>
-          </section>
-        ))}
-      </div>
-      <section className="info-section" aria-labelledby="info-contact">
-        <h2 id="info-contact">
+        <ul className="how-services">
+          {services.map(({ kind, title, body }) => {
+            const written =
+              locale === "en"
+                ? content.introductions?.find((item) => item.kind === kind)
+                : undefined;
+            // The collage above already shows the hub's boosting picture.
+            const picture =
+              lead &&
+              (kind === "boost"
+                ? bandPicture(lead.slug, lead.art_approved)
+                : servicePicture(lead.slug, lead.art_approved, kind));
+            return (
+              <li key={kind} className="ui-card">
+                {picture && (
+                  <span className="how-service-art" aria-hidden="true">
+                    <BoardPicture
+                      sources={picture}
+                      sizes="172px"
+                      width={96}
+                      height={96}
+                    />
+                  </span>
+                )}
+                <div>
+                  <h3 className="game-h3">{written?.title ?? title}</h3>
+                  <p>{written?.description ?? body}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <h2 className="game-h2">
           {t("howItWorks.questions", { defaultValue: "Questions" })}
         </h2>
-        <p>
-          {t("howItWorks.privateQuestions", {
-            defaultValue:
-              "Use your account’s messages for private order questions.",
-          })}
-          {content.support_hours && (
-            <>
-              {" "}
-              {t("contact.supportHours", {
-                defaultValue: "Support hours: {{hours}}",
-                hours: content.support_hours,
-              })}
-            </>
-          )}
-        </p>
-        {content.contact_email && (
-          <p>
-            {t("howItWorks.emailLabel", { defaultValue: "Email:" })}{" "}
-            <Anchor dir="ltr" href={`mailto:${content.contact_email}`}>
-              {content.contact_email}
-            </Anchor>
-          </p>
-        )}
-        <div className="info-actions">
-          <Anchor className="btn" data-variant="primary" href="/games">
+        <FaqList faqs={faqs} firstOpen />
+        <div className="how-actions">
+          <Link className="btn" data-variant="primary" to="/games">
             {t("howItWorks.chooseYourGame", {
               defaultValue: "Choose your game",
             })}
-          </Anchor>
-          <Anchor href="/contact">
+          </Link>
+          <Link className="btn" data-variant="secondary" to="/contact">
             {t("howItWorks.contactPLAYORA", {
               defaultValue: "Contact PLAYORA",
             })}
-          </Anchor>
-          <Anchor href="/terms">
+          </Link>
+          <Link className="btn" data-variant="quiet" to="/terms">
             {t("howItWorks.termsAndPolicies", {
               defaultValue: "Terms and policies",
             })}
-          </Anchor>
+          </Link>
         </div>
-      </section>
+      </div>
     </main>
   );
 }

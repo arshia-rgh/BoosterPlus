@@ -16,11 +16,11 @@ export default function Page() {
   const { t } = useI18n("metadata");
   return (
     <Identity
-      record
       title={t("newsEditorAdmin.articleEditor", {
         defaultValue: "Article editor",
       })}
       capability="admin"
+      afterSlot
     >
       <ArticleEditor />
     </Identity>

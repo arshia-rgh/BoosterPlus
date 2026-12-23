@@ -606,7 +606,7 @@
     },
     "news": {
       "title": "Actualités",
-      "body": "Notes de mise à jour, classements et guides pour nos jeux.",
+      "body": "Notes de mise à jour, actualités et guides pour nos jeux.",
       "cta": "Lire les actualités"
     },
     "kicker": "{{service}} · {{game}}",

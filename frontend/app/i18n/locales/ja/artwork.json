@@ -47,7 +47,10 @@
     "uploadsStayPrivateUntilThePageIsPublished": "ページを公開するまでアップロードは非公開です。公開利用が許可された画像のみアップロードし、アカウントの認証情報や個人情報は絶対に含めないでください。",
     "restoreDefaultGameArtwork": "ゲームの標準画像に戻す",
     "existingArtworkPath": "既存の画像パス",
-    "keepTheBundledPathOrUseA": "同梱のパスを保持するか、確認済みのアップロードを使用してください。外部URLや非公開の注文画像には対応していません。"
+    "keepTheBundledPathOrUseA": "同梱のパスを保持するか、確認済みのアップロードを使用してください。外部URLや非公開の注文画像には対応していません。",
+    "replaceImage": "画像を差し替える",
+    "uploadImage": "画像をアップロード",
+    "slotLimits": "PNG、JPG、WebP、4 MB以下。"
   },
   "messages": {
     "chooseAJPEGPNGOrWebPImage": "4 MB（4,194,304バイト）以下のJPEG、PNG、WebP画像を選択してください。SVGとアニメーション形式には対応していません。",

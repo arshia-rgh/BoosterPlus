@@ -1007,23 +1007,10 @@
     background: var(--game-color);
   }
 
-  /* ---- How buying works and the promises ---- */
-  .home-steps > li,
+  /* ---- The promises (how.css draws the buying steps) ---- */
   .home-promises > li {
     gap: var(--space-4);
   }
-  .home-step {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    inline-size: 40px;
-    block-size: 40px;
-    border-radius: 50%;
-    background: var(--surface-3);
-    color: var(--action);
-    font-weight: 600;
-  }
-  .home-steps .home-muted,
   .home-promises .home-muted {
     font-size: var(--fs-control);
   }
@@ -1117,56 +1104,6 @@
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-3);
-  }
-  .home-faq {
-    flex: 2 1 560px;
-    min-inline-size: 0;
-  }
-  .home-faq-item {
-    border-block-start: 1px solid var(--line);
-  }
-  .home-faq-item h3 {
-    font: inherit;
-  }
-  .home-faq-trigger {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    inline-size: 100%;
-    min-block-size: 64px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--text);
-    font-size: var(--fs-lead);
-    font-weight: 500;
-    text-align: start;
-    cursor: pointer;
-  }
-  .home-faq-trigger bdi {
-    min-inline-size: 0;
-    overflow-wrap: anywhere;
-    transition: color var(--dur-fast) var(--ease-out);
-  }
-  .home-faq-trigger:hover bdi {
-    color: var(--action-hover);
-  }
-  .home-faq-mark {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    inline-size: 32px;
-    block-size: 32px;
-    border-radius: 50%;
-    background: var(--surface-2);
-    color: var(--action);
-  }
-  .home-faq [role="region"] p {
-    max-inline-size: 640px;
-    margin-block-end: var(--space-5);
-    line-height: 1.6;
   }
 
   .home-service-cta .icon {

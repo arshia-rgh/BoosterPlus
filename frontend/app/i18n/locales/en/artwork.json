@@ -99,6 +99,9 @@
     "restoreDefaultGameArtwork": "Restore default game artwork",
     "keptOpenWhileItShowsAnError": "Kept open while it shows an error.",
     "existingArtworkPath": "Existing artwork path",
-    "keepTheBundledPathOrUseA": "Keep the bundled path or use a checked upload. External URLs and private order images are not supported."
+    "keepTheBundledPathOrUseA": "Keep the bundled path or use a checked upload. External URLs and private order images are not supported.",
+    "replaceImage": "Replace image",
+    "uploadImage": "Upload image",
+    "slotLimits": "PNG, JPG or WebP, up to 4 MB."
   }
 }

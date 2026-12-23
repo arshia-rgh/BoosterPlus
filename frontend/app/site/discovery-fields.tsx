@@ -1,9 +1,10 @@
 import { serviceLabel } from "./content-labels";
 import { useI18n } from "../i18n/provider";
 import { useState, type ReactNode } from "react";
-import { Action, Check, Select, Text } from "../catalog/controls";
+import { Check, Select, Text } from "../catalog/controls";
 import MetricPolicyEditor from "../catalog/metric-policy-editor";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { RowButton } from "./row-button";
 import { homeSchema, legalSchema, type Content } from "./model";
 
 const kinds = ["boost", "accounts", "shop", "payment", "news"] as const;
@@ -76,11 +77,11 @@ export function HomeDiscoveryFields({
             defaultValue: "Homepage service introductions",
           })}
         >
-          <h3>
+          <h2 className="staff-label">
             {t("discoveryFields.serviceIntroductions", {
               defaultValue: "Service introductions",
             })}
-          </h3>
+          </h2>
           <p>
             {t("discoveryFields.homepageSectionsAppearInThisOrderBoost", {
               defaultValue:
@@ -102,6 +103,7 @@ export function HomeDiscoveryFields({
             >
               <Text
                 name={`introductions.${String(index)}.title`}
+                dir="auto"
                 label={t("discoveryFields.sectionTitle", {
                   defaultValue: "{{section}} section title",
                   section:
@@ -121,6 +123,7 @@ export function HomeDiscoveryFields({
               />
               <Text
                 name={`introductions.${String(index)}.description`}
+                dir="auto"
                 label={t("discoveryFields.sectionDescription", {
                   defaultValue: "{{section}} section description",
                   section:
@@ -192,11 +195,11 @@ export function PolicyFields({ data }: { data: Content["data"] }) {
         defaultValue: "Policy sections",
       })}
     >
-      <h3>
+      <h2 className="staff-label">
         {t("discoveryFields.policySections", {
           defaultValue: "Policy sections",
         })}
-      </h3>
+      </h2>
       <p>
         {t("discoveryFields.optionalStructuredSectionsArePartOfThis", {
           defaultValue:
@@ -233,6 +236,7 @@ export function PolicyFields({ data }: { data: Content["data"] }) {
           />
           <Text
             name={`sections.${String(index)}.title`}
+            dir="auto"
             label={t("discoveryFields.policySectionTitle", {
               defaultValue: "Policy section title",
             })}
@@ -247,6 +251,7 @@ export function PolicyFields({ data }: { data: Content["data"] }) {
           />
           <Text
             name={`sections.${String(index)}.text`}
+            dir="auto"
             label={t("discoveryFields.policySectionText", {
               defaultValue: "Policy section text",
             })}
@@ -263,7 +268,8 @@ export function PolicyFields({ data }: { data: Content["data"] }) {
               );
             }}
           />
-          <Action
+          <RowButton
+            small
             onClick={() => {
               setSections(sections.filter((_, i) => i !== index));
             }}
@@ -272,10 +278,10 @@ export function PolicyFields({ data }: { data: Content["data"] }) {
               defaultValue: "Remove policy section {{index}}",
               index: formatNumber(index + 1),
             })}
-          </Action>
+          </RowButton>
         </fieldset>
       ))}
-      <Action
+      <RowButton
         disabled={sections.length >= 8}
         onClick={() => {
           const next = options.find(
@@ -296,7 +302,7 @@ export function PolicyFields({ data }: { data: Content["data"] }) {
         {t("discoveryFields.addPolicySection", {
           defaultValue: "Add policy section",
         })}
-      </Action>
+      </RowButton>
       <input
         type="hidden"
         name="sections"

@@ -330,20 +330,18 @@ test("news filters and direct boost type links preserve service context", async 
   page,
 }, info) => {
   await page.goto(origin + "/games/example/news?q=hero&kind=guide");
-  await page.getByRole("button", { name: /^Filters/ }).click();
-  await expect(page.getByLabel("Reading type", { exact: true })).toHaveValue(
-    "guide",
-  );
-  await page.getByLabel("Reading type", { exact: true }).selectOption("patch");
-  await page.getByRole("button", { name: "Apply filters" }).click();
+  const type = page.getByLabel("Reading type", { exact: true });
+  await expect(type).toHaveValue("guide");
+  await type.selectOption("patch");
   await expect(page).toHaveURL(/q=hero.*kind=patch/);
-  await page
-    .getByRole("button", { name: "Remove reading type filter: Patch notes" })
-    .click();
-  await expect(page.getByLabel("Search news and guides")).toHaveValue("hero");
-  await page.getByRole("button", { name: /^Filters/ }).click();
+  await type.selectOption("");
+  await expect(page).not.toHaveURL(/kind=/);
+  await expect(page).toHaveURL(/q=hero/);
+  await expect(page.getByLabel("Search articles", { exact: true })).toHaveValue(
+    "hero",
+  );
   await page.screenshot({
-    path: info.outputPath("news-modal.png"),
+    path: info.outputPath("news-filters.png"),
     fullPage: true,
   });
   // D8: the old query form answers with a 301 to the boosting path. The

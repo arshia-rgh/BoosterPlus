@@ -47,7 +47,10 @@
     "uploadsStayPrivateUntilThePageIsPublished": "Unggahan Anda tidak terlihat oleh publik sampai halaman diterbitkan. Unggah hanya gambar yang boleh Anda tampilkan kepada publik. Jangan sertakan informasi login atau data pribadi.",
     "restoreDefaultGameArtwork": "Pulihkan gambar game default",
     "existingArtworkPath": "Path gambar yang ada",
-    "keepTheBundledPathOrUseA": "Pertahankan path bawaan atau gunakan unggahan yang diperiksa. URL eksternal dan gambar pesanan privat tidak didukung."
+    "keepTheBundledPathOrUseA": "Pertahankan path bawaan atau gunakan unggahan yang diperiksa. URL eksternal dan gambar pesanan privat tidak didukung.",
+    "replaceImage": "Ganti gambar",
+    "uploadImage": "Unggah gambar",
+    "slotLimits": "PNG, JPG, atau WebP, hingga 4 MB."
   },
   "messages": {
     "chooseAJPEGPNGOrWebPImage": "Pilih gambar JPEG, PNG, atau WebP hingga 4 MB (4.194.304 byte). SVG dan format animasi tidak didukung.",

@@ -242,6 +242,37 @@ it("inspects without unsubscribing and requires a deliberate confirmation", asyn
     "unsubscribed from these availability emails",
   );
 });
+it("offers the notification settings when the page is opened without a link", async () => {
+  window.history.replaceState(null, "", "/availability/unsubscribe");
+  render(
+    <MemoryRouter>
+      <Unsubscribe />
+    </MemoryRouter>,
+  );
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "This link has expired or has already been used.",
+  );
+  expect(
+    screen.getByRole("link", { name: "Notification settings" }),
+  ).toHaveAttribute("href", "/account/preferences");
+  expect(screen.queryByRole("button")).toBeNull();
+});
+it("says an account alert's link is about accounts, without a package name", async () => {
+  window.history.replaceState(
+    null,
+    "",
+    `/availability/unsubscribe#550e8400-e29b-41d4-a716-446655440000/2/${"a".repeat(64)}`,
+  );
+  vi.mocked(post).mockResolvedValue({ current: true, accounts: true });
+  render(
+    <MemoryRouter>
+      <Unsubscribe />
+    </MemoryRouter>,
+  );
+  expect(
+    await screen.findByText(/stop getting availability emails about accounts/),
+  ).toBeVisible();
+});
 it("retries a failed unsubscribe inspection without exposing or replacing the fragment capability", async () => {
   const id = "00000000-0000-4000-8000-000000000001",
     token = "a".repeat(64);
@@ -258,9 +289,7 @@ it("retries a failed unsubscribe inspection without exposing or replacing the fr
       <Unsubscribe />
     </MemoryRouter>,
   );
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Retry link check" }),
-  );
+  fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
   await screen.findByRole("button", { name: "Stop these availability emails" });
   expect(post).toHaveBeenLastCalledWith(
     "/availability-link/inspect",

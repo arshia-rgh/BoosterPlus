@@ -1,11 +1,7 @@
 import { createTranslator, type Translator } from "../i18n/runtime";
 import type { Locale } from "../i18n/locale";
 import { useI18n } from "../i18n/provider";
-import {
-  HomeSectionNavigation,
-  HomeSectionPanel,
-  type HomeNavigation,
-} from "./home-editor";
+import { HomeSectionPanel, type HomeNavigation } from "./home-editor";
 import { HomeDiscoveryFields, PolicyFields } from "./discovery-fields";
 import {
   useState,
@@ -16,8 +12,11 @@ import {
   useRef,
 } from "react";
 import { FieldValidation, fieldError } from "../ui/form-validation";
-import { Action, Text, Check } from "../catalog/controls";
+import { Text, Check } from "../catalog/controls";
+import { Icon } from "../ui/icon";
+import { Note } from "../ui/note";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { RowButton } from "./row-button";
 import { value } from "../identity/identity";
 import { parseContent, validateContentDraft } from "./validation";
 import {
@@ -53,6 +52,7 @@ function Field({
   label,
   initial = "",
   multiline = false,
+  wide = multiline,
   required = true,
   type = "text",
 }: {
@@ -60,6 +60,8 @@ function Field({
   label: string;
   initial?: string;
   multiline?: boolean;
+  /** Takes the whole row; long texts do unless told otherwise. */
+  wide?: boolean;
   required?: boolean;
   type?: "text" | "number";
 }) {
@@ -85,7 +87,7 @@ function Field({
     onChange: () => validation?.correct(name),
   };
   return (
-    <div className="catalog-label">
+    <div className="catalog-label" data-wide={wide || undefined}>
       <label htmlFor={id}>{label}</label>
       {multiline ? (
         <textarea
@@ -110,7 +112,8 @@ function Field({
       )}
       {error && (
         <p id={id + "-error"} className="field-error">
-          {error}
+          <Icon name="warning-circle" size="sm" />
+          <span>{error}</span>
         </p>
       )}
     </div>
@@ -168,13 +171,13 @@ function HomeFields({
   }, [faqs.length, featured.length]);
   return (
     <div className="home-editor-fields" id={`${navigation.id}-fields`}>
-      <HomeSectionNavigation navigation={navigation} />
       <HomeSectionPanel section="introduction" navigation={navigation}>
         <Field
           name="headline"
           label={t("contentFields.headline", { defaultValue: "Headline" })}
           initial={initial.headline}
           multiline
+          wide={false}
         />
         <Field
           name="accent"
@@ -198,6 +201,7 @@ function HomeFields({
           })}
           initial={initial.notice}
           required={false}
+          wide
         />
       </HomeSectionPanel>
       <HomeSectionPanel section="story" navigation={navigation}>
@@ -223,7 +227,7 @@ function HomeFields({
           initial={initial.scene_description}
           multiline
         />
-        <label>
+        <label className="catalog-label">
           {t("contentFields.heroArtwork", { defaultValue: "Hero artwork" })}
           <select name="artwork" defaultValue={initial.artwork}>
             {/* The stored value keeps its old name (API contract); the
@@ -263,7 +267,7 @@ function HomeFields({
             ],
           ] as const
         ).map(([name, label, checked]) => (
-          <label className="check" key={name}>
+          <label className="catalog-check" data-wide key={name}>
             <input type="checkbox" name={name} defaultChecked={checked} />
             {label}
           </label>
@@ -291,11 +295,7 @@ function HomeFields({
         data={data}
         collapseIntroductions
         renderSection={(section, content) => (
-          <HomeSectionPanel
-            section={section}
-            navigation={navigation}
-            heading={false}
-          >
+          <HomeSectionPanel section={section} navigation={navigation}>
             {content}
           </HomeSectionPanel>
         )}
@@ -320,16 +320,19 @@ function HomeFields({
                   index: formatNumber(i + 1),
                 })}
                 <small>
-                  {faq.question.trim() ||
-                    t("contentFields.newQuestion", {
-                      defaultValue: "New question",
-                    })}
+                  <bdi>
+                    {faq.question.trim() ||
+                      t("contentFields.newQuestion", {
+                        defaultValue: "New question",
+                      })}
+                  </bdi>
                 </small>
               </>
             }
           >
             <Text
               name={`faqs.${String(i)}.question`}
+              dir="auto"
               label={t("contentFields.question", { defaultValue: "Question" })}
               value={faq.question}
               change={(v) => {
@@ -340,6 +343,7 @@ function HomeFields({
             />
             <Text
               name={`faqs.${String(i)}.answer`}
+              dir="auto"
               label={t("contentFields.answer", { defaultValue: "Answer" })}
               multiline
               value={faq.answer}
@@ -349,7 +353,8 @@ function HomeFields({
                 );
               }}
             />
-            <Action
+            <RowButton
+              small
               onClick={() => {
                 setFAQs(faqs.filter((_, j) => i !== j));
               }}
@@ -358,10 +363,10 @@ function HomeFields({
                 defaultValue: "Remove question {{index}}",
                 index: formatNumber(i + 1),
               })}
-            </Action>
+            </RowButton>
           </Disclosure>
         ))}
-        <Action
+        <RowButton
           disabled={faqs.length >= 20}
           onClick={() => {
             const editorId = `${rowPrefix}-faq-${String(nextFAQ.current++)}`;
@@ -371,7 +376,7 @@ function HomeFields({
           }}
         >
           {t("contentFields.addQuestion", { defaultValue: "Add question" })}
-        </Action>
+        </RowButton>
         <input
           type="hidden"
           name="faqs"
@@ -416,6 +421,7 @@ function HomeFields({
           >
             <Text
               name={`featured.${String(i)}.label`}
+              dir="auto"
               label={t("contentFields.offeringLabel", {
                 defaultValue: "Offering label",
               })}
@@ -428,6 +434,7 @@ function HomeFields({
             />
             <Text
               name={`featured.${String(i)}.href`}
+              dir="ltr"
               label={t("contentFields.internalOfferingPath", {
                 defaultValue: "Internal offering path",
               })}
@@ -438,7 +445,8 @@ function HomeFields({
                 );
               }}
             />
-            <Action
+            <RowButton
+              small
               onClick={() => {
                 setFeatured(featured.filter((_, j) => i !== j));
               }}
@@ -447,10 +455,10 @@ function HomeFields({
                 defaultValue: "Remove offering {{index}}",
                 index: formatNumber(i + 1),
               })}
-            </Action>
+            </RowButton>
           </Disclosure>
         ))}
-        <Action
+        <RowButton
           disabled={featured.length >= 8}
           onClick={() => {
             const editorId = `${rowPrefix}-offering-${String(nextOffering.current++)}`;
@@ -462,7 +470,7 @@ function HomeFields({
           {t("contentFields.addFeaturedOffering", {
             defaultValue: "Add featured offering",
           })}
-        </Action>
+        </RowButton>
         <input
           type="hidden"
           name="featured"
@@ -479,66 +487,68 @@ function RetentionFields({ data }: { data: Content["data"] }) {
   const parsed = retentionSchema.safeParse(data),
     initial = parsed.success ? parsed.data : null;
   return (
-    <>
-      <p>
+    <div className="content-fields">
+      <p className="staff-small staff-muted">
         {t("contentFields.enterEveryPeriodExplicitlyTheseAreMinimum", {
           defaultValue:
             "Enter every period explicitly. These are minimum days after the latest relevant record before profile erasure. Active business records always hold deletion. Financial agreements, transfer evidence, dispute evidence and audit history are preserved. Backup erasure follows the policy entered below.",
         })}
       </p>
-      {(
-        [
+      <div className="content-days">
+        {(
           [
-            "financial_days",
-            t("contentFields.financialRecords", {
-              defaultValue: "Financial records",
-            }),
-          ],
-          [
-            "dispute_days",
-            t("contentFields.closedDisputes", {
-              defaultValue: "Closed disputes",
-            }),
-          ],
-          [
-            "audit_days",
-            t("contentFields.securityAuditHistory", {
-              defaultValue: "Security audit history",
-            }),
-          ],
-          [
-            "support_days",
-            t("contentFields.resolvedOrdinarySupport", {
-              defaultValue: "Resolved ordinary support",
-            }),
-          ],
-          [
-            "grace_days",
-            t("contentFields.gracePeriodAfterRequest", {
-              defaultValue: "Grace period after request",
-            }),
-          ],
-        ] as const
-      ).map(([name, label]) => (
-        <Field
-          key={name}
-          name={name}
-          label={t("contentFields.daysLabel", {
-            defaultValue: "{{label}} (days)",
-            label,
-          })}
-          type="number"
-          initial={String(
-            new Map([
-              ["financial_days", initial?.financial_days],
-              ["dispute_days", initial?.dispute_days],
-              ["audit_days", initial?.audit_days],
-              ["support_days", initial?.support_days],
-              ["grace_days", initial?.grace_days],
-            ]).get(name) ?? "",
-          )}
-        />
-      ))}
+            [
+              "financial_days",
+              t("contentFields.financialRecords", {
+                defaultValue: "Financial records",
+              }),
+            ],
+            [
+              "dispute_days",
+              t("contentFields.closedDisputes", {
+                defaultValue: "Closed disputes",
+              }),
+            ],
+            [
+              "audit_days",
+              t("contentFields.securityAuditHistory", {
+                defaultValue: "Security audit history",
+              }),
+            ],
+            [
+              "support_days",
+              t("contentFields.resolvedOrdinarySupport", {
+                defaultValue: "Resolved ordinary support",
+              }),
+            ],
+            [
+              "grace_days",
+              t("contentFields.gracePeriodAfterRequest", {
+                defaultValue: "Grace period after request",
+              }),
+            ],
+          ] as const
+        ).map(([name, label]) => (
+          <Field
+            key={name}
+            name={name}
+            label={t("contentFields.daysLabel", {
+              defaultValue: "{{label}} (days)",
+              label,
+            })}
+            type="number"
+            initial={String(
+              new Map([
+                ["financial_days", initial?.financial_days],
+                ["dispute_days", initial?.dispute_days],
+                ["audit_days", initial?.audit_days],
+                ["support_days", initial?.support_days],
+                ["grace_days", initial?.grace_days],
+              ]).get(name) ?? "",
+            )}
+          />
+        ))}
+      </div>
       <Field
         name="policy_text"
         label={t(
@@ -578,7 +588,7 @@ function RetentionFields({ data }: { data: Content["data"] }) {
           },
         )}
       />
-    </>
+    </div>
   );
 }
 function rawContentData(
@@ -698,8 +708,8 @@ export function ContentFields({
       {kind === "home" ? (
         <HomeFields data={content.data} navigation={homeNavigation} />
       ) : kind === "notifications" ? (
-        <>
-          <p>
+        <div className="content-fields">
+          <p className="staff-small staff-muted">
             {t("contentFields.plainTextOnlySignInLinksUnsubscribeLinks", {
               defaultValue:
                 "Plain text only. Sign-in links, unsubscribe links, consent checks and availability warnings remain mandatory. Authentication emails are separate.",
@@ -715,18 +725,18 @@ export function ContentFields({
                 "New activity on PLAYORA",
               ],
               [
-                "activity_intro",
-                t("contentFields.activityEmailIntroduction", {
-                  defaultValue: "Activity email introduction",
-                }),
-                "There is an update in your PLAYORA account.",
-              ],
-              [
                 "availability_subject",
                 t("contentFields.availabilityEmailSubject", {
                   defaultValue: "Availability email subject",
                 }),
                 "An offer you follow has availability",
+              ],
+              [
+                "activity_intro",
+                t("contentFields.activityEmailIntroduction", {
+                  defaultValue: "Activity email introduction",
+                }),
+                "There is an update in your PLAYORA account.",
               ],
               [
                 "availability_intro",
@@ -749,6 +759,7 @@ export function ContentFields({
               name={name}
               label={label}
               multiline={!name.endsWith("subject")}
+              wide={name === "footer"}
               required={name !== "footer"}
               initial={
                 typeof draftValues.get(name) === "string"
@@ -757,12 +768,17 @@ export function ContentFields({
               }
             />
           ))}
-        </>
+          <Note tone="info">
+            {t("contentFields.scheduledEmailsRemainInEnglish", {
+              defaultValue: "Scheduled emails remain in English.",
+            })}
+          </Note>
+        </div>
       ) : kind === "retention" ? (
         <RetentionFields data={content.data} />
       ) : (
-        <>
-          <p>
+        <div className="content-fields">
+          <p className="staff-small staff-muted">
             {t("contentFields.publishingNewTermsRequiresTheNewVersion", {
               defaultValue:
                 "After you publish new terms, users must accept them at their next sign-in and when they accept a new order. Existing agreements keep the version already accepted.",
@@ -779,7 +795,7 @@ export function ContentFields({
             multiline
           />
           <PolicyFields data={content.data} />
-        </>
+        </div>
       )}
     </>
   );

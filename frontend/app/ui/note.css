@@ -55,6 +55,10 @@
   .ui-note[data-tone="info"] > .ui-note-icon {
     color: var(--info);
   }
+  /* Done: the neutral ground with a green tick. */
+  .ui-note[data-tone="success"] > .ui-note-icon {
+    color: var(--success);
+  }
   .ui-note[data-tone="warning"] {
     background: var(--warning-bg);
   }

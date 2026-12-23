@@ -22,8 +22,7 @@
     "payFromYourPLAYORAWalletAndFollow": "Payez avec votre portefeuille PLAYORA et suivez votre commande en direct.",
     "payFromYourPLAYORAWalletTopUp": "Payez avec votre portefeuille PLAYORA. Rechargez-le en crypto sur la page sécurisée de NOWPayments. Les retraits sont versés en USDT sur BNB Smart Chain.",
     "paymentTerms": "Conditions de paiement",
-    "howPLAYORAWorks": "Comment fonctionne PLAYORA",
-    "addYourGameIdAndChoices": "Ajoutez votre ID de jeu et les choix qui définissent la commande."
+    "howPLAYORAWorks": "Comment fonctionne PLAYORA"
   },
   "promises": {
     "refundTitle": "Remboursement intégral",
@@ -112,7 +111,7 @@
     "news": {
       "title": "Actualités",
       "cta": "Lire les actualités",
-      "body": "Notes de mise à jour, classements et guides pour les jeux que nous servons."
+      "body": "Notes de mise à jour, actualités et guides pour les jeux que nous servons."
     },
     "title": "Ce que PLAYORA fait pour les joueurs de {{game}}",
     "leadFour": "Quatre portes d’entrée. Toutes mènent au même paiement, sans surprise.",

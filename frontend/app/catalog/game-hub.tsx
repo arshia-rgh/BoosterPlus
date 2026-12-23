@@ -17,7 +17,7 @@ import { endLabel, relativeEnd, useFeaturedClock } from "./featured-time";
 import { servicePicture } from "./page-pictures";
 import { publicTime } from "./public-metrics";
 import { LocalTime } from "../ui/local-time";
-import { BoardPicture } from "./game-band";
+import { BoardPicture } from "./board-picture";
 import {
   capabilitiesFor,
   discoveryViewSchema,
@@ -88,8 +88,7 @@ export function HubServices({
     news: {
       title: t("hub.news.title", { defaultValue: "News" }),
       body: t("hub.news.body", {
-        defaultValue:
-          "Patch notes, tier lists and guides for the games we serve.",
+        defaultValue: "Patch notes, news and guides for the games we serve.",
       }),
       cta: t("hub.news.cta", { defaultValue: "Read the news" }),
     },

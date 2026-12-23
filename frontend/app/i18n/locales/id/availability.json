@@ -49,12 +49,17 @@
   "unsubscribe": {
     "stopPackageAvailabilityEmails": "Hentikan email ketersediaan paket",
     "checkingThisUnsubscribeLink": "Memeriksa tautan berhenti berlangganan…",
-    "confirmToStopEmailsForThePackage": "Konfirmasi untuk menghentikan email ketersediaan untuk paket di tautan ini. Email pembaruan pesanan Anda tidak terpengaruh.",
     "stopTheseAvailabilityEmails": "Hentikan email ketersediaan ini",
-    "theseAvailabilityEmailsAreStoppedAnEmail": "Anda sudah berhenti berlangganan email pemberitahuan ketersediaan ini. Email yang sedang dalam proses pengiriman mungkin masih Anda terima.",
     "thisLinkIsNoLongerCurrentOr": "Tautan ini sudah kedaluwarsa atau sudah digunakan.",
     "retryLinkCheck": "Ulangi pemeriksaan tautan",
-    "signInToManageAllPackageAlerts": "Masuk untuk mengelola semua notifikasi paket"
+    "signInToManageAllPackageAlerts": "Masuk untuk mengelola semua notifikasi paket",
+    "stopNamed": "Anda tidak akan lagi menerima email ketersediaan untuk <package>{{package}}</package>. Notifikasi lain dan email pesanan tidak terpengaruh.",
+    "stopUnnamed": "Anda tidak akan lagi menerima email ketersediaan dari tautan ini. Notifikasi lain dan email pesanan tidak terpengaruh.",
+    "stopping": "Menghentikan email ini…",
+    "stopped": "Anda sudah berhenti berlangganan email ketersediaan ini. Anda dapat mengaktifkannya lagi di Notifikasi paket.",
+    "stopAccounts": "Anda tidak akan lagi menerima email ketersediaan tentang akun. Notifikasi lain dan email pesanan tidak terpengaruh.",
+    "tryAgain": "Coba lagi",
+    "notificationSettings": "Pengaturan notifikasi"
   },
   "copy": {
     "useAPriceWithUpToTwoDecimalPlaces": "Gunakan harga dengan maksimal dua angka desimal.",

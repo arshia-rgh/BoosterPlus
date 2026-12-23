@@ -49,12 +49,17 @@
   "unsubscribe": {
     "stopPackageAvailabilityEmails": "Arrêter les e-mails de disponibilité de forfaits",
     "checkingThisUnsubscribeLink": "Vérification du lien de désabonnement…",
-    "confirmToStopEmailsForThePackage": "Confirmez pour arrêter les e-mails de disponibilité concernant le forfait de ce lien. Vos e-mails de suivi de commande ne sont pas concernés.",
     "stopTheseAvailabilityEmails": "Arrêter ces e-mails de disponibilité",
-    "theseAvailabilityEmailsAreStoppedAnEmail": "Vous ne recevrez plus ces alertes de disponibilité par e-mail. Un message déjà envoyé peut encore vous parvenir.",
     "thisLinkIsNoLongerCurrentOr": "Ce lien a expiré ou a déjà été utilisé.",
     "retryLinkCheck": "Réessayer la vérification du lien",
-    "signInToManageAllPackageAlerts": "Se connecter pour gérer toutes les alertes de forfaits"
+    "signInToManageAllPackageAlerts": "Se connecter pour gérer toutes les alertes de forfaits",
+    "stopNamed": "Vous ne recevrez plus d’e-mails de disponibilité pour <package>{{package}}</package>. Les autres alertes et les e-mails de commande ne changent pas.",
+    "stopUnnamed": "Vous ne recevrez plus les e-mails de disponibilité liés à ce lien. Les autres alertes et les e-mails de commande ne changent pas.",
+    "stopping": "Arrêt de ces e-mails…",
+    "stopped": "Vous êtes désabonné de ces e-mails de disponibilité. Vous pouvez les réactiver dans les alertes de forfaits.",
+    "stopAccounts": "Vous ne recevrez plus d’e-mails de disponibilité concernant les comptes. Les autres alertes et les e-mails de commande ne changent pas.",
+    "tryAgain": "Réessayer",
+    "notificationSettings": "Paramètres de notification"
   },
   "copy": {
     "useAPriceWithUpToTwoDecimalPlaces": "Utilisez un prix avec au maximum deux décimales.",

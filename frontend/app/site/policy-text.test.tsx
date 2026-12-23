@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import PolicyText from "./policy-text";
+import { MemoryRouter, RouterProvider, createMemoryRouter } from "react-router";
+import PolicyText, { PolicyContents, policyHeadings } from "./policy-text";
 import PolicyDocument from "./policy-document";
 import { readablePolicyText } from "./policy-layout.server";
 import { loadTerms } from "./loaders.server";
@@ -37,7 +38,12 @@ it("restores only whitespace for the exact published agreement and leaves any ot
 });
 it("makes every published clause reachable and renders tables and bullets without hiding the body", () => {
   const { container } = render(
-    <PolicyText text={readablePolicyText(published)} prefix="terms" />,
+    <>
+      <PolicyContents
+        headings={policyHeadings(readablePolicyText(published), "terms")}
+      />
+      <PolicyText text={readablePolicyText(published)} prefix="terms" />
+    </>,
   );
   expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(2);
   expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(21);
@@ -46,16 +52,12 @@ it("makes every published clause reachable and renders tables and bullets withou
       name: "Account damage caused by our service",
     }),
   ).toBeVisible();
-  const jump = screen.getByRole("button", { name: /^Contents/ });
+  const jump = screen.getByRole("button", { name: "On this page" });
   expect(jump).toHaveAttribute("aria-expanded", "false");
   fireEvent.click(jump);
   const contents = screen.getByRole("navigation", {
-    name: "Jump to a policy section",
+    name: "On this page",
   });
-  expect(within(contents).getByText("Contents")).toHaveAttribute(
-    "aria-hidden",
-    "true",
-  );
   for (const link of within(contents).getAllByRole("link")) {
     const href = link.getAttribute("href");
     expect(href).toBeTruthy();
@@ -84,6 +86,7 @@ it("escapes markup, retains malformed table text and keeps historical policy nav
         sections: [{ kind: "refunds", title: "Refund policy", text: unsafe }],
       }}
     />,
+    { wrapper: MemoryRouter },
   );
   expect(container.querySelector("script")).toBeNull();
   expect(screen.getByText("<script>alert(1)</script>")).toBeVisible();
@@ -93,9 +96,45 @@ it("escapes markup, retains malformed table text and keeps historical policy nav
     "/terms?version=old-v1",
   );
   expect(
-    screen.getByRole("link", { name: "Read the current published version" }),
+    screen.getByRole("link", { name: "Read the current version" }),
   ).toHaveAttribute("href", "/policies/refunds");
   expect(
     screen.getByRole("button", { name: "Print this policy" }),
   ).toBeVisible();
+});
+it("opens the document picked on a small screen, in the version being read", async () => {
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/terms",
+        element: (
+          <PolicyDocument
+            requestedVersion="old-v1"
+            data={{
+              text: "Original account terms.",
+              preview: false,
+              version: "old-v1",
+              sections: [
+                { kind: "refunds", title: "Refund policy", text: "Refunds." },
+              ],
+            }}
+          />
+        ),
+      },
+      { path: "/policies/refunds", element: <h1>Refunds page</h1> },
+    ],
+    { initialEntries: ["/terms?version=old-v1"] },
+  );
+  render(<RouterProvider router={router} />);
+  const picker = screen.getByLabelText("Document");
+  expect(picker).toHaveDisplayValue("Account terms");
+  fireEvent.change(picker, {
+    target: {
+      value: within(picker).getByRole<HTMLOptionElement>("option", {
+        name: "Refund policy",
+      }).value,
+    },
+  });
+  await screen.findByRole("heading", { name: "Refunds page" });
+  expect(router.state.location.search).toBe("?version=old-v1");
 });

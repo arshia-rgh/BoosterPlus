@@ -22,8 +22,7 @@
     "payFromYourPLAYORAWalletAndFollow": "PLAYORAウォレットで支払い、注文の進行状況を確認します。",
     "payFromYourPLAYORAWalletTopUp": "お支払いはPLAYORAウォレットから。NOWPaymentsの安全なページで暗号資産を使ってチャージできます。出金はBNB Smart Chain上のUSDTで行われます。",
     "paymentTerms": "支払い条件",
-    "howPLAYORAWorks": "PLAYORAの仕組み",
-    "addYourGameIdAndChoices": "ゲームIDと、注文内容を決める選択肢を入力します。"
+    "howPLAYORAWorks": "PLAYORAの仕組み"
   },
   "promises": {
     "refundTitle": "全額返金",
@@ -110,7 +109,7 @@
     "news": {
       "title": "ニュース",
       "cta": "ニュースを読む",
-      "body": "対応ゲームのパッチノート、ティアリスト、ガイド。"
+      "body": "対応ゲームのパッチノート、ニュース、ガイド。"
     },
     "title": "PLAYORAが{{game}}プレイヤーにできること",
     "leadFour": "入り口は4つ。どれも同じ落ち着いたお支払いにつながります。",

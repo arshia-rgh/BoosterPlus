@@ -113,7 +113,7 @@ export function ListTime({
   );
 }
 
-function RefreshIcon() {
+export function RefreshIcon() {
   return (
     <svg
       width="16"
@@ -196,15 +196,19 @@ export function StaffRefresh({
   reload,
   requestedAt,
   disabled = false,
+  label,
 }: {
   loading: boolean;
   reload: () => void;
+  /** Names what is refreshed; "Refresh" when the page has one list. */
+  label?: string;
   /** `useResource().requestedAt`: when the shown data was requested. */
   requestedAt?: number | undefined;
   /** Held while a decision on the queue is being saved. */
   disabled?: boolean;
 }) {
   const { t, locale } = useI18n("ui");
+  const name = label ?? t("ui:listRows.refresh", { defaultValue: "Refresh" });
   const timeZone = useTimeZone();
   const now = useMinuteClock();
   const at =
@@ -220,8 +224,8 @@ export function StaffRefresh({
       <button
         type="button"
         className="staff-refresh-button"
-        aria-label={t("ui:listRows.refresh", { defaultValue: "Refresh" })}
-        title={t("ui:listRows.refresh", { defaultValue: "Refresh" })}
+        aria-label={name}
+        title={name}
         disabled={loading || disabled}
         onClick={reload}
       >

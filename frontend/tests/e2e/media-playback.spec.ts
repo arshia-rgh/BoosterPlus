@@ -226,9 +226,7 @@ test("a heavy staff upload is optimized in the browser, checked, published and p
   await page
     .getByLabel("New block type", { exact: true })
     .selectOption("video");
-  await page
-    .getByRole("button", { name: "Add video block", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Add block", exact: true }).click();
   const block = page.locator('[data-block-index="2"]');
   await block
     .getByLabel("Video: Add video")
@@ -256,7 +254,10 @@ test("a heavy staff upload is optimized in the browser, checked, published and p
       { exact: true },
     )
     .check();
-  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Save draft", exact: true })
+    .last()
+    .click();
   await expect(page.getByText(/^Saved revision \d+\.$/)).toBeVisible();
   // Publish stays disabled until the saved preview has loaded (news/editor.tsx
   // previewReady), so leave Preview only after it has.
@@ -266,13 +267,13 @@ test("a heavy staff upload is optimized in the browser, checked, published and p
   await page.getByRole("link", { name: "Preview", exact: true }).click();
   await previewLoaded;
   await expect(page.getByText("Loading saved preview…")).toBeHidden();
-  await page.getByRole("link", { name: "Publication", exact: true }).click();
   await expect(
     page.getByText(
       "Saved revision preview checked; no publication validation issues.",
       { exact: true },
     ),
   ).toBeVisible();
+  await page.getByRole("link", { name: "Publication", exact: true }).click();
   await page
     .getByLabel(
       "I previewed and approve this exact saved revision and publication change",
@@ -283,7 +284,7 @@ test("a heavy staff upload is optimized in the browser, checked, published and p
     .getByRole("button", { name: "Publish saved revision now", exact: true })
     .click();
   await expect(
-    page.getByText("Article publish action saved.", { exact: true }),
+    page.getByText("The article is published.", { exact: true }),
   ).toBeVisible();
   const customer = await browser.newContext();
   const viewer = await customer.newPage();

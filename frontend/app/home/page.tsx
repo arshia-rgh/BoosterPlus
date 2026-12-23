@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useI18n } from "../i18n/provider";
 import { Link } from "../portal-router";
 import type { HomeContent } from "../site/model";
@@ -18,6 +17,7 @@ import { GameTag } from "../ui/primitives/surfaces";
 import { homeGames } from "./home-games";
 import { HomeHero, shortName } from "./hero";
 import { ClimbBand, type HomeLadder } from "./climb";
+import { BuyingSteps, FaqList, useFaqs } from "./how";
 import { HomeOffers, type PricedItems } from "./offers";
 import { pictureSources, picturesFor } from "./pictures";
 import "./home.css";
@@ -184,8 +184,7 @@ function HomeServices({
     news: {
       title: t("services.news.title", { defaultValue: "News" }),
       body: t("services.news.body", {
-        defaultValue:
-          "Patch notes, tier lists and guides for the games we serve.",
+        defaultValue: "Patch notes, news and guides for the games we serve.",
       }),
       cta: t("services.news.cta", { defaultValue: "Read the news" }),
     },
@@ -410,49 +409,13 @@ function EveryGame({ games }: { games: readonly Game[] }) {
 
 function HowBuying() {
   const { t } = useI18n("home");
-  const steps = [
-    [
-      t("buying.choose", { defaultValue: "Choose" }),
-      t("buying.chooseBody", {
-        defaultValue: "A climb, a pack or an account.",
-      }),
-    ],
-    [
-      t("buying.details", { defaultValue: "Details" }),
-      t("buying.detailsBody", {
-        defaultValue: "Your server, preferences and game ID.",
-      }),
-    ],
-    [
-      t("buying.review", { defaultValue: "Review" }),
-      t("buying.reviewBody", {
-        defaultValue: "Check the order and accept its terms.",
-      }),
-    ],
-    [
-      t("buying.pay", { defaultValue: "Pay" }),
-      t("buying.payBody", {
-        defaultValue: "Pay from your wallet. Top up if you need to.",
-      }),
-    ],
-  ];
   return (
     <section className="home-section" aria-labelledby="home-buying">
       <div className="wrap home-stack">
         <h2 id="home-buying">
           {t("buying.title", { defaultValue: "How buying works" })}
         </h2>
-        <ol className="home-grid home-steps">
-          {steps.map(([title, body], index) => (
-            <li className="ui-card" key={title}>
-              <span className="home-step" aria-hidden="true">
-                {index + 1}
-              </span>
-              <h3 className="home-h3">{title}</h3>
-              <p className="home-muted">{body}</p>
-            </li>
-          ))}
-        </ol>
+        <BuyingSteps />
         <p className="home-links">
           <Link className="btn" data-variant="text" to="/terms">
             {t("buying.paymentTerms", { defaultValue: "Payment terms" })}
@@ -660,9 +623,6 @@ function SellBanner({
   );
 }
 
-/** The default questions (the canvas's four); published ones replace them. */
-const defaultFaqKeys = ["pay", "signIn", "booster", "games"] as const;
-
 function HomeQuestions({
   content,
   defaultContent,
@@ -672,36 +632,7 @@ function HomeQuestions({
   defaultContent: boolean;
   games: readonly Game[];
 }) {
-  const { t, locale } = useI18n("home");
-  const [open, setOpen] = useState<number | null>(null);
-  // Published home content is authored in English; the defaults are translated.
-  const authored = defaultContent ? undefined : "en";
-  const list = new Intl.ListFormat(locale, { type: "conjunction" });
-  const openNames = games.filter(isOpen).map((game) => game.name);
-  const faqs = content.faqs.slice(0, 8).map((faq, index) => {
-    const key = defaultContent ? defaultFaqKeys.at(index) : undefined;
-    if (!key) return faq;
-    return {
-      question: t(`faq.${key}.question`, { defaultValue: faq.question }),
-      // "Which games are open?" is answered from the games' real states.
-      answer:
-        key === "games"
-          ? openNames.length
-            ? t("faq.games.answerOpen", {
-                defaultValue:
-                  "{{games}} is open now. Every other game shows Not open yet or Paused.",
-                defaultValue_other:
-                  "{{games}} are open now. Every other game shows Not open yet or Paused.",
-                count: openNames.length,
-                games: list.format(openNames),
-              })
-            : t("faq.games.answerNone", {
-                defaultValue:
-                  "No game is open yet. Each game shows Not open yet or Paused.",
-              })
-          : t(`faq.${key}.answer`, { defaultValue: faq.answer }),
-    };
-  });
+  const { t } = useI18n("home");
   // R-036: the 24/7 line only when the published site content says so.
   const around = /24\s*\/\s*7/.test(content.support_hours);
   return (
@@ -720,45 +651,7 @@ function HomeQuestions({
             {t("faq.more", { defaultValue: "More answers in How it works" })}
           </Link>
         </div>
-        <div className="home-faq">
-          {faqs.map((faq, index) => {
-            const expanded = open === index;
-            const id = `home-faq-${String(index)}`;
-            return (
-              <div className="home-faq-item" key={id}>
-                <h3>
-                  <button
-                    type="button"
-                    id={`${id}-trigger`}
-                    className="home-faq-trigger"
-                    aria-expanded={expanded}
-                    aria-controls={id}
-                    onClick={() => {
-                      setOpen(expanded ? null : index);
-                    }}
-                  >
-                    <bdi dir="auto" lang={authored}>
-                      {faq.question}
-                    </bdi>
-                    <span className="home-faq-mark" aria-hidden="true">
-                      <Icon name={expanded ? "minus" : "plus"} />
-                    </span>
-                  </button>
-                </h3>
-                <div
-                  id={id}
-                  role="region"
-                  aria-labelledby={`${id}-trigger`}
-                  hidden={!expanded}
-                >
-                  <p className="home-muted" dir="auto" lang={authored}>
-                    {faq.answer}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <FaqList faqs={useFaqs(content, defaultContent, games)} />
       </div>
     </section>
   );

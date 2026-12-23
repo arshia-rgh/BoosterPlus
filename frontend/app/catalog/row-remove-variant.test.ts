@@ -28,9 +28,15 @@ it.each([
 });
 
 it.each([
-  ["app/news/editor.tsx", "editor.discardAndLeave"],
   ["app/resale/inventory.tsx", "inventory.discardDraftAndLeave"],
   ["app/orders/parts.tsx", "parts.cancelUnpaidOrder"],
 ])("keeps the record-level action in %s red", (path, key) => {
   expect(variantOf(path, key)).toBe("destructive");
+});
+
+it("keeps the article's leave action red, in the shared leave prompt", () => {
+  const source = readFileSync("app/news/editor.tsx", "utf8");
+  const label = source.indexOf('"editor.discardAndLeave"');
+  const tag = source.slice(source.lastIndexOf("<button", label), label);
+  expect(tag).toContain("leave-prompt-leave");
 });

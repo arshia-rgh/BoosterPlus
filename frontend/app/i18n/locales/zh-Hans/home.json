@@ -22,8 +22,7 @@
     "payFromYourPLAYORAWalletAndFollow": "使用PLAYORA钱包付款并实时跟踪订单。",
     "payFromYourPLAYORAWalletTopUp": "使用PLAYORA钱包付款。在NOWPayments安全页面通过加密货币充值。提现以BNB Smart Chain网络上的USDT支付。",
     "paymentTerms": "支付条款",
-    "howPLAYORAWorks": "PLAYORA使用说明",
-    "addYourGameIdAndChoices": "填写游戏 ID 以及决定订单内容的各项选择。"
+    "howPLAYORAWorks": "PLAYORA使用说明"
   },
   "promises": {
     "refundTitle": "全额退款",
@@ -110,7 +109,7 @@
     "news": {
       "title": "资讯",
       "cta": "阅读资讯",
-      "body": "我们所服务游戏的更新说明、强度榜和攻略。"
+      "body": "我们所服务游戏的更新说明、资讯和攻略。"
     },
     "title": "PLAYORA 能为 {{game}} 玩家做什么",
     "leadFour": "四种入口，都通向同样从容的结账流程。",

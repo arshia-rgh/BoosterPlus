@@ -22,8 +22,7 @@
     "payFromYourPLAYORAWalletAndFollow": "Оплатите из кошелька PLAYORA и следите за заказом в реальном времени.",
     "payFromYourPLAYORAWalletTopUp": "Платите из кошелька PLAYORA. Пополняйте его криптовалютой на защищённой странице NOWPayments. При выводе вы получите USDT в сети BNB Smart Chain.",
     "paymentTerms": "Условия оплаты",
-    "howPLAYORAWorks": "Как работает PLAYORA",
-    "addYourGameIdAndChoices": "Укажите игровой ID и параметры, из которых складывается заказ."
+    "howPLAYORAWorks": "Как работает PLAYORA"
   },
   "promises": {
     "refundTitle": "Полный возврат",
@@ -113,7 +112,7 @@
     "news": {
       "title": "Новости",
       "cta": "Читать новости",
-      "body": "Патчноуты, тир-листы и гайды по играм, с которыми мы работаем."
+      "body": "Патчноуты, новости и гайды по играм, с которыми мы работаем."
     },
     "title": "Что PLAYORA делает для игроков {{game}}",
     "leadFour": "Четыре способа начать. Каждый ведёт к одной и той же спокойной оплате.",

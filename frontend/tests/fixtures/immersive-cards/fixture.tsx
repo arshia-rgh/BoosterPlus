@@ -132,7 +132,7 @@ const articles = [
     summary: "Detailed content remains inside this article.",
   },
 }));
-// #115: ?news=N gives N pictured articles, newest first; ?text-led=i drops
+// ?news=N gives N pictured articles, newest first; ?text-led=i drops
 // the cover of article i; ?broken-art=i gives article i a cover that 404s.
 function pictured(search: URLSearchParams) {
   const count = Number(search.get("news"));
@@ -320,7 +320,6 @@ const router = createBrowserRouter([
             loader: () => ({
               article: articles[0],
               related: articles.slice(1),
-              relatedUnavailable: false,
             }),
             element: <NewsArticle />,
           },

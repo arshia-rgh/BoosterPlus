@@ -29,6 +29,12 @@ func articlePromotionTarget(ctx context.Context, c *ent.Client, r Release, p Pro
 	v.Service = "news"
 	v.ArticleID = a.ID
 	v.ArticleSlug = revision.Slug
+	if image, ok := revision.Data["asset"].(string); ok {
+		v.ArticleImage = image
+	}
+	if alt, ok := revision.Data["asset_alt"].(string); ok {
+		v.ArticleImageAlt = alt
+	}
 	v.ReleaseID = revision.ID
 	v.Indicative = false
 	return v, true, nil

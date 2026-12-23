@@ -143,8 +143,10 @@ export function routeNamespaces(pathname: string, portal: Portal): string[] {
     selected = new Map(Object.entries(areas)).get(first) ?? [];
   } else if (!first) {
     selected = ["home", "reviews", "experience", "artwork"];
-  } else if (["terms", "policies", "contact", "how-it-works"].includes(first)) {
+  } else if (["terms", "policies", "contact"].includes(first)) {
     selected = ["site"];
+  } else if (first === "how-it-works") {
+    selected = ["site", "home"];
   } else if (first === "games") {
     const section = parts[2];
     if (section === "news")

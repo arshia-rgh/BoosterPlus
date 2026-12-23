@@ -36,6 +36,13 @@ type View struct {
 	UpdatedAt time.Time      `json:"updated_at"`
 }
 
+// Release is one published version in the staff history. The public View never
+// carries the publisher's name.
+type Release struct {
+	View
+	By string `json:"by"`
+}
+
 // Input binds a draft save or publication to the current working revision.
 type Input struct {
 	Version int            `json:"version"`
@@ -162,9 +169,10 @@ func (s *Store) Save(ctx context.Context, p *identity.Principal, kind string, in
 	return out, err
 }
 
-// History exposes bounded immutable policy/content revisions with no private actor metadata.
-func (s *Store) History(ctx context.Context, p *identity.Principal, kind, after string) (out []View, err error) {
-	out = []View{}
+// History exposes bounded immutable policy/content revisions to staff, with
+// the publisher's staff name and no other account detail.
+func (s *Store) History(ctx context.Context, p *identity.Principal, kind, after string) (out []Release, err error) {
+	out = []Release{}
 	if !validKind(kind) {
 		return out, ErrInvalid
 	}
@@ -183,8 +191,16 @@ func (s *Store) History(ctx context.Context, p *identity.Principal, kind, after 
 		if e != nil {
 			return e
 		}
+		publishers := make([]string, 0, len(rows))
 		for _, v := range rows {
-			out = append(out, View{v.Kind, v.Version, v.ID, v.Label, v.Data, v.CreatedAt})
+			publishers = append(publishers, v.CreatedBy)
+		}
+		names, e := identity.StaffNames(ctx, tx.Client(), publishers...)
+		if e != nil {
+			return e
+		}
+		for _, v := range rows {
+			out = append(out, Release{View{v.Kind, v.Version, v.ID, v.Label, v.Data, v.CreatedAt}, names[v.CreatedBy]})
 		}
 		return nil
 	})

@@ -71,7 +71,7 @@ it("provides canonical published metadata only from the configured origin and ex
       redirect: false,
     },
     related: [],
-    relatedUnavailable: false,
+    offers: null,
     origin: "https://playora.example",
   };
   const meta = articleMeta({ loaderData: data });

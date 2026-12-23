@@ -85,7 +85,7 @@ function Editor() {
 }
 async function choose(container: HTMLElement = document.body) {
   fireEvent.change(
-    within(container).getByLabelText("Choose a replacement image"),
+    within(container).getByLabelText(/^(Choose a replacement|Upload) image$/),
     {
       target: {
         files: [new File(["test"], "image.png", { type: "image/png" })],
@@ -235,6 +235,49 @@ it("moves the pending image with its article block instead of attaching it to an
       screen.getByRole("group", { name: "Block 1 · Image" }),
     ).queryByAltText("Large image preview"),
   ).toBeNull();
+});
+
+it("shows a compact picture slot whose steps appear with a file, and removes the picture", async () => {
+  const cleared = vi.fn();
+  function Slot() {
+    const [value, setValue] = useState(bundled);
+    return (
+      <ArtworkUpload
+        purpose="cover"
+        pathLabel=""
+        pathEntry={false}
+        value={value}
+        change={setValue}
+        slot={{
+          empty: "Cover image",
+          removeName: "Remove cover image",
+          remove: () => {
+            cleared();
+            setValue("");
+          },
+        }}
+      />
+    );
+  }
+  render(<Slot />);
+  expect(screen.getByLabelText("Replace image")).toHaveAccessibleDescription(
+    "PNG, JPG or WebP, up to 4 MB.",
+  );
+  expect(screen.queryByText(/Uploads stay private/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Remove cover image" }));
+  expect(cleared).toHaveBeenCalledOnce();
+  const input = screen.getByLabelText("Upload image");
+  expect(input).toHaveFocus();
+  expect(
+    screen.queryByRole("button", { name: "Remove cover image" }),
+  ).toBeNull();
+  await choose();
+  expect(screen.getByText(/Uploads stay private/)).toBeVisible();
+  expect(screen.getByLabelText("Horizontal focal point")).toHaveFocus();
+  expect(screen.queryByText("Cover image")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel replacement" }));
+  expect(screen.getByText("Cover image")).toBeVisible();
+  expect(input).toHaveFocus();
 });
 
 it("sends nothing when another administrator has signed in (#862)", async () => {

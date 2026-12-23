@@ -2,7 +2,7 @@ import { productStateLabel } from "./labels";
 import { useI18n } from "../i18n/provider";
 import { ActionFields, requireText } from "../ui/action-fields";
 import { DiscountBadges, RowDiscountBadge } from "../discounts/discount-row";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Link,
   useBlocker,
@@ -22,6 +22,7 @@ import {
 import { PriceBadges, PriceChecks } from "./price-alerts";
 import { localDateTime } from "../ui/data-table";
 import { Dialog } from "../ui/primitives/dialog";
+import { useWide } from "../admin/use-wide";
 import { RegionError } from "../ui/feedback";
 import { GameTag } from "../ui/primitives/surfaces";
 import { Icon } from "../ui/icon";
@@ -69,26 +70,6 @@ export function NewProductLink({ secondary = false }: { secondary?: boolean }) {
   );
 }
 
-// R-088: no modal create dialog below 768, even from ?new=1. A modal would make
-// the page inert while the shell's CSS hides every data-edit-entry. The list
-// is not an editor path, so the shell's editor lock is off here.
-const wideQuery = "(width >= 768px)";
-function useWide() {
-  return useSyncExternalStore(
-    (change) => {
-      if (typeof window.matchMedia !== "function") return () => undefined;
-      const query = window.matchMedia(wideQuery);
-      query.addEventListener("change", change);
-      return () => {
-        query.removeEventListener("change", change);
-      };
-    },
-    () =>
-      typeof window.matchMedia !== "function" ||
-      window.matchMedia(wideQuery).matches,
-    () => true,
-  );
-}
 export function ShopProducts() {
   const { t } = useI18n("shop");
   const [params, setParams] = useSearchParams();

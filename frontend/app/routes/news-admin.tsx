@@ -19,6 +19,7 @@ export default function Page() {
       title={t("newsAdmin.news", { defaultValue: "News" })}
       capability="admin"
       action={<NewArticleLink />}
+      afterSlot
     >
       <Articles />
     </Identity>

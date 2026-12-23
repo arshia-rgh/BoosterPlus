@@ -1,16 +1,19 @@
 import { useI18n } from "../i18n/provider";
-import { Anchor } from "../portal-router";
+import { Anchor, useNavigate } from "../portal-router";
+import { Icon } from "../ui/icon";
+import { Note } from "../ui/note";
 import type { loadTerms } from "./loaders.server";
-import PolicyText from "./policy-text";
+import PolicyText, { PolicyContents, policyHeadings } from "./policy-text";
 import { Trans } from "react-i18next";
-import "./public-info.css";
+import "../ui/primitives/surfaces.css";
+import "./policy-page.css";
 
 type Terms = Awaited<ReturnType<typeof loadTerms>>;
 
 /**
- * Terms and policies (04 §11, DESIGN §7.4 Reading): version and date at the
- * top with Print, the document list and a sticky contents list in three
- * columns at 1024 and up ("Contents" disclosure below), and a 68ch body.
+ * Terms and policies (card #563, the canvas Terms board): one card with every
+ * document and the open one's clauses, beside the text at up to 760 px with
+ * its version and Print. The published words are never changed here.
  */
 export default function PolicyDocument({
   data,
@@ -22,24 +25,92 @@ export default function PolicyDocument({
   kind?: string;
 }) {
   const { t, i18n, formatDate } = useI18n("site");
+  const { t: catalog } = useI18n("catalog");
+  const navigate = useNavigate();
   const chosen = data.sections.find((section) => section.kind === kind);
   const updated = data.date ? formatDate(data.date) : "";
   const versionQuery = requestedVersion
     ? `?version=${encodeURIComponent(requestedVersion)}`
     : "";
+  const text = chosen?.text ?? data.text;
+  const prefix = chosen ? `policy-${chosen.kind}-clause` : "account-clause";
+  const accountTerms = t("policyDocument.accountTerms", {
+    defaultValue: "Account terms",
+  });
+  const title = t("policyDocument.termsAndPolicies", {
+    defaultValue: "Terms and policies",
+  });
+  const documents = [
+    { kind: "", name: accountTerms, href: `/terms${versionQuery}` },
+    ...data.sections.map((section) => ({
+      kind: section.kind,
+      name: section.title,
+      href: `/policies/${section.kind}${versionQuery}`,
+    })),
+  ];
+  const several = data.sections.length > 0;
+  const clauses = policyHeadings(text, prefix);
   return (
-    <main
-      id="main"
-      className="page public-info policy-page"
-      data-register="ledger"
-    >
-      <title>{`${chosen?.title ?? t("policyDocument.accountTerms", { defaultValue: "Account terms" })} — PLAYORA`}</title>
-      <header className="policy-header">
-        <p className="reading-label">
-          {t("policyDocument.termsAndPolicies", {
-            defaultValue: "Terms and policies",
+    <main id="main" className="wrap policy-page" data-register="ledger">
+      <title>{`${chosen?.title ?? accountTerms} — PLAYORA`}</title>
+      {(several || clauses.length > 1) && (
+        <aside className="ui-card policy-aside" data-tight>
+          {several && (
+            <div className="policy-documents">
+              <span className="policy-side-title" aria-hidden="true">
+                {title}
+              </span>
+              <nav aria-label={title}>
+                <ul className="policy-side">
+                  {documents.map((item) => (
+                    <li key={item.kind}>
+                      <Anchor
+                        href={item.href}
+                        aria-current={item.kind === kind ? "page" : undefined}
+                      >
+                        <bdi dir="auto">{item.name}</bdi>
+                      </Anchor>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+              <div className="ui-field policy-picker">
+                <label htmlFor="policy-document">
+                  {t("policyDocument.document", { defaultValue: "Document" })}
+                </label>
+                <select
+                  id="policy-document"
+                  value={kind}
+                  onChange={(event) => {
+                    const next = documents.find(
+                      (item) => item.kind === event.target.value,
+                    );
+                    if (next) void navigate(next.href);
+                  }}
+                >
+                  {documents.map((item) => (
+                    <option key={item.kind} value={item.kind}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
+          {clauses.length > 1 && <PolicyContents headings={clauses} />}
+        </aside>
+      )}
+      <article className="policy-article">
+        <nav
+          className="policy-crumbs"
+          aria-label={catalog("detailBreadcrumb.breadcrumb", {
+            defaultValue: "Breadcrumb",
           })}
-        </p>
+        >
+          <Anchor href={`/terms${versionQuery}`}>{title}</Anchor>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{chosen?.title ?? accountTerms}</span>
+        </nav>
         <h1>
           {chosen?.title ??
             (data.preview
@@ -53,10 +124,13 @@ export default function PolicyDocument({
         <div className="policy-meta">
           <p>
             <span>
-              {t("policyDocument.version", {
-                defaultValue: "Version: {{version}}",
-                version: data.version,
-              })}
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="policyDocument.version"
+                defaults="Version: <version/>"
+                components={{ version: <bdi dir="ltr">{data.version}</bdi> }}
+              />
             </span>
             {updated && (
               <span>
@@ -74,77 +148,49 @@ export default function PolicyDocument({
           </p>
           <button
             className="btn"
-            data-variant="secondary"
+            data-variant="quiet"
+            data-size="sm"
             type="button"
             onClick={() => {
               window.print();
             }}
           >
+            <Icon name="article" />
             {t("policyDocument.printThisPolicy", {
               defaultValue: "Print this policy",
             })}
           </button>
         </div>
         {requestedVersion && (
-          <p className="policy-version">
-            <Trans
-              i18n={i18n}
-              t={t}
-              i18nKey="policyDocument.requestedVersion"
-              defaults="You are reading the requested agreement version. <current>Read the current published version</current>. Your accepted agreement is not changed by viewing a newer version."
-              components={{
-                current: (
-                  <Anchor href={kind ? `/policies/${kind}` : "/terms"} />
-                ),
-              }}
-            />
-          </p>
+          <Note tone="info">
+            {t("policyDocument.olderVersion", {
+              defaultValue:
+                "You are reading an older version. A newer version doesn’t change an agreement you already accepted.",
+            })}
+            <Anchor
+              className="ui-link policy-current"
+              href={kind ? `/policies/${kind}` : "/terms"}
+            >
+              {t("policyDocument.readTheCurrentVersion", {
+                defaultValue: "Read the current version",
+              })}
+            </Anchor>
+          </Note>
         )}
-      </header>
-      {data.sections.length > 0 && (
-        <nav
-          aria-label={t("policyDocument.policyContents", {
-            defaultValue: "Policy contents",
-          })}
-          className="policy-contents"
-        >
-          <Anchor
-            href={`/terms${versionQuery}`}
-            aria-current={!kind ? "page" : undefined}
-          >
-            {t("policyDocument.accountTerms", {
-              defaultValue: "Account terms",
+        <PolicyText text={text} prefix={prefix} />
+        <footer className="policy-footer">
+          <Anchor className="btn" data-variant="secondary" href="/privacy">
+            {t("policyDocument.yourDataAndPrivacy", {
+              defaultValue: "Your data and privacy",
             })}
           </Anchor>
-          {data.sections.map((section) => (
-            <Anchor
-              key={section.kind}
-              href={`/policies/${section.kind}${versionQuery}`}
-              aria-current={section.kind === kind ? "page" : undefined}
-            >
-              {section.title}
-            </Anchor>
-          ))}
-        </nav>
-      )}
-      {chosen ? (
-        <PolicyText
-          text={chosen.text}
-          prefix={`policy-${chosen.kind}-clause`}
-        />
-      ) : (
-        <PolicyText text={data.text} prefix="account-clause" />
-      )}
-      <footer className="policy-footer">
-        <Anchor href="/privacy">
-          {t("policyDocument.yourDataAndPrivacy", {
-            defaultValue: "Your data and privacy",
-          })}
-        </Anchor>
-        <Anchor href="/contact">
-          {t("policyDocument.askAQuestion", { defaultValue: "Ask a question" })}
-        </Anchor>
-      </footer>
+          <Anchor className="btn" data-variant="quiet" href="/contact">
+            {t("policyDocument.askAQuestion", {
+              defaultValue: "Ask a question",
+            })}
+          </Anchor>
+        </footer>
+      </article>
     </main>
   );
 }

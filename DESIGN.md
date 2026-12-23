@@ -96,7 +96,7 @@ motion:
 
 | Source | What it holds | Version read for this file |
 |---|---|---|
-| Canvas **PLAYORA redesign**, <https://claude.ai/artifact/VQYaFaqtKLV4UHpENpEwCN> | Every page and flow: 107 pages, each as a desktop (1440 px), tablet (768 px) and phone (390 px) board, plus the flows map, shared states and the colour-and-motion board. Press Play on a board to use it; dashed "Board state" strips are design-only switches. | `1798027779-074d` |
+| Canvas **PLAYORA redesign**, <https://claude.ai/artifact/VQYaFaqtKLV4UHpENpEwCN> | Every page and flow: 107 pages, each as a desktop (1440 px), tablet (768 px) and phone (390 px) board, plus the flows map, shared states and the colour-and-motion board. Press Play on a board to use it; dashed "Board state" strips are design-only switches. | `1798050637-c8fc` |
 | Design system **PLAYORA**, <https://claude.ai/artifact/7Tdq4h12Hw8rcxpRHAPYDK> | **The source of tokens and components**: `tokens.json`, the component previews and `components/bundle.css` (the rules the canvas is drawn with, class names on a `.pl` root), the logos, the game art index and its README. | `1797999972-61a5` |
 
 Prices, balances, names, counts and terms on the canvas are placeholders in brackets (`USD [PRICE]`, `[COUNT]`, `[Booster name]`). They are never figures to ship: every amount, count, state and promise comes from application data or is not shown (§13.1).
@@ -1097,7 +1097,7 @@ The one list of open owner decisions (it replaces version 2's §15.2, the open i
 
 ## Appendix — sources
 
-- The canvas **PLAYORA redesign**, version `1798027779-074d`, and the **PLAYORA design-system artifact**, version `1797999972-61a5` (§0).
+- The canvas **PLAYORA redesign**, version `1798050637-c8fc`, and the **PLAYORA design-system artifact**, version `1797999972-61a5` (§0).
 - Version 2 of this file, Direction C (27 November 2026): `git show ab38fc79:DESIGN.md`. Version 1: [review-2026-11-15/retired/DESIGN-2026-11-15.md](docs/redesign/review-2026-11-15/retired/DESIGN-2026-11-15.md).
 - Invariants: [00-audit.md](docs/redesign/00-audit.md) §5. Process: [DESIGN_CHANGE_GATE.md](docs/redesign/DESIGN_CHANGE_GATE.md); owner decisions and releases in [AGENTS.md](AGENTS.md); the card for this version: #554.
 - Owner and review records of version 2: [owner-answers.md](docs/redesign/review-2026-11-15/owner-answers.md), [owner-decisions.md](docs/redesign/review-2026-11-15/owner-decisions.md), [register.md](docs/redesign/review-2026-11-15/register.md).

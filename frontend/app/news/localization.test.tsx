@@ -43,7 +43,7 @@ it.each(SUPPORTED_LOCALES)(
       </I18nProvider>,
     );
     expect(
-      screen.getByRole("heading", {
+      screen.getByRole("navigation", {
         name: expected.get(locale) ?? "Missing locale",
       }),
     ).toBeInTheDocument();

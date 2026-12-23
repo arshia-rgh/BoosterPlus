@@ -10,7 +10,7 @@ import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
 import { EntryProgress, Form, Text } from "./identity";
 
-it("keeps the default submit after fields and places one opted-in submit before them with the same pending lock", async () => {
+it("puts the submit after the fields, and in one row with its other actions when it has some, with the same pending lock", async () => {
   let finish: (() => void) | undefined;
   const submit = vi.fn(
     () =>
@@ -32,7 +32,11 @@ it("keeps the default submit after fields and places one opted-in submit before 
   ).toBeTruthy();
   rerender(
     <MemoryRouter>
-      <Form title="Save sample" submit={submit} submitPosition="start">
+      <Form
+        title="Save sample"
+        submit={submit}
+        actions={<button type="button">Check sample</button>}
+      >
         <Text name="note" label="Note" defaultValue="Retained note" />
       </Form>
     </MemoryRouter>,
@@ -41,11 +45,8 @@ it("keeps the default submit after fields and places one opted-in submit before 
     1,
   );
   expect(
-    screen
-      .getByRole("button", { name: "Save sample" })
-      .compareDocumentPosition(screen.getByLabelText("Note")) &
-      Node.DOCUMENT_POSITION_FOLLOWING,
-  ).toBeTruthy();
+    screen.getByRole("button", { name: "Check sample" }).closest(".submit-row"),
+  ).toContainElement(screen.getByRole("button", { name: "Save sample" }));
   fireEvent.click(screen.getByRole("button", { name: "Save sample" }));
   expect(screen.getByLabelText("Note")).toBeDisabled();
   const form = screen.getByLabelText("Note").closest("form");
@@ -67,7 +68,6 @@ it("reveals a hidden invalid section before focusing without submitting or losin
       <Form
         title="Save grouped sample"
         submit={submit}
-        submitPosition="start"
         revealField={() => {
           setHidden(false);
         }}

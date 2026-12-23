@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
-	"github.com/arshia-rgh/BoosterPlus/backend/ent/user"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 )
 
@@ -201,20 +200,5 @@ func staffNames(ctx context.Context, db *ent.Client, rows []WalletWithdrawal) (m
 			ids = append(ids, row.ClaimedBy)
 		}
 	}
-	out := map[string]string{}
-	if len(ids) == 0 {
-		return out, nil
-	}
-	users, err := db.User.Query().Where(user.IDIn(ids...)).Select(user.FieldID, user.FieldDisplayName, user.FieldStaffAlias).All(ctx)
-	if err != nil {
-		return nil, err
-	}
-	for _, row := range users {
-		name := strings.Join(strings.Fields(row.StaffAlias), " ")
-		if name == "" {
-			name = strings.Join(strings.Fields(row.DisplayName), " ")
-		}
-		out[row.ID] = name
-	}
-	return out, nil
+	return identity.StaffNames(ctx, db, ids...)
 }

@@ -8,6 +8,8 @@ import {
   type ReactNode,
 } from "react";
 import { focusValidationTarget } from "../ui/form-validation";
+import { tabRow } from "../ui/primitives/tabs";
+import "../admin/staff-page.css";
 import "./home-editor.css";
 
 export const homeSections = [
@@ -71,45 +73,29 @@ export function HomeSectionNavigation({
 }) {
   const { t } = useI18n("site");
   return (
-    <div className="home-section-navigation" data-content-navigation>
-      <label className="home-section-select">
-        {t("homeEditor.homepageSection", { defaultValue: "Homepage section" })}
-        <select
-          value={navigation.section}
-          onChange={(event) => {
-            const section = homeSections.find(
-              ([key]) => key === event.target.value,
-            )?.[0];
-            if (section) navigation.choose(section);
+    <nav
+      ref={tabRow}
+      className="staff-tabs"
+      data-content-navigation
+      aria-label={t("homeEditor.homepageEditingSections", {
+        defaultValue: "Homepage editing sections",
+      })}
+    >
+      {homeSections.map(([key, label]) => (
+        <button
+          key={key}
+          type="button"
+          className="staff-tab"
+          aria-current={navigation.section === key ? "page" : undefined}
+          aria-controls={`${navigation.id}-${key}`}
+          onClick={() => {
+            navigation.choose(key);
           }}
         >
-          {homeSections.map(([key, label]) => (
-            <option key={key} value={key}>
-              {t(`homeEditor.sections.${key}`, { defaultValue: label })}
-            </option>
-          ))}
-        </select>
-      </label>
-      <nav
-        aria-label={t("homeEditor.homepageEditingSections", {
-          defaultValue: "Homepage editing sections",
-        })}
-      >
-        {homeSections.map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            aria-current={navigation.section === key ? "page" : undefined}
-            aria-controls={`${navigation.id}-${key}`}
-            onClick={() => {
-              navigation.choose(key);
-            }}
-          >
-            {t(`homeEditor.sections.${key}`, { defaultValue: label })}
-          </button>
-        ))}
-      </nav>
-    </div>
+          {t(`homeEditor.sections.${key}`, { defaultValue: label })}
+        </button>
+      ))}
+    </nav>
   );
 }
 
@@ -117,12 +103,10 @@ export function HomeSectionPanel({
   section,
   navigation,
   children,
-  heading = true,
 }: {
   section: HomeSection;
   navigation: HomeNavigation;
   children: ReactNode;
-  heading?: boolean;
 }) {
   const { t } = useI18n("site");
   const title = t(`homeEditor.sections.${section}`, {
@@ -131,13 +115,12 @@ export function HomeSectionPanel({
   return (
     <section
       id={`${navigation.id}-${section}`}
-      className="home-section-panel"
+      className="content-fields"
       data-home-section={section}
       hidden={navigation.section !== section}
       tabIndex={-1}
       aria-label={title}
     >
-      {heading && <h3>{title}</h3>}
       {children}
     </section>
   );

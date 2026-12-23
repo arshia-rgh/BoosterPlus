@@ -69,6 +69,22 @@ func TestAccountFavoritesCriteriaAlertsAndConsent(t *testing.T) {
 	if err != nil || count != 2 {
 		t.Fatal("new matching public release did not notify", err)
 	}
+	fresh, err := f.base.auth.client.AvailabilityDelivery.Query().Where(availabilitydelivery.SubscriptionIDEQ(subscribed.ID), availabilitydelivery.IDNEQ(deliveries[0].ID)).Only(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	opening, err := json.Marshal(map[string]string{"delivery_id": fresh.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mail := &recordingSender{}
+	if err = alerts.EmailHandler(mail)(ctx, jobs.Job{Kind: "availability.email", Payload: opening}); err != nil || len(mail.messages) != 1 {
+		t.Fatal("matching account email", len(mail.messages), err)
+	}
+	// The unsubscribe page says "account alerts": no single package to name.
+	if view, linkErr := alerts.Link(ctx, linkFromMessage(t, mail.messages[0]), false); linkErr != nil || !view.Current || !view.Accounts || view.Label != "" {
+		t.Fatal("account alert link", view, linkErr)
+	}
 	late, err := alerts.Subscribe(ctx, f.base.other, input)
 	if err != nil {
 		t.Fatal(err)

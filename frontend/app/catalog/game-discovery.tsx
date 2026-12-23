@@ -12,6 +12,7 @@ import {
   discoveryViewSchema,
   type DiscoveryView,
   type ServiceKind,
+  promotionHref,
   serviceLabel,
 } from "./public-discovery";
 import { endLabel, relativeEnd, useFeaturedClock } from "./featured-time";
@@ -99,9 +100,7 @@ function AvailableGameDiscovery({
     ) ?? [];
   // F-09: a service page's "… highlights" repeat items its own list shows,
   // so a single one is left out; the hub's featured row shows any count.
-  // News is the exception (card #641): the hub leaves news out, so the News
-  // tab is the only place a single featured article is shown.
-  const shown = offers.length > (selected && selected !== "news" ? 1 : 0);
+  const shown = offers.length > (selected ? 1 : 0);
   return (
     <>
       <div className="game-post-statistics">
@@ -132,20 +131,6 @@ function AvailableGameDiscovery({
               <ul className="featured-row-grid plate-grid">
                 {offers.map((offer) => {
                   const news = offer.target === "news";
-                  const query = new URLSearchParams();
-                  if (offer.variant) query.set("variant", offer.variant);
-                  if (offer.quantity)
-                    query.set("quantity", String(offer.quantity));
-                  if (offer.coupon_code) query.set("coupon", offer.coupon_code);
-                  const search = query.size ? `?${query.toString()}` : "";
-                  const target =
-                    offer.target === "package"
-                      ? `/games/${release.slug}/packages/${encodeURIComponent(offer.package ?? "")}${search}`
-                      : news
-                        ? `/games/${release.slug}/news/${encodeURIComponent(offer.article_slug ?? "")}`
-                        : offer.target === "shop"
-                          ? `/games/${release.slug}/shop/${encodeURIComponent(offer.product_id ?? "")}${search}`
-                          : `/games/${release.slug}/accounts/${encodeURIComponent(offer.listing_id ?? "")}`;
                   const left = offer.ends_at
                     ? relativeEnd(offer.ends_at, now)
                     : null;
@@ -157,7 +142,7 @@ function AvailableGameDiscovery({
                           <Link
                             preventScrollReset
                             className="featured-row-link"
-                            to={target}
+                            to={promotionHref(release.slug, offer)}
                           >
                             {offer.title}
                           </Link>

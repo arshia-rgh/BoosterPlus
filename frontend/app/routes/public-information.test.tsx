@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import Policy, { loader as policyLoader } from "./policy";
 import Information, { loader as infoLoader } from "./how-it-works";
@@ -48,16 +49,20 @@ it("reads only published policy sections and preserves requested version navigat
     ),
     params: { kind: "privacy" },
   });
-  render(<Policy loaderData={data} />);
+  render(<Policy loaderData={data} />, { wrapper: MemoryRouter });
   expect(screen.getByRole("heading", { name: "Privacy policy" })).toBeVisible();
+  const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
+  expect(crumbs).toHaveTextContent("Terms and policies/Privacy policy");
   // Version and the release's own date sit at the top (04 §11).
-  expect(screen.getByText("Version: approved-v2")).toBeVisible();
+  expect(screen.getByText("approved-v2").parentElement).toHaveTextContent(
+    "Version: approved-v2",
+  );
   expect(screen.getByText("28 Sep")).toHaveAttribute(
     "datetime",
     "2026-09-28T00:00:00Z",
   );
   expect(
-    screen.getByRole("link", { name: "Read the current published version" }),
+    screen.getByRole("link", { name: "Read the current version" }),
   ).toHaveAttribute("href", "/policies/privacy");
   expect(screen.getByRole("link", { name: "Account terms" })).toHaveAttribute(
     "href",
@@ -80,51 +85,78 @@ it("reads only published policy sections and preserves requested version navigat
     }),
   ).rejects.toMatchObject({ status: 404 });
 });
-it("explains current service flows and shows contact details only when configured", async () => {
-  reply({
-    kind: "home",
-    version: 1,
-    release_id: "home",
-    label: "home-v1",
-    data: defaultHome,
-    updated_at: "2026-09-28T00:00:00Z",
-  });
+const home = {
+  kind: "home",
+  version: 1,
+  release_id: "home",
+  label: "home-v1",
+  data: defaultHome,
+  updated_at: "2026-09-28T00:00:00Z",
+};
+it("explains buying with the home page's steps, the services and the questions", async () => {
+  reply({ ...home, release_id: "" });
   const data = await infoLoader();
-  const view = render(<Information loaderData={data} />);
+  // The catalog reply is not a listing, so the page shows without its games.
+  expect(data).toMatchObject({ defaultContent: true, catalog: null });
+  const view = render(<Information loaderData={data} />, {
+    wrapper: MemoryRouter,
+  });
   expect(
     screen.getByRole("heading", { name: "How PLAYORA works" }),
   ).toBeVisible();
-  // R-074: the home page's four-step track first, then two-column rows,
-  // with sentences as paragraphs rather than bullets.
-  const track = view.container.querySelector("ol[data-step-track]");
   expect(
-    [...(track?.querySelectorAll("h3") ?? [])].map((h) => h.textContent),
-  ).toEqual(["Choose", "Details", "Review", "Pay"]);
-  expect(
-    [...view.container.querySelectorAll(".info-row h2")].map(
+    [...view.container.querySelectorAll(".home-steps h3")].map(
       (h) => h.textContent,
     ),
-  ).toEqual(["Paying", "Safety", "Refunds", "Selling"]);
-  expect(view.container.querySelector(".info-row ul")).toBeNull();
+  ).toEqual(["Choose", "Details", "Review", "Pay"]);
+  // Nobody is in a purchase here, so no step is the current one (#606).
+  expect(view.container.querySelector("[aria-current='step']")).toBeNull();
   expect(
-    track?.compareDocumentPosition(
-      view.container.querySelector(".info-rows") as Node,
+    [...view.container.querySelectorAll(".how-services h3")].map(
+      (h) => h.textContent,
     ),
-  ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-  expect(screen.queryByText(/Support hours:/)).not.toBeInTheDocument();
-  view.rerender(
-    <Information
-      loaderData={{
-        ...data,
-        contact_email: "support@example.test",
-        support_hours: "Published fixture hours",
-      }}
-    />,
+  ).toEqual(["Boosting", "Shop", "Accounts", "News"]);
+  expect(view.container.querySelector(".how-services img")).toBeNull();
+  // The first question is open; refunds and selling keep today's words.
+  expect(screen.getByRole("button", { name: "How do I pay?" })).toHaveAttribute(
+    "aria-expanded",
+    "true",
   );
-  expect(
-    screen.getByRole("link", { name: "support@example.test" }),
-  ).toHaveAttribute("href", "mailto:support@example.test");
-  expect(screen.getByText(/Published fixture hours/)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "How do refunds work?" }));
+  expect(screen.getByText(/use Help on the order/)).toBeVisible();
+  fireEvent.click(
+    screen.getByRole("button", { name: "How do I sell my account?" }),
+  );
+  expect(screen.getByText(/starts with a private review/)).toBeVisible();
+  expect(screen.getByRole("link", { name: "Contact PLAYORA" })).toHaveAttribute(
+    "href",
+    "/contact",
+  );
+});
+it("shows published service introductions and questions in place of ours", async () => {
+  const introductions = ["boost", "accounts", "shop", "payment", "news"].map(
+    (kind) => ({
+      kind,
+      title: `Published ${kind}`,
+      description: `Published ${kind} text`,
+    }),
+  );
+  reply({
+    ...home,
+    data: {
+      ...defaultHome,
+      introductions,
+      faqs: [{ question: "Published question?", answer: "Published answer." }],
+    },
+  });
+  render(<Information loaderData={await infoLoader()} />, {
+    wrapper: MemoryRouter,
+  });
+  expect(screen.getByText("Published boost text")).toBeVisible();
+  // The board draws four services; "payment" is not one of them.
+  expect(screen.queryByText("Published payment text")).toBeNull();
+  expect(screen.getByText("Published answer.")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "How do I pay?" })).toBeNull();
 });
 it("labels requested agreement versions without inventing effective dates", () => {
   render(
@@ -137,8 +169,9 @@ it("labels requested agreement versions without inventing effective dates", () =
       }}
       requestedVersion="v1"
     />,
+    { wrapper: MemoryRouter },
   );
   expect(
-    screen.getByRole("link", { name: "Read the current published version" }),
+    screen.getByRole("link", { name: "Read the current version" }),
   ).toHaveAttribute("href", "/terms");
 });

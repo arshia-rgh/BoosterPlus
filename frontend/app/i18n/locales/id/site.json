@@ -4,18 +4,16 @@
     "messageUs": "Kirim pesan kepada kami",
     "email": "Email",
     "backToPLAYORA": "Kembali ke PLAYORA",
-    "aQuestionBeforeYouStartHelpWith": "Pertanyaan sebelum memulai, bantuan pesanan, atau masalah saat masuk.",
     "supportHours": "Jam dukungan: {{hours}}",
-    "orderQuestionsSharedProofAndRepliesFrom": "Pertanyaan pesanan, bukti yang dibagikan, dan balasan tim tersimpan bersama dalam pesan pribadi Anda.",
     "goToYourMessages": "Buka pesan Anda",
-    "ifYouReNotSignedInYouLlSign": "Jika Anda perlu masuk, halaman pesan akan terbuka setelahnya.",
     "otherWays": "Cara lainnya",
     "openChannel": "Buka PLAYORA di {{name}} (terbuka di tab baru)",
-    "opensInANewTab": "Terbuka di tab baru",
     "linkNotAvailableYet": "Tautan belum tersedia",
     "canTSignIn": "Tidak bisa masuk?",
-    "emailUsWithAShortDescriptionOf": "Kirim email dengan uraian singkat masalah, dari email akun Anda jika memungkinkan. Jangan sertakan kata sandi, kode autentikator, atau kode pemulihan.",
-    "emailForAccountAccess": "Email untuk akses akun"
+    "emailForAccountAccess": "Email untuk akses akun",
+    "chatWithSupport": "Chat dengan dukungan",
+    "fastestWay": "Cara tercepat. Pesan Anda tersimpan bersama akun dan pesanan Anda.",
+    "accountAccessHelp": "Kirim email dari alamat akun Anda dan kami akan membantu Anda masuk kembali. Jangan sertakan kata sandi, kode autentikator, atau kode pemulihan."
   },
   "contentFields": {
     "newQuestion": "Pertanyaan baru",
@@ -66,7 +64,8 @@
     "availabilityEmailIntroduction": "Pengantar email ketersediaan",
     "emailFooter": "Footer email",
     "publishingNewTermsRequiresTheNewVersion": "Setelah ketentuan baru diterbitkan, pengguna harus menyetujuinya saat masuk kembali dan saat menyetujui pesanan baru. Untuk kesepakatan yang sudah ada, versi yang sebelumnya disetujui tetap berlaku.",
-    "approvedAccountTermsAndPrivacyText": "Teks ketentuan akun dan privasi yang disetujui"
+    "approvedAccountTermsAndPrivacyText": "Teks ketentuan akun dan privasi yang disetujui",
+    "scheduledEmailsRemainInEnglish": "Email terjadwal tetap dalam bahasa Inggris."
   },
   "contentLabels": {
     "home": "Beranda",
@@ -195,7 +194,6 @@
     "reviewSavedRevision": "Tinjau revisi tersimpan",
     "unsavedChangesAreNotInThisPreview": "Perubahan yang belum disimpan tidak ada dalam pratinjau ini. Kembali ke Tulis dan simpan terlebih dahulu.",
     "publishThisExactSavedRevision": "Terbitkan persis revisi tersimpan ini",
-    "iReviewedThisSavedContentPreview": "Saya telah meninjau pratinjau konten tersimpan ini",
     "uniquePublishedVersion": "Versi publikasi unik",
     "iReviewedTheCompleteContentAndApprove": "Saya telah meninjau seluruh konten dan menyetujui publikasinya.",
     "publishReviewedContent": "Terbitkan konten yang ditinjau",
@@ -205,8 +203,12 @@
     "nextHistoryPage": "Halaman riwayat berikutnya",
     "contentCouldNotBeRefreshedYourOrdinary": "Konten tidak dapat diperbarui. Draf biasa Anda disimpan dan disembunyikan sampai akses dapat diperiksa.",
     "checkContentAccess": "Periksa akses konten",
-    "unsavedStatus": " · Perubahan belum disimpan",
-    "savedStatus": " · Draf disimpan"
+    "unsavedChanges": "Perubahan belum disimpan",
+    "draftSaved": "Draf disimpan",
+    "saving": "Menyimpan…",
+    "publishing": "Menerbitkan…",
+    "owner": "Pemilik",
+    "versionHint": "Hingga 64 karakter. Gunakan versi yang belum pernah dipakai."
   },
   "homeEditor": {
     "sections": {
@@ -218,47 +220,25 @@
       "story": "Cerita & gambar",
       "featured": "Penawaran unggulan"
     },
-    "homepageSection": "Bagian beranda",
     "homepageEditingSections": "Bagian pengeditan beranda"
   },
   "howItWorks": {
-    "sections": {
-      "selling": {
-        "title": "Penjualan",
-        "lead": "Penjualan akun dimulai dengan tinjauan pribadi oleh tim PLAYORA.",
-        "point1": "Ajukan akun secara pribadi dengan detail dan media yang kami minta.",
-        "point2": "Tim kami meninjaunya dan mengirim penawaran berisi harga, biaya, dan waktu pembayaran.",
-        "point3": "Terima penawaran hanya jika ketentuannya sesuai bagi Anda."
-      },
-      "paying": {
-        "title": "Membayar",
-        "lead": "Anda membayar dalam USD dari dompet PLAYORA.",
-        "point1": "Top up dompet Anda dengan kripto melalui NOWPayments.",
-        "point2": "Setelah top up dikonfirmasi, bayar pesanan dari saldo yang tersedia.",
-        "point3": "Lacak setiap pembayaran di dompet dan ajukan penarikan di sana."
-      },
-      "safety": {
-        "title": "Keamanan",
-        "lead": "Data pribadi tetap terlindungi dari pemesanan hingga pengiriman.",
-        "point1": "Data login game hanya dikirim melalui formulir terlindungi di chat pesanan.",
-        "point2": "Tindakan sensitif meminta Anda mengonfirmasi identitas dengan kode."
-      },
-      "refunds": {
-        "title": "Pengembalian dana",
-        "lead": "Pengembalian dana dan pembayaran kepada penjual mengikuti ketentuan yang disetujui saat pemesanan.",
-        "point1": "Untuk menanyakan pengembalian dana, gunakan Bantuan pada pesanan."
-      }
-    },
     "questions": "Pertanyaan",
     "contactPLAYORA": "Hubungi PLAYORA",
     "howPLAYORAWorksPLAYORA": "Cara kerja — PLAYORA",
     "howPLAYORAWorks": "Cara kerja PLAYORA",
-    "chooseYourGameReviewTheDetailsAnd": "Anda bisa membaca ketentuan setiap layanan sebelum menyetujuinya. Berikut cara membeli, membayar, atau menjual.",
-    "privateQuestions": "Gunakan pesan di akun Anda untuk pertanyaan pesanan yang bersifat pribadi.",
-    "emailLabel": "Email:",
     "chooseYourGame": "Pilih game Anda",
     "termsAndPolicies": "Ketentuan dan kebijakan",
-    "howBuyingWorks": "Cara membeli"
+    "howBuyingWorks": "Cara membeli",
+    "lead": "Pilih yang Anda inginkan, tambahkan detail Anda, tinjau, lalu bayar dari dompet Anda. Setelah itu, ikuti setiap langkah di chat pesanan Anda.",
+    "refunds": {
+      "question": "Bagaimana cara kerja pengembalian dana?",
+      "answer": "Pengembalian dana dan pembayaran kepada penjual mengikuti ketentuan yang disetujui saat pemesanan. Untuk menanyakan pengembalian dana, gunakan Bantuan pada pesanan."
+    },
+    "selling": {
+      "question": "Bagaimana cara menjual akun saya?",
+      "answer": "Penjualan akun dimulai dengan tinjauan pribadi oleh tim PLAYORA. Ajukan akun secara pribadi dengan detail dan media yang kami minta. Tim kami meninjaunya dan mengirim penawaran berisi harga, biaya, dan waktu pembayaran. Terima penawaran hanya jika ketentuannya sesuai bagi Anda."
+    }
   },
   "policyDocument": {
     "updated": "Diperbarui <time/>",
@@ -268,10 +248,12 @@
     "accountTerms": "Ketentuan akun",
     "developmentPreviewAccountTerms": "Ketentuan akun (pratinjau pengembangan)",
     "accountTermsAndPrivacy": "Ketentuan akun dan privasi",
-    "version": "Versi: {{version}}",
+    "version": "Versi: <version/>",
     "printThisPolicy": "Cetak kebijakan ini",
-    "requestedVersion": "Anda sedang membaca versi kesepakatan yang diminta. <current>Baca versi terbitan saat ini</current>. Melihat versi yang lebih baru tidak mengubah kesepakatan yang telah Anda terima.",
-    "policyContents": "Daftar isi kebijakan"
+    "document": "Dokumen",
+    "olderVersion": "Anda membaca versi lama. Versi yang lebih baru tidak mengubah kesepakatan yang telah Anda terima.",
+    "onThisPage": "Di halaman ini",
+    "readTheCurrentVersion": "Baca versi saat ini"
   },
   "policyError": {
     "contactSupport": "Hubungi dukungan",
@@ -285,11 +267,6 @@
     "currentPolicy": "Kebijakan saat ini",
     "allTermsPolicies": "Semua ketentuan & kebijakan"
   },
-  "policyText": {
-    "contentsTitle": "Daftar isi",
-    "jumpToAPolicySection": "Lompat ke bagian kebijakan",
-    "contents_other": "Daftar isi · {{countLabel}} bagian"
-  },
   "validation": {
     "dayRange": "Masukkan bilangan bulat dari 1 hingga 366 hari.",
     "sampleRange": "Masukkan bilangan bulat dari 5 hingga 1.000.000 catatan.",
@@ -302,7 +279,7 @@
     "maximum": "Gunakan maksimal {{maximum, number(useGrouping: false)}} karakter.",
     "sections": "Gunakan maksimal {{maximum, number(useGrouping: false)}} bagian.",
     "option": "Tinjau nilai ini dan pilih opsi yang didukung.",
-    "review": "Tinjau kolom konten di bawah. Perubahan draf Anda masih ada.",
+    "review": "Periksa kolom yang ditandai. Perubahan draf Anda masih ada.",
     "meaningfulRange": "Gunakan {{minimum, number(useGrouping: false)}}–{{maximum, number(useGrouping: false)}} karakter teks bermakna, tanpa karakter kontrol.",
     "characterRange": "Gunakan {{minimum, number(useGrouping: false)}}–{{maximum, number(useGrouping: false)}} karakter, tanpa karakter kontrol.",
     "email": "Masukkan alamat email yang valid, atau biarkan kosong.",
