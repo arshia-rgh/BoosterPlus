@@ -623,6 +623,7 @@ function PortalIdentity({
   const frame = createElement(Frame, {
     session: entry ? null : shown,
     pending: !entry && !session && !failure,
+    failed: !!failure,
     title,
     navigation:
       shown?.user && !entry && portal !== "admin" ? (

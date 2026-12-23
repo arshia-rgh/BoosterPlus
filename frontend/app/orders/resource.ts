@@ -8,7 +8,7 @@ import {
   useState,
 } from "react";
 import type { z } from "../validation";
-import { actionVerifiedEvent, get } from "../identity/api";
+import { actionVerifiedEvent, get, query } from "../identity/api";
 /** A record can wait for its mounted section's initial reads behind one skeleton. */
 export const InitialReadScope = createContext<(() => () => void) | null>(null);
 
@@ -19,6 +19,8 @@ export function useResource<T>(
   path: string,
   schema: z.ZodType<T>,
   initial?: ResourceSeed<T> | null,
+  /** JSON filters that must not appear in the request's address (#846). */
+  body?: string,
 ): {
   data: T | null;
   error: unknown;
@@ -27,7 +29,7 @@ export function useResource<T>(
   requestedAt?: number | undefined;
 } {
   const portal = activePortal();
-  const scopedPath = `${portal}:${path}`;
+  const scopedPath = `${portal}:${path}${body ?? ""}`;
   const [value, setValue] = useState<{
       path: string;
       revision: number;
@@ -49,7 +51,11 @@ export function useResource<T>(
     if (seeded) return;
     let active = true;
     const requestedAt = performance.now();
-    void get(path, schema, portal)
+    void (
+      body === undefined
+        ? get(path, schema, portal)
+        : query(path, body, schema, portal)
+    )
       .then((data) => {
         if (active) {
           setValue({ path: scopedPath, revision, data, requestedAt });
@@ -62,7 +68,7 @@ export function useResource<T>(
     return () => {
       active = false;
     };
-  }, [path, schema, revision, portal, scopedPath, seeded]);
+  }, [path, body, schema, revision, portal, scopedPath, seeded]);
   const reload = useCallback(() => {
     // An explicit retry bypasses this generation only. A subsequent committed
     // loader result for the same URL is authoritative again.
