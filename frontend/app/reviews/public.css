@@ -1,67 +1,70 @@
-/* Public reviews (04 §8.3, DESIGN §6.7 ReviewCard). */
+/* A game's published reviews (canvas board GameReviews, card #572): the
+   rating summary beside one column of review cards. */
 @layer features {
   .reviews-page {
-    display: grid;
-    gap: var(--space-6);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 28px;
     min-inline-size: 0;
-    padding-block-end: var(--space-section);
-  }
-  .reviews-intro,
-  .reviews-notice {
-    max-inline-size: 68ch;
-    margin: 0;
-    color: var(--text-muted);
   }
   .reviews-summary {
-    display: grid;
-    gap: var(--space-2) var(--space-8);
-    padding: var(--card-pad);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    background: var(--surface-1);
+    flex: 1 1 300px;
+    gap: 14px;
+  }
+  .reviews-main {
+    display: flex;
+    flex: 3 1 640px;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+  .reviews-summary h2 {
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    font-stretch: 100%;
+    letter-spacing: 0;
+    line-height: 1.3;
+  }
+  .reviews-summary .reviews-how-title {
+    font-size: var(--fs-small);
+    font-weight: 600;
+    font-stretch: 100%;
+    letter-spacing: 0;
+    line-height: 1.5;
   }
   .reviews-average {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    margin: 0;
-    color: var(--text-muted);
+    align-items: baseline;
+    gap: var(--space-1) 10px;
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
   }
   .reviews-average-number {
     color: var(--text);
+    /* The board draws 44 px; the type scale has no such step. */
     font-size: var(--fs-h1);
     font-weight: 600;
     line-height: 1;
     font-variant-numeric: tabular-nums;
   }
-  .reviews-average .icon {
-    color: var(--text);
-  }
-  .reviews-count {
-    margin: 0;
-    color: var(--text-muted);
-    font-size: var(--fs-small);
-  }
   .reviews-histogram {
     display: grid;
-    gap: var(--space-2);
-    margin: var(--space-2) 0 0;
+    grid-template-columns: minmax(52px, max-content) minmax(0, 1fr) 64px;
+    gap: 14px 10px;
     padding: 0;
     list-style: none;
   }
   .reviews-histogram li {
     display: grid;
-    grid-template-columns: 5.5em minmax(0, 1fr) 3em;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: center;
-    gap: var(--space-3);
     font-size: var(--fs-small);
   }
-  .reviews-histogram-label {
-    color: var(--text-muted);
-  }
   .reviews-histogram-value {
-    text-align: end;
+    color: var(--text-subtle);
     font-variant-numeric: tabular-nums;
   }
   .reviews-histogram progress {
@@ -71,133 +74,140 @@
     border: 0;
     border-radius: var(--radius-pill);
     background: var(--surface-3);
-    color: var(--text-muted);
     overflow: clip;
   }
   .reviews-histogram progress::-webkit-progress-bar {
-    border-radius: var(--radius-pill);
     background: var(--surface-3);
   }
   .reviews-histogram progress::-webkit-progress-value {
     border-radius: var(--radius-pill);
-    background: var(--text-muted);
+    background: linear-gradient(
+      var(--inline-start-fade),
+      var(--rank-1),
+      var(--action)
+    );
   }
   .reviews-histogram progress::-moz-progress-bar {
     border-radius: var(--radius-pill);
-    background: var(--text-muted);
+    background: linear-gradient(
+      var(--inline-start-fade),
+      var(--rank-1),
+      var(--action)
+    );
   }
-  @media (min-width: 768px) {
-    .reviews-summary {
-      grid-template-columns: auto minmax(0, 1fr);
-      align-items: start;
-    }
-    .reviews-histogram {
-      grid-column: 2;
-      grid-row: 1 / span 2;
-      margin: 0;
-    }
+  .reviews-summary hr {
+    inline-size: 100%;
+    border: 0;
+    border-block-start: 1px solid var(--line);
   }
-  .reviews-empty {
-    margin: 0;
+  .reviews-how {
     color: var(--text-muted);
     font-size: var(--fs-small);
   }
-  .reviews-list {
-    display: grid;
-    gap: var(--space-4);
+  .reviews-policy {
+    border-block-end: 0;
   }
-  @media (min-width: 1024px) {
-    .reviews-list {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-items: start;
-    }
+  .reviews-policy .disclosure-trigger {
+    padding-block: 0;
+    font-size: var(--fs-small);
   }
-  .review-card {
-    display: grid;
-    gap: var(--space-3);
-    min-inline-size: 0;
-    padding: var(--card-pad);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    background: var(--surface-1);
-    overflow-wrap: anywhere;
+  .reviews-policy .disclosure-panel {
+    padding-block-end: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
   }
-  .review-card > p {
+  .reviews-policy .disclosure-panel > p {
     margin: 0;
   }
-  .review-rating {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-weight: 600;
+  .reviews-main > .ui-link {
+    align-self: flex-start;
   }
-  .review-quote {
-    font-size: var(--fs-lead);
-    line-height: 1.6;
+  .reviews-main > .ui-panel-state {
+    margin: 0;
+  }
+  .reviews-main > .ui-panel-state h2 {
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    font-stretch: 100%;
+    letter-spacing: 0;
+    line-height: 1.3;
+  }
+  .reviews-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+  /* The 40 px chip answers touch over 44 px (DESIGN §4.5). */
+  .reviews-filters > .ui-chip {
+    position: relative;
+  }
+  .reviews-filters > .ui-chip::after {
+    position: absolute;
+    inset: -2px 0;
+    content: "";
+  }
+  .review-card {
+    gap: var(--space-3);
+    overflow-wrap: anywhere;
+  }
+  .review-card-head,
+  .reviews-pages {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+  .review-card-head time {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
   }
   .review-feedback {
-    display: grid;
-    gap: var(--space-2);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-5);
     margin: 0;
     font-size: var(--fs-small);
   }
   .review-feedback div {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1) var(--space-2);
+    gap: 0 var(--space-2);
   }
-  .review-feedback dt {
-    color: var(--text-muted);
+  .review-feedback dt,
+  .review-status {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
   }
   .review-feedback dd {
     margin: 0;
+    overflow-wrap: anywhere;
   }
-  .review-status {
-    color: var(--text-muted);
+  .review-meta {
+    color: var(--text-subtle);
     font-size: var(--fs-small);
+  }
+  .review-quote {
+    font-size: var(--fs-body);
+    line-height: 1.5;
   }
   .review-meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1) var(--space-4);
-    color: var(--text-muted);
+    gap: var(--space-1) 10px;
+  }
+  .review-response {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
     font-size: var(--fs-small);
   }
-  .review-meta span {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    color: var(--text);
+  .review-response strong {
+    font-weight: 600;
   }
-  .review-meta .icon {
+  .review-response p {
+    margin: 0;
     color: var(--text-muted);
-  }
-  .review-disclosure {
-    border-block-start: 1px solid var(--line);
-  }
-  .reviews-policy {
-    border-block-end: 1px solid var(--line);
-  }
-  .reviews-pages {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3) var(--space-6);
-  }
-  .reviews-link {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--control-h-md);
-    color: var(--action);
-    font-weight: 500;
-    text-decoration: none;
-  }
-  @media (hover: hover) {
-    .reviews-link:hover {
-      color: var(--action-hover);
-      text-decoration: underline;
-      text-underline-offset: 0.2em;
-    }
   }
 }

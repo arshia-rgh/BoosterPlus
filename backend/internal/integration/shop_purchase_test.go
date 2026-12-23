@@ -89,6 +89,12 @@ func TestShopPurchaseVerifiedEndToEndAndPrivateSnapshot(t *testing.T) {
 	if _, err = store.ChangeDelivery(ctx, f.base.admin, purchase.OrderID, "claim", shop.DeliveryChange{OrderVersion: purchase.OrderVersion, Note: "Unpaid shop delivery must remain blocked."}); err == nil {
 		t.Fatal("unpaid fulfillment")
 	}
+	feedback := reviews.New(f.base.auth.client, f.base.auth.service, nil)
+	// Before completion a policy means that a review will be possible.
+	eligible, err := feedback.ForOrder(ctx, f.base.buyer, purchase.OrderID)
+	if err != nil || eligible.Eligible || eligible.Policy == nil {
+		t.Fatal("unfinished purchase of a reviewed product", err)
+	}
 	attempt := f.start(t, detail)
 	f.issue(t, attempt)
 	if record := f.reconcile(t, f.evidence(t, attempt, "970", "finished", "12.34000001")); record.State != "settled" {
@@ -116,8 +122,7 @@ func TestShopPurchaseVerifiedEndToEndAndPrivateSnapshot(t *testing.T) {
 	if completed.State != "completed" {
 		t.Fatal("completion")
 	}
-	feedback := reviews.New(f.base.auth.client, f.base.auth.service, nil)
-	eligible, err := feedback.ForOrder(ctx, f.base.buyer, purchase.OrderID)
+	eligible, err = feedback.ForOrder(ctx, f.base.buyer, purchase.OrderID)
 	if err != nil || !eligible.Eligible {
 		t.Fatal("reviewed shop purchase should be eligible", err)
 	}
@@ -137,6 +142,13 @@ func TestShopPurchaseVerifiedEndToEndAndPrivateSnapshot(t *testing.T) {
 	eligible, err = feedback.ForOrder(ctx, f.base.buyer, purchase.OrderID)
 	if err != nil || eligible.Eligible {
 		t.Fatal("unconfirmed payment granted review", err)
+	}
+	if _, err = f.base.auth.client.ExecContext(ctx, "UPDATE orders SET shop_snapshot=JSON_SET(shop_snapshot,'$.product.policy.review_enabled',CAST('false' AS JSON)) WHERE id=?", purchase.OrderID); err != nil {
+		t.Fatal(err)
+	}
+	eligible, err = feedback.ForOrder(ctx, f.base.buyer, purchase.OrderID)
+	if err != nil || eligible.Policy != nil {
+		t.Fatal("a product without reviews promised one", err)
 	}
 }
 func TestShopPurchaseCapacityRaceAndRetryMismatch(t *testing.T) {

@@ -3,16 +3,20 @@ package reviews
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/review"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/reviewrevision"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/orders"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/shop"
 )
 
 // ForOrder gives only the buyer their review and live eligibility for another revision.
@@ -24,11 +28,15 @@ func (s *Store) ForOrder(ctx context.Context, p *identity.Principal, id string) 
 		if e != nil {
 			return e
 		}
+		out.Game, out.Title = purchase.GameName, orders.Title(purchase)
 		release, e := released(ctx, tx.Client(), purchase.GameID)
 		if e != nil {
 			return e
 		}
 		out.Policy = policy(release)
+		if purchase.Kind == order.KindShop && !shop.TakesReviews(purchase) {
+			out.Policy = nil // The buyer is never promised a review.
+		}
 		allowed, e := eligible(ctx, tx.Client(), purchase)
 		if e != nil {
 			return e
@@ -45,6 +53,7 @@ func (s *Store) ForOrder(ctx context.Context, p *identity.Principal, id string) 
 		if e != nil {
 			return e
 		}
+		result.Review.Closed = unpublished(row) && !out.Eligible
 		out.Review = &result
 		return nil
 	})
@@ -66,8 +75,14 @@ func (s *Store) Get(ctx context.Context, p *identity.Principal, id string, admin
 		if e != nil {
 			return e
 		}
-		out, e = view(row, admin)
-		return e
+		if admin {
+			out, e = staffView(ctx, tx.Client(), row)
+			return e
+		}
+		if out, e = view(row, false); e != nil {
+			return e
+		}
+		return describePurchases(ctx, tx.Client(), current, []*ent.Review{row}, []*Summary{&out.Review})
 	})
 	return out, err
 }
@@ -104,10 +119,21 @@ func continuation(at time.Time, id string) string {
 	return base64.RawURLEncoding.EncodeToString([]byte(at.Format(time.RFC3339Nano) + "\n" + id))
 }
 
+// changesRequested is the buyer's one filter for hidden and rejected feedback.
+const changesRequested = "changes_requested"
+
+// unpublished reports a moderation decision the buyer may still answer with an edit.
+func unpublished(row *ent.Review) bool {
+	return row.State == review.StateHidden || row.State == review.StateRejected
+}
+
 // List scopes customer histories at SQL and orders the administrator queue by latest activity.
 func (s *Store) List(ctx context.Context, p *identity.Principal, admin bool, after, state string) (Listing, error) {
 	out := Listing{Items: []Summary{}}
-	if state != "" && review.StateValidator(review.State(state)) != nil {
+	states := []review.State{review.State(state)}
+	if state == changesRequested && !admin {
+		states = []review.State{review.StateHidden, review.StateRejected}
+	} else if state != "" && review.StateValidator(review.State(state)) != nil {
 		return out, ErrInvalid
 	}
 	var at time.Time
@@ -123,7 +149,7 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, admin bool, aft
 		out = Listing{Items: []Summary{}}
 		q := tx.Review.Query().Limit(51)
 		if state != "" {
-			q.Where(review.StateEQ(review.State(state)))
+			q.Where(review.StateIn(states...))
 		}
 		if admin {
 			q.Order(ent.Desc(review.FieldUpdatedAt), ent.Desc(review.FieldID))
@@ -152,9 +178,75 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, admin bool, aft
 		for _, row := range rows {
 			out.Items = append(out.Items, summary(row))
 		}
-		return nil
+		if admin {
+			return nil
+		}
+		items := make([]*Summary, 0, len(rows))
+		for i := range out.Items {
+			items = append(items, &out.Items[i])
+		}
+		return describePurchases(ctx, tx.Client(), current, rows, items)
 	})
 	return out, err
+}
+
+// describePurchases adds what only the buyer sees: the purchase's own title, and whether
+// an unpublished review can no longer be edited. rows and items are parallel.
+func describePurchases(ctx context.Context, c *ent.Client, current *identity.Principal, rows []*ent.Review, items []*Summary) error {
+	if len(rows) == 0 {
+		return nil
+	}
+	ids := make([]string, 0, len(rows))
+	for _, row := range rows {
+		ids = append(ids, row.OrderID)
+	}
+	found, e := c.Order.Query().Where(order.IDIn(ids...)).All(ctx)
+	if e != nil {
+		return e
+	}
+	purchases := make(map[string]*ent.Order, len(found))
+	for _, purchase := range found {
+		purchases[purchase.ID] = purchase
+	}
+	open := map[string]bool{} // Whether a game takes reviews, read once.
+	for i, row := range rows {
+		purchase := purchases[row.OrderID]
+		if purchase == nil {
+			continue
+		}
+		items[i].Title = orders.Title(purchase)
+		if unpublished(row) {
+			accepts, known := open[purchase.GameID]
+			if !known {
+				if accepts, e = accepting(ctx, c, current, purchase.GameID); e != nil {
+					return e
+				}
+				open[purchase.GameID] = accepts
+			}
+			if accepts {
+				if accepts, e = eligible(ctx, c, purchase); e != nil {
+					return e
+				}
+			}
+			items[i].Closed = !accepts
+		}
+	}
+	return nil
+}
+
+// accepting is the game's part of ForOrder's eligibility; a game without a published policy takes no new revision.
+func accepting(ctx context.Context, c *ent.Client, current *identity.Principal, gameID string) (bool, error) {
+	if current.User.Role != identity.RoleCustomer {
+		return false, nil
+	}
+	release, e := released(ctx, c, gameID)
+	if errors.Is(e, ErrConflict) {
+		return false, nil
+	}
+	if e != nil {
+		return false, e
+	}
+	return policy(release) != nil, nil
 }
 
 // Revision is owned feedback history; moderation notes remain administrator-only.

@@ -1211,6 +1211,17 @@ describe("a finished order with a review (round 11, J7)", () => {
     expect(said.action).toBeUndefined();
     expect(JSON.stringify(said)).not.toMatch(/leave a review/i);
   });
+  it("asks for nothing when the purchase takes no review", () => {
+    const said = orderClarity(
+      "customer",
+      order({ state: "completed", reviewed: false, reviewable: false }),
+      work({ state: "completed" }),
+      null,
+    );
+    expect(said.headline).toBe("Your order is finished.");
+    expect(said.action).toBeUndefined();
+    expect(JSON.stringify(said)).not.toMatch(/review/i);
+  });
   it("still asks when there is none", () => {
     const said = orderClarity(
       "customer",
@@ -1219,5 +1230,6 @@ describe("a finished order with a review (round 11, J7)", () => {
       null,
     );
     expect(said.action?.label).toBe("Leave a review");
+    expect(said.action?.href).toMatch(/^\/reviews\/new\?order=./);
   });
 });

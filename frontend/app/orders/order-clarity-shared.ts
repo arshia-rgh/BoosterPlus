@@ -78,6 +78,8 @@ export interface ClarityOrder {
   work_unavailable?: boolean | undefined;
   /** Round 11 (J7): a finished order already has a review (not withdrawn). */
   reviewed?: boolean | undefined;
+  /** False when the purchase takes no review: nothing asks for one. */
+  reviewable?: boolean | undefined;
 }
 
 export type ClarityWork = Work | null | undefined;

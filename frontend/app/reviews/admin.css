@@ -1,0 +1,107 @@
+/* AdmReviews and AdmReview (card #572), on the shared staff page parts. */
+@layer features {
+  @media (min-width: 1280px) {
+    .staff-t th[data-w="17"] {
+      inline-size: 17%;
+    }
+  }
+  :is(.review-overview, .review-decision, .review-fields) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+  :is(.review-overview, .review-record)[hidden] {
+    display: none;
+  }
+  :is(.review-lock, .review-fields) {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .review-overview p,
+  .review-section > :is(h2, p) {
+    margin: 0;
+  }
+  .review-fields .field-error {
+    font-size: var(--fs-micro);
+  }
+  .review-fields .catalog-check {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-3);
+    align-content: center;
+    font-size: var(--fs-control);
+  }
+  .review-fields textarea {
+    font-weight: 400;
+  }
+  .review-panel .ui-link {
+    color: var(--text);
+  }
+  :is(.review-queue, .review-record) h2 {
+    font-stretch: 100%;
+    letter-spacing: 0;
+  }
+  .review-decision hr {
+    inline-size: 100%;
+    margin: 0;
+    border: 0;
+    border-block-start: 1px solid var(--line);
+  }
+  .review-panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .review-last-decision {
+    display: grid;
+    gap: var(--space-0-5);
+    padding-block-start: var(--space-2);
+    border-block-start: 1px solid var(--line);
+    font-size: var(--fs-small);
+  }
+  .review-panel-head,
+  .review-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .review-actions {
+    gap: var(--space-3);
+  }
+  .review-outcome {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--fs-small);
+  }
+  .review-outcome[data-empty] {
+    display: none;
+  }
+  .review-outcome .icon {
+    color: var(--action);
+  }
+  .review-history {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .review-history-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+  /* A phone's breadcrumb is already "← Reviews" (DESIGN §6.2). */
+  @media not (min-width: 768px) {
+    .review-back {
+      display: none;
+    }
+  }
+}

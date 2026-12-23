@@ -14,6 +14,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/ordercontract"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/review"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/orders"
 )
 
 var targetKey = regexp.MustCompile(`^[a-z][a-z0-9_]{0,47}$`)
@@ -34,6 +35,8 @@ type PublicReview struct {
 	Response       string     `json:"response"`
 	PolicyContent  string     `json:"policy_content"`
 	PurchaseStatus string     `json:"purchase_status"`
+	PurchaseKind   string     `json:"purchase_kind"`
+	PurchaseName   string     `json:"purchase_name"`
 	PublishedAt    time.Time  `json:"published_at"`
 	UpdatedAt      time.Time  `json:"updated_at"`
 }
@@ -45,6 +48,7 @@ type RatingCount struct {
 }
 
 // Feed contains aggregates and a current page from one repeatable snapshot.
+// A rating filter narrows only the items; the aggregates always count every rating.
 type Feed struct {
 	Game      catalog.Release `json:"game"`
 	Items     []PublicReview  `json:"items"`
@@ -54,10 +58,14 @@ type Feed struct {
 	Histogram []RatingCount   `json:"histogram"`
 }
 
+// ratingFilters are the star groups a visitor can choose.
+var ratingFilters = map[string][]int8{"": nil, "5": {5}, "4": {4}, "3": {3}, "1-2": {1, 2}}
+
 // Public lists moderated feedback without consuming the global private-write authorization fence.
-func (s *Store) Public(ctx context.Context, slug, service, pack, after string) (out Feed, err error) {
+func (s *Store) Public(ctx context.Context, slug, service, pack, rating, after string) (out Feed, err error) {
 	out = Feed{Items: []PublicReview{}, Histogram: []RatingCount{{1, 0}, {2, 0}, {3, 0}, {4, 0}, {5, 0}}}
-	if !gameSlug.MatchString(slug) || service != "" && !targetKey.MatchString(service) || pack != "" && !targetKey.MatchString(pack) {
+	ratings, known := ratingFilters[rating]
+	if !known || !gameSlug.MatchString(slug) || service != "" && !targetKey.MatchString(service) || pack != "" && !targetKey.MatchString(pack) {
 		return out, ErrInvalid
 	}
 	var at time.Time
@@ -108,6 +116,14 @@ func (s *Store) Public(ctx context.Context, slug, service, pack, after string) (
 		out.RatingSum += int(bucket.Rating) * bucket.Count
 		out.Histogram[int(bucket.Rating)-1].Count = bucket.Count
 	}
+	matching := out.Count
+	if ratings != nil {
+		matching = 0
+		for _, value := range ratings {
+			matching += out.Histogram[value-1].Count
+		}
+		base.Where(review.RatingIn(ratings...))
+	}
 	q := base.Clone().Order(ent.Desc(review.FieldPublishedAt), ent.Desc(review.FieldID)).Limit(21)
 	if after != "" {
 		q.Where(review.Or(review.PublishedAtLT(at), review.And(review.PublishedAtEQ(at), review.IDLT(id))))
@@ -117,7 +133,7 @@ func (s *Store) Public(ctx context.Context, slug, service, pack, after string) (
 		return out, err
 	}
 	// Fail closed if a database access-path regression violates the first-page snapshot.
-	if after == "" && len(rows) != min(21, out.Count) {
+	if after == "" && len(rows) != min(21, matching) {
 		return out, ErrConflict
 	}
 	if len(rows) > 20 {
@@ -182,8 +198,36 @@ func publicView(row *ent.Review, purchase *ent.Order, contract *ent.OrderContrac
 		status = "fulfillment_status_updated"
 	}
 	out := PublicReview{ID: row.ID, Rating: int(row.Rating), Body: row.Body, Feedback: []Feedback{}, Response: row.Response, PolicyContent: pinned.Policy.Content, PurchaseStatus: status, PublishedAt: *row.PublishedAt, UpdatedAt: row.UpdatedAt}
+	if purchase != nil {
+		out.PurchaseKind, out.PurchaseName = orders.PublicPurchase(purchase)
+	}
+	references := map[string]catalog.Reference{}
+	for _, reference := range pinned.References {
+		references[reference.Key] = reference
+	}
 	for _, field := range pinned.Policy.Fields {
 		if value, ok := answers[field.Key]; ok {
+			// A choice is stored as its key; people read its label.
+			switch field.Type {
+			case "select", "radio", "rank":
+				value, err = json.Marshal(catalog.DisplayValue(field, value, references))
+			case "multiselect":
+				// A list, so that each language joins it in its own way.
+				var chosen []json.RawMessage
+				if err = json.Unmarshal(value, &chosen); err != nil {
+					return PublicReview{}, err
+				}
+				one := field
+				one.Type = "select"
+				labels := make([]string, len(chosen))
+				for i, choice := range chosen {
+					labels[i] = catalog.DisplayValue(one, choice, references)
+				}
+				value, err = json.Marshal(labels)
+			}
+			if err != nil {
+				return PublicReview{}, err
+			}
 			out.Feedback = append(out.Feedback, Feedback{field.Label, value})
 		}
 	}

@@ -10,8 +10,10 @@ import AxeBuilder from "@axe-core/playwright";
 export async function everySectionAxe(page: Page) {
   const start = page.url();
   // The record's own "… sections" nav; the Messages audience toggle reuses
-  // the class but is a view inside a section.
-  const nav = 'nav.record-sections[aria-label$=" sections"]';
+  // the class but is a view inside a section. Redesigned pages use
+  // `.tabs-list`, and a rebuilt staff record draws `.staff-tabs` in its card.
+  const nav =
+    'nav:is(:is(.record-sections, .tabs-list)[aria-label$=" sections"], .ui-card > .staff-tabs)';
   const links = page.locator(`${nav} a[href]`);
   await expect(links.first(), "record section tabs").toBeAttached();
   const tabs = await links.evaluateAll((links) =>

@@ -42,6 +42,7 @@ export const staffModules = [
   "app/payments/policy-preview.{ts,tsx}",
   "app/payments/policy-workspace.{ts,tsx}",
   "app/payments/reconciliation.{ts,tsx}",
+  "app/reviews/admin.{ts,tsx}",
   "app/shop/automation-status*",
   "app/shop/editor.{ts,tsx}",
   "app/shop/list.{ts,tsx}",

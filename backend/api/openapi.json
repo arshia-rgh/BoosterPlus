@@ -17331,6 +17331,14 @@
             }
           },
           {
+            "name": "rating",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["5", "4", "3", "1-2"]
+            }
+          },
+          {
             "name": "after",
             "in": "query",
             "schema": {
@@ -38539,6 +38547,12 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "title": {
+            "type": "string"
+          },
+          "closed": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -38596,6 +38610,13 @@
           },
           "internal_reason": {
             "type": "string"
+          },
+          "customer_name": {
+            "type": "string"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": ["review", "body", "answers", "policy", "response"]
@@ -38605,6 +38626,12 @@
         "additionalProperties": false,
         "properties": {
           "order_id": {
+            "type": "string"
+          },
+          "game": {
+            "type": "string"
+          },
+          "title": {
             "type": "string"
           },
           "eligible": {
@@ -38631,7 +38658,14 @@
             ]
           }
         },
-        "required": ["order_id", "eligible", "policy", "review"]
+        "required": [
+          "order_id",
+          "game",
+          "title",
+          "eligible",
+          "policy",
+          "review"
+        ]
       },
       "ReviewWrite": {
         "type": "object",
@@ -38893,6 +38927,13 @@
               "dispute_in_progress"
             ]
           },
+          "purchase_kind": {
+            "type": "string",
+            "enum": ["", "boost", "account", "shop"]
+          },
+          "purchase_name": {
+            "type": "string"
+          },
           "published_at": {
             "type": "string",
             "format": "date-time"
@@ -38910,6 +38951,8 @@
           "response",
           "policy_content",
           "purchase_status",
+          "purchase_kind",
+          "purchase_name",
           "published_at",
           "updated_at"
         ]

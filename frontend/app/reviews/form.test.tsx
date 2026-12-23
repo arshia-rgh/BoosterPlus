@@ -1,22 +1,28 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
+import { useReducer } from "react";
+import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { APIError, post } from "../identity/api";
 import { useResource } from "../orders/resource";
-import PurchaseReview from "./form";
+import { FirstReview } from "./mine";
 import type { OrderReview } from "./model";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   post: vi.fn(),
 }));
 vi.mock("../orders/resource", () => ({ useResource: vi.fn() }));
+// The form loads on demand; a busy machine must not time that out.
+beforeAll(() => import("./form"));
 afterEach(() => {
   vi.clearAllMocks();
   vi.restoreAllMocks();
 });
-function setup() {
+let served: { data: OrderReview | null; error: Error | null };
+async function setup() {
   const value: OrderReview = {
     order_id: "order",
+    game: "Mobile Legends",
+    title: "Rank boost",
     eligible: true,
     review: null,
     policy: {
@@ -26,53 +32,67 @@ function setup() {
     },
   };
   const reload = vi.fn();
-  vi.mocked(useResource).mockReturnValue({
-    data: value,
-    loading: false,
-    error: null,
-    reload,
+  served = { data: value, error: null };
+  // As the real hook does: a reload shows what the server answers next.
+  vi.mocked(useResource).mockImplementation(() => {
+    const [, tick] = useReducer((count: number) => count + 1, 0);
+    return {
+      ...served,
+      loading: false,
+      reload: () => {
+        reload();
+        tick();
+      },
+    };
   });
   render(
     <MemoryRouter>
-      <PurchaseReview orderID="order" completed />
+      <FirstReview orderID="order" />
     </MemoryRouter>,
   );
+  // The form's own code loads on demand.
+  await screen.findByRole("radiogroup");
   return reload;
 }
 it("requires an explicit rating and policy acceptance and submits the bound release", async () => {
-  const reload = setup();
-  vi.mocked(post).mockResolvedValue({});
+  const reload = await setup();
+  vi.mocked(post).mockResolvedValue({ review: { id: "sent" } });
   const submit = screen.getByRole("button", {
     name: "Submit review",
   });
-  expect(screen.getByLabelText("Purchase rating")).toHaveValue("");
+  // Five radios, none chosen.
+  expect(screen.getAllByRole("radio")).toHaveLength(5);
+  for (const star of screen.getAllByRole("radio"))
+    expect(star).not.toBeChecked();
+  expect(screen.getByText("Choose your rating")).toBeVisible();
   fireEvent.click(submit);
   await waitFor(() =>
-    expect(screen.getByLabelText("Purchase rating")).toHaveFocus(),
+    expect(screen.getByRole("radio", { name: "1 star" })).toHaveFocus(),
   );
-  expect(screen.getByLabelText("Purchase rating")).toHaveAttribute(
-    "aria-invalid",
-    "true",
-  );
+  expect(screen.getByText("Write your feedback.")).toBeVisible();
+  expect(
+    screen.getByRole("radiogroup", { name: "Purchase rating" }),
+  ).toHaveAttribute("aria-invalid", "true");
   expect(post).not.toHaveBeenCalled();
-  fireEvent.change(screen.getByLabelText("Purchase rating"), {
-    target: { value: "1" },
-  });
-  fireEvent.change(screen.getByLabelText("Purchase feedback"), {
+  fireEvent.click(screen.getByRole("radio", { name: "1 star" }));
+  expect(screen.getByText("1 · Very poor")).toBeVisible();
+  fireEvent.change(screen.getByLabelText("Your review"), {
     target: { value: "Honest constructive criticism" },
   });
   fireEvent.click(submit);
   expect(post).not.toHaveBeenCalled();
   expect(
-    screen.getByLabelText("I accept this review publication policy"),
+    screen.getByLabelText("My review follows the review policy."),
   ).toHaveAttribute("aria-invalid", "true");
   fireEvent.click(
-    screen.getByLabelText("I accept this review publication policy"),
+    screen.getByLabelText("My review follows the review policy."),
   );
   fireEvent.click(submit);
+  // The answer itself says it is saved: no second read, no open form.
   await waitFor(() => {
-    expect(reload).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "Submit review" })).toBeNull();
   });
+  expect(reload).not.toHaveBeenCalled();
   expect(post).toHaveBeenCalledWith(
     "/orders/order/review",
     expect.objectContaining({
@@ -87,24 +107,22 @@ it("requires an explicit rating and policy acceptance and submits the bound rele
 });
 it("retains customer wording and focuses the local notice after a stale-version failure", async () => {
   vi.spyOn(document, "hasFocus").mockReturnValue(true);
-  const reload = setup();
+  const reload = await setup();
   vi.mocked(post).mockRejectedValue(
     new APIError("The review changed. Refresh before saving."),
   );
-  fireEvent.change(screen.getByLabelText("Purchase rating"), {
-    target: { value: "2" },
-  });
-  fireEvent.change(screen.getByLabelText("Purchase feedback"), {
+  fireEvent.click(screen.getByRole("radio", { name: "2 stars" }));
+  fireEvent.change(screen.getByLabelText("Your review"), {
     target: { value: "Keep my unsaved feedback" },
   });
   fireEvent.click(
-    screen.getByLabelText("I accept this review publication policy"),
+    screen.getByLabelText("My review follows the review policy."),
   );
   fireEvent.click(screen.getByRole("button", { name: "Submit review" }));
   await waitFor(() =>
     expect(screen.getByRole("alert")).toHaveTextContent("The review changed."),
   );
-  expect(screen.getByLabelText("Purchase feedback")).toHaveValue(
+  expect(screen.getByLabelText("Your review")).toHaveValue(
     "Keep my unsaved feedback",
   );
   // The notice renders before React's focus effect; await the user-visible
@@ -117,36 +135,20 @@ it("retains customer wording and focuses the local notice after a stale-version 
   expect(reload).not.toHaveBeenCalled();
   expect(post).toHaveBeenCalledTimes(1);
 });
-it("does not solicit feedback when the accepted purchase is not eligible", () => {
-  vi.mocked(useResource).mockReturnValue({
-    data: { order_id: "shop", eligible: false, policy: null, review: null },
-    loading: false,
-    error: null,
-    reload: vi.fn(),
-  });
-  render(
-    <MemoryRouter>
-      <PurchaseReview orderID="shop" completed />
-    </MemoryRouter>,
-  );
-  expect(screen.queryByRole("region", { name: "Purchase review" })).toBeNull();
-});
 it("keeps focus in the last corrected field after a server validation error", async () => {
   vi.spyOn(document, "hasFocus").mockReturnValue(true);
-  setup();
+  await setup();
   const rejection = new APIError("Correct the highlighted field.");
   rejection.status = 422;
   rejection.issues = [
     { path: "body", message: "Please explain your experience." },
   ];
   vi.mocked(post).mockRejectedValue(rejection);
-  fireEvent.change(screen.getByLabelText("Purchase rating"), {
-    target: { value: "4" },
-  });
-  const body = screen.getByLabelText("Purchase feedback");
+  fireEvent.click(screen.getByRole("radio", { name: "4 stars" }));
+  const body = screen.getByLabelText("Your review");
   fireEvent.change(body, { target: { value: "Initial feedback" } });
   fireEvent.click(
-    screen.getByLabelText("I accept this review publication policy"),
+    screen.getByLabelText("My review follows the review policy."),
   );
   fireEvent.click(screen.getByRole("button", { name: "Submit review" }));
   await waitFor(() => {
@@ -165,125 +167,79 @@ it("keeps focus in the last corrected field after a server validation error", as
   ).not.toBeInTheDocument();
 });
 
-it("keeps one primary when a review exists: withdrawing is secondary danger behind a confirm (round 11, J7)", () => {
-  const value: OrderReview = {
-    order_id: "order",
-    eligible: true,
-    policy: {
-      release_id: "release-v2",
-      policy: { content: "Synthetic publication rules", fields: [], rules: [] },
-      references: [],
-    },
-    review: {
-      review: {
-        id: "review",
-        order_id: "order",
-        version: 3,
-        game: "Mobile Legends",
-        slug: "mobile-legends",
-        state: "published",
-        rating: 5,
-        created_at: "2026-11-01T00:00:00Z",
-        updated_at: "2026-11-02T00:00:00Z",
-      },
-      body: "Fast and careful.",
-      answers: {},
-    } as unknown as NonNullable<OrderReview["review"]>,
-  };
-  vi.mocked(useResource).mockReturnValue({
-    data: value,
-    loading: false,
-    error: null,
-    reload: vi.fn(),
-  });
-  render(
-    <MemoryRouter>
-      <PurchaseReview orderID="order" completed />
-    </MemoryRouter>,
+it("keeps what was typed when the review changed elsewhere, and asks for the tick again", async () => {
+  const reload = await setup();
+  vi.mocked(post).mockRejectedValue(
+    Object.assign(new APIError("changed"), {
+      code: "review_conflict",
+      status: 409,
+    }),
   );
-  const withdraw = screen.getByRole("button", { name: "Withdraw my review" });
-  expect(withdraw).toHaveAttribute("data-variant", "secondary");
-  expect(withdraw).toHaveClass("review-withdraw");
-  const edit = screen.getByRole("button", {
-    name: "Edit and resubmit my review",
+  fireEvent.click(screen.getByRole("radio", { name: "4 stars" }));
+  fireEvent.change(screen.getByLabelText("Your review"), {
+    target: { value: "Typed before the change" },
   });
-  expect(edit).not.toHaveAttribute("data-variant", "secondary");
-  // Round 12 (L10): the primary comes first, in one actions row.
-  const actions = edit.closest(".purchase-review-actions");
-  expect(actions).not.toBeNull();
-  expect(actions).toContainElement(withdraw);
-  expect(
-    edit.compareDocumentPosition(withdraw) & Node.DOCUMENT_POSITION_FOLLOWING,
-  ).toBeTruthy();
-  // Nothing is withdrawn without the confirm. JSDOM has no showModal.
-  const original = Object.getOwnPropertyDescriptor(
-    HTMLDialogElement.prototype,
-    "showModal",
+  const tick = () =>
+    screen.getByLabelText("My review follows the review policy.");
+  fireEvent.click(tick());
+  fireEvent.click(screen.getByRole("button", { name: "Submit review" }));
+  const notice = await screen.findByRole("alert");
+  expect(notice).toHaveTextContent("This review changed.");
+  expect(tick()).not.toBeChecked();
+  // The refresh finds a newer policy: the form is the same one, not a new one.
+  const data = served.data;
+  const policy = data?.policy;
+  if (!policy) throw new Error("no policy");
+  const next = { ...data, policy: { ...policy, release_id: "release-v3" } };
+  served = { data: next, error: null };
+  fireEvent.click(screen.getByRole("button", { name: "Refresh review" }));
+  await waitFor(() => {
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+  expect(reload).toHaveBeenCalledOnce();
+  expect(screen.getByLabelText("Your review")).toHaveValue(
+    "Typed before the change",
   );
-  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-    configurable: true,
-    value(this: HTMLDialogElement) {
-      this.setAttribute("open", "");
-    },
+  expect(screen.getByRole("radio", { name: "4 stars" })).toBeChecked();
+  vi.mocked(post).mockResolvedValue({ review: { id: "sent" } });
+  fireEvent.click(tick());
+  fireEvent.click(screen.getByRole("button", { name: "Submit review" }));
+  await waitFor(() => {
+    expect(post).toHaveBeenLastCalledWith(
+      "/orders/order/review",
+      expect.objectContaining({
+        policy_release_id: "release-v3",
+        body: "Typed before the change",
+      }),
+      expect.anything(),
+    );
   });
-  try {
-    fireEvent.click(withdraw);
-    expect(
-      screen.getByRole("alertdialog", { name: "Withdraw your review?" }),
-    ).toBeInTheDocument();
-    expect(post).not.toHaveBeenCalled();
-  } finally {
-    if (original)
-      Object.defineProperty(HTMLDialogElement.prototype, "showModal", original);
-    else Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
-  }
 });
 
-it("brings the review panel into view and focuses its heading when the address names it (rounds 37 and 38)", async () => {
-  vi.mocked(useResource).mockReturnValue({
-    data: {
-      order_id: "order",
-      eligible: true,
-      review: null,
-      policy: {
-        release_id: "release-v2",
-        policy: { content: "Rules", fields: [], rules: [] },
-        references: [],
-      },
-    },
-    loading: false,
-    error: null,
-    reload: vi.fn(),
+it("keeps the typed review when the refresh fails or the purchase stops qualifying", async () => {
+  await setup();
+  const { data } = served;
+  if (!data) throw new Error("no review");
+  vi.mocked(post).mockRejectedValue(
+    Object.assign(new APIError("changed"), { code: "review_conflict" }),
+  );
+  fireEvent.click(screen.getByRole("radio", { name: "4 stars" }));
+  fireEvent.change(screen.getByLabelText("Your review"), {
+    target: { value: "Typed before the change" },
   });
-  const scrolled = vi.fn();
-  Element.prototype.scrollIntoView = scrolled;
-  // jsdom lays nothing out: report the panel as shown.
-  vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([
-    new DOMRect(),
-  ] as unknown as DOMRectList);
-  try {
-    render(
-      <MemoryRouter initialEntries={["/orders/order/progress#purchase-review"]}>
-        <PurchaseReview orderID="order" completed />
-      </MemoryRouter>,
-    );
-    // No early anchor for the browser or the router to jump to (round 38).
-    expect(
-      screen.getByRole("region", { name: "Purchase review" }),
-    ).not.toHaveAttribute("id");
-    // Two frames after the panel shows, so the reveal paints first (§11.3).
-    await waitFor(() => {
-      expect(scrolled).toHaveBeenCalledOnce();
-    });
-    const panel = screen.getByRole("region", { name: "Purchase review" });
-    expect(scrolled.mock.contexts[0]).toBe(panel);
-    // The id returns once the arrival is handled (round 38).
-    expect(panel).toHaveAttribute("id", "purchase-review");
-    expect(
-      screen.getByRole("heading", { name: "Your purchase review" }),
-    ).toHaveFocus();
-  } finally {
-    // jsdom has no scrollIntoView of its own.
-    Reflect.deleteProperty(Element.prototype, "scrollIntoView");
-  }
+  fireEvent.click(
+    screen.getByLabelText("My review follows the review policy."),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Submit review" }));
+  served = { data: null, error: new Error("Connection interrupted") };
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Refresh review" }),
+  );
+  expect(screen.getByLabelText("Your review")).toHaveValue(
+    "Typed before the change",
+  );
+  served = { data: { ...data, eligible: false }, error: null };
+  fireEvent.click(screen.getByRole("button", { name: "Refresh review" }));
+  expect(await screen.findByText("Typed before the change")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Submit review" })).toBeNull();
 });

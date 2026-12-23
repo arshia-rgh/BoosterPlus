@@ -13,6 +13,7 @@ func TestPurchaseSnapshotRejectsMismatchedContractTerms(t *testing.T) {
 	for _, mode := range []string{"valid", "product", "variant", "total", "quantity", "unreviewed", "disabled", "missing"} {
 		t.Run(mode, func(t *testing.T) {
 			definition := product()
+			definition.Policy.ReviewEnabled, definition.Policy.ReviewTerms = true, "Synthetic review terms for a completed purchase."
 			purchase := Purchase{ProductID: uuid.NewString(), ReleaseID: uuid.NewString(), Product: definition, Variant: definition.Variants[0], Quantity: 2, AmountMinor: "2468"}
 			row := &ent.Order{ShopProductID: purchase.ProductID, VariantKey: purchase.Variant.Key}
 			switch mode {
@@ -41,6 +42,9 @@ func TestPurchaseSnapshotRejectsMismatchedContractTerms(t *testing.T) {
 			_, err = purchaseSnapshot(row)
 			if mode == "valid" && err != nil || mode != "valid" && err == nil {
 				t.Fatal("snapshot boundary", mode, err)
+			}
+			if TakesReviews(row) != (mode == "valid" && definition.Policy.ReviewEnabled) {
+				t.Fatal("review terms", mode)
 			}
 		})
 	}

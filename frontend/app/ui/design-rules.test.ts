@@ -69,9 +69,10 @@ it("never defines a custom property in terms of itself", async () => {
   ).toEqual([]);
 });
 
-it("keeps champagne on money only (D1)", async () => {
+it("keeps champagne on money and review stars only (D1)", async () => {
   // Rules that paint with the money colour must name a money thing:
-  // price, amount, total, fee, balance, wallet, discount and the like.
+  // price, amount, total, fee, balance, wallet, discount and the like. Review
+  // stars carry it too (DESIGN §3.5, owner, 13 December 2026; card #572).
   const { readFileSync, readdirSync, statSync } = await import("node:fs");
   const { join } = await import("node:path");
   const files: string[] = [];
@@ -84,7 +85,7 @@ it("keeps champagne on money only (D1)", async () => {
   };
   walk("app");
   const moneyish =
-    /price|money|amount|total|fee|cost|balance|wallet|earning|payout|refund|credit|cash|usd|sum|figure|discount|offer|sale|estimate|quote|commission|deposit|withdraw|ledger|pay/i;
+    /price|money|amount|total|fee|cost|balance|wallet|earning|payout|refund|credit|cash|usd|sum|figure|discount|offer|sale|estimate|quote|commission|deposit|withdraw|ledger|pay|\.review-(?:stars|rating)(?![\w-])/i;
   const offenders: string[] = [];
   for (const file of files) {
     if (file.endsWith("tokens.css") || file.endsWith("price.css")) continue;

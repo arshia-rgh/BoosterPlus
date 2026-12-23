@@ -49,7 +49,7 @@ export function Text({
   step?: number;
   maxLength?: number;
   autoComplete?: string;
-  dir?: "ltr" | "rtl" | "auto";
+  dir?: "ltr" | "rtl" | "auto" | undefined;
   placeholder?: string;
 }) {
   const { t, locale } = useI18n("ui");

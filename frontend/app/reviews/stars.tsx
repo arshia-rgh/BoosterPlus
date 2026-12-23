@@ -3,31 +3,37 @@ import { useI18n } from "../i18n/provider";
 import "./stars.css";
 
 /**
- * A review's rating (DESIGN §6.7 ReviewCard): five stars from the sprite, filled up
- * to the rating and regular after it, beside the words "4 out of 5". The
- * words carry the rating, so the stars are decorative.
+ * A review's rating (canvas review boards): one champagne star for each star
+ * given. The words "4 out of 5" carry it to assistive technology.
  */
-export function ReviewStars({ rating }: { rating: number }) {
+export function ReviewStars({
+  rating,
+  all = false,
+}: {
+  rating: number;
+  /** Also draws the stars not given, muted (a buyer's own review). */
+  all?: boolean;
+}) {
   const { t, formatNumber } = useI18n("reviews");
   const value = Math.max(0, Math.min(5, Math.round(rating)));
   return (
-    <p className="review-stars">
-      <span className="review-stars-icons" aria-hidden="true">
-        {[0, 1, 2, 3, 4].map((index) => (
-          <Icon
-            key={index}
-            name={index < value ? "star-fill" : "star"}
-            size="sm"
-            className={index < value ? "review-star-on" : "review-star-off"}
-          />
-        ))}
-      </span>
-      <span>
+    <span className="review-stars">
+      {Array.from({ length: value }, (_, index) => (
+        <Icon key={index} name="star-fill" size="sm" />
+      ))}
+      {all && value < 5 && (
+        <span className="review-stars-left">
+          {Array.from({ length: 5 - value }, (_, index) => (
+            <Icon key={index} name="star-fill" size="sm" />
+          ))}
+        </span>
+      )}
+      <span className="ui-visually-hidden">
         {t("stars.rating", {
           defaultValue: "{{rating}} out of 5",
           rating: formatNumber(value),
         })}
       </span>
-    </p>
+    </span>
   );
 }

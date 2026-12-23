@@ -9347,6 +9347,8 @@ export interface components {
       created_at: string;
       /** Format: date-time */
       updated_at: string;
+      title?: string;
+      closed?: boolean;
     };
     PurchaseReview: {
       review: components["schemas"]["PurchaseReviewSummary"];
@@ -9362,9 +9364,14 @@ export interface components {
       response: string;
       reason_code?: string;
       internal_reason?: string;
+      customer_name?: string;
+      /** Format: date-time */
+      published_at?: string;
     };
     OrderReview: {
       order_id: string;
+      game: string;
+      title: string;
       eligible: boolean;
       policy: components["schemas"]["ReviewPolicySnapshot"] | null;
       review: components["schemas"]["PurchaseReview"] | null;
@@ -9441,6 +9448,9 @@ export interface components {
         | "fulfillment_status_updated"
         | "refund_recorded"
         | "dispute_in_progress";
+      /** @enum {string} */
+      purchase_kind: "" | "boost" | "account" | "shop";
+      purchase_name: string;
       /** Format: date-time */
       published_at: string;
       /** Format: date-time */
@@ -24331,6 +24341,7 @@ export interface operations {
       query?: {
         service?: string;
         package?: string;
+        rating?: "5" | "4" | "3" | "1-2";
         after?: string;
       };
       header?: never;

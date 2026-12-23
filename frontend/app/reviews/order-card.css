@@ -1,0 +1,19 @@
+/* The order's review card (canvas board OrderDetail, Help; card #572). */
+@layer features {
+  .review-order-card {
+    align-items: flex-start;
+    gap: 14px;
+    scroll-margin-block-start: var(--space-4);
+  }
+  .review-order-card h2 {
+    font-stretch: 100%;
+    letter-spacing: 0;
+  }
+  .review-order-head {
+    display: flex;
+    align-items: flex-start;
+    align-self: stretch;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+}

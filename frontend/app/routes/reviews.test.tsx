@@ -16,13 +16,13 @@ vi.mock("../identity/identity", () => ({
     children: ReactNode;
   }) => <section aria-label={capability}>{children}</section>,
 }));
-vi.mock("../reviews/pages", () => ({
-  ReviewList: ({ admin = false }: { admin?: boolean }) => (
-    <p>{admin ? "Moderation queue" : "Purchase history"}</p>
-  ),
-  ReviewDetail: ({ admin = false }: { admin?: boolean }) => (
-    <p>{admin ? "Moderation decisions" : "Customer review"}</p>
-  ),
+vi.mock("../reviews/mine", () => ({
+  MyReviews: () => <p>Purchase history</p>,
+  MyReview: () => <p>Customer review</p>,
+}));
+vi.mock("../reviews/admin", () => ({
+  AdminReviewList: () => <p>Moderation queue</p>,
+  AdminReviewRecord: () => <p>Moderation decisions</p>,
 }));
 vi.mock("../reviews/public", () => ({ default: () => <p>Public reviews</p> }));
 vi.mock("../reviews/loaders.server", () => ({ loadReviews: vi.fn() }));
@@ -42,7 +42,13 @@ it("protects private routes and loads public feedback through the server", async
   );
   expect(screen.getAllByRole("region", { name: "account" })).toHaveLength(2);
   expect(screen.getAllByRole("region", { name: "admin" })).toHaveLength(2);
-  expect(screen.getByText("Moderation decisions")).toBeVisible();
+  for (const page of [
+    "Purchase history",
+    "Customer review",
+    "Moderation queue",
+    "Moderation decisions",
+  ])
+    expect(screen.getByText(page)).toBeVisible();
   expect(screen.getByText("Public reviews")).toBeVisible();
   const request = new Request("https://booster.example/games/test/reviews");
   await loader({ params: { slug: "test" }, request });

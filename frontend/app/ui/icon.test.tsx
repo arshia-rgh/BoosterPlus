@@ -16,7 +16,7 @@ it("keeps the sprite, the name list and the type in step", () => {
     expect(symbol).toContain('viewBox="0 0 24 24"');
     expect(symbol).toMatch(
       symbol.includes('-fill"')
-        ? /fill="currentColor" stroke="none"/
+        ? /fill="currentColor" stroke="currentColor" stroke-width="1.6"/
         : /fill="none" stroke="currentColor" stroke-width="1.8"/,
     );
   }

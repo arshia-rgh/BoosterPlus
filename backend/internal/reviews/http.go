@@ -63,7 +63,7 @@ func (s *Store) Register(mux *http.ServeMux) {
 		return write(w, v)
 	})
 	register("GET /api/v1/public/reviews/{slug}", "", func(w http.ResponseWriter, r *http.Request, _ *identity.Principal) error {
-		v, e := s.Public(r.Context(), r.PathValue("slug"), r.URL.Query().Get("service"), r.URL.Query().Get("package"), r.URL.Query().Get("after"))
+		v, e := s.Public(r.Context(), r.PathValue("slug"), r.URL.Query().Get("service"), r.URL.Query().Get("package"), r.URL.Query().Get("rating"), r.URL.Query().Get("after"))
 		if e != nil {
 			return e
 		}
