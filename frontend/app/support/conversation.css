@@ -455,6 +455,9 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
+  .form-message .message-bubble [role="alert"] {
+    color: var(--danger);
+  }
   .conv-card .chat-earlier {
     align-self: flex-start;
     margin-block-end: 14px;

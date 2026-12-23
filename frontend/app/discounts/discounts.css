@@ -45,6 +45,11 @@
   .discount-inline-error p {
     margin: 0;
   }
+  /* A discount that didn't load: the text is the only sign of the error. */
+  .discount-row[data-state="error"],
+  .discount-panel[role="alert"] {
+    color: var(--danger);
+  }
 
   /* Page intro, tabs and filters */
   .discount-editor select {
