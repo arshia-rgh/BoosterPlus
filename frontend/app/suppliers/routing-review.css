@@ -46,6 +46,7 @@
   }
   .routing-review-error {
     border-color: var(--warning);
+    color: var(--danger);
   }
   .routing-review-steps {
     display: grid;

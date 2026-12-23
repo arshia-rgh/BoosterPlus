@@ -141,6 +141,11 @@
     color: var(--danger);
     font-size: var(--fs-micro);
   }
+  /* An error sentence is danger text on every site (§6.6). A note, a box or
+     an unsaved-changes prompt is an alert too, but keeps its own colours. */
+  :where(:is(p, div):not([class]), .ui-feedback)[role="alert"] {
+    color: var(--danger);
+  }
   .field-error > .icon,
   .catalog-issues-title > .icon {
     flex: none;

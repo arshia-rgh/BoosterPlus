@@ -19,10 +19,6 @@
   .identity-session-action p:empty {
     display: none;
   }
-  /* The site and Pro take this from .experience; admin has no such rule. */
-  .admin-app .identity-page :is([role="alert"], .field-error) {
-    color: var(--danger);
-  }
   .account-entry.customer-entry:has(.sign-in-layout) {
     max-width: none;
     width: 100%;
