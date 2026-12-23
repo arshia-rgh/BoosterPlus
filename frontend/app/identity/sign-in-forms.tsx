@@ -188,6 +188,10 @@ function EmailFormFields({
   // The sign-in boards: SignIn (customer), ProLogin and AdmLogin (staff).
   const signIn = purpose === "login";
   const customerSignIn = signIn && portal === "customer";
+  // "Can’t sign in?" shares the sign-in page's code step (card #866); an
+  // email change in settings keeps its own.
+  const recovery = purpose === "recovery";
+  const entryCode = signIn || recovery;
   const entry = useContext(EntryProgress);
   const [challenge, setChallenge] = useState("");
   const [done, setDone] = useState(false);
@@ -279,7 +283,7 @@ function EmailFormFields({
       ],
     ]).get(purpose) ??
     t("identity.verifyEmail", { defaultValue: "Verify email" });
-  // The sign-in boards put "Change email" beside the resend.
+  // Sign-in and recovery put it beside the resend.
   const changeEmail = !email && (
     <button
       className="account-text-action"
@@ -448,7 +452,9 @@ function EmailFormFields({
       {challenge && !done && (
         <div
           ref={codeContainer}
-          className={signIn ? "sign-in-code" : undefined}
+          className={
+            signIn ? "sign-in-code" : recovery ? "recovery-code" : undefined
+          }
         >
           <Form
             key={challenge}
@@ -520,7 +526,7 @@ function EmailFormFields({
                 defaultValue: "Email verification code",
               })}
               placeholder={
-                signIn
+                entryCode
                   ? t("identity.codePlaceholder", { defaultValue: "123456" })
                   : undefined
               }
@@ -550,10 +556,10 @@ function EmailFormFields({
               <Button
                 className="button"
                 type="button"
-                // A quiet ghost on the sign-in boards; elsewhere secondary, since
+                // A quiet ghost at sign-in and recovery; elsewhere secondary, since
                 // Verify is the one primary (DESIGN §6.1).
-                variant={signIn ? "text" : "secondary"}
-                data-size={signIn ? "sm" : undefined}
+                variant={entryCode ? "text" : "secondary"}
+                data-size={entryCode ? "sm" : undefined}
                 busy={sending}
                 // Sending is busy (focusable, clicks ignored), not disabled (#637).
                 disabled={retrySeconds > 0 || (entry?.busy && !sending)}
@@ -568,7 +574,7 @@ function EmailFormFields({
                     })
                   : t("identity.resendCode", { defaultValue: "Resend code" })}
               </Button>
-              {signIn && changeEmail}
+              {entryCode && changeEmail}
             </div>
             {resent && (
               <p role="status">
@@ -591,7 +597,7 @@ function EmailFormFields({
                 })}
               </p>
             )}
-            {!signIn && changeEmail}
+            {!entryCode && changeEmail}
           </div>
         </div>
       )}
