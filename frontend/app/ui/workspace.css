@@ -254,7 +254,11 @@
 @layer features {
   .record-shell .record-sticky-context {
     position: sticky;
-    inset-block-start: var(--sticky-top);
+    /* Against the pinned connection notice, whose room ends 12 px below it,
+       so no cut-off text shows between them (#907). */
+    inset-block-start: calc(
+      var(--sticky-top) + max(0px, var(--connection-room) - 12px)
+    );
     z-index: var(--z-sticky);
     background: var(--canvas);
   }

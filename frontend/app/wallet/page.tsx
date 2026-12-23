@@ -2,7 +2,7 @@ import { topupLabel, withdrawalLabel } from "./labels";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import { orderSectionPath } from "../orders/presentation";
-import { useRefreshOnReturn } from "../ui/refresh-on-return";
+import { reloadIfReachable, useRefreshOnReturn } from "../ui/refresh-on-return";
 import { LocalTime } from "../ui/local-time";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { useContext, useEffect, useId, useRef, useState } from "react";
@@ -359,17 +359,17 @@ export default function WalletPage() {
     ) ||
     data?.withdrawals.some((v) => ["pending", "processing"].includes(v.state));
   useEffect(() => {
-    const check = () => {
-      if (!document.hidden) reload();
-    };
     window.addEventListener(walletChanged, reload);
-    window.addEventListener("focus", check);
+    const returned = () => {
+      if (!document.hidden) reloadIfReachable(reload);
+    };
+    window.addEventListener("focus", returned);
     const timer = pending
-      ? window.setInterval(check, preparing ? 2500 : 15000)
+      ? window.setInterval(returned, preparing ? 2500 : 15000)
       : undefined;
     return () => {
       window.removeEventListener(walletChanged, reload);
-      window.removeEventListener("focus", check);
+      window.removeEventListener("focus", returned);
       window.clearInterval(timer);
     };
   }, [reload, pending, preparing]);

@@ -14,6 +14,6 @@ it("keeps a phone confirm an auto-height bottom sheet with 44 px buttons (round 
 it("sticks the record section tabs at the top of the window on the page ground (round 9, G5; the header scrolls away, #558)", () => {
   const css = readFileSync("app/ui/workspace.css", "utf8");
   expect(css).toMatch(
-    /\.record-shell \.record-sticky-context\s*\{\s*position: sticky;\s*inset-block-start: var\(--sticky-top\);[^}]*background: var\(--canvas\);/,
+    /\.record-shell \.record-sticky-context\s*\{\s*position: sticky;\s*[^}]*inset-block-start: calc\(\s*var\(--sticky-top\) \+ max\(0px, var\(--connection-room\) - 12px\)\s*\);[^}]*background: var\(--canvas\);/,
   );
 });

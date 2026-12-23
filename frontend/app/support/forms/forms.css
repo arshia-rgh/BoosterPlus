@@ -206,6 +206,9 @@
    body scrolls when the viewport has room. Opt-in through FormDialog
    `header`/`footer`. Narrow or short viewports scroll the whole dialog. */
   .chat-form-dialog.form-dialog-sticky {
+    --connection-gutter: clamp(1rem, 3vw, 1.5rem);
+    --connection-start: 0.75rem;
+    --connection-end: 0;
     padding: 0;
     overflow: hidden;
   }

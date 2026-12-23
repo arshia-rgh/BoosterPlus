@@ -116,10 +116,10 @@ for (const path of ["/account", "/admin", "/booster"]) {
     ).toBe(true);
     finish("failed");
     await expect(
-      page.getByRole("heading", { name: "Connection unavailable" }),
+      page.getByRole("heading", { name: "We couldn’t check your sign-in" }),
     ).toBeVisible();
     await expect(loading).toHaveCount(0);
-    await page.getByRole("button", { name: "Retry connection" }).click();
+    await page.getByRole("button", { name: "Check sign-in again" }).click();
     await expect(
       page.getByRole("button", { name: "Continue with email" }),
     ).toBeVisible();

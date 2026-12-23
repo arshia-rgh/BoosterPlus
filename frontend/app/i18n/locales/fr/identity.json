@@ -3,6 +3,7 @@
     "confirmItSYou": "Confirmez votre identité",
     "close": "Fermer",
     "verificationMethod": "Méthode de vérification",
+    "neverShareACode": "Ne communiquez jamais un code à l’assistance.",
     "yourDraftStaysOnThisPageNever": "Votre brouillon reste sur cette page. Ne communiquez jamais un code à l’assistance.",
     "cancelAndKeepEditing": "Annuler et continuer la modification",
     "authenticator": "Application d’authentification",
@@ -183,7 +184,6 @@
     "acceptTheCurrentAccountTermsBeforeContinuing": "Acceptez les conditions de compte en vigueur avant de continuer avec Google.",
     "pleaseWaitBeforeTryingAgain": "Veuillez patienter avant de réessayer",
     "connectionUnavailable": "Connexion indisponible",
-    "checkingConnection": "Vérification de la connexion…",
     "retryConnection": "Réessayer la connexion",
     "needAccessToThisWorkspace": "Besoin d’accéder à cet espace de travail ?",
     "saveYourRecoveryCodesToFinishSigning": "Enregistrez vos codes de récupération pour terminer la connexion.",
@@ -279,7 +279,12 @@
     "continue": "Continuer",
     "openPLAYORAPro": "Ouvrir PLAYORA Pro",
     "openPLAYORAAdmin": "Ouvrir PLAYORA Admin",
-    "askOwnerToAddAccount": "Demandez au propriétaire d’ajouter votre compte {{portal}} invité dans {{group}} → {{section}}."
+    "askOwnerToAddAccount": "Demandez au propriétaire d’ajouter votre compte {{portal}} invité dans {{group}} → {{section}}.",
+    "pageClosed": "Cette page a été fermée",
+    "pageClosedDetail": "Impossible de joindre PLAYORA. Nous avons donc fermé cette page pour protéger votre compte. Si vous étiez en train d’envoyer quelque chose, vérifiez si l’envoi a abouti avant de recommencer.",
+    "signInUnchecked": "Impossible de vérifier votre connexion au compte",
+    "signInUncheckedDetail": "Un problème est survenu chez PLAYORA. Réessayez.",
+    "checkSignInAgain": "Vérifier à nouveau"
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "Scannez ce code avec votre application d’authentification, puis saisissez son code à six chiffres.",
@@ -387,7 +392,7 @@
     "identity_conflict": "Cette identité ne peut pas être associée ni modifiée. Connectez-vous d’abord avec votre méthode habituelle.",
     "rate_limited": "Trop de tentatives. Patientez quelques minutes avant de réessayer.",
     "unavailable": "Le service est indisponible. Veuillez réessayer.",
-    "connection": "Impossible de joindre PLAYORA. Vérifiez votre connexion et réessayez. Votre texte est toujours là.",
+    "connection": "Impossible de joindre PLAYORA. Vérifiez votre connexion et réessayez.",
     "retryAfter": "Trop de tentatives. Réessayez après {{time}}.",
     "verification_cancelled": "La vérification a été annulée. Votre action n’a pas été envoyée ; vos modifications sont toujours là.",
     "invalid_request": "Corrigez les champs numériques signalés avant de continuer.",

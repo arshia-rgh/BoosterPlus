@@ -3,6 +3,7 @@
     "confirmItSYou": "أكد هويتك",
     "close": "إغلاق",
     "verificationMethod": "طريقة التحقق",
+    "neverShareACode": "لا تشارك أي رمز مع الدعم.",
     "yourDraftStaysOnThisPageNever": "تبقى مسودتك في هذه الصفحة. لا تشارك أي رمز مع الدعم.",
     "cancelAndKeepEditing": "إلغاء ومتابعة التعديل",
     "authenticator": "تطبيق المصادقة",
@@ -183,7 +184,6 @@
     "acceptTheCurrentAccountTermsBeforeContinuing": "اقبل شروط الحساب الحالية قبل المتابعة باستخدام Google.",
     "pleaseWaitBeforeTryingAgain": "يُرجى الانتظار قبل المحاولة مجددًا",
     "connectionUnavailable": "الاتصال غير متاح",
-    "checkingConnection": "جارٍ التحقق من الاتصال…",
     "retryConnection": "إعادة محاولة الاتصال",
     "needAccessToThisWorkspace": "تحتاج إلى الوصول إلى مساحة العمل هذه؟",
     "saveYourRecoveryCodesToFinishSigning": "احفظ رموز الاسترداد لإكمال تسجيل الدخول.",
@@ -279,7 +279,12 @@
     "continue": "متابعة",
     "openPLAYORAPro": "فتح PLAYORA Pro",
     "openPLAYORAAdmin": "فتح PLAYORA Admin",
-    "askOwnerToAddAccount": "اطلب من المالك إضافة حسابك المدعو بصفة {{portal}} من قسم «{{group}}» ثم «{{section}}»."
+    "askOwnerToAddAccount": "اطلب من المالك إضافة حسابك المدعو بصفة {{portal}} من قسم «{{group}}» ثم «{{section}}».",
+    "pageClosed": "أُغلقت هذه الصفحة",
+    "pageClosedDetail": "تعذّر الاتصال بـ PLAYORA، لذلك أغلقنا هذه الصفحة لحماية حسابك. إذا كنت تُرسل شيئًا، فتحقق مما إذا كان قد وصل قبل إرساله مجددًا.",
+    "signInUnchecked": "تعذّر التحقق من تسجيل دخولك",
+    "signInUncheckedDetail": "حدث خطأ في PLAYORA. حاول مجددًا.",
+    "checkSignInAgain": "التحقق من تسجيل الدخول مجددًا"
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "امسح هذا الرمز بتطبيق المصادقة، ثم أدخل رمزه المكوّن من ستة أرقام.",
@@ -387,7 +392,7 @@
     "identity_conflict": "لا يمكن ربط هذه الهوية أو تغييرها. سجّل الدخول بطريقتك الحالية أولًا.",
     "rate_limited": "محاولات كثيرة جدًا. انتظر بضع دقائق قبل المحاولة مجددًا.",
     "unavailable": "الخدمة غير متاحة. يُرجى المحاولة مجددًا.",
-    "connection": "تعذّر الاتصال بـ PLAYORA. تحقق من اتصالك وحاول مجددًا. لا يزال النص الذي كتبته هنا.",
+    "connection": "تعذّر الاتصال بـ PLAYORA. تحقق من اتصالك وحاول مجددًا.",
     "retryAfter": "محاولات كثيرة جدًا. حاول مجددًا بعد {{time}}.",
     "verification_cancelled": "أُلغي التحقق. لم يُرسل الإجراء؛ لا تزال تغييراتك هنا.",
     "invalid_request": "صحّح حقول الأرقام المحددة قبل المتابعة.",

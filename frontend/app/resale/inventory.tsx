@@ -1,3 +1,5 @@
+import { OwnConnectionNotice } from "../ui/connection-notice";
+import { retryConnection } from "../ui/connection-notice-store";
 import { localizedText } from "../i18n/message";
 import type { Translator } from "../i18n/runtime";
 import { useI18n } from "../i18n/provider";
@@ -1015,12 +1017,20 @@ function InventorySession() {
       {suspended && (
         <section>
           <p>
-            {t("inventory.theListingIsHiddenWhileTheConnection", {
-              defaultValue:
-                "The listing is hidden while the connection is unavailable. Ordinary drafts stay in this tab.",
-            })}
+            <OwnConnectionNotice>
+              {t("inventory.theListingIsHiddenWhileTheConnection", {
+                defaultValue:
+                  "The listing is hidden while the connection is unavailable. Ordinary drafts stay in this tab.",
+              })}
+            </OwnConnectionNotice>
           </p>
-          <Action disabled={resource.loading} onClick={reload}>
+          <Action
+            disabled={resource.loading}
+            onClick={() => {
+              retryConnection();
+              reload();
+            }}
+          >
             {t("inventory.retryInventory", { defaultValue: "Retry inventory" })}
           </Action>
         </section>

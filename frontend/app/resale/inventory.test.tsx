@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { setConnection } from "../ui/connection-notice-store";
 import { APIError, post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { InventoryDetail } from "./inventory";
@@ -195,6 +196,26 @@ it("retains an ordinary draft during a recoverable failure but removes it after 
     await view.router.navigate(`?section=terms`);
   });
   expect(screen.getByText(/listing is hidden while/)).toBeVisible();
+  // The page closes with its drafts, so the promise goes (#907).
+  const retry = vi.fn();
+  act(() => {
+    setConnection({
+      phase: "lost",
+      trying: false,
+      tries: 0,
+      closesAt: new Date(2026, 11, 23, 14, 5).getTime(),
+      entry: false,
+      retry,
+      dismiss: vi.fn(),
+    });
+  });
+  expect(screen.queryByText(/listing is hidden while/)).toBeNull();
+  expect(screen.getByText(/Reconnect by 14:05/)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Retry inventory" }));
+  expect(retry).toHaveBeenCalledTimes(1);
+  act(() => {
+    setConnection(null);
+  });
   error = null;
   await act(async () => {
     await view.router.navigate(`?section=details`);

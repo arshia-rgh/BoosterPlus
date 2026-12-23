@@ -89,6 +89,13 @@
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
   }
+  /* A row for the connection notice, so the history keeps the flexible one. */
+  .chat-room:where(:has(> .ui-note)) {
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  }
+  .booster-chat .chat-room > .ui-note {
+    margin: 0.75rem 0.75rem 0;
+  }
   .chat-room-header {
     display: flex;
     align-items: center;

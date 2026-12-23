@@ -1,3 +1,4 @@
+import { ConnectionNotice } from "../ui/connection-notice";
 import { OwnedTerm } from "../i18n/owned-term";
 import { localizedText } from "../i18n/message";
 import { useI18n } from "../i18n/provider";
@@ -778,6 +779,7 @@ function Moderation({
                   defaultValue: "Reject this review?",
                 })}
               </h2>
+              <ConnectionNotice />
               <p>
                 {t("pages.itWonTBePublished", {
                   defaultValue: "It won’t be published.",

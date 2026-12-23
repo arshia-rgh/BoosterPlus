@@ -3,6 +3,8 @@ import {
   resolveLocalizedText,
   type LocalizedText,
 } from "../i18n/message";
+import { OwnConnectionNotice } from "../ui/connection-notice";
+import { retryConnection } from "../ui/connection-notice-store";
 import { useI18n } from "../i18n/provider";
 import { useHomeNavigation } from "./home-editor";
 import { EditorLock } from "../ui/editor-lock";
@@ -608,14 +610,22 @@ function ContentWorkspace({
       </div>
       {offline && (
         <p role="alert">
-          {t("editor.contentCouldNotBeRefreshedYourOrdinary", {
-            defaultValue:
-              "Content could not be refreshed. Your ordinary draft is preserved and hidden until access can be checked.",
-          })}
+          <OwnConnectionNotice>
+            {t("editor.contentCouldNotBeRefreshedYourOrdinary", {
+              defaultValue:
+                "Content could not be refreshed. Your ordinary draft is preserved and hidden until access can be checked.",
+            })}
+          </OwnConnectionNotice>
         </p>
       )}
       {offline && (
-        <Action disabled={loading} onClick={reload}>
+        <Action
+          disabled={loading}
+          onClick={() => {
+            retryConnection();
+            reload();
+          }}
+        >
           {t("editor.checkContentAccess", {
             defaultValue: "Check content access",
           })}

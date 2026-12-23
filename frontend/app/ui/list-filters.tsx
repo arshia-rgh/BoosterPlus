@@ -1,3 +1,4 @@
+import { ConnectionNotice } from "./connection-notice";
 import { useI18n } from "../i18n/provider";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { NavigationType, useNavigationType } from "../portal-router";
@@ -305,6 +306,7 @@ export function ListFilters({
               ×
             </button>
           </header>
+          <ConnectionNotice />
           <div className="list-filter-fields">
             {extra?.(draft, update)}
             {fields.map((f) =>

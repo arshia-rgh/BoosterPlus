@@ -1,3 +1,4 @@
+import { ConnectionNotice } from "../ui/connection-notice";
 import { OwnedTerm } from "../i18n/owned-term";
 import { useI18n } from "../i18n/provider";
 import { pillText } from "../ui/list-rows";
@@ -681,6 +682,7 @@ export function Decisions({
                 defaultValue: "Reject this request?",
               })}
             </h2>
+            <ConnectionNotice />
             <p>
               {t("parts.theCustomerSeesYourExplanation", {
                 defaultValue: "The customer sees your explanation.",

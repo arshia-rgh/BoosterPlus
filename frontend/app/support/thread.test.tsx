@@ -19,6 +19,8 @@ import {
 import OrderMessages from "./order-messages";
 import Thread from "./thread";
 import { CustomerLink } from "../admin/customer-link";
+import { ConnectionNotice } from "../ui/connection-notice";
+import { setConnection } from "../ui/connection-notice-store";
 import { StaffSlotsContext } from "../portal/staff-slots";
 import { I18nProvider } from "../i18n/provider";
 import { createTranslator, loadResources } from "../i18n/runtime";
@@ -940,6 +942,68 @@ describe("with fake timers", () => {
       await vi.advanceTimersByTimeAsync(10100);
     });
     expect(screen.queryByText(/Connection lost/)).not.toBeInTheDocument();
+  });
+
+  it("shows the page's lost connection in its place, and tries both checks", async () => {
+    const retry = vi.fn();
+    const lost = {
+      phase: "lost" as const,
+      trying: false,
+      tries: 0,
+      closesAt: null,
+      entry: false,
+      retry,
+      dismiss: vi.fn(),
+    };
+    // Before the conversation loads, the page says it.
+    failReads();
+    render(
+      <MemoryRouter>
+        <ConnectionNotice />
+        <Thread embedded />
+      </MemoryRouter>,
+    );
+    act(() => {
+      setConnection(lost);
+    });
+    const pageNotice = () => document.querySelector(".connection-notice");
+    expect(pageNotice()).toBeInTheDocument();
+    serve([
+      row(1, { mine: true, sender_kind: "customer", sender_label: "Sam" }),
+    ]);
+    await refreshConversation();
+    await screen.findByText("Body 1");
+    expect(pageNotice()).toBeNull();
+    expect(
+      screen.getByText("Connection lost. Your draft is safe."),
+    ).toBeVisible();
+    vi.mocked(get).mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(get).toHaveBeenCalled();
+    act(() => {
+      setConnection({ ...lost, trying: true });
+    });
+    const busy = screen.getByRole("button", { name: "Trying…" });
+    busy.focus();
+    const again = () =>
+      [...document.querySelectorAll(".ui-visually-hidden[role=status]")]
+        .map((region) => region.textContent)
+        .join("");
+    // The notice announces the first loss itself.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 60)));
+    expect(again()).toBe("");
+    act(() => {
+      setConnection({ ...lost, phase: "failed", tries: 1 });
+    });
+    await waitFor(() => {
+      expect(again()).toBe("Connection lost. Your draft is safe.");
+    });
+    act(() => {
+      setConnection(null);
+    });
+    expect(screen.queryByText(/Connection lost/)).not.toBeInTheDocument();
+    expect(document.querySelector(".chat-history")).toHaveFocus();
   });
 
   it("clears a single failed poll quietly with one quick retry", async () => {

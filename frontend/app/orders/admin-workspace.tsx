@@ -1,3 +1,8 @@
+import { OwnConnectionNotice } from "../ui/connection-notice";
+import {
+  retryConnection,
+  useConnectionLost,
+} from "../ui/connection-notice-store";
 import { useI18n } from "../i18n/provider";
 import { priceLineLabels } from "../ui/price-line-label";
 import { PriceLineText } from "../ui/price-line-text";
@@ -19,6 +24,7 @@ import { z } from "../validation";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { AuthorizedIdentity } from "../identity/frame";
 import {
+  reconnectedEvent,
   sessionEventMatches,
   sessionVerificationReason,
   type VerificationReason,
@@ -718,6 +724,7 @@ function AdminOrderSession() {
   if (lost && saved) setSaved(null);
   else if (!lost && !checking && resource.data && saved !== resource.data)
     setSaved(resource.data);
+  const connectionLost = useConnectionLost();
   const reloadOrder = resource.reload;
   // Only a reload someone asked for may lock forms or conceal the record.
   // The 30-second poll stays out of the way, and a failed poll just says so.
@@ -753,8 +760,10 @@ function AdminOrderSession() {
     };
     const timer = setInterval(refresh, 30000);
     document.addEventListener("visibilitychange", refresh);
+    window.addEventListener(reconnectedEvent, refresh);
     return () => {
       clearInterval(timer);
+      window.removeEventListener(reconnectedEvent, refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [lost, reloadOrder]);
@@ -855,7 +864,7 @@ function AdminOrderSession() {
       {!suspended && !!resource.error && !detail && (
         <ErrorNotice error={resource.error} />
       )}
-      {!suspended && !!resource.error && !!detail && (
+      {!suspended && !!resource.error && !!detail && !connectionLost && (
         <p className="order-quiet-retry" role="status">
           {t("adminWorkspace.refreshFailed", {
             defaultValue: "We couldn't refresh this order just now.",
@@ -872,15 +881,20 @@ function AdminOrderSession() {
           })}
         >
           <p>
-            {t("adminWorkspace.orderDetailsAreHiddenWhileTheConnection", {
-              defaultValue:
-                "Order details are hidden while the connection is unavailable. Ordinary unsent drafts stay in memory.",
-            })}
+            <OwnConnectionNotice>
+              {t("adminWorkspace.orderDetailsAreHiddenWhileTheConnection", {
+                defaultValue:
+                  "Order details are hidden while the connection is unavailable. Ordinary unsent drafts stay in memory.",
+              })}
+            </OwnConnectionNotice>
           </p>
           <Action
             variant="primary"
             disabled={resource.loading}
-            onClick={reload}
+            onClick={() => {
+              retryConnection();
+              reload();
+            }}
           >
             {t("adminWorkspace.retryAdminOrder", {
               defaultValue: "Retry admin order",

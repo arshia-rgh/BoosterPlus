@@ -169,6 +169,12 @@ function open(
   return { fetcher, bodies, identity, unmount: page.unmount, show };
 }
 
+/** The codes' dialog opens a moment after React has drawn it. */
+const codesShown = () =>
+  waitFor(() => {
+    expect(screen.getByText("AAAA-1111")).toBeVisible();
+  });
+
 it("hides the account reference until asked", async () => {
   open("profile");
   const show = await screen.findByRole("button", { name: "Show reference" });
@@ -425,9 +431,9 @@ it("keeps replaced recovery codes on screen after switching tab", async () => {
     .closest("form");
   if (!confirm) throw new Error("Expected the confirm form");
   fireEvent.submit(confirm);
-  expect(await screen.findByText("AAAA-1111")).toBeVisible();
+  await codesShown();
   show("security");
-  expect(await screen.findByText("AAAA-1111")).toBeVisible();
+  await codesShown();
   expect(screen.getByText("BBBB-2222")).toBeVisible();
 });
 
@@ -458,7 +464,35 @@ it("keeps codes that arrive after a tab switch on a page restored with Back", as
   });
   show("security");
   release();
-  expect(await screen.findByText("AAAA-1111")).toBeVisible();
+  await codesShown();
+});
+
+it("keeps new codes when the connection is lost the moment they arrive (#907)", async () => {
+  const { fetcher } = open("recovery", { mfa: true });
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Replace recovery codes" }),
+  );
+  const dialog = await screen.findByRole("dialog", {
+    name: "Replace recovery codes?",
+  });
+  const confirm = within(dialog)
+    .getByRole("button", { name: "Replace recovery codes" })
+    .closest("form");
+  if (!confirm) throw new Error("Expected the confirm form");
+  const answer = fetcher.getMockImplementation();
+  if (!answer) throw new Error("Expected the synthetic server");
+  let replaced = false;
+  fetcher.mockImplementation((url, options) => {
+    if (replaced && url.endsWith("/session"))
+      return Promise.reject(new TypeError("Failed to fetch"));
+    replaced ||= url.endsWith("/mfa/recovery-codes");
+    return answer(url, options);
+  });
+  fireEvent.submit(confirm);
+  expect(
+    await screen.findByRole("button", { name: "Retry connection" }),
+  ).toBeVisible();
+  await codesShown();
 });
 
 it("sends the package availability switch with email preferences", async () => {

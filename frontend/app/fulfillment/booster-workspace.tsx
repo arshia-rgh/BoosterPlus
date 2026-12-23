@@ -1,3 +1,8 @@
+import { OwnConnectionNotice } from "../ui/connection-notice";
+import {
+  retryConnection,
+  useConnectionLost,
+} from "../ui/connection-notice-store";
 import { type Translator } from "../i18n/runtime";
 import { useI18n } from "../i18n/provider";
 import { useTimeZone } from "../ui/format";
@@ -18,6 +23,7 @@ import {
 import { z } from "../validation";
 import { Action, ErrorNotice } from "../catalog/controls";
 import {
+  reconnectedEvent,
   sessionEventMatches,
   sessionVerificationReason,
   type VerificationReason,
@@ -723,6 +729,7 @@ function BoosterOrderSession() {
   if (lost && saved) setSaved(null);
   else if (!lost && !checkingAccess && resource.data && saved !== resource.data)
     setSaved(resource.data);
+  const connectionLost = useConnectionLost();
   const reloadWork = resource.reload;
   // Only a reload someone asked for may lock forms or conceal the record.
   const [manual, setManual] = useState(false);
@@ -757,8 +764,10 @@ function BoosterOrderSession() {
     };
     const timer = window.setInterval(refresh, 30000);
     document.addEventListener("visibilitychange", refresh);
+    window.addEventListener(reconnectedEvent, refresh);
     return () => {
       window.clearInterval(timer);
+      window.removeEventListener(reconnectedEvent, refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [lost, reloadWork]);
@@ -913,7 +922,7 @@ function BoosterOrderSession() {
           />
         </div>
       )}
-      {!suspended && !!resource.error && !!work && (
+      {!suspended && !!resource.error && !!work && !connectionLost && (
         <p className="order-quiet-retry" role="status">
           {t("fulfillment:boosterWorkspace.refreshFailure", {
             defaultValue: "We couldn't refresh this job just now.",
@@ -938,7 +947,10 @@ function BoosterOrderSession() {
                 data-variant="secondary"
                 data-size="sm"
                 disabled={resource.loading}
-                onClick={reload}
+                onClick={() => {
+                  retryConnection();
+                  reload();
+                }}
               >
                 {t("boosterWorkspace.retryAssignment", {
                   defaultValue: "Retry assignment",
@@ -946,13 +958,15 @@ function BoosterOrderSession() {
               </button>
             }
           >
-            {t(
-              "boosterWorkspace.assignmentDetailsAreHiddenWhileTheConnection",
-              {
-                defaultValue:
-                  "Assignment details are hidden while the connection is unavailable. Your unsent ordinary drafts stay in memory.",
-              },
-            )}
+            <OwnConnectionNotice>
+              {t(
+                "boosterWorkspace.assignmentDetailsAreHiddenWhileTheConnection",
+                {
+                  defaultValue:
+                    "Assignment details are hidden while the connection is unavailable. Your unsent ordinary drafts stay in memory.",
+                },
+              )}
+            </OwnConnectionNotice>
           </Note>
         </section>
       )}

@@ -1,3 +1,5 @@
+import { ConnectionStatus, useConnectionWords } from "../ui/connection-notice";
+import { useOwnConnectionNotice } from "../ui/connection-notice-store";
 import { useI18n } from "../i18n/provider";
 import {
   localizedText,
@@ -49,6 +51,7 @@ import { RelativeTime } from "../ui/local-time";
 import { Note } from "../ui/note";
 import { motionReduced } from "../ui/reduced-motion";
 import { Button } from "../ui/primitives";
+import { useRecoverFocus } from "../ui/recover-focus";
 
 /** Board Conversation (card rail) and AdmConversation (plain switcher). */
 function ConversationRail({
@@ -526,7 +529,12 @@ function ThreadSession({
       setShowTrouble(false);
     };
   }, [troubled]);
+  // The one connection notice on this page; its button does both checks (#907).
+  const page = useOwnConnectionNotice(visible && !!chat.thread);
+  const lost = page && page.phase !== "back" ? page : null;
+  const words = useConnectionWords(lost);
   function retry() {
+    lost?.retry();
     void refresh(true).then((ok) => {
       if (!ok) setShowTrouble(true);
     });
@@ -659,26 +667,39 @@ function ThreadSession({
     : mediaBack
       ? t("support:copy.mediaDirectory", { defaultValue: "Media directory" })
       : t("support:copy.inbox", { defaultValue: "Inbox" });
-  const connection = troubled && showTrouble && (
+  // A staff page closes with its draft, so it says when.
+  const sentence = lost?.closesAt
+    ? words.lost
+    : t("thread.connectionLostYourDraftIsSafe", {
+        defaultValue: "Connection lost. Your draft is safe.",
+      });
+  const connection = (lost || (troubled && showTrouble)) && (
     <Note
       tone="warning"
       action={
-        <button
-          type="button"
-          className="btn"
-          data-variant="secondary"
+        <Button
+          variant="secondary"
           data-size="sm"
+          busy={!!lost?.trying}
+          busyLabel={t("ui:connection.trying", { defaultValue: "Trying…" })}
           onClick={retry}
         >
           {t("thread.reconnect", { defaultValue: "Reconnect" })}
-        </button>
+        </Button>
       }
     >
-      {t("thread.connectionLostYourDraftIsSafe", {
-        defaultValue: "Connection lost. Your draft is safe.",
-      })}
+      {sentence}
     </Note>
   );
+  // The notice announces itself; a try that fails says it again.
+  const announced = (
+    <ConnectionStatus
+      words={lost?.tries ? sentence : null}
+      tries={lost?.tries}
+    />
+  );
+  // Its button goes with the notice: a keyboard stays in the conversation.
+  useRecoverFocus(!!connection, () => history.current);
   const history_ = chat.thread && (
     <>
       {/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- This history scroller must receive focus for native Arrow/Page scrolling. */}
@@ -1108,6 +1129,7 @@ function ThreadSession({
                 </p>
               )}
               {connection}
+              {announced}
               {history_}
               <LegacyChatAccess base={base} />
               {composer}
@@ -1250,6 +1272,7 @@ function ThreadSession({
             </Disclosure>
           </header>
           {connection}
+          {announced}
           {history_}
           {formTool}
           {composer}

@@ -14,6 +14,10 @@ import {
   portalFromPath,
   portalLogin,
   portalHome,
+  pageClearedEvent,
+  reconnectedEvent,
+  sessionAnsweredEvent,
+  askSessionEvent,
   sessionEventMatches,
   signedOutEvent,
   type Portal,
@@ -52,6 +56,9 @@ import {
   useContext,
 } from "react";
 import { AuthorizedIdentity, IdentityFrame } from "./frame";
+import { ConnectionNotice } from "../ui/connection-notice";
+import { useRecoverFocus } from "../ui/recover-focus";
+import { setConnection, whenReleased } from "../ui/connection-notice-store";
 import { SwitchedNotice, useShownUser } from "./shown-user";
 // #344: only /account shows the overview, and only account settings and a
 // staff authenticator step show these forms; other workspace pages, such as
@@ -83,11 +90,26 @@ import {
   apiProblemText,
   errorMessage,
   APIError,
+  onEndedInOtherTab,
+  sessionConfirmedAt,
   sessionSchema,
+  unreachable,
   type Session,
 } from "./api";
 
 export type Refresh = () => Promise<void>;
+/**
+ * How long a page may stay without the server confirming who is signed in: its
+ * own idle limit (sessionIdleTTL), less the minute its record may lag (#907).
+ */
+const unconfirmedLimit: Record<Portal, number> = {
+  customer: 30 * 24 * 60 * 60_000,
+  booster: 29 * 60_000,
+  admin: 29 * 60_000,
+};
+const staysUntil = (portal: Portal) =>
+  // eslint-disable-next-line security/detect-object-injection -- portal is the closed Portal union.
+  sessionConfirmedAt(portal) + unconfirmedLimit[portal];
 // Email and Google share entry progression, including a server-supplied cooldown.
 let signInForms: typeof import("./sign-in-forms") | undefined;
 export const EntryProgress = createContext<{
@@ -507,6 +529,13 @@ function PortalIdentity({
     [failureStatus, setFailureStatus] = useState<number | undefined>(undefined),
     [retryAt, setRetryAt] = useState<number | undefined>(undefined),
     [refreshing, setRefreshing] = useState(false),
+    // The failed check that this page stayed through (#907).
+    [lost, setLost] = useState<{ cause: unknown; tries: number } | null>(null),
+    [trying, setTrying] = useState(false),
+    // The page that is connected again; leaving it ends that.
+    [connectedAt, setConnectedAt] = useState<string | null>(null),
+    // The page stayed as long as it may.
+    [closed, setClosed] = useState(false),
     [codes, setCodes] = useState<string[]>([]);
   const revision = useRef(0);
   const currentUser = useRef<string | null>(null);
@@ -532,6 +561,46 @@ function PortalIdentity({
   }, []);
   const pending = useRef(false);
   const cooldown = useRef<number | undefined>(undefined);
+  /** The session on screen. */
+  const held = useRef<Session | null>(null);
+  const waiting = useRef(false);
+  /** The person pressed "Reconnect", and that try has no answer yet. */
+  const pressed = useRef(false);
+  const hadFocus = useRef(false);
+  const shownPath = useRef(location.pathname);
+  useEffect(() => {
+    shownPath.current = location.pathname;
+    setConnectedAt(null);
+  }, [location.pathname]);
+  const mayStay = useCallback(
+    () =>
+      !!held.current &&
+      // Nobody's page has nothing private: a typed email stays on sign-in.
+      (!held.current.user ||
+        (Date.now() < staysUntil(portal) &&
+          // A clock set back gives no extra time.
+          Date.now() >= sessionConfirmedAt(portal))),
+    [portal],
+  );
+  const clear = useCallback((error: unknown, overdue = false) => {
+    if (held.current) {
+      hadFocus.current = document.activeElement !== document.body;
+      window.dispatchEvent(new Event(pageClearedEvent));
+    }
+    held.current = null;
+    waiting.current = false;
+    pressed.current = false;
+    setSession(null);
+    setLost(null);
+    setTrying(false);
+    setConnectedAt(null);
+    // A retry that fails too doesn't change why the page went.
+    setClosed((was) => overdue || (was && unreachable(error)));
+    setFailure(error);
+    setFailureStatus(error instanceof APIError ? error.status : undefined);
+    cooldown.current = error instanceof APIError ? error.retryAt : undefined;
+    setRetryAt(cooldown.current);
+  }, []);
   const refresh = useCallback(
     async (sessionChanged = true) => {
       // Focus and manual retry share the same lock. A completed auth mutation can
@@ -545,21 +614,45 @@ function PortalIdentity({
       try {
         const result = await get("/auth/session", sessionSchema, portal);
         if (requestRevision !== revision.current) return;
+        held.current = result;
         setSession(result);
+        setLost(null);
+        setTrying(false);
+        pressed.current = false;
+        if (waiting.current) {
+          waiting.current = false;
+          setConnectedAt(shownPath.current);
+          window.dispatchEvent(new Event(reconnectedEvent));
+        }
         if ((result.user?.id ?? null) !== currentUser.current) setCodes([]);
         currentUser.current = result.user?.id ?? null;
+        setClosed(false);
         setFailure(null);
         setFailureStatus(undefined);
         cooldown.current = undefined;
         setRetryAt(undefined);
       } catch (error) {
         if (requestRevision !== revision.current) return;
-        setSession(null);
-        setFailure(error);
-        setFailureStatus(error instanceof APIError ? error.status : undefined);
-        cooldown.current =
-          error instanceof APIError ? error.retryAt : undefined;
-        setRetryAt(cooldown.current);
+        // After a session event the page may no longer be this person's.
+        if (!sessionChanged && unreachable(error) && mayStay()) {
+          waiting.current = true;
+          const tried = pressed.current;
+          pressed.current = false;
+          setTrying(false);
+          setConnectedAt(null);
+          setLost((last) => ({
+            cause: error,
+            tries: (last?.tries ?? 0) + (tried ? 1 : 0),
+          }));
+        } else
+          clear(
+            error,
+            // Not after a sign-out, whose confirmation is gone.
+            !sessionChanged &&
+              unreachable(error) &&
+              !!held.current?.user &&
+              sessionConfirmedAt(portal) > 0,
+          );
       } finally {
         if (requestRevision === revision.current) {
           pending.current = false;
@@ -567,7 +660,7 @@ function PortalIdentity({
         }
       }
     },
-    [portal],
+    [portal, mayStay, clear],
   );
   const cancelRefresh = useCallback(() => {
     revision.current++;
@@ -580,8 +673,15 @@ function PortalIdentity({
     const focused = () => {
       void refresh(false);
     };
+    // A part that reads on a timer noticed first: the page says so, and its
+    // time runs, without waiting for the person to come back.
+    const ask = () => {
+      if (!waiting.current) void refresh(false);
+    };
     window.addEventListener("boosterplus:session-changed", changed);
     window.addEventListener("focus", focused);
+    window.addEventListener(askSessionEvent, ask);
+    const stopHearing = onEndedInOtherTab(portal, () => void refresh());
     let active = true;
     // Start the bootstrap read asynchronously; unmount cancels queued work and
     // invalidates any read already in flight without changing another session.
@@ -592,9 +692,94 @@ function PortalIdentity({
       active = false;
       window.removeEventListener("boosterplus:session-changed", changed);
       window.removeEventListener("focus", focused);
+      window.removeEventListener(askSessionEvent, ask);
+      stopHearing();
       cancelRefresh();
     };
   }, [refresh, cancelRefresh, portal]);
+  useEffect(() => {
+    if (!lost) return;
+    const { cause } = lost;
+    const expire = () => {
+      if (!mayStay()) clear(cause, true);
+    };
+    const changed = (event: Event) => {
+      if (sessionEventMatches(event, portal)) clear(cause);
+    };
+    const online = () => {
+      void refresh(false);
+    };
+    // Compared often, because one long timer stops while the computer sleeps.
+    const timer = window.setInterval(expire, 15_000);
+    window.addEventListener("focus", expire);
+    document.addEventListener("visibilitychange", expire);
+    window.addEventListener("online", online);
+    // Another part of the page got an answer: this one asks again at once.
+    window.addEventListener(sessionAnsweredEvent, online);
+    window.addEventListener("boosterplus:session-changed", changed);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", expire);
+      document.removeEventListener("visibilitychange", expire);
+      window.removeEventListener("online", online);
+      window.removeEventListener(sessionAnsweredEvent, online);
+      window.removeEventListener("boosterplus:session-changed", changed);
+    };
+  }, [lost, mayStay, clear, refresh, portal]);
+  const retry = useCallback(() => {
+    pressed.current = true;
+    setTrying(true);
+    void refresh(false);
+  }, [refresh]);
+  const tries = lost?.tries ?? 0;
+  const phase = lost
+    ? tries
+      ? "failed"
+      : "lost"
+    : connectedAt === location.pathname
+      ? "back"
+      : null;
+  const staff = !entry && portal !== "customer" && !!session?.user;
+  useEffect(() => {
+    if (!phase) {
+      setConnection(null);
+      return;
+    }
+    return whenReleased(() => {
+      setConnection({
+        phase,
+        trying,
+        tries,
+        closesAt: staff ? staysUntil(portal) : null,
+        entry,
+        retry,
+        dismiss: () => {
+          setConnectedAt(null);
+        },
+      });
+    });
+  }, [phase, trying, tries, staff, portal, entry, retry]);
+  useEffect(
+    () => () => {
+      setConnection(null);
+    },
+    [],
+  );
+  // What had the focus may be gone with the page: the panel takes it, not its
+  // button, so a key press under way can't start anything.
+  const panel = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!failure || !hadFocus.current) return;
+    hadFocus.current = false;
+    if (document.activeElement === document.body)
+      panel.current?.focus({ preventScroll: true });
+  }, [failure]);
+  // And the other way: the panel's button goes when the page is back.
+  useRecoverFocus(!!failure, () =>
+    failure ? null : document.querySelector<HTMLElement>("#main h1"),
+  );
+  /** No answer at all, rather than one without a session. */
+  const unanswered = unreachable(failure) && !(failure instanceof APIError);
   // Round 12 (L3): a signed-out visit to a private page is sent to sign-in,
   // and until that navigation lands the page keeps its pending frame (the
   // workspace skeleton) instead of rendering nothing. The empty frame let
@@ -701,7 +886,14 @@ function PortalIdentity({
             }}
           />
         )}
-        <PageTitleProvider note={<SwitchedNotice refusal={switched} />}>
+        <PageTitleProvider
+          note={
+            <>
+              <ConnectionNotice />
+              <SwitchedNotice refusal={switched} />
+            </>
+          }
+        >
           {/* Round 12 (L4): inside the provider, so a record can name the
               document once its data has loaded. */}
           <PageDocumentTitle
@@ -747,30 +939,55 @@ function PortalIdentity({
             {failure ? (
               <PanelState
                 kind="error"
+                headingRef={panel}
                 title={
                   failureStatus === 429
                     ? t("identity.pleaseWaitBeforeTryingAgain", {
                         defaultValue: "Please wait before trying again",
                       })
-                    : t("identity.connectionUnavailable", {
-                        defaultValue: "Connection unavailable",
-                      })
+                    : closed
+                      ? t("identity.pageClosed", {
+                          defaultValue: "This page was closed",
+                        })
+                      : unanswered
+                        ? t("identity.connectionUnavailable", {
+                            defaultValue: "Connection unavailable",
+                          })
+                        : t("identity.signInUnchecked", {
+                            defaultValue: "We couldn’t check your sign-in",
+                          })
                 }
-                description={errorMessage(failure, t, locale)}
+                description={
+                  closed
+                    ? t("identity.pageClosedDetail", {
+                        defaultValue:
+                          "We couldn’t reach PLAYORA, so we closed this page to protect your account. If you were sending something, check whether it went through before you send it again.",
+                      })
+                    : failureStatus === 429 || unanswered
+                      ? errorMessage(failure, t, locale)
+                      : t("identity.signInUncheckedDetail", {
+                          defaultValue:
+                            "Something went wrong at PLAYORA. Try again.",
+                        })
+                }
               >
                 <RetryButton
                   deadline={retryAt}
                   busy={refreshing}
-                  busyLabel={t("identity.checkingConnection", {
-                    defaultValue: "Checking connection…",
+                  busyLabel={t("ui:connection.trying", {
+                    defaultValue: "Trying…",
                   })}
                   onRetry={() => {
                     void refresh(false);
                   }}
                 >
-                  {t("identity.retryConnection", {
-                    defaultValue: "Retry connection",
-                  })}
+                  {closed || unanswered || failureStatus === 429
+                    ? t("identity.retryConnection", {
+                        defaultValue: "Retry connection",
+                      })
+                    : t("identity.checkSignInAgain", {
+                        defaultValue: "Check sign-in again",
+                      })}
                 </RetryButton>
               </PanelState>
             ) : !shown || (entry && !forms) ? (

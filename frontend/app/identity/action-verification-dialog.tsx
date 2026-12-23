@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { useLocation } from "../portal-router";
-import { sessionEvent, sessionEventMatches } from "./portal";
+import { pageClearedEvent, sessionEvent, sessionEventMatches } from "./portal";
 import {
   actionRoute,
   registerVerification,
@@ -64,9 +64,11 @@ export function ActionVerificationDialog() {
         cancel();
     };
     window.addEventListener(sessionEvent, sessionChanged);
+    window.addEventListener(pageClearedEvent, cancel);
     window.addEventListener("pagehide", cancel);
     return () => {
       window.removeEventListener(sessionEvent, sessionChanged);
+      window.removeEventListener(pageClearedEvent, cancel);
       window.removeEventListener("pagehide", cancel);
     };
   }, [location]);

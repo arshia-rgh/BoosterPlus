@@ -3,6 +3,7 @@
     "confirmItSYou": "Konfirmasi identitas Anda",
     "close": "Tutup",
     "verificationMethod": "Metode verifikasi",
+    "neverShareACode": "Jangan pernah membagikan kode kepada dukungan.",
     "yourDraftStaysOnThisPageNever": "Draf Anda tetap di halaman ini. Jangan pernah membagikan kode kepada dukungan.",
     "cancelAndKeepEditing": "Batalkan dan lanjutkan mengedit",
     "authenticator": "Aplikasi autentikator",
@@ -183,7 +184,6 @@
     "acceptTheCurrentAccountTermsBeforeContinuing": "Setujui ketentuan akun yang berlaku sebelum melanjutkan dengan Google.",
     "pleaseWaitBeforeTryingAgain": "Tunggu sebelum mencoba lagi",
     "connectionUnavailable": "Koneksi tidak tersedia",
-    "checkingConnection": "Memeriksa koneksi…",
     "retryConnection": "Coba hubungkan lagi",
     "needAccessToThisWorkspace": "Perlu akses ke ruang kerja ini?",
     "saveYourRecoveryCodesToFinishSigning": "Simpan kode pemulihan Anda untuk menyelesaikan proses masuk.",
@@ -279,7 +279,12 @@
     "continue": "Lanjutkan",
     "openPLAYORAPro": "Buka PLAYORA Pro",
     "openPLAYORAAdmin": "Buka PLAYORA Admin",
-    "askOwnerToAddAccount": "Minta pemilik menambahkan akun {{portal}} undangan Anda di {{group}} → {{section}}."
+    "askOwnerToAddAccount": "Minta pemilik menambahkan akun {{portal}} undangan Anda di {{group}} → {{section}}.",
+    "pageClosed": "Halaman ini telah ditutup",
+    "pageClosedDetail": "Kami tidak dapat terhubung ke PLAYORA, jadi kami menutup halaman ini untuk melindungi akun Anda. Jika Anda sedang mengirim sesuatu, periksa apakah sudah terkirim sebelum mengirimnya lagi.",
+    "signInUnchecked": "Kami tidak dapat memeriksa status masuk Anda",
+    "signInUncheckedDetail": "Terjadi masalah di PLAYORA. Coba lagi.",
+    "checkSignInAgain": "Periksa status masuk lagi"
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "Pindai kode ini dengan aplikasi autentikator, lalu masukkan kode enam digitnya.",
@@ -387,7 +392,7 @@
     "identity_conflict": "Identitas ini tidak dapat dihubungkan atau diubah. Masuk menggunakan metode yang sudah ada terlebih dahulu.",
     "rate_limited": "Terlalu banyak percobaan. Tunggu beberapa menit sebelum mencoba lagi.",
     "unavailable": "Layanan tidak tersedia. Silakan coba lagi.",
-    "connection": "Kami tidak dapat terhubung ke PLAYORA. Periksa koneksi dan coba lagi. Teks Anda masih ada.",
+    "connection": "Kami tidak dapat terhubung ke PLAYORA. Periksa koneksi dan coba lagi.",
     "retryAfter": "Terlalu banyak percobaan. Coba lagi setelah {{time}}.",
     "verification_cancelled": "Verifikasi dibatalkan. Tindakan Anda tidak dikirim; perubahan Anda masih ada.",
     "invalid_request": "Perbaiki kolom angka yang ditandai sebelum melanjutkan.",

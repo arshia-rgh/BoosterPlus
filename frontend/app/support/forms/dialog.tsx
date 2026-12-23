@@ -1,3 +1,4 @@
+import { ConnectionNotice } from "../../ui/connection-notice";
 import type { Translator } from "../../i18n/runtime";
 import { useI18n } from "../../i18n/provider";
 import {
@@ -313,6 +314,7 @@ export function FormDialog({
                 </div>
               )}
             </header>
+            <ConnectionNotice />
             <div className="form-dialog-body">
               {prompt}
               <div ref={content} hidden={!!confirm} inert={!!confirm}>
@@ -341,6 +343,7 @@ export function FormDialog({
               </h2>
               {closeButton}
             </header>
+            <ConnectionNotice />
             {prompt}
             <div ref={content} hidden={!!confirm} inert={!!confirm}>
               {children}

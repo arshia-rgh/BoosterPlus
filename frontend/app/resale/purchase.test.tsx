@@ -390,7 +390,9 @@ it.each(["loading", "failed"])(
       screen.queryByRole("button", { name: "Continue to payment" }),
     ).not.toBeInTheDocument();
     if (state === "loading")
-      expect(screen.getByRole("status")).toHaveTextContent("Checking sign-in");
+      expect(
+        screen.getByText(/^Checking sign-in/).closest("[role=status]"),
+      ).not.toBeNull();
     else
       expect(
         screen.getByRole("button", { name: "Check sign-in again" }),

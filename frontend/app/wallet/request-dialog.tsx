@@ -1,3 +1,4 @@
+import { ConnectionNotice } from "../ui/connection-notice";
 import { useI18n } from "../i18n/provider";
 import { useEffect, useId, useRef, useState } from "react";
 import { Action } from "../catalog/controls";
@@ -90,6 +91,7 @@ export default function RequestDialog({
             onClick={dismiss}
           />
         </div>
+        <ConnectionNotice />
         {withdrawing && (
           <div className="wl-busy">
             <p role="status" className="wl-muted" tabIndex={-1} ref={busyLine}>

@@ -1246,9 +1246,11 @@ function RecoveryTab({
               {},
               codesSchema,
             );
-            if (revision === request.current.revision)
+            if (revision === request.current.revision) {
+              // Kept at once: the page can close before React draws them.
+              shown.current = result.recovery_codes;
               setCodes(result.recovery_codes);
-            else if (request.current.unmounted && !request.current.hidden)
+            } else if (request.current.unmounted && !request.current.hidden)
               onCodes(result.recovery_codes, owner);
           }}
           close={() => {

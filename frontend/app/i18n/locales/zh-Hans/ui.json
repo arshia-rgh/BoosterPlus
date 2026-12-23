@@ -305,5 +305,18 @@
   "signIn": {
     "pause": "暂停<hidden>背景动画</hidden>",
     "play": "播放<hidden>背景动画</hidden>"
+  },
+  "connection": {
+    "lost": "连接中断。",
+    "lostPage": "连接中断。此页面的信息可能已过时。",
+    "lostUntil": "连接中断。请在 {{time}} 前重新连接，否则此页面将关闭，未发送的文字会丢失。",
+    "stillLost": "仍无法连接。",
+    "stillLostPage": "仍无法连接。此页面的信息可能已过时。",
+    "stillLostUntil": "仍无法连接。请在 {{time}} 前重新连接，否则此页面将关闭，未发送的文字会丢失。",
+    "back": "已恢复连接。",
+    "backPage": "已恢复连接。部分信息可能已更改。",
+    "reconnect": "重新连接",
+    "trying": "正在尝试…",
+    "dismiss": "隐藏"
   }
 }

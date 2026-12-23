@@ -3,6 +3,7 @@
     "confirmItSYou": "Confirm it’s you",
     "close": "Close",
     "verificationMethod": "Verification method",
+    "neverShareACode": "Never share a code with support.",
     "yourDraftStaysOnThisPageNever": "Your draft stays on this page. Never share a code with support.",
     "cancelAndKeepEditing": "Cancel and keep editing",
     "authenticator": "Authenticator",
@@ -183,7 +184,6 @@
     "acceptTheCurrentAccountTermsBeforeContinuing": "Accept the current account terms before continuing with Google.",
     "pleaseWaitBeforeTryingAgain": "Please wait before trying again",
     "connectionUnavailable": "Connection unavailable",
-    "checkingConnection": "Checking connection…",
     "retryConnection": "Retry connection",
     "needAccessToThisWorkspace": "Need access to this workspace?",
     "saveYourRecoveryCodesToFinishSigning": "Save your recovery codes to finish signing in.",
@@ -279,7 +279,12 @@
     "continue": "Continue",
     "openPLAYORAPro": "Open PLAYORA Pro",
     "openPLAYORAAdmin": "Open PLAYORA Admin",
-    "askOwnerToAddAccount": "Ask the owner to add your invited {{portal}} account in {{group}} → {{section}}."
+    "askOwnerToAddAccount": "Ask the owner to add your invited {{portal}} account in {{group}} → {{section}}.",
+    "pageClosed": "This page was closed",
+    "pageClosedDetail": "We couldn’t reach PLAYORA, so we closed this page to protect your account. If you were sending something, check whether it went through before you send it again.",
+    "signInUnchecked": "We couldn’t check your sign-in",
+    "signInUncheckedDetail": "Something went wrong at PLAYORA. Try again.",
+    "checkSignInAgain": "Check sign-in again"
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "Scan this code with your authenticator app, then enter its six-digit code.",
@@ -387,7 +392,7 @@
     "identity_conflict": "This identity cannot be linked or changed. Sign in using your existing method first.",
     "rate_limited": "Too many attempts. Wait a few minutes before trying again.",
     "unavailable": "The service is unavailable. Please try again.",
-    "connection": "We couldn't reach PLAYORA. Check your connection and try again. Your text is still here.",
+    "connection": "We couldn’t reach PLAYORA. Check your connection and try again.",
     "retryAfter": "Too many attempts. Try again after {{time}}.",
     "verification_cancelled": "Verification was cancelled. Your action was not submitted; your changes are still here.",
     "invalid_request": "Correct the highlighted number fields before continuing.",

@@ -1,3 +1,4 @@
+import { ConnectionNotice } from "../ui/connection-notice";
 import { submissionEventMessage } from "./event-message";
 import { roleLabel } from "../ui/role-label";
 import { useI18n } from "../i18n/provider";
@@ -209,6 +210,7 @@ export function ReviewActions({
                     defaultValue: "Reject this account submission?",
                   })}
                 </h2>
+                <ConnectionNotice />
                 <p>
                   {t("recordParts.theSellerSeesYourReason", {
                     defaultValue: "The seller sees your reason.",

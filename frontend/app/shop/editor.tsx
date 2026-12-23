@@ -1,3 +1,5 @@
+import { OwnConnectionNotice } from "../ui/connection-notice";
+import { retryConnection } from "../ui/connection-notice-store";
 import { Trans } from "react-i18next";
 import {
   productStateLabel,
@@ -177,11 +179,18 @@ function ProductSession({ id }: { id: string }) {
             <OwnedHeaderNote />
             <RegionError
               error={resource.error}
-              message={t("editor.productDetailsAreHiddenWhileTheConnection", {
-                defaultValue:
-                  "Product details are hidden while the connection is unavailable. Your ordinary draft stays in this tab.",
-              })}
-              retry={reload}
+              message={
+                <OwnConnectionNotice>
+                  {t("editor.productDetailsAreHiddenWhileTheConnection", {
+                    defaultValue:
+                      "Product details are hidden while the connection is unavailable. Your ordinary draft stays in this tab.",
+                  })}
+                </OwnConnectionNotice>
+              }
+              retry={() => {
+                retryConnection();
+                reload();
+              }}
               busy={resource.loading}
             />
           </section>

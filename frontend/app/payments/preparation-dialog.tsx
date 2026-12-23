@@ -1,3 +1,4 @@
+import { ConnectionNotice } from "../ui/connection-notice";
 import { useI18n } from "../i18n/provider";
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { Anchor } from "../portal-router";
@@ -64,6 +65,7 @@ export function PreparationDialog({
               defaultValue: "Preparing your secure checkout.",
             })}
       </h2>
+      <ConnectionNotice />
       {delayed && (
         <div className="payment-preparation-delay" role="status">
           <p>

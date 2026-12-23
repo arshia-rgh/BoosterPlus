@@ -12,6 +12,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { APIError, get } from "../identity/api";
 import { emptyConfiguration } from "../catalog/model";
 import { detailSchema, type Detail } from "./model";
+import { reconnectedEvent } from "../identity/portal";
+import { setConnection } from "../ui/connection-notice-store";
 import AdminOrderWorkspace from "./admin-workspace";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
@@ -526,4 +528,48 @@ it("links the order's customer to their profile (#527)", async () => {
   expect(
     await screen.findByRole("link", { name: "Pat Buyer" }),
   ).toHaveAttribute("href", "/admin/customers/cust-1");
+});
+
+it("leaves the lost connection to the page's notice and reads again once it is back (#907)", async () => {
+  let down = false;
+  vi.mocked(get).mockImplementation(() =>
+    down
+      ? Promise.reject(new TypeError("Failed to fetch"))
+      : Promise.resolve(detail),
+  );
+  mount();
+  await screen.findByLabelText("Quote draft");
+  down = true;
+  fireEvent(document, new Event("visibilitychange"));
+  const quiet = () => screen.queryByText(/couldn't refresh this order/);
+  await waitFor(() => {
+    expect(quiet()).toBeVisible();
+  });
+  const lost = {
+    phase: "lost" as const,
+    trying: false,
+    tries: 0,
+    closesAt: null,
+    entry: false,
+    retry: vi.fn(),
+    dismiss: vi.fn(),
+  };
+  act(() => {
+    setConnection(lost);
+  });
+  expect(quiet()).toBeNull();
+  expect(screen.getByLabelText("Quote draft")).toBeVisible();
+  act(() => {
+    setConnection({ ...lost, phase: "back" });
+  });
+  // Still failing after that: the page says so itself again.
+  expect(quiet()).toBeVisible();
+  down = false;
+  fireEvent(window, new Event(reconnectedEvent));
+  await waitFor(() => {
+    expect(quiet()).toBeNull();
+  });
+  act(() => {
+    setConnection(null);
+  });
 });

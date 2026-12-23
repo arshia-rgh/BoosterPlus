@@ -78,7 +78,7 @@ it("loads passwordless sign-in without credentials in storage", async () => {
     .mockResolvedValue(new Response(JSON.stringify(session)));
   vi.stubGlobal("fetch", fetcher);
   show();
-  expect(screen.getByRole("status")).toHaveTextContent("Loading");
+  expect(screen.getByText(/^Loading/).closest("[role=status]")).not.toBeNull();
   await screen.findByRole("button", { name: "Continue with email" });
   expect(screen.queryByLabelText(/password/i)).not.toBeInTheDocument();
   expect(localStorage.length).toBe(0);
@@ -92,7 +92,7 @@ it("shows a generic failure and allows retry", async () => {
   show();
   await screen.findByRole("alert");
   expect(screen.queryByText(/private database/)).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Retry connection" }));
+  fireEvent.click(screen.getByRole("button", { name: "Check sign-in again" }));
   await screen.findByRole("button", { name: "Continue with email" });
 });
 it("gates staff before second-factor verification", async () => {
@@ -327,7 +327,7 @@ it("respects cooldown on focus and allows only one explicit retry in flight", as
     fireEvent.click(retryButton);
     // Busy keeps focus and ignores presses (#681).
     const checking = screen.getByRole("button", {
-      name: "Checking connection…",
+      name: "Trying…",
     });
     expect(checking).toHaveAttribute("aria-disabled", "true");
     expect(checking).toHaveFocus();

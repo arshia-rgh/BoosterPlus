@@ -131,9 +131,7 @@ test("session recovery respects server cooldown and keeps a retry busy until it 
   expect(reads).toBe(1);
   await expect(retry).toBeEnabled();
   await retry.click();
-  await expect(
-    page.getByRole("button", { name: "Checking connection…" }),
-  ).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Trying…" })).toBeDisabled();
   await page.evaluate(() => {
     window.dispatchEvent(new Event("focus"));
   });

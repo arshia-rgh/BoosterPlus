@@ -241,6 +241,8 @@
     --header-h: 72px;
     --sticky-top: 0px;
     --gamebar-h: 0px;
+    /* Room for the connection notice while it shows (set by script). */
+    --connection-room: 0px;
     --actionbar-h: 0px;
     --rail-w: 240px;
     /* R-075: every workspace page's content is at most this wide. */

@@ -111,6 +111,15 @@
     font-size: var(--fs-small);
     font-weight: 500;
   }
+  /* The page's own panel, when it was replaced (DESIGN §8.5). */
+  .identity-page > .ui-panel-state > .ui-state-actions {
+    align-self: flex-start;
+  }
+  @media not (min-width: 768px) {
+    .identity-page > .ui-panel-state > .ui-state-actions > * {
+      min-block-size: var(--control-h-md);
+    }
+  }
   /* Small retry buttons keep a 44 px touch target (DESIGN §4.5). */
   .ui-region-error > .btn,
   [data-kind="error"] > .ui-state-actions > * {

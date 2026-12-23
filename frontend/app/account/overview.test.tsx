@@ -1,7 +1,14 @@
+import { reconnectedEvent } from "../identity/portal";
 import { I18nProvider } from "../i18n/provider";
 import { loadResources } from "../i18n/runtime";
 import { SUPPORTED_LOCALES } from "../i18n/locale";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import AccountOverview from "./overview";
@@ -349,6 +356,32 @@ it("refreshes the work when the page regains focus", async () => {
   await waitFor(() => {
     expect(reads()).toBe(before + 1);
   });
+  // And at once when the server answers again (#907).
+  fireEvent(window, new Event(reconnectedEvent));
+  await waitFor(() => {
+    expect(reads()).toBe(before + 2);
+  });
+});
+it("keeps the work on a return without a connection (#907)", async () => {
+  respond(empty, wallet);
+  await screen.findByRole("heading", { name: "Start with a game" });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() => Promise.reject(new TypeError("Failed to fetch"))),
+  );
+  fireEvent(window, new Event("focus"));
+  await waitFor(() => {
+    expect(fetch).toHaveBeenCalled();
+  });
+  await act(() => new Promise((done) => setTimeout(done, 20)));
+  expect(
+    vi
+      .mocked(fetch)
+      .mock.calls.filter(([path]) => (path as string).endsWith("/me/overview")),
+  ).toHaveLength(0);
+  expect(
+    screen.getByRole("heading", { name: "Start with a game" }),
+  ).toBeVisible();
 });
 
 it("leads needs-you rows with the action and lists messages and sales (board)", async () => {

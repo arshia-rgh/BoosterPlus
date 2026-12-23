@@ -1,3 +1,4 @@
+import { ConnectionNotice } from "../ui/connection-notice";
 import { useI18n } from "../i18n/provider";
 import { useId, useState } from "react";
 import { useEditorLock } from "../ui/editor-lock";
@@ -56,6 +57,7 @@ export function AutomationTemplate({
           {t("automationTemplate.close", { defaultValue: "Close" })}
         </Action>
       </header>
+      <ConnectionNotice />
       <p>
         {t("automationTemplate.chooseAPublishedProductFromThisGame", {
           defaultValue:

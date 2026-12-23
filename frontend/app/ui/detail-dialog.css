@@ -29,6 +29,16 @@
     border-bottom: 1px solid var(--line);
     background: var(--surface);
   }
+  /* The connection notice stays in view instead (#907). */
+  .workspace-detail-dialog:has(> .connection-notice) {
+    --connection-gutter: 1.25rem;
+    --connection-start: 1.25rem;
+    --connection-end: 0;
+  }
+  .workspace-detail-dialog:has(> .connection-notice)
+    > .workspace-detail-header {
+    position: static;
+  }
   .workspace-detail-header h2 {
     flex: 1 1 12em;
     min-width: 0;
@@ -63,6 +73,10 @@
       width: calc(100vw - 1rem);
       max-width: calc(100vw - 1rem);
       max-height: calc(100dvh - 1rem);
+    }
+    .workspace-detail-dialog:has(> .connection-notice) {
+      --connection-gutter: 1rem;
+      --connection-start: 1rem;
     }
     .workspace-detail-header,
     .workspace-detail-body {
