@@ -127,8 +127,8 @@ def perform_locked(manifest, action, root):
             raise ValueError("SQL snapshots require a recorded signed release")
         suffix = "snapshot-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "-" + secrets.token_hex(6)
         uri = location(manifest, suffix)
-        # A production full base took about 29 minutes in December 2026; the unit start timeout bounds the whole run.
-        run(manifest, command(["backup", "full", "--storage=" + uri, *SNAPSHOT_CRYPTO]), timeout=2700)
+        # Owner limit (23 December 2026): one hour. The unit start timeout bounds the whole run.
+        run(manifest, command(["backup", "full", "--storage=" + uri, *SNAPSHOT_CRYPTO]), timeout=3600)
         raw = run(manifest, command(["validate", "decode", "--field=end-version", "--storage=" + uri, *SNAPSHOT_CRYPTO]), capture=True)
         last = raw.strip().splitlines()[-1] if raw.strip() else ""
         if not re.fullmatch(r"[0-9]{15,20}", last):

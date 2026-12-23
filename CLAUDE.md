@@ -442,10 +442,12 @@ booster use `?lang=`.
   against live before activation. A failed smoke stops the applications. The
   server's stable copy of `smoke.py` may still expect page titles from before
   the redesign; pass the shipped titles.
-- Check the four-hourly backup timer before preflight. No backup is taken
-  before a release (owner pause, 3 November 2026); record the real backup state
-  and never invent a verified backup. Rollback is unqualified; a forward fix
-  may be needed.
+- Check the backup timer (03:00 and 15:00 Tehran) before preflight, and plan
+  releases outside about 03:00–05:00, 08:38–11:40 (cleanup) and 15:00–17:00
+  Tehran. A failed backup or cleanup never blocks a release (owner, 23 December
+  2026). No backup is taken before a release (owner pause, 3 November 2026);
+  record the real backup state and never invent a verified backup. Rollback is
+  unqualified; a forward fix may be needed.
 - Image scans, signatures, schema compatibility, preflight and post-release
   health checks are never skipped.
 

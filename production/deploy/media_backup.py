@@ -2,6 +2,7 @@
 import hashlib
 import json
 from pathlib import Path
+import sys
 import tempfile
 import time
 import shutil
@@ -53,6 +54,11 @@ def capture_locked(manifest, root):
         raise ValueError('SQL base belongs to another project')
     if shutil.disk_usage(root).free < budget(selected(manifest))["capture_free"]:
         raise ValueError('Media capture needs the selected profile free-space reserve; scratch remains bounded to 32 GiB')
+    # A cut-off cleanup can leave an exclusive lock that fails every backup; plain unlock removes only stale ones.
+    try:
+        restic(manifest, ['unlock'])
+    except RuntimeError:
+        print('WARNING: PLAYORA stale backup locks were not cleared; continuing with the backup', file=sys.stderr)
     # Scratch is private on the persistent filesystem: never consume tiny /tmp
     # or remove user-selected paths. TemporaryDirectory owns only this new tree.
     with tempfile.TemporaryDirectory(prefix='.media-capture-', dir=root) as name:
