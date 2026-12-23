@@ -33,8 +33,10 @@ import {
   get,
   post,
   sessionSchema,
+  holdPeople,
   type Session,
 } from "../identity/api";
+import { useShownUser } from "../identity/shown-user";
 import { ErrorNotice, Action } from "../catalog/controls";
 import type { Answers, Estimate, Variant } from "../catalog/model";
 import { detailSchema } from "./model";
@@ -185,6 +187,8 @@ export default function SubmitOrder({
   const terms = useTermsRead(session?.terms_version);
   const termsDocument = terms.document;
   const signedIn = !!session?.user && !session.mfa_required;
+  // DynamicForm shows the refusal: the session change replaces this review.
+  useShownUser("customer", session?.user?.id);
   async function refreshPackage() {
     if (lock.current || !onRefreshPackage) return;
     lock.current = true;
@@ -209,6 +213,9 @@ export default function SubmitOrder({
     }
     lock.current = true;
     submitting(true);
+    // This waits before it sends, and a focus can reread the session meanwhile:
+    // the order stays bound to the person who pressed the button (#862).
+    const release = holdPeople("customer");
     const reference = requestReference(params) || intakeKey || requestKey;
     const next = new URLSearchParams(params);
     next.set("request", reference);
@@ -276,6 +283,7 @@ export default function SubmitOrder({
       )
         onIssues?.(cause.issues);
     } finally {
+      release();
       lock.current = false;
       submitting(false);
       setPending(false);

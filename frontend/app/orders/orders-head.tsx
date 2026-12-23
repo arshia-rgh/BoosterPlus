@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from "react";
-import { useOwnPageHeading } from "../ui/page-header";
+import { OwnedHeaderNote, useOwnPageHeading } from "../ui/page-header";
 import "../ui/primitives/surfaces.css";
 import "./order-page.css";
 
@@ -18,13 +18,16 @@ export function OrdersHead({
   const heading = useRef<HTMLHeadingElement>(null);
   useOwnPageHeading(true, heading);
   return (
-    <header className="page-heading op-head">
-      <div>
-        <h1 ref={heading} tabIndex={-1}>
-          {title}
-        </h1>
-        <p className="op-lead">{lead}</p>
-      </div>
-    </header>
+    <>
+      <header className="page-heading op-head">
+        <div>
+          <h1 ref={heading} tabIndex={-1}>
+            {title}
+          </h1>
+          <p className="op-lead">{lead}</p>
+        </div>
+      </header>
+      <OwnedHeaderNote />
+    </>
   );
 }

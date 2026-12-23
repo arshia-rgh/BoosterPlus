@@ -3,7 +3,7 @@ import { useI18n } from "../i18n/provider";
 import { useContext, useEffect, useId, useRef, useState } from "react";
 import { FieldValidation, fieldError } from "../ui/form-validation";
 import { Action, Select, Text } from "../catalog/controls";
-import { get, sessionSchema } from "../identity/api";
+import { senderSession } from "../identity/api";
 import { activePortal, portalHeaders } from "../identity/portal";
 import {
   artworkGuidance,
@@ -178,7 +178,7 @@ export default function ArtworkUpload({
     request.current = new AbortController();
     const timer = setTimeout(() => request.current?.abort(), 65000);
     try {
-      const session = await get("/auth/session", sessionSchema, "admin");
+      const session = await senderSession("admin");
       if (version !== generation.current || activePortal() !== "admin") return;
       const query = new URLSearchParams({
         purpose,

@@ -11,6 +11,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyConfiguration } from "../catalog/model";
 import { APIError, command, get, post } from "../identity/api";
 import { detailSchema } from "../orders/model";
+import {
+  OwnedPageTitle,
+  PageHeader,
+  PageTitleProvider,
+} from "../ui/page-header";
 import OrderMessages from "./order-messages";
 import Thread from "./thread";
 import { CustomerLink } from "../admin/customer-link";
@@ -476,6 +481,36 @@ it("puts only the viewer's own messages on the right for the customer", async ()
   expect(screen.queryByText("Needs staff reply")).not.toBeInTheDocument();
   expect(screen.queryByText("Staff")).not.toBeInTheDocument();
 });
+
+it.each([
+  ["a customer's own page", 1, <Thread key="customer" />],
+  ["a booster's own page", 1, <Thread key="booster" booster />],
+  // The record's header shows it there.
+  ["an order", 0, <Thread key="embedded" embedded />],
+])(
+  "shows the page's note once with the conversation on %s (#862)",
+  async (_, count, thread) => {
+    serve([
+      row(1, { mine: true, sender_kind: "customer", sender_label: "Sam" }),
+    ]);
+    render(
+      <MemoryRouter>
+        <PageTitleProvider note={<p>Not sent.</p>}>
+          {count ? (
+            <PageHeader title="Conversation" />
+          ) : (
+            <OwnedPageTitle>Order</OwnedPageTitle>
+          )}
+          {thread}
+        </PageTitleProvider>
+      </MemoryRouter>,
+    );
+    await screen.findByText("Body 1");
+    // The conversation's subject is the page's one title by now.
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.queryAllByText("Not sent.")).toHaveLength(count);
+  },
+);
 
 it("puts the booster's own messages right and support left for the booster", async () => {
   serve([

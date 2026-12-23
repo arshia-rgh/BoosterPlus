@@ -12,6 +12,7 @@ import { APIError, get, post } from "../identity/api";
 import { SellerRequestQueue, SellerRequestReview } from "./seller-requests";
 import { requestID, sellerRequest } from "./test-data";
 
+import { PageHeader, PageTitleProvider } from "../ui/page-header";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
@@ -31,7 +32,12 @@ function open(request = sellerRequest()) {
     ],
     { initialEntries: [`/admin/discounts/requests/${requestID}`] },
   );
-  render(<RouterProvider router={router} />);
+  render(
+    <PageTitleProvider note={<p>Not sent.</p>}>
+      <PageHeader title="Discounts" />
+      <RouterProvider router={router} />
+    </PageTitleProvider>,
+  );
 }
 
 it("shows exact now and if-approved figures and approves with recent verification", async () => {
@@ -45,6 +51,8 @@ it("shows exact now and if-approved figures and approves with recent verificatio
       name: "Seller discount request",
     }),
   ).toBeVisible();
+  // The page's own note stays under the record's title (#862).
+  expect(screen.getAllByText("Not sent.")).toHaveLength(1);
   expect(screen.getByText(/^Mythical Glory · 132 heroes · /)).toBeVisible();
   // Card #638: the subtitle is one message with game, sent and expiry.
   expect(

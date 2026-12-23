@@ -39,7 +39,15 @@ const PageTitle = createContext<{
   setActions: (element: HTMLElement | null) => void;
 } | null>(null);
 
-export function PageTitleProvider({ children }: { children: ReactNode }) {
+export function PageTitleProvider({
+  note,
+  children,
+}: {
+  /** Shown under the page's title, above the shell's own note. */
+  note?: ReactNode;
+  children: ReactNode;
+}) {
+  const shellNote = useContext(PageHeaderNote);
   const [title, set] = useState<string | null>(null);
   const [after, setAfter] = useState<HTMLElement | null>(null);
   const [actions, setActions] = useState<HTMLElement | null>(null);
@@ -60,7 +68,16 @@ export function PageTitleProvider({ children }: { children: ReactNode }) {
         setDocumentTitle,
       }}
     >
-      {children}
+      <PageHeaderNote
+        value={
+          <>
+            {note}
+            {shellNote}
+          </>
+        }
+      >
+        {children}
+      </PageHeaderNote>
     </PageTitle.Provider>
   );
 }

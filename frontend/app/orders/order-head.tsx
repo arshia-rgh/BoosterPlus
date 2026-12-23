@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Trans } from "react-i18next";
 import { customSteps, packageSteps } from "../experience/order-progress";
 import { useI18n } from "../i18n/provider";
-import { useOwnPageHeading } from "../ui/page-header";
+import { OwnedHeaderNote, useOwnPageHeading } from "../ui/page-header";
 import { GameTag } from "../ui/primitives/surfaces";
 import { ListPill } from "../ui/list-rows";
 import { OfferArt, useNavGames } from "../account/offer-art";
@@ -61,65 +61,70 @@ export function OrderHead({
     }
   }
   return (
-    <header className="page-heading op-head op-order-head">
-      <div className="page-heading-before">
-        <OrderBackLink />
-      </div>
-      <div className="op-order-top">
-        <div className="op-order-title">
-          <OfferArt
-            slug={order.slug}
-            approved={games.get(order.slug)?.art}
-            rank={rank}
-            size="item"
-          />
-          <div className="op-order-name">
-            {/* bdi, so the title keeps the page's alignment in Arabic. */}
-            <h1 ref={heading} tabIndex={-1}>
-              <bdi>{product}</bdi>
-            </h1>
-            <p className="op-order-meta">
-              <span>
-                <Trans
-                  i18n={i18n}
-                  t={t}
-                  i18nKey="list.orderReference"
-                  defaults="Order <id>{{id}}</id>"
-                  values={{ id: order.id.slice(0, 8) }}
-                  components={{ id: <bdi className="mono" title={order.id} /> }}
-                />
-              </span>
-              <button
-                type="button"
-                className="ui-link op-copy"
-                onClick={() => void copyReference()}
-              >
-                {t("customerWorkspace.copyOrderReference", {
-                  defaultValue: "Copy order reference",
-                })}
-              </button>
-              <GameTag game={order.slug}>{order.game_name}</GameTag>
-              <ListPill tone={orderTone(order)}>
-                {orderStatusName(order, t)}
-              </ListPill>
-              <span className="op-copied" role="status">
-                {copied}
-              </span>
-            </p>
-          </div>
+    <>
+      <header className="page-heading op-head op-order-head">
+        <div className="page-heading-before">
+          <OrderBackLink />
         </div>
-        {price && (
-          <p className="op-order-total">
-            <span>
-              {t("customerWorkspace.total", { defaultValue: "Total" })}
-            </span>
-            <strong className="money" data-money-slot>
-              {formatMoney(price.amount_minor, price.currency)}
-            </strong>
-          </p>
-        )}
-      </div>
-    </header>
+        <div className="op-order-top">
+          <div className="op-order-title">
+            <OfferArt
+              slug={order.slug}
+              approved={games.get(order.slug)?.art}
+              rank={rank}
+              size="item"
+            />
+            <div className="op-order-name">
+              {/* bdi, so the title keeps the page's alignment in Arabic. */}
+              <h1 ref={heading} tabIndex={-1}>
+                <bdi>{product}</bdi>
+              </h1>
+              <p className="op-order-meta">
+                <span>
+                  <Trans
+                    i18n={i18n}
+                    t={t}
+                    i18nKey="list.orderReference"
+                    defaults="Order <id>{{id}}</id>"
+                    values={{ id: order.id.slice(0, 8) }}
+                    components={{
+                      id: <bdi className="mono" title={order.id} />,
+                    }}
+                  />
+                </span>
+                <button
+                  type="button"
+                  className="ui-link op-copy"
+                  onClick={() => void copyReference()}
+                >
+                  {t("customerWorkspace.copyOrderReference", {
+                    defaultValue: "Copy order reference",
+                  })}
+                </button>
+                <GameTag game={order.slug}>{order.game_name}</GameTag>
+                <ListPill tone={orderTone(order)}>
+                  {orderStatusName(order, t)}
+                </ListPill>
+                <span className="op-copied" role="status">
+                  {copied}
+                </span>
+              </p>
+            </div>
+          </div>
+          {price && (
+            <p className="op-order-total">
+              <span>
+                {t("customerWorkspace.total", { defaultValue: "Total" })}
+              </span>
+              <strong className="money" data-money-slot>
+                {formatMoney(price.amount_minor, price.currency)}
+              </strong>
+            </p>
+          )}
+        </div>
+      </header>
+      <OwnedHeaderNote />
+    </>
   );
 }
 

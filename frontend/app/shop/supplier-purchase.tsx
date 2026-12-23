@@ -28,6 +28,7 @@ import {
 import { Link, useBlocker, useNavigate } from "../portal-router";
 import { Action, ErrorNotice, Select, Text } from "../catalog/controls";
 import { APIError, errorMessage, post, sessionSchema } from "../identity/api";
+import { SwitchedNotice, useShownUser } from "../identity/shown-user";
 import { Icon } from "../ui/icon";
 import { sessionEventMatches } from "../identity/portal";
 import { useResource } from "../orders/resource";
@@ -160,6 +161,7 @@ export function SupplierPurchase({
     };
   }, [hasDraft]);
   const identity = session.data?.user?.id ?? "";
+  const switched = useShownUser("customer", identity);
   const activeIdentity = useRef(identity);
   const reloadSession = session.reload;
   useEffect(() => {
@@ -491,6 +493,7 @@ export function SupplierPurchase({
   return (
     <ShopDetailIntro product={product} crumbs={crumbs}>
       {problem}
+      <SwitchedNotice refusal={switched} />
       <ShopSteps current={shown} back={back} />
       {!currentProduct.supplier_available && (
         <p role="status" className="game-muted">

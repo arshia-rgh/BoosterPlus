@@ -2,6 +2,7 @@ import { useI18n } from "../i18n/provider";
 import { useViewNav } from "../admin/view-nav";
 import { SectionPicker } from "../ui/section-picker";
 import { RecordDraftBoundary } from "../ui/record-drafts";
+import { MoneyPage } from "../identity/shown-user";
 import SellerPayoutQueue from "../resale/payout-queue";
 import CaseQueue from "./case-queue";
 import { AuthorizedIdentity } from "../identity/frame";
@@ -163,6 +164,7 @@ function FinanceWorkspace() {
         <CaseQueue />
       </div>
       <div className="finance-view" hidden={view !== "payouts"}>
+        {view === "payouts" && <MoneyPage />}
         <SellerPayoutQueue />
       </div>
       {view === "payments" && (

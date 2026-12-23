@@ -1,5 +1,11 @@
 import { z } from "../validation";
-import { APIError, get, post, sessionSchema } from "../identity/api";
+import {
+  APIError,
+  get,
+  peopleShown,
+  post,
+  senderSession,
+} from "../identity/api";
 import { activePortal, portalHeaders, type Portal } from "../identity/portal";
 import { uploadSchema } from "../artwork/model";
 import { uploadError } from "./upload-error";
@@ -45,6 +51,7 @@ abstract class PictureJob extends JobStore implements UploadJob {
   readonly kind = "picture";
   protected run: AbortController | undefined;
   protected readonly portal: Portal;
+  private shown: ReturnType<typeof peopleShown> = [];
   constructor(
     protected readonly file: File,
     protected readonly deps: UploadDeps,
@@ -66,6 +73,9 @@ abstract class PictureJob extends JobStore implements UploadJob {
   abstract cancel(): Promise<void>;
   protected abstract execute(signal: AbortSignal): Promise<void>;
   protected begin() {
+    // An upload is sent later, and again after a refusal: only ever as the
+    // person who started it (#862).
+    this.shown = peopleShown(this.portal);
     this.run?.abort();
     const run = new AbortController();
     this.run = run;
@@ -88,8 +98,7 @@ abstract class PictureJob extends JobStore implements UploadJob {
     timeout: number,
     signal: AbortSignal,
   ) {
-    let csrf = (await get("/auth/session", sessionSchema, this.portal))
-      .csrf_token;
+    let csrf = (await senderSession(this.portal, this.shown)).csrf_token;
     let refreshed = false;
     for (let attempt = 0; ; attempt++) {
       if (aborted(signal)) throw new DOMException("Aborted", "AbortError");
@@ -123,8 +132,7 @@ abstract class PictureJob extends JobStore implements UploadJob {
       if (result.status >= 200 && result.status < 300) return result;
       if (result.status === 403 && !refreshed) {
         refreshed = true;
-        csrf = (await get("/auth/session", sessionSchema, this.portal))
-          .csrf_token;
+        csrf = (await senderSession(this.portal, this.shown)).csrf_token;
         continue;
       }
       if (

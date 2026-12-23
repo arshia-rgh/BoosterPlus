@@ -7,6 +7,7 @@ import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import { Link, useParams } from "../portal-router";
 import { useResource } from "../orders/resource";
+import { MoneyPage } from "../identity/shown-user";
 import { useTimeZone, formatDate } from "../ui/format";
 import { RecordReturn } from "../ui/record-return";
 import { RegionError } from "../ui/feedback";
@@ -62,6 +63,7 @@ export function StaffAgreement() {
     : null;
   return (
     <div className="staff-page finance-page">
+      <MoneyPage />
       <div className="finance-toolbar">
         <RecordReturn to={financeViewPath("booster-earnings")}>
           <Icon name="arrow-left" directional />

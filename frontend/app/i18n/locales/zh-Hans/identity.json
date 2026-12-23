@@ -395,6 +395,7 @@
     "local_correct_the_highlighted_number_fields_before": "请更正标出的数字字段后继续。",
     "local_your_portal_changed_return_to_the": "您的门户已更改。请返回并重新检查操作。",
     "local_verification_was_cancelled_your_action_was": "验证已取消。操作未提交；您的更改仍保留在此。",
+    "local_signed_in_as_someone_else": "您现在是以他人身份登录的，因此本次操作未发送。继续之前，请确认当前登录的是谁。",
     "local_your_sign_in_or_page_changed": "您的登录状态或页面已更改。请重新检查操作。",
     "local_identity_confirmed_select_reveal_again_to": "身份已确认。请再次选择“显示”以查看此信息。",
     "local_finish_signing_in_to_this_workspace": "请先完成此工作区的登录。",
@@ -464,5 +465,8 @@
     "cancel_this_seller_payout": "取消这笔卖家打款",
     "update_this_seller_payout": "更新这笔卖家打款",
     "continue_viewing_protected_information": "继续查看受保护信息"
+  },
+  "switched": {
+    "earlierAttempt": "之前的尝试可能已经成功。请先查看历史记录。"
   }
 }

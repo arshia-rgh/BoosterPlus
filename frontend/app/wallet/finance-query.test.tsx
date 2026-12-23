@@ -1,3 +1,4 @@
+import { movesMoney } from "../../tests/another-person";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -42,6 +43,7 @@ it.each(["customer", "booster"])(
         <PageQuery />
       </MemoryRouter>,
     );
+    expect(movesMoney()).toBe(true);
     const query = latestQuery("/admin/finance/withdrawals?");
     expect(query.get("person_portal")).toBe(portal);
     expect(query.get("withdrawal")).toBe("request");
