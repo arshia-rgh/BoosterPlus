@@ -439,14 +439,19 @@
   .shop-order-form:not([hidden]) {
     display: contents;
   }
-  .shop-saved-request .shop-actions > * {
+  :is(.shop-saved-request .shop-actions, .shop-lost) > * {
     margin: 0; /* The gap spaces them, not form-rhythm.css. */
+  }
+  .shop-lost {
+    scroll-margin-block: var(--space-4);
+  }
+  .shop-saved-request .shop-actions > * {
     /* The links are legacy .button.compact: same label and sides as Button. */
     padding-inline: 18px;
     font-size: var(--fs-control);
   }
   @media not (min-width: 480px) {
-    .shop-saved-request .shop-actions > * {
+    :is(.shop-saved-request .shop-actions, .shop-lost) > * {
       inline-size: 100%;
     }
   }

@@ -194,11 +194,6 @@ it("locks an uncertain reservation and retries exactly once with its original ke
   expect(
     await screen.findByRole("button", { name: "Retry reservation" }),
   ).not.toHaveClass("secondary");
-  await waitFor(() =>
-    expect(
-      screen.getByRole("region", { name: "Reservation recovery" }),
-    ).toHaveFocus(),
-  );
   expect(post).toHaveBeenCalledTimes(1);
   // The selection is locked: no way back to change it while uncertain.
   expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
@@ -416,14 +411,140 @@ it("keeps an uncertain reservation's recovery on the page with no way back", asy
   await review();
   fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
   await screen.findByRole("button", { name: "Retry reservation" });
+  expect(screen.getByText(/^We don’t know yet whether/)).toBeVisible();
   expect(
-    screen.getByRole("region", { name: "Reservation recovery" }),
-  ).toBeVisible();
+    screen.queryByRole("button", { name: "Continue to payment" }),
+  ).toBeNull();
+  expect(screen.getByRole("link", { name: "Check my orders" })).toHaveAttribute(
+    "href",
+    "/orders",
+  );
   expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
   expect(
     within(screen.getByRole("list", { name: "Checkout steps" })).queryByRole(
       "button",
     ),
+  ).toBeNull();
+});
+
+// #901: "That didn't go through" beside "We don't know yet" told people an order
+// that may exist had failed.
+it.each([
+  ["the connection drops", new Error("Network interrupted")],
+  [
+    "the server fails",
+    Object.assign(new APIError("That didn't go through. Try again."), {
+      status: 500,
+      generic: true,
+    }),
+  ],
+])("says only that the result is unknown when %s", async (_, lost) => {
+  let answer: (cause: Error) => void = () => {};
+  vi.mocked(post).mockImplementation(
+    () =>
+      new Promise((_resolve, reject) => {
+        answer = reject;
+      }),
+  );
+  mount();
+  await review();
+  const button = screen.getByRole("button", { name: "Continue to payment" });
+  const send = async (count: number) => {
+    fireEvent.click(button);
+    await waitFor(() => {
+      expect(post).toHaveBeenCalledTimes(count);
+    });
+    // While it is sent, no message says anything about the result.
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(button).toHaveAccessibleName("Placing order…");
+    expect(button).toHaveFocus();
+  };
+  button.focus();
+  const scroll = vi
+    .spyOn(Element.prototype, "scrollIntoView")
+    .mockImplementation(() => {});
+  // Lost twice: the same button keeps the focus, and the one message is
+  // announced each time.
+  for (const count of [1, 2]) {
+    scroll.mockClear();
+    await send(count);
+    await act(async () => {
+      answer(lost);
+      await Promise.resolve();
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /^We don’t know yet whether your reservation went through\. .* won’t create a second order\.$/,
+    );
+    expect(button).toHaveAccessibleName("Retry reservation");
+    expect(button).toHaveFocus();
+    // The notice pushed the button down: both are brought back on screen.
+    expect(scroll.mock.contexts).toEqual([
+      screen.getByRole("alert"),
+      button.parentElement,
+    ]);
+  }
+  // A refusal still says why, and no longer that the result is unknown.
+  await send(3);
+  answer(
+    Object.assign(new APIError("This item is sold out."), { status: 422 }),
+  );
+  // The form shows again once the saved order has been looked for (#858).
+  await waitFor(() =>
+    expect(screen.getByText("This item is sold out.")).toBeVisible(),
+  );
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    /^This item is sold out\.$/,
+  );
+  expect(
+    screen.getByRole("button", { name: "Continue to payment" }),
+  ).toBeVisible();
+  await waitFor(() =>
+    expect(
+      screen.getByRole("region", { name: "Reservation recovery" }),
+    ).toHaveFocus(),
+  );
+});
+it("keeps the unknown result and its retry when the product changes meanwhile", async () => {
+  vi.mocked(post).mockRejectedValue(new Error("Network interrupted"));
+  const { router } = mount();
+  await review();
+  fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
+  await screen.findByRole("button", { name: "Retry reservation" });
+  const sent = vi.mocked(post).mock.calls[0]?.[1];
+  product = { ...product, release_id: "next" };
+  await act(async () => {
+    await router.navigate(router.state.location, { replace: true });
+  });
+  expect(
+    screen.getByRole("heading", { name: "Choose your options" }),
+  ).toBeVisible();
+  expect(screen.getByText(/^We don’t know yet whether/)).toBeVisible();
+  const retry = screen.getByRole("button", { name: "Retry reservation" });
+  retry.focus();
+  fireEvent.click(retry);
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledTimes(2);
+  });
+  // Exactly the first request, not one for the changed product.
+  expect(vi.mocked(post).mock.calls[1]?.[1]).toEqual(sent);
+  expect(await screen.findByText(/^We don’t know yet whether/)).toBeVisible();
+  expect(retry).toHaveFocus();
+});
+it("says why an order was refused, not that its result is unknown", async () => {
+  vi.mocked(post).mockRejectedValueOnce(
+    Object.assign(new APIError("This item is sold out."), { status: 422 }),
+  );
+  mount();
+  await review();
+  fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
+  await waitFor(() =>
+    expect(screen.getByText("This item is sold out.")).toBeVisible(),
+  );
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    /^This item is sold out\.$/,
+  );
+  expect(
+    screen.queryByRole("button", { name: "Retry reservation" }),
   ).toBeNull();
 });
 
