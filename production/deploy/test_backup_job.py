@@ -117,6 +117,7 @@ class ScheduledBackup(unittest.TestCase):
             result = run_job(self.manifest)
         self.assertEqual(result['last_success'], new)
         self.assertEqual(result['state'], 'uploaded')
+        self.assertEqual(result['retention_days'], 15)
         self.assertEqual(alerts(self.manifest), [])
         self.assertFalse(result['cleanup_enabled'])
 

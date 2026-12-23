@@ -9,6 +9,7 @@ import time
 
 from artifacts import bounded
 from backup_access import BackupAccessError, preflight
+from backup_retention import DAYS
 from manage import read_env
 from monitor import deliver, notify
 from release import current, images
@@ -35,7 +36,7 @@ def capture(manifest):
 
 
 def capture_locked(manifest, root, release, sql, media):
-    # A daily full base also refreshes automatically after a signed release.
+    # A full base refreshes once it is 24 hours old, and after a signed release.
     # Continuous SQL logs must already be activated and healthy by an operator.
     sql(manifest, 'pitr-status', root)
     project = manifest['DEPLOY_PROJECT']
@@ -71,7 +72,7 @@ def run_job(manifest, *, perform=None, check=None):
         previous = json.loads(bounded(root / filename)) if (root / filename).exists() else {}
         report = {'project': project, 'state': 'running', 'started_at': time.time(),
                   'last_success': previous.get('last_success'), 'codes': [],
-                  'retention_days': 30, 'cleanup_enabled': manifest.get('BACKUP_RETENTION_ENABLED') == 'true'}
+                  'retention_days': DAYS, 'cleanup_enabled': manifest.get('BACKUP_RETENTION_ENABLED') == 'true'}
         state.write(root, filename, report)
         try:
             if manifest.get('PITR_ENABLED') != 'true':

@@ -1,8 +1,8 @@
 [Unit]
-Description=Capture PLAYORA SQL and media every fifteen minutes
+Description=Capture PLAYORA SQL and media at 03:00 and 15:00 (Asia/Tehran)
 
 [Timer]
-OnCalendar=*:0/15
+OnCalendar=*-*-* 03,15:00:00 Asia/Tehran
 Persistent=true
 Unit=playora-backup.service
 

@@ -1,4 +1,4 @@
-"""Coordinated 30-day retention, enabled only after a recorded isolated restore."""
+"""Coordinated 15-day retention, enabled only after a recorded isolated restore."""
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -16,8 +16,10 @@ from pitr import command, location, validate
 from release import current
 import state
 
-DAYS = 30
+DAYS = 15
 LIMIT = 5000
+# BR lists all log index files and reads the old ones in both passes; 15 minutes may be too short for weeks of logs.
+LOG_TIMEOUT = 2700
 
 
 def repository_hash(manifest):
@@ -164,9 +166,11 @@ def execute(manifest, *, apply=False):
         state.write(root, project + '-retention.json', report)
         truncate = ['log', 'truncate', '--storage=' + location(manifest, 'logs'), '--until=' + str(selected['logs_before_tso'])]
         # Review the vendor's own log cleanup plan before any destructive action.
-        run(manifest, command(truncate + ['--dry-run']), capture=True)
+        run(manifest, command(truncate + ['--dry-run']), capture=True, timeout=LOG_TIMEOUT)
         if not apply:
             return report
+        # check needs the only lock; plain unlock removes only locks not refreshed for 30 minutes.
+        restic(manifest, ['unlock'])
         restic(manifest, ['check'])
         for offset in range(0, len(selected['remove']), 100):
             restic(manifest, ['forget', *selected['remove'][offset:offset + 100]])
@@ -176,7 +180,7 @@ def execute(manifest, *, apply=False):
         if selected['remove']:
             restic(manifest, ['prune', '--max-repack-size=0'])
             restic(manifest, ['check'])
-        run(manifest, command(truncate + ['--yes']), capture=True)
+        run(manifest, command(truncate + ['--yes']), capture=True, timeout=LOG_TIMEOUT)
         for prefix, keys in obsolete.items():
             storage.delete_snapshot(prefix, keys)
         index['snapshots'] = {key: value for key, value in index['snapshots'].items() if key in selected['keep']}

@@ -17,4 +17,4 @@ ProtectSystem=strict
 ProtectHome=read-only
 ReadWritePaths=/srv/playora/installation/operations
 # An invalid/expired credential exits nonzero; never mark it SuccessExitStatus.
-# The timer retries at its next interval, without renewing keys or retry loops.
+# A failure is not retried; the next scheduled run is the next attempt.
