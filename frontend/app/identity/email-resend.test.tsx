@@ -313,9 +313,12 @@ it("keeps Verify the only primary button outside sign-in", async () => {
   const form = container.querySelector("form");
   if (!form) throw new Error("Missing email form");
   fireEvent.submit(form);
+  const resend = await screen.findByRole("button", { name: /Resend code/ });
+  expect(resend).toHaveAttribute("data-variant", "secondary");
+  // Changing the account email keeps its own step (card #866).
   expect(
-    await screen.findByRole("button", { name: /Resend code/ }),
-  ).toHaveAttribute("data-variant", "secondary");
+    screen.getByRole("button", { name: "Change email address" }).parentElement,
+  ).not.toBe(resend.parentElement);
   expect(container.querySelectorAll('[data-variant="primary"]')).toHaveLength(
     1,
   );

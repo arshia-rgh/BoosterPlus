@@ -360,10 +360,12 @@
     .sign-in-sent {
     font-size: var(--fs-body);
   }
-  .sign-in-code input {
+  .sign-in-code input,
+  .recovery-code input {
     font-family: var(--font-mono);
   }
-  .sign-in-code .identity-card [role="timer"] {
+  .sign-in-code .identity-card [role="timer"],
+  .recovery-code .identity-card [role="timer"] {
     color: var(--text-subtle);
   }
   .sign-in-address {
@@ -422,6 +424,8 @@
     flex-wrap: nowrap;
     inline-size: 0;
     min-inline-size: 100%;
+    /* Hidden, but its one line would still widen the panel at 200% text. */
+    overflow: clip;
     white-space: nowrap;
   }
   /* The words start at the button's edge rather than centred in it. */
@@ -430,6 +434,15 @@
     [data-variant="text"]
     > .ui-button-label {
     justify-content: flex-start;
+  }
+  /* Even digits: the row must not rewrap as the seconds change (§2.4). */
+  .recovery-code .identity-card [role="timer"],
+  .recovery-code .identity-resend-row button {
+    font-variant-numeric: tabular-nums;
+  }
+  /* Both of the dialog's controls stay there when they wrap (card #866). */
+  .recovery-code .identity-resend-row button {
+    text-align: start;
   }
   /* "Can’t use your authenticator?" reads as a plain link (AdmLogin and
      ProLogin authenticator steps); it still opens its help in place. */

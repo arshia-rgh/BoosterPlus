@@ -137,6 +137,16 @@ it.each(["customer", "admin", "booster"])(
     fireEvent.click(send);
     const code = await recovery.findByLabelText("Email verification code");
     expect(code).toHaveFocus();
+    // The sign-in page's code step (card #866): the example, one primary
+    // button, and the quiet resend with "Change email address" beside it.
+    expect(code).toHaveAttribute("placeholder", "123456");
+    const resend = recovery.getByRole("button", { name: /^Resend code in/ });
+    expect(resend).toHaveAttribute("data-variant", "text");
+    expect(
+      recovery.getByRole("button", { name: "Change email address" })
+        .parentElement,
+    ).toBe(resend.parentElement);
+    expect(dialog.querySelectorAll('[data-variant="primary"]')).toHaveLength(1);
     expect(requests).toHaveLength(1);
     expect(requests[0]?.body).toMatchObject({
       purpose: "recovery",

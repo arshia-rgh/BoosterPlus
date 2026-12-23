@@ -112,6 +112,12 @@ it("drops the busy label's room only while the countdown runs", () => {
   );
 });
 
+it("keeps the recovery timers' digits even, so the row never rewraps", () => {
+  expect(signIn).toMatch(
+    /\[role="timer"\],\s*\.recovery-code \.identity-resend-row button\s*\{\s*font-variant-numeric:\s*tabular-nums;/,
+  );
+});
+
 it("brightens every sign-in text link under the pointer", () => {
   const hover =
     signIn.match(/([^{}]*):hover[^{}]*\{\s*color:\s*var\(--action-hover\);/g) ??
@@ -128,7 +134,7 @@ it("brightens every sign-in text link under the pointer", () => {
     expect(hover.join()).toContain(link);
 });
 
-it("keeps the sign-in step's styles out of the recovery dialog", () => {
+it("keeps the quiet resend's styles off other buttons", () => {
   const resend = signIn.match(
     /\.identity-resend-row\s+(\.(ui-)?button|\[)[^{]*/g,
   );
