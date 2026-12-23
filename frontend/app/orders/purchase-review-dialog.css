@@ -262,7 +262,7 @@
     display: grid;
     gap: var(--space-3);
   }
-  .purchase-review [role="alert"] {
+  .purchase-review [role="alert"]:not([data-tone="warning"]) {
     color: var(--danger);
     overflow-wrap: anywhere;
   }
@@ -344,6 +344,10 @@
   }
   .purchase-review-foot :is(fieldset, .ui-action-fields) {
     display: contents;
+  }
+  /* More air than between the bar's own parts: its focus ring needs room. */
+  .purchase-review-foot [data-switched-notice] {
+    margin-block-end: var(--space-1);
   }
   .purchase-review-foot
     :is(

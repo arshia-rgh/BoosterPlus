@@ -13,6 +13,7 @@ import { APIError, get, post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { ShopProductEditor } from "./editor";
 import { EditorLockContext } from "../ui/editor-lock";
+import { PageTitleProvider } from "../ui/page-header";
 import { emptyDefinition, type Draft } from "./model";
 import { invalidNumericFields } from "../ui/numeric-fields";
 vi.mock("../identity/api", async (original) => ({
@@ -55,7 +56,14 @@ afterEach(() => vi.clearAllMocks());
 function mount(section = "basics") {
   const router = createMemoryRouter(
     [
-      { path: "/admin/shop/:id", element: <ShopProductEditor /> },
+      {
+        path: "/admin/shop/:id",
+        element: (
+          <PageTitleProvider note={<p>Not sent.</p>}>
+            <ShopProductEditor />
+          </PageTitleProvider>
+        ),
+      },
       { path: "/admin/shop", element: <h1>Shop list destination</h1> },
       { path: "/admin/login", element: <h1>Separate admin sign-in</h1> },
     ],
@@ -216,6 +224,8 @@ it("retains ordinary edits during transport failure and clears them on denied ac
     await router.navigate("?section=terms");
   });
   expect(screen.getByText(/details are hidden/)).toBeVisible();
+  // The page's note stays under the title it shows (#862).
+  expect(screen.getAllByText("Not sent.")).toHaveLength(1);
   error = null;
   await act(async () => {
     await router.navigate("?section=basics");

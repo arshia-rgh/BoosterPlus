@@ -13,6 +13,7 @@ import {
   activePortal,
   portalAPIPath,
   portalHeaders,
+  notifyPersonChanged,
   notifySession,
   notifySignedOut,
   sessionEvent,
@@ -527,8 +528,94 @@ export async function get<T>(
       throw new APIError(
         "Sign-in context changed. Refresh this portal before continuing.",
       );
+    noticePerson(portal, session.user?.id);
   }
   return schema.parse(result);
+}
+const lastPeople = new Map<Portal, string>();
+/**
+ * Whichever part of a page finds a different person signed in tells the rest,
+ * so none keeps or sends the private details of the one before (#862). The first
+ * person this page sees is no such change.
+ */
+function noticePerson(portal: Portal, id: string | undefined) {
+  if (typeof window === "undefined" || !id) return;
+  const last = lastPeople.get(portal);
+  // Stored first: the listeners read the session again.
+  lastPeople.set(portal, id);
+  if (last && last !== id) notifyPersonChanged(portal);
+}
+// The session cookie is shared by tabs, so another tab can change who is signed
+// in before this page notices. An action belongs to the person it was shown to.
+interface ShownUser {
+  portal: Portal;
+  /** Null when the part only wants to know that an action was stopped. */
+  id: string | null;
+  /** An action was not sent because someone else is signed in. */
+  refused: (money: boolean) => void;
+  /** An action begins, so what an earlier refusal said is past. */
+  started: () => void;
+}
+const shownUsers = new Set<ShownUser>();
+/** Records who a page is showing; returns the cleanup. See useShownUser. */
+export function showUser(user: ShownUser) {
+  shownUsers.add(user);
+  return () => {
+    shownUsers.delete(user);
+  };
+}
+const moneyPages = new Set<symbol>();
+/** Marks a staff page that moves money and has a history to check (#862). */
+export function showMoney() {
+  const page = Symbol();
+  moneyPages.add(page);
+  return () => {
+    moneyPages.delete(page);
+  };
+}
+/**
+ * Who the pages show, and whether they move money. Take it as the person acts,
+ * before anything is awaited: the page may be another person's by the time.
+ */
+export function peopleShown(portal: Portal): ShownUser[] {
+  const money = moneyPages.size > 0;
+  return [...shownUsers]
+    .filter((user) => user.portal === portal)
+    .map((user) => ({
+      ...user,
+      refused: () => {
+        user.refused(money);
+      },
+    }));
+}
+/** Tells the page why nothing was sent, and that someone else is signed in. */
+function refuse(portal: Portal, shown: ShownUser[]): never {
+  for (const user of shown) user.refused(false);
+  notifyPersonChanged(portal);
+  throw new APIError(
+    "You’re now signed in as someone else, so this was not sent. Check who is signed in before you continue.",
+  );
+}
+/**
+ * Keeps an action that waits or sends more than once bound to the people shown
+ * when it began. Call it before anything is awaited; call the result when done.
+ */
+export function holdPeople(portal: Portal = activePortal()) {
+  const releases = peopleShown(portal).map(showUser);
+  return () => {
+    for (const release of releases) release();
+  };
+}
+/** The session to send with; refuses when it is not the person who acted. */
+export async function senderSession(
+  portal: Portal,
+  shown = peopleShown(portal),
+): Promise<Session> {
+  const session = await get("/auth/session", sessionSchema, portal);
+  const now = session.user?.id;
+  if (shown.some((user) => now && user.id && user.id !== now))
+    refuse(portal, shown);
+  return session;
 }
 export async function post<T>(
   path: string,
@@ -556,7 +643,13 @@ export async function post<T>(
   // Navigation during the read cancels the action; it never borrows a new portal.
   const route = actionRoute();
   const snapshot: unknown = JSON.parse(JSON.stringify(body));
-  const session = await get("/auth/session", sessionSchema, portal);
+  const shown = peopleShown(portal);
+  for (const user of shown) user.started();
+  const session = await senderSession(
+    portal,
+    // Signing out is always honoured, whoever is signed in by now.
+    path === "/auth/logout" ? [] : shown,
+  );
   if (activePortal() !== portal || actionRoute() !== route)
     throw new APIError(
       "Your portal changed. Return to the action and review it again.",
@@ -596,13 +689,16 @@ export async function post<T>(
         route,
       });
     } catch {
+      // The dialog also closes when someone else is found signed in.
+      if (shown.length && lastPeople.get(portal) !== session.user.id)
+        refuse(portal, shown);
       const cancelled = new APIError(
         "Verification was cancelled. Your action was not submitted; your changes are still here.",
       );
       cancelled.code = "verification_cancelled";
       throw cancelled;
     }
-    const verified = await get("/auth/session", sessionSchema, portal);
+    const verified = await senderSession(portal, shown);
     if (
       activePortal() !== portal ||
       actionRoute() !== route ||
@@ -664,6 +760,10 @@ const localErrorKeys = new Map([
   [
     "Verification was cancelled. Your action was not submitted; your changes are still here.",
     "local_verification_was_cancelled_your_action_was",
+  ],
+  [
+    "You’re now signed in as someone else, so this was not sent. Check who is signed in before you continue.",
+    "local_signed_in_as_someone_else",
   ],
   [
     "Your sign-in or page changed. Review the action again.",

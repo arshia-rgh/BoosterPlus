@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { APIError, errorMessage, get } from "../identity/api";
+import { APIError, errorMessage, get, holdPeople } from "../identity/api";
 import { Link } from "../portal-router";
 import {
   FieldValidation,
@@ -567,6 +567,7 @@ export function DiscountEditor({
       return;
     }
     lock.current = true;
+    const release = holdPeople("admin");
     setBusy(kind);
     setError(null);
     setConflict(false);
@@ -706,6 +707,7 @@ export function DiscountEditor({
         setError(cause);
       } else setError(cause);
     } finally {
+      release();
       lock.current = false;
       setBusy("");
     }

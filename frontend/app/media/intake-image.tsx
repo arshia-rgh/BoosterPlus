@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "../portal-router";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { sessionSchema } from "../identity/api";
+import { useShownUser } from "../identity/shown-user";
 import { useResource } from "../orders/resource";
 import { DownloadImage, UploadImage } from "./attachment";
 
@@ -31,6 +32,7 @@ export default function IntakeImage({
 }) {
   const { t } = useI18n("media");
   const session = useResource("/auth/session", sessionSchema);
+  useShownUser("customer", session.data?.user?.id);
   const location = useLocation();
   const [existing, setExisting] = useState(value);
   const latest = useRef(pending);

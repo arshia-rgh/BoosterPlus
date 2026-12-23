@@ -19,6 +19,7 @@ import { z } from "../validation";
 import { Link, useParams, useSearchParams } from "../portal-router";
 import { AuthorizedIdentity } from "../identity/frame";
 import { APIError, post } from "../identity/api";
+import { MoneyPage } from "../identity/shown-user";
 import { Action, Check, ErrorNotice, Text } from "../catalog/controls";
 import MoneyInput from "../catalog/money-input";
 import { useResource } from "../orders/resource";
@@ -165,14 +166,20 @@ function GrantCredit({
 }) {
   const { t, locale } = useI18n("wallet");
   const storageKey = "playora.wallet.grant." + actor + "." + id;
-  const [saved, setSaved] = useState<GrantInput | null>(() => {
+  const stored = () => {
     try {
       const raw = sessionStorage.getItem(storageKey);
       return raw ? grantInput.parse(JSON.parse(raw)) : null;
     } catch {
       return null;
     }
-  });
+  };
+  const [saved, setSaved] = useState<GrantInput | null>(stored);
+  /** A late answer to an old request must not drop a newer one (#862). */
+  const forget = (request: GrantInput) => {
+    if (stored()?.request_key === request.request_key)
+      sessionStorage.removeItem(storageKey);
+  };
   const [amount, setAmount] = useState(saved?.amount_minor ?? "");
   const [categories, setCategories] = useState<GrantInput["categories"]>(
     saved?.categories ?? [],
@@ -243,11 +250,7 @@ function GrantCredit({
         input,
         grantResult,
       );
-      try {
-        sessionStorage.removeItem(storageKey);
-      } catch {
-        /* Saved receipt is authoritative. */
-      }
+      forget(input);
       setSaved(null);
       setConfirmed(false);
       setAmount("");
@@ -282,11 +285,7 @@ function GrantCredit({
             cause.code !== "mfa_required")
       ) {
         setSaved(null);
-        try {
-          sessionStorage.removeItem(storageKey);
-        } catch {
-          /* Keep memory recovery. */
-        }
+        forget(input);
       }
     } finally {
       lock.current = false;
@@ -531,6 +530,7 @@ export default function PersonWallet() {
   const entry = params.get("entry") ?? "";
   return (
     <div className="staff-page finance-page">
+      <MoneyPage />
       <div className="finance-toolbar">
         <Link to={financeViewPath("wallet-activity")}>
           <Icon name="arrow-left" directional />

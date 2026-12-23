@@ -1,4 +1,11 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { movesMoney } from "../../tests/another-person";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import "../../tests/dialog";
@@ -78,6 +85,7 @@ function open() {
       </AuthorizedIdentity.Provider>
     </MemoryRouter>,
   );
+  expect(movesMoney()).toBe(true);
   fireEvent.click(
     screen.getByRole("button", { name: "Grant spending credit" }),
   );
@@ -180,3 +188,50 @@ it.each([
     expect((await send(confirm, interrupted())).amount_minor).toBe("700");
   },
 );
+
+it("leaves a newer saved grant alone when an old one answers late (#862)", async () => {
+  const page = open();
+  fill();
+  let answer: (error: Error) => void = () => {};
+  vi.mocked(post).mockReturnValueOnce(
+    new Promise((_, reject) => {
+      answer = reject;
+    }),
+  );
+  fireEvent.click(screen.getByLabelText(/I reviewed Aria/));
+  fireEvent.click(screen.getByRole("button", { name: confirm }));
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+  // Staff leave while it is being sent, come back and settle it, and a new
+  // grant is then interrupted.
+  page.unmount();
+  const back = open();
+  await send(check, refusal(422, "payment_invalid"));
+  fireEvent.change(amount(), { target: { value: "7" } });
+  const newer = await send(confirm, interrupted());
+  await act(async () => {
+    answer(refusal(422, "payment_invalid"));
+    await Promise.resolve();
+  });
+  back.unmount();
+  open();
+  expect(amount()).toBeDisabled();
+  expect(await send(check, interrupted())).toEqual(newer);
+});
+
+it("forgets a finished grant, so a reload starts a new one (#862)", async () => {
+  const page = open();
+  fill();
+  fireEvent.click(screen.getByLabelText(/I reviewed Aria/));
+  vi.mocked(post).mockResolvedValueOnce({
+    grant: { id: "grant", amount_minor: "500" },
+    balance: {},
+  });
+  fireEvent.click(screen.getByRole("button", { name: confirm }));
+  await screen.findByText(/spending credit added to Aria/);
+  page.unmount();
+  open();
+  expect(amount()).toBeEnabled();
+  expect(amount()).toHaveValue("");
+});

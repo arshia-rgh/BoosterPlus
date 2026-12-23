@@ -1,3 +1,4 @@
+import { movesMoney } from "../../tests/another-person";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
@@ -81,6 +82,7 @@ function view(data: unknown, admin = true) {
 
 it("lets staff pay part of the agreed pay after a cancellation, naming every wrong field first", async () => {
   view(base);
+  expect(movesMoney()).toBe(true);
   expect(
     screen.getByText(/^Agreed pay:/).querySelector(".money"),
   ).toHaveTextContent(/^USD 15\.00$/);

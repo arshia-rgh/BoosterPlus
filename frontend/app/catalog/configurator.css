@@ -349,6 +349,19 @@
     .selection-summary-actions:has(> .selection-card-continue:only-child) {
       display: none;
     }
+    /* The bar has the Continue here, so a notice ends the card. */
+    .selection-summary-live:has(> .selection-notice:not(:empty)) {
+      display: flex;
+      flex-direction: column;
+    }
+    /* Margins no longer collapse in the column: keep the gaps as they were. */
+    .selection-pricing-link:has(+ .selection-notice:not(:empty)) {
+      margin-block: var(--space-2);
+    }
+    .selection-notice:not(:empty) {
+      order: 1;
+      margin-block-start: var(--space-4);
+    }
     .selection-bar {
       position: sticky;
       inset-block-end: 0;
@@ -461,6 +474,9 @@
     }
     .selection-bar {
       display: none;
+    }
+    .selection-notice:not(:empty) {
+      margin-block-end: var(--space-4);
     }
     .selection-summary-live .selection-summary-actions {
       display: grid;

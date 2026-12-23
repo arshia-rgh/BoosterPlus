@@ -11,7 +11,7 @@ import { RecordReturn } from "../ui/record-return";
 import { OwnedHeaderNote, OwnedPageTitle } from "../ui/page-header";
 import { EditorLock, useEditorLock } from "../ui/editor-lock";
 import { useContext, useMemo, useRef, useState, type ReactNode } from "react";
-import { APIError, errorMessage } from "../identity/api";
+import { APIError, errorMessage, holdPeople } from "../identity/api";
 import { AuthorizedIdentity } from "../identity/frame";
 import { useResource } from "../orders/resource";
 import {
@@ -182,6 +182,7 @@ function RecordActions({
   async function run(action: RuleAction) {
     if (lock.current) return;
     lock.current = true;
+    const release = holdPeople("admin");
     // Verification uses the existing shared dialog, without a stacked modal.
     setConfirming(false);
     setBusy(action);
@@ -210,6 +211,7 @@ function RecordActions({
     } catch (cause) {
       setError(cause);
     } finally {
+      release();
       lock.current = false;
       setBusy("");
     }

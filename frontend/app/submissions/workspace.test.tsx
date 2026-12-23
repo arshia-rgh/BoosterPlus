@@ -1,5 +1,12 @@
+import { movesMoney } from "../../tests/another-person";
 import "../../tests/dialog";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { get } from "../identity/api";
@@ -197,6 +204,20 @@ it("does not open the editor once the account is in review", () => {
   ).not.toBeInTheDocument();
 });
 
+it.each([
+  [`/admin/submissions/${id}?section=payout`, true],
+  [`/admin/submissions/${id}?section=agreement`, false],
+  [`/sell/${id}?section=payout`, false],
+])(
+  "marks only the staff payout section as moving money: %s (#862)",
+  async (path, money) => {
+    const { router } = renderAt(path, "submitted");
+    expect(movesMoney()).toBe(money);
+    // The section stays mounted once visited, but the page no longer shows it.
+    await act(() => router.navigate({ search: "?section=details" }));
+    expect(movesMoney()).toBe(false);
+  },
+);
 it("puts Seller media at the top of the admin account details", () => {
   renderAt(`/admin/submissions/${id}?section=details`, "submitted");
   // D2: the record's sections are h2 under its h1.

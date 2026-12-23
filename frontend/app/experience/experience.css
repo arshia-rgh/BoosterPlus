@@ -106,7 +106,7 @@
     gap: 0.65rem;
   }
   /* Errors are --danger text, never an amber or tinted box (§6.3, §6.6). */
-  .experience [role="alert"],
+  .experience [role="alert"]:not([data-tone="warning"]),
   .experience .field-error {
     color: var(--danger);
     overflow-wrap: anywhere;

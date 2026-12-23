@@ -8,12 +8,15 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
-import { get, APIError, command } from "../identity/api";
+import { get, APIError, command, post, sessionSchema } from "../identity/api";
 import CustomerActivity, { WorkspaceHeaderActions } from "./activity";
 import { SheetAccount } from "./header-account";
+import { z } from "../validation";
+import { anotherPersonSignedIn, liveSession } from "../../tests/another-person";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
+  post: vi.fn(),
   command: vi.fn(),
 }));
 const session = {
@@ -404,4 +407,61 @@ it("marks the menu sheet's Messages row on a conversation page", () => {
   expect(screen.getByRole("link", { name: "Sam Rivera" })).not.toHaveAttribute(
     "aria-current",
   );
+});
+
+it("binds what a public page saves to the person its header names (#862)", async () => {
+  desktop();
+  vi.mocked(get).mockImplementation((path) =>
+    Promise.resolve(path === "/auth/session" ? session : empty),
+  );
+  render(
+    <MemoryRouter>
+      <CustomerActivity />
+    </MemoryRouter>,
+  );
+  await screen.findByRole("button", { name: "Your account" });
+  const writes = await anotherPersonSignedIn();
+  await act(async () => {
+    await expect(
+      post("/availability", { email_consent: true }, z.unknown(), "customer"),
+    ).rejects.toThrow("signed in as someone else");
+  });
+  expect(writes).not.toHaveBeenCalled();
+});
+
+it("keeps the account button when a focus finds someone else signed in (#862)", async () => {
+  desktop();
+  const live = await liveSession("customer", () => empty);
+  render(
+    <MemoryRouter>
+      <CustomerActivity />
+    </MemoryRouter>,
+  );
+  await screen.findByRole("button", { name: "Your account" });
+  expect(await screen.findByText("first-person")).toBeInTheDocument();
+  live.id = "second-person";
+  // A focus is skipped while a read is still running, so it may take another.
+  await waitFor(() => {
+    fireEvent.focus(window);
+    expect(screen.getByText("second-person")).toBeInTheDocument();
+  });
+  expect(screen.queryByText("first-person")).toBeNull();
+  // It stays: nothing hides it until the next focus or page.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  expect(screen.getByRole("button", { name: "Your account" })).toBeVisible();
+});
+it("names the new person as soon as another part of the page finds them (#862)", async () => {
+  desktop();
+  const live = await liveSession("customer", () => empty);
+  render(
+    <MemoryRouter>
+      <CustomerActivity />
+    </MemoryRouter>,
+  );
+  expect(await screen.findByText("first-person")).toBeInTheDocument();
+  live.id = "second-person";
+  await act(async () => {
+    await get("/auth/session", sessionSchema, "customer");
+  });
+  expect(await screen.findByText("second-person")).toBeInTheDocument();
 });

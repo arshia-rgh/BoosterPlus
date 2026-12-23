@@ -395,6 +395,7 @@
     "local_correct_the_highlighted_number_fields_before": "Corrigez les champs numériques signalés avant de continuer.",
     "local_your_portal_changed_return_to_the": "Votre portail a changé. Revenez à l’action et vérifiez-la à nouveau.",
     "local_verification_was_cancelled_your_action_was": "La vérification a été annulée. Votre action n’a pas été envoyée ; vos modifications sont toujours là.",
+    "local_signed_in_as_someone_else": "La session ouverte est maintenant celle d’une autre personne, donc rien n’a été envoyé. Vérifiez qui est connecté avant de continuer.",
     "local_your_sign_in_or_page_changed": "Votre connexion ou la page a changé. Vérifiez l’action à nouveau.",
     "local_identity_confirmed_select_reveal_again_to": "Votre identité est confirmée. Sélectionnez à nouveau « Afficher » pour voir ces informations.",
     "local_finish_signing_in_to_this_workspace": "Terminez d’abord la connexion à cet espace de travail.",
@@ -464,5 +465,8 @@
     "cancel_this_seller_payout": "Annuler ce versement vendeur",
     "update_this_seller_payout": "Mettre à jour ce versement vendeur",
     "continue_viewing_protected_information": "Continuer à consulter les informations protégées"
+  },
+  "switched": {
+    "earlierAttempt": "Une tentative précédente a peut-être abouti. Vérifiez d’abord l’historique."
   }
 }
