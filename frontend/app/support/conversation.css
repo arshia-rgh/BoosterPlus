@@ -544,6 +544,10 @@
     background: var(--surface-sunken);
     box-shadow: inset 0 0 0 1px var(--line-control);
   }
+  /* The box is the field here, so it takes the locked look (controls.css). */
+  .composer-box:has(> textarea:disabled) {
+    animation: lock-composer var(--lock);
+  }
   .composer-box:focus-within {
     box-shadow: inset 0 0 0 2px var(--action);
   }

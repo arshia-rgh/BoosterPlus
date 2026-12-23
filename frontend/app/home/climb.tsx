@@ -216,7 +216,7 @@ export function ClimbBand({
                     data-mark={
                       tag ?? (index > now && index < goal ? "span" : undefined)
                     }
-                    data-off={off || undefined}
+                    data-off={(order && off) || undefined}
                   >
                     <input
                       type="radio"

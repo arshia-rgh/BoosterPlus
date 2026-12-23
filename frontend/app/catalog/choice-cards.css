@@ -54,7 +54,7 @@
   }
   /* stylelint-enable selector-max-specificity */
   .choice-card:has(> input:disabled) {
-    opacity: 0.45;
+    opacity: var(--lock-fade, 0.45);
     cursor: not-allowed;
   }
   @media (hover: hover) {

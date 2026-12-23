@@ -306,18 +306,6 @@
     padding: 0;
     border: 0;
   }
-  /* Locked fields read as read-only (§5.2, §6.3): a dashed control line on
-     --surface-1 at full strength, not faded disabled controls. */
-  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-  :is([data-editor-locked] fieldset, fieldset.admin-editor-lock):disabled
-    :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
-    border: 1px dashed var(--line-control);
-    background: var(--surface-1);
-    color: var(--text);
-    opacity: 1;
-    cursor: default;
-  }
-  /* stylelint-enable selector-max-specificity */
   /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
   :is([data-editor-locked] fieldset, fieldset.admin-editor-lock):disabled
     .disclosure-panel[hidden] {

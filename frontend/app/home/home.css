@@ -607,8 +607,7 @@
     cursor: pointer;
     transition:
       transform var(--dur-base) var(--ease-out),
-      box-shadow var(--dur-base) var(--ease-out),
-      opacity var(--dur-base) var(--ease-out);
+      box-shadow var(--dur-base) var(--ease-out);
   }
   .home-rank[data-tier="2"] {
     background: var(--rank-tint-2);
@@ -685,9 +684,10 @@
     opacity: 1;
   }
   .home-ladder-tiles:disabled .home-rank {
-    opacity: 0.38;
+    opacity: var(--lock-fade, 0.38);
+    cursor: not-allowed;
   }
-  .home-rank:not([data-off]):hover {
+  :where(.home-ladder-tiles:enabled) .home-rank:not([data-off]):hover {
     transform: translateY(-3px);
   }
   .home-rank:has(input:focus-visible) {

@@ -222,7 +222,7 @@
   }
   .discount-segmented label:has(input:disabled) {
     cursor: not-allowed;
-    opacity: 0.6;
+    opacity: var(--lock-fade, 0.6);
   }
   :is(.discount-cards, .discount-segmented) label:has(input:focus-visible) {
     outline: 2px solid var(--focus);
@@ -237,9 +237,6 @@
     gap: 0.6rem;
     align-items: center;
     min-height: 44px;
-  }
-  .discount-check:has(input:disabled) {
-    color: var(--muted);
   }
   .discount-editor > fieldset.discount-panel > * + * {
     margin-top: 0.25rem;
