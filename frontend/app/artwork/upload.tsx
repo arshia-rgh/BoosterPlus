@@ -515,18 +515,19 @@ export default function ArtworkUpload({
             {!checked && (
               <Action
                 variant="primary"
-                disabled={busy}
                 onClick={() => void upload()}
+                busy={busy}
+                busyLabel={t("upload.preparing", {
+                  defaultValue: "Preparing…",
+                })}
               >
-                {busy
-                  ? t("upload.preparing", { defaultValue: "Preparing…" })
-                  : error
-                    ? t("upload.retryImageUpload", {
-                        defaultValue: "Retry image upload",
-                      })
-                    : t("upload.prepareImageVersions", {
-                        defaultValue: "Prepare image versions",
-                      })}
+                {error
+                  ? t("upload.retryImageUpload", {
+                      defaultValue: "Retry image upload",
+                    })
+                  : t("upload.prepareImageVersions", {
+                      defaultValue: "Prepare image versions",
+                    })}
               </Action>
             )}
             {checked && (

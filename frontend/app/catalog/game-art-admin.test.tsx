@@ -83,6 +83,10 @@ it("approves a game's art at once, without publishing (#374)", async () => {
       screen.getByRole("button", { name: "Withdraw art approval" }),
     ).toHaveFocus();
   });
+  // #865: with Enter still held, the next repeat would withdraw it again.
+  expect(fireEvent.keyDown(approve, { key: "Enter", repeat: true })).toBe(
+    false,
+  );
 });
 
 it("moves focus to the error, not the button, when approval fails (#374)", async () => {

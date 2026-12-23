@@ -6,6 +6,7 @@ import { formatDuration, grantSchema, type VideoPurpose } from "./video-model";
 import { videoBase } from "./video-upload";
 import { documentMediaOrigin, mediaURL } from "./origin";
 import "./download.css";
+import { ButtonLabels } from "../ui/primitives";
 
 /** Signed private picture download (existing one-minute attachment grant). */
 export async function imageGrant(id: string, admin = true): Promise<string> {
@@ -117,10 +118,17 @@ export function MediaDownload({
           if (!busy) void download();
         }}
       >
-        {busy
-          ? t("media:copy.preparing", { defaultValue: "Preparing…" })
-          : (label ??
-            t("media:download.download", { defaultValue: "Download" }))}
+        <span className="busy-text">
+          <ButtonLabels
+            busy={busy}
+            busyLabel={t("media:copy.preparing", {
+              defaultValue: "Preparing…",
+            })}
+          >
+            {label ??
+              t("media:download.download", { defaultValue: "Download" })}
+          </ButtonLabels>
+        </span>
       </button>
       {failed && (
         <span className="media-download-error" role="alert">

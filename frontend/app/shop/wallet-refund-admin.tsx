@@ -202,7 +202,7 @@ export function LaterShopRefund({
         </span>
       )}
       {(open || saved) && (
-        <fieldset disabled={busy} data-edit-entry>
+        <fieldset data-edit-entry>
           <legend>
             {t("walletRefund.confirmTheRemainingWalletRefund", {
               defaultValue: "Confirm the remaining wallet refund",
@@ -234,33 +234,39 @@ export function LaterShopRefund({
               })}
             </p>
           )}
-          <fieldset disabled={!!saved}>
-            <Text
-              label={t("walletRefund.reasonShownToTheCustomer", {
-                defaultValue: "Reason shown to the customer",
-              })}
-              multiline
-              value={reason}
-              change={setReason}
-              maxLength={2000}
+          <fieldset className="busy-fields" disabled={busy}>
+            <fieldset disabled={!!saved}>
+              <Text
+                label={t("walletRefund.reasonShownToTheCustomer", {
+                  defaultValue: "Reason shown to the customer",
+                })}
+                multiline
+                value={reason}
+                change={setReason}
+                maxLength={2000}
+              />
+            </fieldset>
+            <Check
+              name="confirm_later_refund"
+              value={reviewed}
+              change={(value) => {
+                setAccepted(value ? (quote?.review_token ?? "") : "");
+              }}
+              disabled={!!saved}
+              label={t(
+                "walletRefund.iReviewedTheBeneficiaryRemainingAmountAnd",
+                {
+                  defaultValue:
+                    "I reviewed the beneficiary, remaining amount and original funding split",
+                },
+              )}
             />
           </fieldset>
-          <Check
-            name="confirm_later_refund"
-            value={reviewed}
-            change={(value) => {
-              setAccepted(value ? (quote?.review_token ?? "") : "");
-            }}
-            disabled={!!saved}
-            label={t("walletRefund.iReviewedTheBeneficiaryRemainingAmountAnd", {
-              defaultValue:
-                "I reviewed the beneficiary, remaining amount and original funding split",
-            })}
-          />
           <div className="catalog-actions">
             {!saved && (
               <Action
                 variant="secondary"
+                disabled={busy}
                 onClick={() => {
                   setOpen(false);
                   setAccepted("");
@@ -271,22 +277,20 @@ export function LaterShopRefund({
             )}
             <Action
               variant="primary"
-              disabled={
-                busy || (!saved && (!reviewed || !resource.data?.eligible))
-              }
+              disabled={!saved && (!reviewed || !resource.data?.eligible)}
               onClick={() => void submit()}
+              busy={busy}
+              busyLabel={t("walletRefund.recordingRefund", {
+                defaultValue: "Recording refund…",
+              })}
             >
-              {busy
-                ? t("walletRefund.recordingRefund", {
-                    defaultValue: "Recording refund…",
+              {saved
+                ? t("walletRefund.checkThisRefundRequest", {
+                    defaultValue: "Check this refund request",
                   })
-                : saved
-                  ? t("walletRefund.checkThisRefundRequest", {
-                      defaultValue: "Check this refund request",
-                    })
-                  : t("walletRefund.confirmWalletRefund", {
-                      defaultValue: "Confirm wallet refund",
-                    })}
+                : t("walletRefund.confirmWalletRefund", {
+                    defaultValue: "Confirm wallet refund",
+                  })}
             </Action>
           </div>
         </fieldset>

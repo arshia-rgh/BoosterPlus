@@ -12,6 +12,7 @@ import { listingSchema } from "../orders/model";
 import { productName } from "../orders/product-names";
 import { overviewSchema, kindLabel, failureLabel } from "./model";
 import { CardHead, CardLink, Pill } from "../admin/staff-page";
+import { Button } from "../ui/primitives";
 
 /**
  * The queues the overview board always draws, in its order (canvas
@@ -148,17 +149,15 @@ export default function OperationsOverview() {
             </span>
           )}
         </div>
-        <button
-          type="button"
+        <Button
           className="btn"
-          data-variant="secondary"
-          disabled={loading}
           onClick={reload}
+          variant="secondary"
+          busy={loading}
+          busyLabel={t("overview.refreshing", { defaultValue: "Refreshing…" })}
         >
-          {loading
-            ? t("overview.refreshing", { defaultValue: "Refreshing…" })
-            : t("overview.refresh", { defaultValue: "Refresh" })}
-        </button>
+          {t("overview.refresh", { defaultValue: "Refresh" })}
+        </Button>
       </div>
       {resource.error ? (
         <RegionError

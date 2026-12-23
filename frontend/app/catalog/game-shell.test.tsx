@@ -251,7 +251,7 @@ it.each(["immediate", "delayed"])(
     retry.focus();
     fireEvent.click(retry);
     if (speed === "delayed") {
-      await waitFor(() => expect(retry).toBeDisabled());
+      await waitFor(() => expect(retry).toHaveAttribute("aria-busy", "true"));
       expect(
         screen.getByRole("heading", { name: "This section didn’t load" }),
       ).not.toHaveFocus();

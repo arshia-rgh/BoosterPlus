@@ -26,6 +26,7 @@ import { Icon } from "../ui/icon";
 import { Dialog, DialogClose } from "../ui/primitives/dialog";
 import { useRecoverFocus } from "../ui/recover-focus";
 import "./action-verification.css";
+import { Button } from "../ui/primitives";
 
 type Prompt = VerificationRequest & { resolve: () => void; reject: () => void };
 const challengeSchema = z.object({
@@ -269,32 +270,28 @@ export default function VerificationDialog({
           </p>
         )}
         {method === "email" && !challenge ? (
-          <button
+          <Button
             className="btn"
-            data-variant="primary"
             data-size="lg"
-            type="button"
             // Busy stays focusable; perform() ignores a second press (#681).
             disabled={remaining > 0}
-            aria-disabled={busy || undefined}
-            aria-busy={busy || undefined}
             onClick={() => {
               void perform(sendEmail, "send");
             }}
+            busy={busy}
+            busyLabel={t("actionVerificationContent.requestingCode", {
+              defaultValue: "Requesting code…",
+            })}
           >
-            {busy
-              ? t("actionVerificationContent.requestingCode", {
-                  defaultValue: "Requesting code…",
+            {remaining > 0
+              ? t("actionVerificationContent.requestCodeIn", {
+                  defaultValue: "Request code in {{seconds}}s",
+                  seconds: formatNumber(remaining),
                 })
-              : remaining > 0
-                ? t("actionVerificationContent.requestCodeIn", {
-                    defaultValue: "Request code in {{seconds}}s",
-                    seconds: formatNumber(remaining),
-                  })
-                : t("actionVerificationContent.sendEmailCode", {
-                    defaultValue: "Send email code",
-                  })}
-          </button>
+              : t("actionVerificationContent.sendEmailCode", {
+                  defaultValue: "Send email code",
+                })}
+          </Button>
         ) : (
           <form
             noValidate
@@ -416,42 +413,40 @@ export default function VerificationDialog({
                 )}
               </>
             )}
-            <button
+            <Button
               className="btn"
-              data-variant="primary"
               data-size="lg"
               type="submit"
-              aria-busy={verifying || undefined}
-              aria-disabled={verifying || undefined}
               disabled={
                 sending ||
                 verifyRemaining > 0 ||
                 (method === "email" && expired)
               }
+              busy={verifying}
+              busyLabel={t("actionVerificationContent.verifying", {
+                defaultValue: "Verifying…",
+              })}
             >
-              {verifying
-                ? t("actionVerificationContent.verifying", {
-                    defaultValue: "Verifying…",
+              {verifyRemaining > 0
+                ? t("actionVerificationContent.tryAgainIn", {
+                    defaultValue: "Try again in {{seconds}}s",
+                    seconds: formatNumber(verifyRemaining),
                   })
-                : verifyRemaining > 0
-                  ? t("actionVerificationContent.tryAgainIn", {
-                      defaultValue: "Try again in {{seconds}}s",
-                      seconds: formatNumber(verifyRemaining),
-                    })
-                  : t("actionVerificationContent.verifyAndContinue", {
-                      defaultValue: "Verify and continue",
-                    })}
-            </button>
+                : t("actionVerificationContent.verifyAndContinue", {
+                    defaultValue: "Verify and continue",
+                  })}
+            </Button>
           </form>
         )}
         {method === "email" && challenge && (
-          <button
+          <Button
             className="btn action-verification-resend"
-            data-variant="quiet"
-            type="button"
+            variant="text"
             disabled={remaining > 0 || verifying}
-            aria-disabled={sending || undefined}
-            aria-busy={sending || undefined}
+            busy={sending}
+            busyLabel={t("actionVerificationContent.requestingCode", {
+              defaultValue: "Requesting code…",
+            })}
             onClick={() => {
               void perform(sendEmail, "send");
             }}
@@ -464,7 +459,7 @@ export default function VerificationDialog({
               : t("actionVerificationContent.resendCode", {
                   defaultValue: "Resend code",
                 })}
-          </button>
+          </Button>
         )}
         {Boolean(problem || requestError) &&
           !(method === "authenticator" || challenge) && (

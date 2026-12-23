@@ -102,9 +102,7 @@ it("keeps the library, filters and saved markup readable while write actions are
     ),
   ).toBeNull();
   expect(
-    screen
-      .getByText("Import private catalog", { selector: "button" })
-      .closest("[data-edit-entry]"),
+    screen.getByText("Import private catalog").closest("[data-edit-entry]"),
   ).not.toBeNull();
 });
 it("separates environments, private imports and manual products without a purchase action", () => {

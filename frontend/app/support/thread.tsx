@@ -48,6 +48,7 @@ import { ListPill, type ListTone } from "../ui/list-rows";
 import { RelativeTime } from "../ui/local-time";
 import { Note } from "../ui/note";
 import { motionReduced } from "../ui/reduced-motion";
+import { Button } from "../ui/primitives";
 
 /** Board Conversation (card rail) and AdmConversation (plain switcher). */
 function ConversationRail({
@@ -694,24 +695,22 @@ function ThreadSession({
         >
           {/* R-080: a quiet button; "Send" stays the conversation's one primary. */}
           {!!chat.earlier && (
-            <button
-              type="button"
+            <Button
               className="btn chat-earlier"
-              data-variant="quiet"
               data-size="sm"
-              disabled={chat.olderBusy}
               onClick={() => {
                 void earlier();
               }}
+              variant="text"
+              busy={chat.olderBusy}
+              busyLabel={t("support:copy.loadingEarlierMessages", {
+                defaultValue: "Loading earlier messages…",
+              })}
             >
-              {chat.olderBusy
-                ? t("support:copy.loadingEarlierMessages", {
-                    defaultValue: "Loading earlier messages…",
-                  })
-                : t("support:copy.showEarlierMessages", {
-                    defaultValue: "Show earlier messages",
-                  })}
-            </button>
+              {t("support:copy.showEarlierMessages", {
+                defaultValue: "Show earlier messages",
+              })}
+            </Button>
           )}
           {chat.catchingUp && (
             <p role="status">

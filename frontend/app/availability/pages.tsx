@@ -25,6 +25,7 @@ import { Link, useSearchParams } from "../portal-router";
 import { Action, Check, ErrorNotice } from "../catalog/controls";
 import { post } from "../identity/api";
 import { useResource } from "../orders/resource";
+import { ignoreHeldEnter } from "../ui/primitives";
 import {
   consentVersion,
   destination,
@@ -267,6 +268,8 @@ function SubscriptionCard({
                 label: title,
               })}
               aria-disabled={busy || undefined}
+              // Turning emails back on moves focus here (#865).
+              onKeyDown={ignoreHeldEnter}
               onClick={() => void change(false)}
             >
               {t("pages.stopEmails", { defaultValue: "Stop emails" })}

@@ -271,6 +271,32 @@ describe.each(["own stock", "supplier"] as const)("%s", (kind) => {
     );
   });
 
+  // #865: the button stays enabled and focused while the order is placed.
+  it("sends one order however often the button is pressed while busy", async () => {
+    payment = new Promise(() => {});
+    mount();
+    let pressed: HTMLElement | undefined;
+    await confirm(() => {
+      // Again in the same moment, before the page has drawn the busy state.
+      pressed = button(/Continue to payment/);
+      pressed.focus();
+      fireEvent.click(pressed);
+    });
+    await settled();
+    expect(sent).toHaveLength(1);
+    const busy = await screen.findByRole("button", { name: "Placing order…" });
+    expect(busy).toBe(pressed);
+    expect(busy).toHaveFocus();
+    expect(busy).toBeEnabled();
+    fireEvent.click(busy);
+    await settled();
+    // The order is saved and Payment is still opening: another press.
+    expect(orders.size).toBe(1);
+    fireEvent.click(button("Placing order…"));
+    await settled();
+    expect(sent).toHaveLength(1);
+  });
+
   it("keeps one reference when a refused order is sent again", async () => {
     answers = [429];
     mount();

@@ -38,6 +38,7 @@ import { ListPill, ListSkeleton } from "../ui/list-rows";
 import { RegionError } from "../ui/feedback";
 import { Note } from "../ui/note";
 import { WorkHead } from "./work-head";
+import { Button } from "../ui/primitives";
 function ProfileEditor({
   profile,
   base,
@@ -195,23 +196,20 @@ function ProfileEditor({
           </p>
         </fieldset>
         <div className="work-actions-row">
-          <button
-            type="button"
+          <Button
             className="btn"
             // "Review dates" leads a clean calendar; an edited profile's save takes the lead (#636).
-            data-variant={dirty ? "primary" : "secondary"}
-            aria-disabled={busy}
-            aria-busy={busy}
+            variant={dirty ? "primary" : "secondary"}
             onClick={() => {
               void save();
             }}
+            busy={busy}
+            busyLabel={t("calendar.saving", { defaultValue: "Saving…" })}
           >
-            {busy
-              ? t("calendar.saving", { defaultValue: "Saving…" })
-              : t("calendar.saveCalendarProfile", {
-                  defaultValue: "Save calendar profile",
-                })}
-          </button>
+            {t("calendar.saveCalendarProfile", {
+              defaultValue: "Save calendar profile",
+            })}
+          </Button>
           {savedNote}
         </div>
       </section>

@@ -1034,16 +1034,16 @@ export function SupplierPurchase({
                   size="lg"
                   // A saved order whose Payment page was interrupted can be
                   // opened again: the same request returns it.
-                  disabled={disabled}
+                  disabled={blocked}
                   onClick={() => void reserve()}
+                  busy={busy}
+                  busyLabel={t("supplierPurchase.placingOrder", {
+                    defaultValue: "Placing order…",
+                  })}
                 >
-                  {busy
-                    ? t("supplierPurchase.placingOrder", {
-                        defaultValue: "Placing order…",
-                      })
-                    : t("supplierPurchase.continueToPayment", {
-                        defaultValue: "Continue to payment",
-                      })}
+                  {t("supplierPurchase.continueToPayment", {
+                    defaultValue: "Continue to payment",
+                  })}
                 </Action>
               ))}
           </div>

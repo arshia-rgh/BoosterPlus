@@ -103,16 +103,17 @@ export default function PricingPreview({
         })}
       </p>
       <Action
-        disabled={busy}
         onClick={() => {
           void calculate();
         }}
+        busy={busy}
+        busyLabel={t("pricingPreview.calculating", {
+          defaultValue: "Calculating…",
+        })}
       >
-        {busy
-          ? t("pricingPreview.calculating", { defaultValue: "Calculating…" })
-          : t("pricingPreview.checkThisPriceExample", {
-              defaultValue: "Check this price example",
-            })}
+        {t("pricingPreview.checkThisPriceExample", {
+          defaultValue: "Check this price example",
+        })}
       </Action>
       <div aria-live="polite">
         {receipt && !current && (

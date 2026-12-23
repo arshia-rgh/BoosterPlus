@@ -4,6 +4,7 @@ import { Link } from "../portal-router";
 import type { useWalletBalance } from "./balance";
 import { usd } from "./model";
 import { Icon } from "../ui/icon";
+import { Button } from "../ui/primitives";
 
 /**
  * The overview's Wallet card (canvas Account board): available cash in
@@ -83,26 +84,24 @@ export default function OverviewWallet({
         </p>
       )}
       {failed && retry && (
-        <button
+        <Button
           className="btn"
-          data-variant="quiet"
           data-size="sm"
-          type="button"
-          aria-disabled={refreshing || undefined}
           onClick={() => {
             if (refreshing) return;
             retried.current = true;
             reload();
           }}
+          variant="text"
+          busy={refreshing}
+          busyLabel={t("overviewWallet.refreshingBalance", {
+            defaultValue: "Refreshing balance…",
+          })}
         >
-          {refreshing
-            ? t("overviewWallet.refreshingBalance", {
-                defaultValue: "Refreshing balance…",
-              })
-            : t("overviewWallet.refreshBalance", {
-                defaultValue: "Refresh balance",
-              })}
-        </button>
+          {t("overviewWallet.refreshBalance", {
+            defaultValue: "Refresh balance",
+          })}
+        </Button>
       )}
       <span className="ui-visually-hidden" aria-live="polite">
         {refreshing

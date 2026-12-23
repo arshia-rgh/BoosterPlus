@@ -28,6 +28,7 @@ import {
   focusValidationTarget,
   type FieldIssue,
 } from "../ui/form-validation";
+import { Button } from "../ui/primitives";
 
 export default function Composer({
   base,
@@ -537,44 +538,41 @@ export default function Composer({
           >
             <Icon name="paperclip" />
           </button>
-          <button
+          <Button
             className="btn"
-            data-variant={visibility === "internal" ? "secondary" : "primary"}
+            variant={visibility === "internal" ? "secondary" : "primary"}
             type="submit"
             ref={sendButton}
             aria-describedby={error ? failureID : undefined}
-            disabled={busy || unavailable || uploadPending}
+            disabled={unavailable || uploadPending}
+            busy={busy}
+            busyLabel={t("support:copy.sending", { defaultValue: "Sending…" })}
           >
-            {visibility === "public" &&
-              !busy &&
-              !unknown &&
-              purpose !== "proof" && (
-                <Icon name="paper-plane-tilt" size="sm" directional />
-              )}
-            {busy
-              ? t("support:copy.sending", { defaultValue: "Sending…" })
-              : unknown
-                ? t("support:copy.retrySameMessage", {
-                    defaultValue: "Retry same message",
-                  })
-                : visibility === "internal"
-                  ? purpose === "proof"
-                    ? t("support:copy.saveStaffProofInternal", {
-                        defaultValue: "Save staff proof (internal)",
+            {visibility === "public" && !unknown && purpose !== "proof" && (
+              <Icon name="paper-plane-tilt" size="sm" directional />
+            )}
+            {unknown
+              ? t("support:copy.retrySameMessage", {
+                  defaultValue: "Retry same message",
+                })
+              : visibility === "internal"
+                ? purpose === "proof"
+                  ? t("support:copy.saveStaffProofInternal", {
+                      defaultValue: "Save staff proof (internal)",
+                    })
+                  : t("support:copy.saveInternalNote", {
+                      defaultValue: "Save internal note",
+                    })
+                : purpose === "proof"
+                  ? t("support:copy.publishProof", {
+                      defaultValue: "Publish proof",
+                    })
+                  : admin
+                    ? t("support:copy.sendMessage", {
+                        defaultValue: "Send message",
                       })
-                    : t("support:copy.saveInternalNote", {
-                        defaultValue: "Save internal note",
-                      })
-                  : purpose === "proof"
-                    ? t("support:copy.publishProof", {
-                        defaultValue: "Publish proof",
-                      })
-                    : admin
-                      ? t("support:copy.sendMessage", {
-                          defaultValue: "Send message",
-                        })
-                      : t("support:composer.send", { defaultValue: "Send" })}
-          </button>
+                    : t("support:composer.send", { defaultValue: "Send" })}
+          </Button>
         </div>
         {bodyError && (
           <p className="field-error" id={labelID + "-error"}>

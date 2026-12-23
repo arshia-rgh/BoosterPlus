@@ -18,6 +18,7 @@ import { APIError, errorMessage } from "../identity/api";
 import { VerificationLink } from "../account/return-path";
 import { SelectedValueContext } from "../ui/selected-value-context";
 import { Icon } from "../ui/icon";
+import { ButtonLabels, ignoreHeldEnter } from "../ui/primitives";
 import type { Option, Condition, Field } from "./model";
 
 export function Text({
@@ -303,6 +304,7 @@ export function Action({
   onClick,
   disabled = false,
   busy,
+  busyLabel,
   variant,
   size,
   describedBy,
@@ -315,6 +317,7 @@ export function Action({
   disabled?: boolean;
   /** Working: stays focusable (aria-disabled) and ignores presses (#681). */
   busy?: boolean;
+  busyLabel?: string;
   /** Secondary unless set: mark only the view's one main action "primary" (DESIGN §6.1). */
   variant?: "primary" | "secondary" | "destructive" | "quiet";
   /** "lg" (52 px) for purchase-step primaries (DESIGN §6.1). */
@@ -341,11 +344,12 @@ export function Action({
         id={id}
         ref={fieldRef}
         type="button"
-        className={`button compact${variant === "primary" || variant === "destructive" || variant === "quiet" ? "" : " secondary"}`}
+        className={`button compact${busy === undefined ? "" : " ui-button"}${variant === "primary" || variant === "destructive" || variant === "quiet" ? "" : " secondary"}`}
         data-variant={
           variant === "destructive" || variant === "quiet" ? variant : undefined
         }
         data-size={size}
+        onKeyDown={busy === undefined ? undefined : ignoreHeldEnter}
         onClick={busy ? undefined : onClick}
         disabled={disabled}
         aria-disabled={busy || undefined}
@@ -355,7 +359,13 @@ export function Action({
           undefined
         }
       >
-        {children}
+        {busy === undefined ? (
+          children
+        ) : (
+          <ButtonLabels busy={busy} busyLabel={busyLabel}>
+            {children}
+          </ButtonLabels>
+        )}
       </button>
       {error && (
         <p id={id + "-error"} className="field-error">

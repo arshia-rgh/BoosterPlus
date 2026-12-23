@@ -356,20 +356,20 @@ export default function AvailabilityEditor({
             )}
             <Action
               variant={primary ? "primary" : "secondary"}
-              disabled={busy || !entries.length}
+              disabled={!entries.length}
               onClick={() => void publish()}
+              busy={busy}
+              busyLabel={t("fulfillment:copy.publishing", {
+                defaultValue: "Publishing…",
+              })}
             >
-              {busy
-                ? t("fulfillment:copy.publishing", {
-                    defaultValue: "Publishing…",
+              {unknown
+                ? t("fulfillment:copy.retrySamePublication", {
+                    defaultValue: "Retry same publication",
                   })
-                : unknown
-                  ? t("fulfillment:copy.retrySamePublication", {
-                      defaultValue: "Retry same publication",
-                    })
-                  : t("fulfillment:copy.publishReviewedAvailability", {
-                      defaultValue: "Publish reviewed availability",
-                    })}
+                : t("fulfillment:copy.publishReviewedAvailability", {
+                    defaultValue: "Publish reviewed availability",
+                  })}
             </Action>
           </>
         )}

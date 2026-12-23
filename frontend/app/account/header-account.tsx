@@ -24,6 +24,7 @@ import {
   customerSecondary,
 } from "./nav-items";
 import "./header-account.css";
+import { ButtonLabels } from "../ui/primitives";
 
 /**
  * Ends the current portal session from the avatar menu. The session-changed
@@ -115,6 +116,7 @@ export function SignOut({
         role={menuItem ? "menuitem" : undefined}
         className={className}
         aria-busy={busy}
+        aria-disabled={busy || undefined}
         onClick={() => {
           if (busy) return;
           setBusy(true);
@@ -129,9 +131,16 @@ export function SignOut({
         }}
       >
         <Icon name="sign-out" size="sm" />
-        {busy
-          ? t("account:copy.signingOut", { defaultValue: "Signing out…" })
-          : t("account:copy.signOut", { defaultValue: "Sign out" })}
+        <span className="busy-text">
+          <ButtonLabels
+            busy={busy}
+            busyLabel={t("account:copy.signingOut", {
+              defaultValue: "Signing out…",
+            })}
+          >
+            {t("account:copy.signOut", { defaultValue: "Sign out" })}
+          </ButtonLabels>
+        </span>
       </button>
       {failure && (
         <p className="avatar-menu-error" role="alert">

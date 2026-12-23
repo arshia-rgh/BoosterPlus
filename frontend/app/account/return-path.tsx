@@ -18,6 +18,7 @@ import {
   useInRouterContext,
 } from "../portal-router";
 import { APIError, errorMessage, verifyCurrentAction } from "../identity/api";
+import { Button } from "../ui/primitives";
 
 const key = (portal: Portal) => `playora.google-return.${portal}`;
 export function safeReturnPath(
@@ -159,10 +160,8 @@ function VerificationControl({
     );
   return (
     <>
-      <button
+      <Button
         className="button"
-        type="button"
-        disabled={busy}
         onClick={() => {
           setBusy(true);
           setProblem("");
@@ -174,15 +173,15 @@ function VerificationControl({
               setBusy(false);
             });
         }}
+        busy={busy}
+        busyLabel={t("account:copy.verificationOpen", {
+          defaultValue: "Verification open…",
+        })}
       >
-        {busy
-          ? t("account:copy.verificationOpen", {
-              defaultValue: "Verification open…",
-            })
-          : t("account:copy.verifyToContinueHere", {
-              defaultValue: "Verify to continue here",
-            })}
-      </button>
+        {t("account:copy.verifyToContinueHere", {
+          defaultValue: "Verify to continue here",
+        })}
+      </Button>
       {problem && <p role="alert">{problem}</p>}
     </>
   );

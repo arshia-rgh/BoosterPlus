@@ -221,7 +221,7 @@ function DeliveryWork({
         {active ? (
           <fieldset
             className="catalog-item"
-            disabled={busy || unavailable || stale}
+            disabled={unavailable || stale}
             data-edit-entry
           >
             <legend className="ui-visually-hidden">
@@ -229,117 +229,123 @@ function DeliveryWork({
                 defaultValue: "Delivery action",
               })}
             </legend>
-            <label className="catalog-label">
-              {t("delivery.action", { defaultValue: "Action" })}
-              <select
-                value={action}
-                onChange={(e) => {
-                  setAction(e.target.value);
-                  setRefund("");
-                  setNoRefundReviewed(false);
-                }}
-              >
-                <option value="">
-                  {t("delivery.chooseAnAction", {
-                    defaultValue: "Choose an action",
-                  })}
-                </option>
-                {actions
-                  .filter(
-                    (a) =>
-                      data.version === 0 ||
-                      assigned ||
-                      owner ||
-                      ["approve", "return"].includes(a),
-                  )
-                  .map((a) => (
-                    <option key={a} value={a}>
-                      {label(a)}
-                    </option>
-                  ))}
-                {owner &&
-                  !assigned &&
-                  ["processing", "held"].includes(data.state) && (
-                    <option value="take_over">
-                      {t("delivery.takeOverDelivery", {
-                        defaultValue: "Take over delivery",
-                      })}
-                    </option>
-                  )}
-              </select>
-            </label>
-            {action && (
-              <>
-                <Text
-                  name="note"
-                  label={t("delivery.customerVisibleUpdate", {
-                    defaultValue: "Customer-visible update",
-                  })}
-                  value={note}
-                  change={(value) => {
-                    setNote(value);
+            <fieldset className="busy-fields" disabled={busy}>
+              <label className="catalog-label">
+                {t("delivery.action", { defaultValue: "Action" })}
+                <select
+                  value={action}
+                  onChange={(e) => {
+                    setAction(e.target.value);
+                    setRefund("");
                     setNoRefundReviewed(false);
                   }}
-                  multiline
-                  help={t("delivery.use102000CharactersExplainTheOutcomeAnd", {
-                    defaultValue:
-                      "Use 10–2,000 characters. Explain the outcome and next step, without private identifiers or credentials.",
-                  })}
-                />
-                {action === "fail" && (
-                  <RefundDecision
-                    quote={data.wallet_refund}
-                    selectedToken={refundToken}
-                    selected={refund}
-                    change={(minor, token) => {
-                      setRefund(minor);
-                      setRefundToken(token);
+                >
+                  <option value="">
+                    {t("delivery.chooseAnAction", {
+                      defaultValue: "Choose an action",
+                    })}
+                  </option>
+                  {actions
+                    .filter(
+                      (a) =>
+                        data.version === 0 ||
+                        assigned ||
+                        owner ||
+                        ["approve", "return"].includes(a),
+                    )
+                    .map((a) => (
+                      <option key={a} value={a}>
+                        {label(a)}
+                      </option>
+                    ))}
+                  {owner &&
+                    !assigned &&
+                    ["processing", "held"].includes(data.state) && (
+                      <option value="take_over">
+                        {t("delivery.takeOverDelivery", {
+                          defaultValue: "Take over delivery",
+                        })}
+                      </option>
+                    )}
+                </select>
+              </label>
+              {action && (
+                <>
+                  <Text
+                    name="note"
+                    label={t("delivery.customerVisibleUpdate", {
+                      defaultValue: "Customer-visible update",
+                    })}
+                    value={note}
+                    change={(value) => {
+                      setNote(value);
                       setNoRefundReviewed(false);
                     }}
-                    refresh={changed}
-                  />
-                )}
-                {action === "fail" && !refund && (
-                  <NoRefundReview
-                    value={noRefundReviewed}
-                    change={setNoRefundReviewed}
-                  />
-                )}
-                {action === "submit" && (
-                  <EvidenceChoice
-                    id={id}
-                    chosen={proof}
-                    choose={setProof}
-                    user={user}
-                  />
-                )}
-                <p>
-                  {action === "approve"
-                    ? t(
-                        "delivery.approvalCompletesThisDeliveryAndNotifiesThe",
-                        {
-                          defaultValue:
-                            "Approval completes this delivery and notifies the customer. Verify the internal staff proof in Messages before confirming.",
-                        },
-                      )
-                    : t("delivery.thisChangeIsRecordedInOrderHistory", {
+                    multiline
+                    help={t(
+                      "delivery.use102000CharactersExplainTheOutcomeAnd",
+                      {
                         defaultValue:
-                          "This change is recorded in order history and sent to the customer.",
-                      })}
-                </p>
-                <Action
-                  variant="primary"
-                  disabled={busy}
-                  onClick={() => void save()}
-                >
-                  {busy
-                    ? t("delivery.saving", { defaultValue: "Saving…" })
-                    : t("delivery.confirmAction", {
-                        defaultValue: "Confirm: {{action}}",
-                        action: label(action),
-                      })}
-                </Action>
-              </>
+                          "Use 10–2,000 characters. Explain the outcome and next step, without private identifiers or credentials.",
+                      },
+                    )}
+                  />
+                  {action === "fail" && (
+                    <RefundDecision
+                      quote={data.wallet_refund}
+                      selectedToken={refundToken}
+                      selected={refund}
+                      change={(minor, token) => {
+                        setRefund(minor);
+                        setRefundToken(token);
+                        setNoRefundReviewed(false);
+                      }}
+                      refresh={changed}
+                    />
+                  )}
+                  {action === "fail" && !refund && (
+                    <NoRefundReview
+                      value={noRefundReviewed}
+                      change={setNoRefundReviewed}
+                    />
+                  )}
+                  {action === "submit" && (
+                    <EvidenceChoice
+                      id={id}
+                      chosen={proof}
+                      choose={setProof}
+                      user={user}
+                    />
+                  )}
+                  <p>
+                    {action === "approve"
+                      ? t(
+                          "delivery.approvalCompletesThisDeliveryAndNotifiesThe",
+                          {
+                            defaultValue:
+                              "Approval completes this delivery and notifies the customer. Verify the internal staff proof in Messages before confirming.",
+                          },
+                        )
+                      : t("delivery.thisChangeIsRecordedInOrderHistory", {
+                          defaultValue:
+                            "This change is recorded in order history and sent to the customer.",
+                        })}
+                  </p>
+                </>
+              )}
+            </fieldset>
+            {action && (
+              <Action
+                variant="primary"
+                onClick={() => void save()}
+                busy={busy}
+                busyLabel={t("delivery.saving", { defaultValue: "Saving…" })}
+              >
+                {t("delivery.confirmAction", {
+                  defaultValue: "Confirm: {{action}}",
+                  action: label(action),
+                })}
+              </Action>
             )}
           </fieldset>
         ) : (
@@ -695,21 +701,16 @@ export default function ShopDeliveryPanel({
                 <Action
                   // K7: the status card holds the one primary.
                   variant="secondary"
-                  disabled={
-                    !visible ||
-                    revealing ||
-                    !data.recipient_provided ||
-                    !mayReveal
-                  }
+                  disabled={!visible || !data.recipient_provided || !mayReveal}
                   onClick={() => void reveal()}
+                  busy={revealing}
+                  busyLabel={t("delivery.verifyingAccess", {
+                    defaultValue: "Verifying access…",
+                  })}
                 >
-                  {revealing
-                    ? t("delivery.verifyingAccess", {
-                        defaultValue: "Verifying access…",
-                      })
-                    : t("delivery.viewMyAuthorizedRecipientDetails", {
-                        defaultValue: "View my authorized recipient details",
-                      })}
+                  {t("delivery.viewMyAuthorizedRecipientDetails", {
+                    defaultValue: "View my authorized recipient details",
+                  })}
                 </Action>
               )}
               {admin && !mayReveal && (

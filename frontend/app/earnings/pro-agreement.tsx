@@ -26,6 +26,7 @@ import { FinalPayOutcome, agreedPay } from "./final-pay";
 import { earningsSchema, historyLabel, type Earnings } from "./model";
 import { orderStateLabel, payChip, payStatus } from "./page";
 import { orderTone } from "./pro-earnings";
+import { Button } from "../ui/primitives";
 
 type Outcome = "" | "accepted" | "declined" | "stale";
 
@@ -183,29 +184,32 @@ function PayActions({
           }}
         >
           <ActionFields error={declining ? error : null} busy={busy}>
-            <fieldset disabled={busy} className="wl-fieldset">
-              <p className="wl-text">
-                {t("canvas.declineFollowUp", {
-                  defaultValue:
-                    "Staff will follow up about this assignment. You cannot start work on it without an accepted pay.",
-                })}
-              </p>
-              <Text
-                name="reason"
-                label={t("earnings:copy.whyOptionalStaffSeeThis", {
-                  defaultValue: "Why (optional, staff see this)",
-                })}
-                multiline
-                value={reason}
-                change={setReason}
-                maxLength={2000}
-              />
+            <fieldset className="wl-fieldset">
+              <fieldset className="busy-fields" disabled={busy}>
+                <p className="wl-text">
+                  {t("canvas.declineFollowUp", {
+                    defaultValue:
+                      "Staff will follow up about this assignment. You cannot start work on it without an accepted pay.",
+                  })}
+                </p>
+                <Text
+                  name="reason"
+                  label={t("earnings:copy.whyOptionalStaffSeeThis", {
+                    defaultValue: "Why (optional, staff see this)",
+                  })}
+                  multiline
+                  value={reason}
+                  change={setReason}
+                  maxLength={2000}
+                />
+              </fieldset>
               <div className="wl-dialog-foot">
                 <button
                   type="button"
                   className="btn"
                   data-variant="quiet"
                   ref={keepReviewing}
+                  disabled={busy}
                   onClick={() => {
                     setDeclining(false);
                   }}
@@ -214,18 +218,19 @@ function PayActions({
                     defaultValue: "Keep reviewing",
                   })}
                 </button>
-                <button
-                  type="button"
+                <Button
                   className="btn"
-                  data-variant="danger"
                   onClick={() => void submit("decline")}
+                  variant="destructive"
+                  busy={busy}
+                  busyLabel={t("earnings:copy.saving", {
+                    defaultValue: "Saving…",
+                  })}
                 >
-                  {busy
-                    ? t("earnings:copy.saving", { defaultValue: "Saving…" })
-                    : t("earnings:copy.declineThisPay", {
-                        defaultValue: "Decline this pay",
-                      })}
-                </button>
+                  {t("earnings:copy.declineThisPay", {
+                    defaultValue: "Decline this pay",
+                  })}
+                </Button>
               </div>
             </fieldset>
           </ActionFields>

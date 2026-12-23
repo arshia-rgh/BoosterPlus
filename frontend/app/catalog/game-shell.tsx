@@ -27,6 +27,7 @@ import { Note } from "../ui/note";
 import { bandTitle, GameBand, GameFaq, type Section } from "./game-band";
 import type { Release } from "./model";
 import "./game-shell.css";
+import { Button } from "../ui/primitives";
 
 const RetryFocus = createContext<() => void>(() => {});
 
@@ -273,23 +274,21 @@ export function GameContentError() {
             })}
       </p>
       {!missing && (
-        <button
+        <Button
           className="button"
-          type="button"
-          disabled={retry.state === "loading"}
           onClick={() => {
             requestFocus();
             void retry.revalidate();
           }}
+          busy={retry.state === "loading"}
+          busyLabel={t("gameShell.loadingSection", {
+            defaultValue: "Loading section…",
+          })}
         >
-          {retry.state === "loading"
-            ? t("gameShell.loadingSection", {
-                defaultValue: "Loading section…",
-              })
-            : t("gameShell.retryThisSection", {
-                defaultValue: "Retry this section",
-              })}
-        </button>
+          {t("gameShell.retryThisSection", {
+            defaultValue: "Retry this section",
+          })}
+        </Button>
       )}
       <Link
         preventScrollReset

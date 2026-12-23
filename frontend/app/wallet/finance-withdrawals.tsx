@@ -26,6 +26,7 @@ import { z } from "../validation";
 import { financeViewLink } from "../payments/finance-views";
 import { usd, withdrawalSchema, type Withdrawal } from "./model";
 import "../payments/finance.css";
+import { Button } from "../ui/primitives";
 
 const queueSchema = z.object({
   withdrawals: z.array(withdrawalSchema),
@@ -805,17 +806,6 @@ function WithdrawalReview({
       )}
     </div>
   );
-  const saving = (
-    <button
-      type="button"
-      className="btn"
-      data-variant="primary"
-      disabled
-      aria-busy="true"
-    >
-      {t("finance.saving", { defaultValue: "Saving…" })}
-    </button>
-  );
   return (
     <>
       <section
@@ -1000,60 +990,60 @@ function WithdrawalReview({
             {pending &&
               !mode &&
               actions(
-                busy ? (
-                  saving
-                ) : (
-                  <button
-                    type="button"
-                    className="btn"
-                    data-variant="primary"
-                    onClick={() => void update("claim")}
-                  >
-                    {t("finance.claimForManualTransfer", {
-                      defaultValue: "Claim for manual transfer",
-                    })}
-                  </button>
-                ),
+                <Button
+                  type="button"
+                  className="btn"
+                  busy={busy}
+                  busyLabel={t("finance.saving", { defaultValue: "Saving…" })}
+                  onClick={() => void update("claim")}
+                >
+                  {t("finance.claimForManualTransfer", {
+                    defaultValue: "Claim for manual transfer",
+                  })}
+                </Button>,
               )}
             {mode === "completed" && mine && (
-              <fieldset className="finance-form" disabled={busy}>
+              <fieldset className="finance-form">
                 <legend className="visually-hidden">
                   {t("finance.recordATransferAlreadySent", {
                     defaultValue: "Record a transfer already sent",
                   })}
                 </legend>
-                <Text
-                  label={t("finance.bNBSmartChainTransactionHash", {
-                    defaultValue: "BNB Smart Chain transaction hash",
-                  })}
-                  name="transaction_hash"
-                  dir="ltr"
-                  placeholder={hashSample}
-                  value={hash}
-                  change={setHash}
-                  autoComplete="off"
-                  help={t("finance.enterTheFullBNBSmartChainTransaction", {
-                    defaultValue:
-                      "Enter the full BNB Smart Chain transaction hash, starting with 0x and followed by 64 hexadecimal characters.",
-                  })}
-                  error={problems.hash}
-                />
-                <Text
-                  label={t("finance.timeTheTransferWasSent", {
-                    defaultValue: "Time the transfer was sent",
-                  })}
-                  name="sent_at"
-                  type="datetime-local"
-                  step={1}
-                  value={sentAt}
-                  change={setSentAt}
-                  help={t("finance.enterLocalTimeInBounded", {
-                    defaultValue:
-                      "Enter local time in {{timeZone}}. It must be after the request was made and cannot be in the future.",
-                    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-                  })}
-                  error={problems.sentAt}
-                />
+                <fieldset className="busy-fields" disabled={busy}>
+                  <Text
+                    label={t("finance.bNBSmartChainTransactionHash", {
+                      defaultValue: "BNB Smart Chain transaction hash",
+                    })}
+                    name="transaction_hash"
+                    dir="ltr"
+                    placeholder={hashSample}
+                    value={hash}
+                    change={setHash}
+                    autoComplete="off"
+                    help={t("finance.enterTheFullBNBSmartChainTransaction", {
+                      defaultValue:
+                        "Enter the full BNB Smart Chain transaction hash, starting with 0x and followed by 64 hexadecimal characters.",
+                    })}
+                    error={problems.hash}
+                  />
+                  <Text
+                    label={t("finance.timeTheTransferWasSent", {
+                      defaultValue: "Time the transfer was sent",
+                    })}
+                    name="sent_at"
+                    type="datetime-local"
+                    step={1}
+                    value={sentAt}
+                    change={setSentAt}
+                    help={t("finance.enterLocalTimeInBounded", {
+                      defaultValue:
+                        "Enter local time in {{timeZone}}. It must be after the request was made and cannot be in the future.",
+                      timeZone:
+                        Intl.DateTimeFormat().resolvedOptions().timeZone,
+                    })}
+                    error={problems.sentAt}
+                  />
+                </fieldset>
                 <Note>
                   {t(
                     "finance.completingRecordsYourExternalTransferAndConsumes",
@@ -1069,51 +1059,51 @@ function WithdrawalReview({
                     type="button"
                     className="btn"
                     data-variant="quiet"
+                    disabled={busy}
                     onClick={() => {
                       setMode(null);
                     }}
                   >
                     {t("finance.back", { defaultValue: "Back" })}
                   </button>
-                  {busy ? (
-                    saving
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn"
-                      data-variant="primary"
-                      onClick={() => void update("completed")}
-                    >
-                      {t("finance.confirmCompletedTransfer", {
-                        defaultValue: "Confirm completed transfer",
-                      })}
-                    </button>
-                  )}
+                  <Button
+                    type="button"
+                    className="btn"
+                    busy={busy}
+                    busyLabel={t("finance.saving", { defaultValue: "Saving…" })}
+                    onClick={() => void update("completed")}
+                  >
+                    {t("finance.confirmCompletedTransfer", {
+                      defaultValue: "Confirm completed transfer",
+                    })}
+                  </Button>
                 </div>
               </fieldset>
             )}
             {mode === "failed" && (mine || pending) && (
-              <fieldset className="finance-form" disabled={busy}>
+              <fieldset className="finance-form">
                 <legend className="visually-hidden">
                   {t("finance.releaseHeldFunds", {
                     defaultValue: "Release held funds",
                   })}
                 </legend>
-                <Text
-                  label={t("finance.reasonShownToTheWalletHolder", {
-                    defaultValue: "Reason shown to the wallet holder",
-                  })}
-                  name="reason"
-                  value={reason}
-                  multiline
-                  change={setReason}
-                  maxLength={2000}
-                  help={t("finance.enterTheReasonTheWalletHolderShouldSee", {
-                    defaultValue:
-                      "Enter the reason the wallet holder should see.",
-                  })}
-                  error={problems.reason}
-                />
+                <fieldset className="busy-fields" disabled={busy}>
+                  <Text
+                    label={t("finance.reasonShownToTheWalletHolder", {
+                      defaultValue: "Reason shown to the wallet holder",
+                    })}
+                    name="reason"
+                    value={reason}
+                    multiline
+                    change={setReason}
+                    maxLength={2000}
+                    help={t("finance.enterTheReasonTheWalletHolderShouldSee", {
+                      defaultValue:
+                        "Enter the reason the wallet holder should see.",
+                    })}
+                    error={problems.reason}
+                  />
+                </fieldset>
                 <Note tone="warning">
                   {t("finance.confirmOnlyIfNoFundsWereSent", {
                     defaultValue:
@@ -1126,26 +1116,24 @@ function WithdrawalReview({
                     type="button"
                     className="btn"
                     data-variant="quiet"
+                    disabled={busy}
                     onClick={() => {
                       setMode(null);
                     }}
                   >
                     {t("finance.back", { defaultValue: "Back" })}
                   </button>
-                  <button
-                    type="button"
+                  <Button
                     className="btn"
-                    data-variant="danger"
-                    disabled={busy}
-                    aria-busy={busy || undefined}
                     onClick={() => void update("failed")}
+                    variant="destructive"
+                    busy={busy}
+                    busyLabel={t("finance.saving", { defaultValue: "Saving…" })}
                   >
-                    {busy
-                      ? t("finance.saving", { defaultValue: "Saving…" })
-                      : t("finance.confirmFailureAndRelease", {
-                          defaultValue: "Confirm failure and release",
-                        })}
-                  </button>
+                    {t("finance.confirmFailureAndRelease", {
+                      defaultValue: "Confirm failure and release",
+                    })}
+                  </Button>
                 </div>
               </fieldset>
             )}
@@ -1379,20 +1367,16 @@ function TakeoverDialog({
         >
           {t("finance.cancelTakeover", { defaultValue: "Cancel takeover" })}
         </button>
-        <button
-          type="button"
+        <Button
           className="btn"
-          data-variant="primary"
-          disabled={busy}
-          aria-busy={busy || undefined}
           onClick={() => void confirm()}
+          busy={busy}
+          busyLabel={t("finance.saving", { defaultValue: "Saving…" })}
         >
-          {busy
-            ? t("finance.saving", { defaultValue: "Saving…" })
-            : t("finance.confirmTakeover", {
-                defaultValue: "Confirm takeover",
-              })}
-        </button>
+          {t("finance.confirmTakeover", {
+            defaultValue: "Confirm takeover",
+          })}
+        </Button>
       </div>
     </Dialog>
   );

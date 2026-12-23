@@ -82,7 +82,19 @@
      start when the button turns busy. */
   .ui-button-label[data-visible="false"] .playora-loading-orbit,
   :where(html[data-motion="reduce"]) .playora-loading-orbit,
-  :is([data-money-dialog], .payment-preparation-dialog, .wallet-request-dialog)
+  /* Nothing moves in a payment, wallet or payout panel (DESIGN §10.2). */
+  :is(
+      [data-money-dialog],
+      [data-money-card],
+      .finance-card,
+      .ov-wallet,
+      .shop-step-card,
+      .wallet-admin,
+      .wallet-financial-review,
+      .wl-fieldset,
+      .payment-preparation-dialog,
+      .wallet-request-dialog
+    )
     .playora-loading-orbit {
     animation: none;
   }

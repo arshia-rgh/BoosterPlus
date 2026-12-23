@@ -5,6 +5,7 @@ import { RelativeTime } from "../ui/local-time";
 import { RegionError } from "../ui/feedback";
 import { PortalLoader } from "../ui/loading";
 import { Icon, type IconName } from "../ui/icon";
+import { Button } from "../ui/primitives";
 import { useEffect, useRef, useState } from "react";
 import { HeaderActions, HeaderLead } from "./header-slots";
 import { Link, useNavigate, useSearchParams } from "../portal-router";
@@ -196,24 +197,20 @@ export default function Notifications() {
   const markAllButton =
     unread && !after ? (
       staff ? (
-        <button
+        <Button
           type="button"
           className="btn"
-          data-variant="secondary"
-          disabled={busy || resource.loading}
+          variant="secondary"
+          disabled={resource.loading}
+          busy={busy}
+          busyLabel={marking}
           onClick={markAll}
         >
-          {busy ? (
-            marking
-          ) : (
-            <>
-              <Icon name="check" size="sm" />
-              {t("support:notifications.markAllRead", {
-                defaultValue: "Mark all read",
-              })}
-            </>
-          )}
-        </button>
+          <Icon name="check" size="sm" />
+          {t("support:notifications.markAllRead", {
+            defaultValue: "Mark all read",
+          })}
+        </Button>
       ) : (
         <button
           type="button"

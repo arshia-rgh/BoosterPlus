@@ -62,6 +62,7 @@ import {
   type Product,
 } from "./model";
 import "./suppliers.css";
+import { Button } from "../ui/primitives";
 
 /**
  * AA1 (D1): a numeric USD amount takes the money style. Anything else the
@@ -1074,25 +1075,31 @@ function DefaultMarkup({
             void save();
           }}
         >
-          <fieldset disabled={busy}>
-            <Text
-              name="markup"
-              label={t("library.defaultMarkup2", {
-                defaultValue: "Default markup (%)",
-              })}
-              inputMode="decimal"
-              value={value}
-              change={setValue}
-            />
+          <fieldset>
+            <fieldset className="busy-fields" disabled={busy}>
+              <Text
+                name="markup"
+                label={t("library.defaultMarkup2", {
+                  defaultValue: "Default markup (%)",
+                })}
+                inputMode="decimal"
+                value={value}
+                change={setValue}
+              />
+            </fieldset>
             <div className="supplier-actions">
-              <button type="submit" className="button">
-                {busy
-                  ? t("library.saving", { defaultValue: "Saving…" })
-                  : t("library.saveDefaultMarkup", {
-                      defaultValue: "Save default markup",
-                    })}
-              </button>
+              <Button
+                type="submit"
+                className="button"
+                busy={busy}
+                busyLabel={t("library.saving", { defaultValue: "Saving…" })}
+              >
+                {t("library.saveDefaultMarkup", {
+                  defaultValue: "Save default markup",
+                })}
+              </Button>
               <Action
+                disabled={busy}
                 onClick={() => {
                   close(false);
                 }}
@@ -1285,26 +1292,24 @@ function ImportControl({
         <ErrorNotice error={error} />
       </div>
       <div className="staff-row-buttons supplier-card-actions" data-edit-entry>
-        <button
-          type="button"
+        <Button
           className="btn"
-          data-variant="primary"
-          disabled={busy || pending || !connection.configured}
+          disabled={pending || !connection.configured}
+          busy={busy}
+          busyLabel={t("library.updating", { defaultValue: "Updating…" })}
           onClick={() => {
             void act();
           }}
         >
-          {!busy && !retrying && <Icon name="arrow-u-up-left" />}
-          {busy
-            ? t("library.updating", { defaultValue: "Updating…" })
-            : retrying
-              ? t("library.retrySameImportRequest", {
-                  defaultValue: "Retry same import request",
-                })
-              : t("library.importPrivateCatalog", {
-                  defaultValue: "Import private catalog",
-                })}
-        </button>
+          {!retrying && <Icon name="arrow-u-up-left" />}
+          {retrying
+            ? t("library.retrySameImportRequest", {
+                defaultValue: "Retry same import request",
+              })
+            : t("library.importPrivateCatalog", {
+                defaultValue: "Import private catalog",
+              })}
+        </Button>
         {pending && (
           <button
             type="button"

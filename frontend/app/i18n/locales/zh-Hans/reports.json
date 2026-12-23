@@ -18,6 +18,7 @@
     "status": "状态",
     "search": "搜索",
     "apply": "应用",
+    "applying": "正在应用…",
     "filtersHelp": "日期采用 UTC：包含起始日期，不包含截止日期。搜索可匹配名称、别名、操作或完全一致的记录 ID。",
     "chooseAReportThenApply": "选择报告及其筛选条件，然后点击“应用”，即可预览最多 100 条记录。",
     "reportPages": "报表分页",

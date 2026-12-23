@@ -22,6 +22,7 @@ import { APIError, post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { FieldValidation } from "../ui/form-validation";
 import { boundedTextIssue, useEditorValidation } from "../ui/editor-validation";
+import { Button } from "../ui/primitives";
 const reviewSchema = z.object({
   direction: z.string(),
   payment_id: z.string(),
@@ -564,34 +565,33 @@ function Inspection({
         ) : (
           <fieldset
             className="finance-form"
-            disabled={busy || resource.loading || !!resource.error || !value}
+            disabled={resource.loading || !!resource.error || !value}
             aria-labelledby="reconcile-request-heading"
           >
-            <Text
-              name="reason"
-              label={t("reconciliation.reasonForReconciliation", {
-                defaultValue: "Reason for reconciliation",
-              })}
-              multiline
-              value={reason}
-              change={setReason}
-            />
+            <fieldset className="busy-fields" disabled={busy}>
+              <Text
+                name="reason"
+                label={t("reconciliation.reasonForReconciliation", {
+                  defaultValue: "Reason for reconciliation",
+                })}
+                multiline
+                value={reason}
+                change={setReason}
+              />
+            </fieldset>
             <div className="finance-actions">
-              <button
-                type="button"
+              <Button
                 className="btn"
-                data-variant="primary"
-                aria-busy={busy || undefined}
                 onClick={queue}
+                busy={busy}
+                busyLabel={t("reconciliation.requesting", {
+                  defaultValue: "Requesting…",
+                })}
               >
-                {busy
-                  ? t("reconciliation.requesting", {
-                      defaultValue: "Requesting…",
-                    })
-                  : t("reconciliation.reconcilePayment", {
-                      defaultValue: "Reconcile payment",
-                    })}
-              </button>
+                {t("reconciliation.reconcilePayment", {
+                  defaultValue: "Reconcile payment",
+                })}
+              </Button>
             </div>
           </fieldset>
         )}

@@ -62,6 +62,7 @@ import "../orders/progressive-details.css";
 import "../support/forms/forms.css";
 import { WorkspaceDialog } from "../ui/detail-dialog";
 import { useRecordDraft } from "../ui/record-drafts";
+import { Button } from "../ui/primitives";
 
 type CaseDetail = ReturnType<typeof caseDetailSchema.parse>;
 type CaseRecord = ReturnType<typeof caseSchema.parse>;
@@ -861,16 +862,15 @@ function ReportDialog({
             !!serverError(error) && <ErrorNotice error={error} hideIssues />
           )}
           <div className="form-actions">
-            <button
-              type="button"
+            <Button
               className="button"
-              disabled={busy || disabled}
+              disabled={disabled}
               onClick={send}
+              busy={busy}
+              busyLabel={t("cases.sending", { defaultValue: "Sending…" })}
             >
-              {busy
-                ? t("cases.sending", { defaultValue: "Sending…" })
-                : t("cases.send", { defaultValue: "Send" })}
-            </button>
+              {t("cases.send", { defaultValue: "Send" })}
+            </Button>
           </div>
         </div>
       }

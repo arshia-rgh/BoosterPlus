@@ -100,6 +100,7 @@ import {
   type Variant,
 } from "./model";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { Button } from "../ui/primitives";
 
 /** A customer's answer in its public wording, never a raw key or file ID. */
 function answerText(
@@ -1410,7 +1411,7 @@ function ConfigurationForm({
           })}
         </noscript>
         <div className="configuration-layout">
-          <fieldset disabled={!hydrated || busy || unavailable}>
+          <fieldset disabled={!hydrated || unavailable}>
             <legend className="sr-only">
               {variant
                 ? t("dynamicForm.yourDeliveryInformation", {
@@ -1421,401 +1422,418 @@ function ConfigurationForm({
                     service: service.name,
                   })}
             </legend>
-            {heading}
-            {choiceNotice && (
-              <p role="status">
-                {resolveLocalizedText(choiceNotice, t, locale)}
-              </p>
-            )}
-            {/* R-060: Details opens with the climb as one line, not a stage,
+            <fieldset className="busy-fields" disabled={busy}>
+              {heading}
+              {choiceNotice && (
+                <p role="status">
+                  {resolveLocalizedText(choiceNotice, t, locale)}
+                </p>
+              )}
+              {/* R-060: Details opens with the climb as one line, not a stage,
                 so the first Details field is in the first screen. */}
-            {journey && stage === "order" && !variant && recap && (
-              <p className="configuration-recap">
-                <span aria-hidden="true">{recap.text}</span>
-                <span className="sr-only">
-                  {t("dynamicForm.yourGoalSpoken", {
-                    defaultValue: "Your goal: {{goal}}.",
-                    goal: recap.spoken,
-                  })}
-                </span>
-                <span aria-hidden="true"> · </span>
-                <button
-                  type="button"
-                  className="list-text-button"
-                  onClick={journey.edit}
-                >
-                  {t("dynamicForm.editGoal", { defaultValue: "Edit goal" })}
-                </button>
-              </p>
-            )}
-            {[
-              {
-                id: "goal",
-                title: t("dynamicForm.yourGoal", { defaultValue: "Your goal" }),
-                fields: service.fields.filter((field) =>
-                  isRankGoalField(service, field),
-                ),
-              },
-              {
-                id: "play-mode",
-                title: t("dynamicForm.playMode", { defaultValue: "Play mode" }),
-                fields: service.fields.filter(
-                  (field) =>
-                    !isRankGoalField(service, field) &&
-                    service.fulfillment?.field === field.key,
-                ),
-              },
-              {
-                id: "preferences",
-                // R-062: with the Goal / Details split, only the required
-                // estimate fields stay here; optional ones move to Details.
-                title: split
-                  ? wherePair
-                    ? t("dynamicForm.whereAndWhen", {
-                        defaultValue: "Where and when",
-                      })
-                    : t("dynamicForm.moreAboutYourBoost", {
-                        defaultValue: "More about your boost",
-                      })
-                  : t("dynamicForm.yourPreferences", {
-                      defaultValue: "Your preferences",
-                    }),
-                fields: service.fields.filter(
-                  (field) =>
-                    !isRankGoalField(service, field) &&
-                    service.fulfillment?.field !== field.key &&
-                    field.stage === "estimate" &&
-                    !optionalPreference(field),
-                ),
-              },
-              // On Details the order's own fields come first, so the first
-              // screen holds "Your timezone" (R-060); optional preferences
-              // follow.
-              ...(stage === "order"
-                ? []
-                : [
-                    {
-                      id: "optional-preferences",
-                      title: t("dynamicForm.yourPreferences", {
+              {journey && stage === "order" && !variant && recap && (
+                <p className="configuration-recap">
+                  <span aria-hidden="true">{recap.text}</span>
+                  <span className="sr-only">
+                    {t("dynamicForm.yourGoalSpoken", {
+                      defaultValue: "Your goal: {{goal}}.",
+                      goal: recap.spoken,
+                    })}
+                  </span>
+                  <span aria-hidden="true"> · </span>
+                  <button
+                    type="button"
+                    className="list-text-button"
+                    onClick={journey.edit}
+                  >
+                    {t("dynamicForm.editGoal", { defaultValue: "Edit goal" })}
+                  </button>
+                </p>
+              )}
+              {[
+                {
+                  id: "goal",
+                  title: t("dynamicForm.yourGoal", {
+                    defaultValue: "Your goal",
+                  }),
+                  fields: service.fields.filter((field) =>
+                    isRankGoalField(service, field),
+                  ),
+                },
+                {
+                  id: "play-mode",
+                  title: t("dynamicForm.playMode", {
+                    defaultValue: "Play mode",
+                  }),
+                  fields: service.fields.filter(
+                    (field) =>
+                      !isRankGoalField(service, field) &&
+                      service.fulfillment?.field === field.key,
+                  ),
+                },
+                {
+                  id: "preferences",
+                  // R-062: with the Goal / Details split, only the required
+                  // estimate fields stay here; optional ones move to Details.
+                  title: split
+                    ? wherePair
+                      ? t("dynamicForm.whereAndWhen", {
+                          defaultValue: "Where and when",
+                        })
+                      : t("dynamicForm.moreAboutYourBoost", {
+                          defaultValue: "More about your boost",
+                        })
+                    : t("dynamicForm.yourPreferences", {
                         defaultValue: "Your preferences",
                       }),
-                      fields: service.fields.filter(optionalPreference),
-                    },
-                  ]),
-              {
-                id: "details",
-                title: t("dynamicForm.orderDetails", {
-                  defaultValue: "Order details",
-                }),
-                fields: service.fields.filter(
-                  (field) =>
-                    !isRankGoalField(service, field) &&
-                    service.fulfillment?.field !== field.key &&
-                    field.stage !== "estimate",
-                ),
-              },
-              ...(stage === "order"
-                ? [
-                    {
-                      id: "optional-preferences",
-                      title: t("dynamicForm.yourPreferences", {
-                        defaultValue: "Your preferences",
-                      }),
-                      fields: service.fields.filter(optionalPreference),
-                    },
-                  ]
-                : []),
-            ]
-              .map((group) => ({
-                ...group,
-                fields: group.fields.filter(
-                  (field) =>
-                    (!variant || variant.required_fields.includes(field.key)) &&
-                    stageIndex(field.stage) <= stageIndex(stage) &&
-                    (!journey ||
-                      (stage === "estimate"
-                        ? !optionalPreference(field)
-                        : stage !== "order" ||
-                          field.stage === "order" ||
-                          optionalPreference(field))) &&
-                    matches(field.visible_when, values, service.fields),
-                ),
-              }))
-              .filter((group) => group.fields.length > 0)
-              .map((group) => (
-                <section
-                  className="configuration-group"
-                  key={group.id}
-                  aria-label={group.title}
-                >
-                  <h2>{group.title}</h2>
-                  <BoostConfigurationFields
-                    // Catalog structure, not the game's slug, decides these
-                    // groupings (audit §7.2).
-                    preferences={
-                      !variant &&
-                      (group.id === "optional-preferences" ||
-                        (group.id === "preferences" && !split))
-                    }
-                    countingHelp={
-                      stage === "estimate" && !variant && group.id === "goal"
-                    }
-                    issues={issues}
-                    change={changeAnswers}
-                    issueFor={(key) =>
-                      fieldIssueMessage(
-                        issues.find((issue) => issue.path === key)?.message ??
-                          "",
-                        t,
-                        locale,
-                      ) || undefined
-                    }
-                    fields={group.fields}
-                    service={service}
-                    config={config}
-                    values={values}
-                    slug={slug}
-                    enhanced={
-                      group.id === "goal" && stage === "estimate" && !variant
-                    }
-                    renderField={(field, presentation) =>
-                      where &&
-                      [where.parent.key, where.child.key].includes(field.key) &&
-                      group.fields.includes(where.parent) &&
-                      group.fields.includes(where.child) ? (
-                        field.key === where.parent.key ? (
-                          <WhereYouPlay
-                            key="where-you-play"
-                            pair={where}
-                            values={values}
-                            change={changeAnswers}
-                            disabled={!hydrated || busy || unavailable}
+                  fields: service.fields.filter(
+                    (field) =>
+                      !isRankGoalField(service, field) &&
+                      service.fulfillment?.field !== field.key &&
+                      field.stage === "estimate" &&
+                      !optionalPreference(field),
+                  ),
+                },
+                // On Details the order's own fields come first, so the first
+                // screen holds "Your timezone" (R-060); optional preferences
+                // follow.
+                ...(stage === "order"
+                  ? []
+                  : [
+                      {
+                        id: "optional-preferences",
+                        title: t("dynamicForm.yourPreferences", {
+                          defaultValue: "Your preferences",
+                        }),
+                        fields: service.fields.filter(optionalPreference),
+                      },
+                    ]),
+                {
+                  id: "details",
+                  title: t("dynamicForm.orderDetails", {
+                    defaultValue: "Order details",
+                  }),
+                  fields: service.fields.filter(
+                    (field) =>
+                      !isRankGoalField(service, field) &&
+                      service.fulfillment?.field !== field.key &&
+                      field.stage !== "estimate",
+                  ),
+                },
+                ...(stage === "order"
+                  ? [
+                      {
+                        id: "optional-preferences",
+                        title: t("dynamicForm.yourPreferences", {
+                          defaultValue: "Your preferences",
+                        }),
+                        fields: service.fields.filter(optionalPreference),
+                      },
+                    ]
+                  : []),
+              ]
+                .map((group) => ({
+                  ...group,
+                  fields: group.fields.filter(
+                    (field) =>
+                      (!variant ||
+                        variant.required_fields.includes(field.key)) &&
+                      stageIndex(field.stage) <= stageIndex(stage) &&
+                      (!journey ||
+                        (stage === "estimate"
+                          ? !optionalPreference(field)
+                          : stage !== "order" ||
+                            field.stage === "order" ||
+                            optionalPreference(field))) &&
+                      matches(field.visible_when, values, service.fields),
+                  ),
+                }))
+                .filter((group) => group.fields.length > 0)
+                .map((group) => (
+                  <section
+                    className="configuration-group"
+                    key={group.id}
+                    aria-label={group.title}
+                  >
+                    <h2>{group.title}</h2>
+                    <BoostConfigurationFields
+                      // Catalog structure, not the game's slug, decides these
+                      // groupings (audit §7.2).
+                      preferences={
+                        !variant &&
+                        (group.id === "optional-preferences" ||
+                          (group.id === "preferences" && !split))
+                      }
+                      countingHelp={
+                        stage === "estimate" && !variant && group.id === "goal"
+                      }
+                      issues={issues}
+                      change={changeAnswers}
+                      issueFor={(key) =>
+                        fieldIssueMessage(
+                          issues.find((issue) => issue.path === key)?.message ??
+                            "",
+                          t,
+                          locale,
+                        ) || undefined
+                      }
+                      fields={group.fields}
+                      service={service}
+                      config={config}
+                      values={values}
+                      slug={slug}
+                      enhanced={
+                        group.id === "goal" && stage === "estimate" && !variant
+                      }
+                      renderField={(field, presentation) =>
+                        where &&
+                        [where.parent.key, where.child.key].includes(
+                          field.key,
+                        ) &&
+                        group.fields.includes(where.parent) &&
+                        group.fields.includes(where.child) ? (
+                          field.key === where.parent.key ? (
+                            <WhereYouPlay
+                              key="where-you-play"
+                              pair={where}
+                              values={values}
+                              change={changeAnswers}
+                              disabled={!hydrated || busy || unavailable}
+                              error={
+                                fieldIssueMessage(
+                                  issues.find(
+                                    (issue) =>
+                                      issue.path === where.parent.key ||
+                                      issue.path === where.child.key,
+                                  )?.message ?? "",
+                                  t,
+                                  locale,
+                                ) || undefined
+                              }
+                            />
+                          ) : null
+                        ) : (
+                          <Input
+                            key={`${field.key}:${String(uploadEpoch)}`}
+                            presentation={
+                              presentation ??
+                              // Play mode reads as radio cards (04 §5.2), and so
+                              // does every other single choice here (#643).
+                              ((field.key === service.fulfillment?.field &&
+                                field.type === "select" &&
+                                stage === "estimate") ||
+                              field.type === "radio"
+                                ? { kind: "choice-cards" }
+                                : undefined)
+                            }
+                            field={rankUnitsField(
+                              service,
+                              config,
+                              // The counting help moves into "How to count stars".
+                              stage === "estimate" &&
+                                !variant &&
+                                service.rules.some(
+                                  (rule) =>
+                                    rule.kind === "progression" &&
+                                    [rule.from_units, rule.to_units].includes(
+                                      field.key,
+                                    ),
+                                )
+                                ? { ...field, help: "" }
+                                : repeatsHelp(group.fields, field)
+                                  ? { ...field, help: "" }
+                                  : field,
+                              values,
+                              t,
+                            )}
+                            intake={
+                              !previewPath &&
+                              field.type === "attachment" &&
+                              (!onCommit || intakeScope)
+                                ? {
+                                    scope: uploadScope,
+                                    onSignIn: () => {
+                                      saveConfigurationDraft(
+                                        releaseID,
+                                        service,
+                                        config,
+                                        pack,
+                                        variant?.key ?? "",
+                                        values,
+                                        automaticParents,
+                                      );
+                                    },
+                                    pending: (pending) => {
+                                      setUploads((previous) =>
+                                        previous[field.key] === pending
+                                          ? previous
+                                          : {
+                                              ...previous,
+                                              [field.key]: pending,
+                                            },
+                                      );
+                                    },
+                                  }
+                                : undefined
+                            }
+                            config={config}
+                            choiceState={packageChoiceState(
+                              service,
+                              config,
+                              field,
+                              values,
+                              automaticParents,
+                              variant,
+                              t,
+                            )}
+                            value={values[field.key]}
+                            required={
+                              field.required ||
+                              (!!field.required_when &&
+                                matches(
+                                  field.required_when,
+                                  values,
+                                  service.fields,
+                                )) ||
+                              (variant?.required_fields.includes(field.key) ??
+                                false)
+                            }
+                            change={(value) => {
+                              changeAnswers({ [field.key]: value });
+                            }}
+                            rangeError={rankUnitsMessage(
+                              service,
+                              config,
+                              field,
+                              values,
+                              t,
+                            )}
                             error={
                               fieldIssueMessage(
-                                issues.find(
-                                  (issue) =>
-                                    issue.path === where.parent.key ||
-                                    issue.path === where.child.key,
-                                )?.message ?? "",
+                                issues.find((issue) => issue.path === field.key)
+                                  ?.message ?? "",
                                 t,
                                 locale,
                               ) || undefined
                             }
                           />
-                        ) : null
-                      ) : (
-                        <Input
-                          key={`${field.key}:${String(uploadEpoch)}`}
-                          presentation={
-                            presentation ??
-                            // Play mode reads as radio cards (04 §5.2), and so
-                            // does every other single choice here (#643).
-                            ((field.key === service.fulfillment?.field &&
-                              field.type === "select" &&
-                              stage === "estimate") ||
-                            field.type === "radio"
-                              ? { kind: "choice-cards" }
-                              : undefined)
-                          }
-                          field={rankUnitsField(
-                            service,
-                            config,
-                            // The counting help moves into "How to count stars".
-                            stage === "estimate" &&
-                              !variant &&
-                              service.rules.some(
-                                (rule) =>
-                                  rule.kind === "progression" &&
-                                  [rule.from_units, rule.to_units].includes(
-                                    field.key,
-                                  ),
-                              )
-                              ? { ...field, help: "" }
-                              : repeatsHelp(group.fields, field)
-                                ? { ...field, help: "" }
-                                : field,
-                            values,
-                            t,
-                          )}
-                          intake={
-                            !previewPath &&
-                            field.type === "attachment" &&
-                            (!onCommit || intakeScope)
-                              ? {
-                                  scope: uploadScope,
-                                  onSignIn: () => {
-                                    saveConfigurationDraft(
-                                      releaseID,
-                                      service,
-                                      config,
-                                      pack,
-                                      variant?.key ?? "",
-                                      values,
-                                      automaticParents,
-                                    );
-                                  },
-                                  pending: (pending) => {
-                                    setUploads((previous) =>
-                                      previous[field.key] === pending
-                                        ? previous
-                                        : { ...previous, [field.key]: pending },
-                                    );
-                                  },
-                                }
-                              : undefined
-                          }
-                          config={config}
-                          choiceState={packageChoiceState(
-                            service,
-                            config,
-                            field,
-                            values,
-                            automaticParents,
-                            variant,
-                            t,
-                          )}
-                          value={values[field.key]}
-                          required={
-                            field.required ||
-                            (!!field.required_when &&
-                              matches(
-                                field.required_when,
-                                values,
-                                service.fields,
-                              )) ||
-                            (variant?.required_fields.includes(field.key) ??
-                              false)
-                          }
-                          change={(value) => {
-                            changeAnswers({ [field.key]: value });
-                          }}
-                          rangeError={rankUnitsMessage(
-                            service,
-                            config,
-                            field,
-                            values,
-                            t,
-                          )}
-                          error={
-                            fieldIssueMessage(
-                              issues.find((issue) => issue.path === field.key)
-                                ?.message ?? "",
-                              t,
-                              locale,
-                            ) || undefined
-                          }
-                        />
-                      )
-                    }
-                  />
-                </section>
-              ))}
-            {!previewPath &&
-              (!journey || stage === "estimate") &&
-              (stage === "estimate" || stage === "order") && (
-                <Disclosure
-                  className="configuration-coupon"
-                  open={couponOpen}
-                  onToggle={setCouponOpen}
-                  summary={
-                    coupon.trim()
-                      ? t("dynamicForm.couponSummary", {
-                          defaultValue: "Coupon · {{code}}",
-                          code: coupon.trim(),
-                        })
-                      : t("dynamicForm.addACoupon", {
-                          defaultValue: "Add a coupon",
-                        })
-                  }
-                >
-                  <Text
-                    name="coupon"
-                    label={t("dynamicForm.couponCodeOptional", {
-                      defaultValue: "Coupon code (optional)",
-                    })}
-                    value={coupon}
-                    maxLength={40}
-                    error={live.couponError}
-                    help={
-                      salePercent !== undefined
-                        ? t("dynamicForm.codesDonTCombineWithDiscountsWeUse", {
-                            defaultValue:
-                              "Codes don’t combine with discounts. We use whichever gives the lower price.",
+                        )
+                      }
+                    />
+                  </section>
+                ))}
+              {!previewPath &&
+                (!journey || stage === "estimate") &&
+                (stage === "estimate" || stage === "order") && (
+                  <Disclosure
+                    className="configuration-coupon"
+                    open={couponOpen}
+                    onToggle={setCouponOpen}
+                    summary={
+                      coupon.trim()
+                        ? t("dynamicForm.couponSummary", {
+                            defaultValue: "Coupon · {{code}}",
+                            code: coupon.trim(),
                           })
-                        : t("dynamicForm.oneCodePerOrder", {
-                            defaultValue: "One code per order.",
+                        : t("dynamicForm.addACoupon", {
+                            defaultValue: "Add a coupon",
                           })
                     }
-                    change={(code) => {
-                      setCoupon(code);
-                      journey?.invalidate();
-                      setChanged(checked.current);
-                      setEstimate(null);
-                      setValid(false);
-                      setError(null);
-                    }}
-                  />
-                </Disclosure>
-              )}
-            {shownEstimate?.coupon_outcome && coupon.trim() && (
-              <p role="status" className="coupon-outcome">
-                {couponOutcome(
-                  shownEstimate,
-                  coupon.trim(),
-                  salePercent,
-                  t,
-                  locale,
+                  >
+                    <Text
+                      name="coupon"
+                      label={t("dynamicForm.couponCodeOptional", {
+                        defaultValue: "Coupon code (optional)",
+                      })}
+                      value={coupon}
+                      maxLength={40}
+                      error={live.couponError}
+                      help={
+                        salePercent !== undefined
+                          ? t(
+                              "dynamicForm.codesDonTCombineWithDiscountsWeUse",
+                              {
+                                defaultValue:
+                                  "Codes don’t combine with discounts. We use whichever gives the lower price.",
+                              },
+                            )
+                          : t("dynamicForm.oneCodePerOrder", {
+                              defaultValue: "One code per order.",
+                            })
+                      }
+                      change={(code) => {
+                        setCoupon(code);
+                        journey?.invalidate();
+                        setChanged(checked.current);
+                        setEstimate(null);
+                        setValid(false);
+                        setError(null);
+                      }}
+                    />
+                  </Disclosure>
                 )}
-              </p>
-            )}
-            {journey && stage === "order" && (
-              <p>
-                <button
-                  type="button"
-                  className="button secondary compact"
-                  disabled={uploadPending}
-                  onClick={journey.edit}
-                >
-                  {t("dynamicForm.editChoices", {
-                    defaultValue: "Edit choices",
+              {shownEstimate?.coupon_outcome && coupon.trim() && (
+                <p role="status" className="coupon-outcome">
+                  {couponOutcome(
+                    shownEstimate,
+                    coupon.trim(),
+                    salePercent,
+                    t,
+                    locale,
+                  )}
+                </p>
+              )}
+              {journey && stage === "order" && (
+                <p>
+                  <button
+                    type="button"
+                    className="button secondary compact"
+                    disabled={uploadPending}
+                    onClick={journey.edit}
+                  >
+                    {t("dynamicForm.editChoices", {
+                      defaultValue: "Edit choices",
+                    })}
+                  </button>
+                </p>
+              )}
+              {service.fields.some(
+                (field) =>
+                  ["short_text", "long_text", "attachment"].includes(
+                    field.type,
+                  ) &&
+                  (!variant || variant.required_fields.includes(field.key)) &&
+                  (!journey || stage !== "order" || field.stage === "order") &&
+                  stageIndex(field.stage) <= stageIndex(stage) &&
+                  matches(field.visible_when, values, service.fields),
+              ) && (
+                <p className="quiet">
+                  {t("dynamicForm.keepGamePasswordsAndRecoveryCodesOut", {
+                    defaultValue:
+                      "Keep game passwords and recovery codes out of this form.",
                   })}
-                </button>
-              </p>
-            )}
-            {service.fields.some(
-              (field) =>
-                ["short_text", "long_text", "attachment"].includes(
-                  field.type,
-                ) &&
-                (!variant || variant.required_fields.includes(field.key)) &&
-                (!journey || stage !== "order" || field.stage === "order") &&
-                stageIndex(field.stage) <= stageIndex(stage) &&
-                matches(field.visible_when, values, service.fields),
-            ) && (
-              <p className="quiet">
-                {t("dynamicForm.keepGamePasswordsAndRecoveryCodesOut", {
-                  defaultValue:
-                    "Keep game passwords and recovery codes out of this form.",
-                })}
-              </p>
-            )}
+                </p>
+              )}
+            </fieldset>
             {/* R-062: one Continue. The custom boost's is in the summary
                 card (from 1440 px) and the bottom bar (below it). */}
             {!liveSummary && !onCommit && <SwitchedNotice refusal={switched} />}
             {!liveSummary && (
               <div className="configuration-actions">
-                <button
+                <Button
                   className="button"
                   ref={continueButton}
                   type="submit"
                   disabled={uploadPending}
                   aria-disabled={goalBlocked ? true : undefined}
                   aria-describedby={goalBlocked}
+                  busy={busy}
+                  busyLabel={t("dynamicForm.checking", {
+                    defaultValue: "Checking…",
+                  })}
                 >
-                  {busy
-                    ? t("dynamicForm.checking", { defaultValue: "Checking…" })
-                    : submitLabel}
-                </button>
+                  {submitLabel}
+                </Button>
               </div>
             )}
             {packageRefreshed && (

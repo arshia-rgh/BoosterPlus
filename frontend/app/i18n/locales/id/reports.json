@@ -18,6 +18,7 @@
     "status": "Status",
     "search": "Cari",
     "apply": "Terapkan",
+    "applying": "Menerapkan…",
     "filtersHelp": "Tanggal dalam UTC: Dari disertakan, Sampai tidak. Pencarian mencocokkan nama, alias, tindakan, atau ID catatan yang persis.",
     "chooseAReportThenApply": "Pilih laporan dan filternya, lalu pilih Terapkan untuk melihat pratinjau hingga 100 catatan.",
     "reportPages": "Halaman laporan",

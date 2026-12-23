@@ -31,6 +31,7 @@ import {
   type Job,
 } from "./model";
 import "./jobs.css";
+import { Button } from "../ui/primitives";
 
 // Column widths (%) from the AdmJobs board, 1280 and up.
 const jobWidths = [34, 15, 11, 18, 11, 11];
@@ -93,22 +94,18 @@ function Retry({ job, retried }: { job: Job; retried: () => void }) {
             />
           </fieldset>
           {/* Outside the locked fieldset, so it keeps focus while busy (#681). */}
-          <button
-            type="button"
+          <Button
             className="btn"
-            data-variant="primary"
-            aria-busy={busy || undefined}
-            aria-disabled={busy || undefined}
             onClick={() => {
               if (!busy) void retry();
             }}
+            busy={busy}
+            busyLabel={t("jobs.queuing", { defaultValue: "Queuing…" })}
           >
-            {busy
-              ? t("jobs.queuing", { defaultValue: "Queuing…" })
-              : t("jobs.queueAnotherAttempt", {
-                  defaultValue: "Queue another attempt",
-                })}
-          </button>
+            {t("jobs.queueAnotherAttempt", {
+              defaultValue: "Queue another attempt",
+            })}
+          </Button>
         </div>
       </div>
     </ActionFields>

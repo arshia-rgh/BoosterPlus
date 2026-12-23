@@ -15,6 +15,7 @@ import { APIError, post } from "../identity/api";
 import { sessionEventMatches } from "../identity/portal";
 import { Link } from "../portal-router";
 import { Dialog } from "../ui/primitives/dialog";
+import { Button } from "../ui/primitives";
 
 const recipientSchema = z.object({
   order_id: z.string(),
@@ -128,22 +129,22 @@ export function SupplierRecipient({
   }
   return (
     <div className="supplier-private-recipient">
-      <button
+      <Button
         ref={trigger}
-        type="button"
         className="button secondary"
-        disabled={disabled || busy}
+        disabled={disabled}
         aria-haspopup="dialog"
         onClick={() => void reveal()}
+        variant="secondary"
+        busy={busy}
+        busyLabel={t("supplierRecipient.verifyingAccess", {
+          defaultValue: "Verifying access…",
+        })}
       >
-        {busy
-          ? t("supplierRecipient.verifyingAccess", {
-              defaultValue: "Verifying access…",
-            })
-          : t("supplierRecipient.viewDeliveryDetails", {
-              defaultValue: "View delivery details",
-            })}
-      </button>
+        {t("supplierRecipient.viewDeliveryDetails", {
+          defaultValue: "View delivery details",
+        })}
+      </Button>
       <ErrorNotice error={error} />
       {!!error && (
         <p className="quiet">

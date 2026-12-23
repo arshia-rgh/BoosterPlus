@@ -500,20 +500,19 @@ function GrantCredit({
               </button>
               <Action
                 variant="primary"
-                disabled={busy}
                 onClick={() => void submit()}
+                busy={busy}
+                busyLabel={t("person.recordingCredit", {
+                  defaultValue: "Recording credit…",
+                })}
               >
-                {busy
-                  ? t("person.recordingCredit", {
-                      defaultValue: "Recording credit…",
+                {saved
+                  ? t("person.checkTheSavedCreditRequest", {
+                      defaultValue: "Check the saved credit request",
                     })
-                  : saved
-                    ? t("person.checkTheSavedCreditRequest", {
-                        defaultValue: "Check the saved credit request",
-                      })
-                    : t("person.confirmSpendingCredit", {
-                        defaultValue: "Confirm spending credit",
-                      })}
+                  : t("person.confirmSpendingCredit", {
+                      defaultValue: "Confirm spending credit",
+                    })}
               </Action>
             </div>
           </FieldValidation>

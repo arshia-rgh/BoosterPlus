@@ -31,6 +31,7 @@ import {
 import "./forms.css";
 import { Icon } from "../../ui/icon";
 import { Disclosure } from "../../ui/primitives/disclosure";
+import { Button } from "../../ui/primitives";
 const blank = (key: string): FormField => ({
   key,
   label: "",
@@ -550,24 +551,23 @@ function FormEditor({
                 <div className="form-actions form-actions-end">
                   {preview ? (
                     <>
-                      <button
+                      <Button
                         className="button"
                         type="submit"
                         form={formID}
-                        disabled={busy}
+                        busy={busy}
+                        busyLabel={t("support:copy.sending", {
+                          defaultValue: "Sending…",
+                        })}
                       >
-                        {busy
-                          ? t("support:copy.sending", {
-                              defaultValue: "Sending…",
+                        {unknown
+                          ? t("support:copy.retrySameForm", {
+                              defaultValue: "Retry same form",
                             })
-                          : unknown
-                            ? t("support:copy.retrySameForm", {
-                                defaultValue: "Retry same form",
-                              })
-                            : t("support:copy.sendForm", {
-                                defaultValue: "Send form",
-                              })}
-                      </button>
+                          : t("support:copy.sendForm", {
+                              defaultValue: "Send form",
+                            })}
+                      </Button>
                       <button
                         className="chat-text-button"
                         type="button"

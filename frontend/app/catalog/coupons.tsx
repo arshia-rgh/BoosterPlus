@@ -29,6 +29,7 @@ import { Icon } from "../ui/icon";
 import { CardHead, Pill, StaffEmpty } from "../admin/staff-page";
 import "../admin/catalog-pages.css";
 import { LocalTime } from "../ui/local-time";
+import { Button } from "../ui/primitives";
 
 const strings = z
   .array(z.string())
@@ -906,376 +907,381 @@ export default function Coupons() {
                 <fieldset
                   className="coupon-form"
                   data-editor-region
-                  disabled={busy || locked}
+                  disabled={locked}
                   aria-labelledby="coupon-definition"
                 >
-                  <div className="coupon-grid">
-                    {selected.id ? (
-                      // Codes are permanent: shown as a read-only field.
-                      <div className="catalog-label">
-                        <label htmlFor="coupon-code">
-                          {t("coupons.couponCode", {
+                  <fieldset className="busy-fields" disabled={busy}>
+                    <div className="coupon-grid">
+                      {selected.id ? (
+                        // Codes are permanent: shown as a read-only field.
+                        <div className="catalog-label">
+                          <label htmlFor="coupon-code">
+                            {t("coupons.couponCode", {
+                              defaultValue: "Coupon code",
+                            })}
+                          </label>
+                          <input
+                            id="coupon-code"
+                            type="text"
+                            className="coupon-code-field"
+                            readOnly
+                            value={c.code}
+                            aria-describedby="coupon-code-help"
+                          />
+                          <span id="coupon-code-help" className="quiet">
+                            {t("coupons.codeCannotBeRenamed", {
+                              defaultValue:
+                                "Codes cannot be renamed or reused.",
+                            })}
+                          </span>
+                        </div>
+                      ) : (
+                        <Text
+                          label={t("coupons.couponCode", {
                             defaultValue: "Coupon code",
                           })}
-                        </label>
-                        <input
-                          id="coupon-code"
-                          type="text"
-                          className="coupon-code-field"
-                          readOnly
+                          name="code"
                           value={c.code}
-                          aria-describedby="coupon-code-help"
+                          change={(code) => {
+                            update({ code: code.toUpperCase() });
+                          }}
+                          help={t(
+                            "coupons.340UppercaseLettersDigitsUnderscoresOrHyphens",
+                            {
+                              defaultValue:
+                                "3–40 uppercase letters, digits, underscores or hyphens. Codes cannot be renamed or reused.",
+                            },
+                          )}
                         />
-                        <span id="coupon-code-help" className="quiet">
-                          {t("coupons.codeCannotBeRenamed", {
-                            defaultValue: "Codes cannot be renamed or reused.",
-                          })}
-                        </span>
-                      </div>
-                    ) : (
+                      )}
                       <Text
-                        label={t("coupons.couponCode", {
-                          defaultValue: "Coupon code",
+                        label={t("coupons.couponName", {
+                          defaultValue: "Coupon name",
                         })}
-                        name="code"
-                        value={c.code}
-                        change={(code) => {
-                          update({ code: code.toUpperCase() });
+                        name="name"
+                        value={c.name}
+                        change={(name) => {
+                          update({ name });
+                        }}
+                      />
+                    </div>
+                    <div
+                      className="coupon-switch"
+                      id="coupon-enabled-field"
+                      ref={registerEnabled}
+                    >
+                      <span id="coupon-enabled">
+                        {t("coupons.enableCoupon", {
+                          defaultValue: "Enable coupon",
+                        })}
+                      </span>
+                      <Switch
+                        label={t("coupons.enableCoupon", {
+                          defaultValue: "Enable coupon",
+                        })}
+                        checked={c.enabled}
+                        onChange={(enabled) => {
+                          update({ enabled });
+                        }}
+                      />
+                    </div>
+                    <div
+                      className="staff-field-group"
+                      id="coupon-kind-field"
+                      ref={registerKind}
+                    >
+                      <span className="coupon-label" id="coupon-kind">
+                        {t("coupons.discountKind", {
+                          defaultValue: "Discount kind",
+                        })}
+                      </span>
+                      <SegmentedControl
+                        label={t("coupons.discountKind", {
+                          defaultValue: "Discount kind",
+                        })}
+                        value={c.kind === "fixed" ? "fixed" : "percentage"}
+                        onChange={(kind) => {
+                          update({ kind });
+                        }}
+                        options={[
+                          {
+                            value: "percentage",
+                            label: t("coupons.percentage", {
+                              defaultValue: "Percentage",
+                            }),
+                          },
+                          {
+                            value: "fixed",
+                            label: t("coupons.fixedMinorUnitAmount", {
+                              defaultValue: "Fixed minor-unit amount",
+                            }),
+                          },
+                        ]}
+                      />
+                    </div>
+                    <div className="coupon-grid">
+                      <Text
+                        label={t("coupons.discountValue", {
+                          defaultValue: "Discount value",
+                        })}
+                        name="value"
+                        value={c.value}
+                        change={(value) => {
+                          update({ value });
+                        }}
+                        help={
+                          c.kind !== "fixed"
+                            ? t("coupons.percentageWithinStaffLimits", {
+                                admin: formatNumber(50),
+                                owner: formatNumber(90),
+                                defaultValue:
+                                  "Above zero. Administrators can set up to {{admin}}%, the owner up to {{owner}}%.",
+                              })
+                            : t("coupons.fixedWithinStaffLimits", {
+                                admin: formatNumber(50),
+                                owner: formatNumber(90),
+                                defaultValue:
+                                  "Positive whole minor units, at most {{admin}}% of the minimum subtotal ({{owner}}% for the owner).",
+                              })
+                        }
+                      />
+                      <Select
+                        label={t("coupons.couponCurrency", {
+                          defaultValue: "Coupon currency",
+                        })}
+                        name="currency"
+                        value={c.currency}
+                        change={(currency) => {
+                          update({ currency });
+                        }}
+                        options={[
+                          [
+                            "",
+                            t("coupons.selectCurrency", {
+                              defaultValue: "Select currency",
+                            }),
+                          ],
+                          ["USD", "USD"],
+                          ["EUR", "EUR"],
+                          ["GBP", "GBP"],
+                        ]}
+                      />
+                      <Text
+                        label={t("coupons.startsAt", {
+                          defaultValue: "Starts at",
+                        })}
+                        name="starts_at"
+                        value={c.starts_at}
+                        change={(starts_at) => {
+                          update({ starts_at });
                         }}
                         help={t(
-                          "coupons.340UppercaseLettersDigitsUnderscoresOrHyphens",
+                          "coupons.iSOTimestampWithExplicitTimezoneForExample",
                           {
                             defaultValue:
-                              "3–40 uppercase letters, digits, underscores or hyphens. Codes cannot be renamed or reused.",
+                              "ISO timestamp with explicit timezone, for example 2026-09-10T00:00:00Z.",
                           },
                         )}
                       />
-                    )}
-                    <Text
-                      label={t("coupons.couponName", {
-                        defaultValue: "Coupon name",
-                      })}
-                      name="name"
-                      value={c.name}
-                      change={(name) => {
-                        update({ name });
-                      }}
-                    />
-                  </div>
-                  <div
-                    className="coupon-switch"
-                    id="coupon-enabled-field"
-                    ref={registerEnabled}
-                  >
-                    <span id="coupon-enabled">
-                      {t("coupons.enableCoupon", {
-                        defaultValue: "Enable coupon",
-                      })}
-                    </span>
-                    <Switch
-                      label={t("coupons.enableCoupon", {
-                        defaultValue: "Enable coupon",
-                      })}
-                      checked={c.enabled}
-                      onChange={(enabled) => {
-                        update({ enabled });
-                      }}
-                    />
-                  </div>
-                  <div
-                    className="staff-field-group"
-                    id="coupon-kind-field"
-                    ref={registerKind}
-                  >
-                    <span className="coupon-label" id="coupon-kind">
-                      {t("coupons.discountKind", {
-                        defaultValue: "Discount kind",
-                      })}
-                    </span>
-                    <SegmentedControl
-                      label={t("coupons.discountKind", {
-                        defaultValue: "Discount kind",
-                      })}
-                      value={c.kind === "fixed" ? "fixed" : "percentage"}
-                      onChange={(kind) => {
-                        update({ kind });
-                      }}
-                      options={[
-                        {
-                          value: "percentage",
-                          label: t("coupons.percentage", {
-                            defaultValue: "Percentage",
-                          }),
-                        },
-                        {
-                          value: "fixed",
-                          label: t("coupons.fixedMinorUnitAmount", {
-                            defaultValue: "Fixed minor-unit amount",
-                          }),
-                        },
-                      ]}
-                    />
-                  </div>
-                  <div className="coupon-grid">
-                    <Text
-                      label={t("coupons.discountValue", {
-                        defaultValue: "Discount value",
-                      })}
-                      name="value"
-                      value={c.value}
-                      change={(value) => {
-                        update({ value });
-                      }}
-                      help={
-                        c.kind !== "fixed"
-                          ? t("coupons.percentageWithinStaffLimits", {
-                              admin: formatNumber(50),
-                              owner: formatNumber(90),
-                              defaultValue:
-                                "Above zero. Administrators can set up to {{admin}}%, the owner up to {{owner}}%.",
-                            })
-                          : t("coupons.fixedWithinStaffLimits", {
-                              admin: formatNumber(50),
-                              owner: formatNumber(90),
-                              defaultValue:
-                                "Positive whole minor units, at most {{admin}}% of the minimum subtotal ({{owner}}% for the owner).",
-                            })
-                      }
-                    />
-                    <Select
-                      label={t("coupons.couponCurrency", {
-                        defaultValue: "Coupon currency",
-                      })}
-                      name="currency"
-                      value={c.currency}
-                      change={(currency) => {
-                        update({ currency });
-                      }}
-                      options={[
-                        [
-                          "",
-                          t("coupons.selectCurrency", {
-                            defaultValue: "Select currency",
-                          }),
-                        ],
-                        ["USD", "USD"],
-                        ["EUR", "EUR"],
-                        ["GBP", "GBP"],
-                      ]}
-                    />
-                    <Text
-                      label={t("coupons.startsAt", {
-                        defaultValue: "Starts at",
-                      })}
-                      name="starts_at"
-                      value={c.starts_at}
-                      change={(starts_at) => {
-                        update({ starts_at });
-                      }}
-                      help={t(
-                        "coupons.iSOTimestampWithExplicitTimezoneForExample",
-                        {
-                          defaultValue:
-                            "ISO timestamp with explicit timezone, for example 2026-09-10T00:00:00Z.",
-                        },
-                      )}
-                    />
-                    <Text
-                      label={t("coupons.endsAt", { defaultValue: "Ends at" })}
-                      name="ends_at"
-                      value={c.ends_at}
-                      change={(ends_at) => {
-                        update({ ends_at });
-                      }}
-                      help={t("coupons.theEndInstantIsExclusiveEnterAn", {
-                        defaultValue:
-                          "The end instant is exclusive. Enter an ISO timestamp with a timezone.",
-                      })}
-                    />
-                  </div>
-                  <h3 className="coupon-label coupon-group">
-                    {t("coupons.limits", { defaultValue: "Limits" })}
-                  </h3>
-                  <div className="coupon-grid">
-                    <Text
-                      label={t("coupons.minimumSubtotalInMinorUnits", {
-                        defaultValue: "Minimum subtotal in minor units",
-                      })}
-                      name="minimum_subtotal"
-                      value={c.minimum_subtotal}
-                      change={(minimum_subtotal) => {
-                        update({ minimum_subtotal });
-                      }}
-                    />
-                    <Text
-                      label={t("coupons.maximumDiscountInMinorUnits", {
-                        defaultValue: "Maximum discount in minor units",
-                      })}
-                      name="maximum_discount"
-                      value={c.maximum_discount}
-                      change={(maximum_discount) => {
-                        update({ maximum_discount });
-                      }}
-                      help={t("coupons.leaveEmptyForNoAdditionalCapAt", {
-                        defaultValue:
-                          "Leave empty for no additional cap. At least one minor unit remains payable.",
-                      })}
-                    />
-                    <NumberInput
-                      label={t("coupons.globalUsageLimit", {
-                        defaultValue: "Global usage limit",
-                      })}
-                      name="global_limit"
-                      value={c.global_limit}
-                      change={(global_limit) => {
-                        update({ global_limit });
-                      }}
-                    />
-                    <NumberInput
-                      label={t("coupons.perCustomerUsageLimit", {
-                        defaultValue: "Per-customer usage limit",
-                      })}
-                      name="customer_limit"
-                      value={c.customer_limit}
-                      change={(customer_limit) => {
-                        update({ customer_limit });
-                      }}
-                    />
-                  </div>
-                  <p className="staff-small staff-subtle">
-                    {t("coupons.zeroMeansUnlimitedHeldAndRedeemedUses", {
-                      defaultValue:
-                        "Zero means unlimited. Held and redeemed uses count across every revision; editing or refunding a coupon does not reset its usage.",
-                    })}
-                  </p>
-                  <h3 className="coupon-label coupon-group">
-                    {t("coupons.eligibility", { defaultValue: "Eligibility" })}
-                  </h3>
-                  <div className="staff-field-group">
-                    <span className="coupon-label">
-                      {t("coupons.facts.categories", {
-                        defaultValue: "Categories",
-                      })}
-                    </span>
-                    <div
-                      className="segmented-control"
-                      role="group"
-                      aria-label={categoriesLabel}
-                    >
-                      <button
-                        type="button"
-                        id="coupon-categories"
-                        ref={registerCategories}
-                        aria-pressed={c.categories.includes("boosting")}
-                        onClick={() => {
-                          toggleCategory(
-                            "boosting",
-                            !c.categories.includes("boosting"),
-                          );
+                      <Text
+                        label={t("coupons.endsAt", { defaultValue: "Ends at" })}
+                        name="ends_at"
+                        value={c.ends_at}
+                        change={(ends_at) => {
+                          update({ ends_at });
                         }}
-                      >
-                        {t("coupons.boostingCategory", {
-                          defaultValue: "Boosting category",
-                        })}
-                      </button>
-                      <button
-                        type="button"
-                        aria-pressed={c.categories.includes("account_resale")}
-                        onClick={() => {
-                          toggleCategory(
-                            "account_resale",
-                            !c.categories.includes("account_resale"),
-                          );
-                        }}
-                      >
-                        {t("coupons.accountResaleCategoryPlatformFunded", {
+                        help={t("coupons.theEndInstantIsExclusiveEnterAn", {
                           defaultValue:
-                            "Account resale category (platform funded)",
+                            "The end instant is exclusive. Enter an ISO timestamp with a timezone.",
                         })}
-                      </button>
+                      />
                     </div>
-                  </div>
-                  <Note tone="info">
-                    {t("coupons.resaleDiscountsMustNotReduceAcceptedSeller", {
-                      defaultValue:
-                        "Resale discounts must not reduce accepted seller proceeds. Resale checkout becomes available with account commerce.",
-                    })}
-                  </Note>
-                  <div className="coupon-grid" data-columns="3">
-                    <CSV
-                      key={`${selected.id}:${String(selected.version)}:games`}
-                      label={t("coupons.eligibleGameSlugs", {
-                        defaultValue: "Eligible game slugs",
-                      })}
-                      name="games"
-                      values={c.games}
-                      change={(games) => {
-                        update({ games });
-                      }}
-                      help={t(
-                        "coupons.commaSeparatedPermanentGameSlugsEmptyMeansAny",
-                        {
+                    <h3 className="coupon-label coupon-group">
+                      {t("coupons.limits", { defaultValue: "Limits" })}
+                    </h3>
+                    <div className="coupon-grid">
+                      <Text
+                        label={t("coupons.minimumSubtotalInMinorUnits", {
+                          defaultValue: "Minimum subtotal in minor units",
+                        })}
+                        name="minimum_subtotal"
+                        value={c.minimum_subtotal}
+                        change={(minimum_subtotal) => {
+                          update({ minimum_subtotal });
+                        }}
+                      />
+                      <Text
+                        label={t("coupons.maximumDiscountInMinorUnits", {
+                          defaultValue: "Maximum discount in minor units",
+                        })}
+                        name="maximum_discount"
+                        value={c.maximum_discount}
+                        change={(maximum_discount) => {
+                          update({ maximum_discount });
+                        }}
+                        help={t("coupons.leaveEmptyForNoAdditionalCapAt", {
                           defaultValue:
-                            "Comma-separated permanent game slugs. Empty means any game.",
-                        },
-                      )}
-                    />
-                    <CSV
-                      key={`${selected.id}:${String(selected.version)}:services`}
-                      label={t("coupons.eligibleServiceKeys", {
-                        defaultValue: "Eligible service keys",
+                            "Leave empty for no additional cap. At least one minor unit remains payable.",
+                        })}
+                      />
+                      <NumberInput
+                        label={t("coupons.globalUsageLimit", {
+                          defaultValue: "Global usage limit",
+                        })}
+                        name="global_limit"
+                        value={c.global_limit}
+                        change={(global_limit) => {
+                          update({ global_limit });
+                        }}
+                      />
+                      <NumberInput
+                        label={t("coupons.perCustomerUsageLimit", {
+                          defaultValue: "Per-customer usage limit",
+                        })}
+                        name="customer_limit"
+                        value={c.customer_limit}
+                        change={(customer_limit) => {
+                          update({ customer_limit });
+                        }}
+                      />
+                    </div>
+                    <p className="staff-small staff-subtle">
+                      {t("coupons.zeroMeansUnlimitedHeldAndRedeemedUses", {
+                        defaultValue:
+                          "Zero means unlimited. Held and redeemed uses count across every revision; editing or refunding a coupon does not reset its usage.",
                       })}
-                      name="services"
-                      values={c.services}
-                      change={(services) => {
-                        update({ services });
-                      }}
-                      help={t(
-                        "coupons.commaSeparatedKeysChooseGameSlugsWhenRestricting",
-                        {
-                          defaultValue:
-                            "Comma-separated keys; choose game slugs when restricting services.",
-                        },
-                      )}
-                    />
-                    <CSV
-                      key={`${selected.id}:${String(selected.version)}:packages`}
-                      label={t("coupons.eligiblePackageKeys", {
-                        defaultValue: "Eligible package keys",
+                    </p>
+                    <h3 className="coupon-label coupon-group">
+                      {t("coupons.eligibility", {
+                        defaultValue: "Eligibility",
                       })}
-                      name="packages"
-                      values={c.packages}
-                      change={(packages) => {
-                        update({ packages });
-                      }}
-                      help={t(
-                        "coupons.commaSeparatedKeysChooseGameSlugsWhenRestricting2",
-                        {
-                          defaultValue:
-                            "Comma-separated keys; choose game slugs when restricting packages. Empty includes custom services.",
-                        },
-                      )}
-                    />
-                  </div>
-                  <div className="staff-row-buttons">
-                    <button
-                      type="button"
-                      className="btn"
-                      data-variant="primary"
-                      disabled={!dirty || stale}
-                      aria-busy={saving || undefined}
-                      onClick={() => void save()}
-                    >
-                      {saving
-                        ? t("coupons.saving", { defaultValue: "Saving…" })
-                        : t("coupons.saveCoupon", {
-                            defaultValue: "Save coupon",
+                    </h3>
+                    <div className="staff-field-group">
+                      <span className="coupon-label">
+                        {t("coupons.facts.categories", {
+                          defaultValue: "Categories",
+                        })}
+                      </span>
+                      <div
+                        className="segmented-control"
+                        role="group"
+                        aria-label={categoriesLabel}
+                      >
+                        <button
+                          type="button"
+                          id="coupon-categories"
+                          ref={registerCategories}
+                          aria-pressed={c.categories.includes("boosting")}
+                          onClick={() => {
+                            toggleCategory(
+                              "boosting",
+                              !c.categories.includes("boosting"),
+                            );
+                          }}
+                        >
+                          {t("coupons.boostingCategory", {
+                            defaultValue: "Boosting category",
                           })}
-                    </button>
+                        </button>
+                        <button
+                          type="button"
+                          aria-pressed={c.categories.includes("account_resale")}
+                          onClick={() => {
+                            toggleCategory(
+                              "account_resale",
+                              !c.categories.includes("account_resale"),
+                            );
+                          }}
+                        >
+                          {t("coupons.accountResaleCategoryPlatformFunded", {
+                            defaultValue:
+                              "Account resale category (platform funded)",
+                          })}
+                        </button>
+                      </div>
+                    </div>
+                    <Note tone="info">
+                      {t("coupons.resaleDiscountsMustNotReduceAcceptedSeller", {
+                        defaultValue:
+                          "Resale discounts must not reduce accepted seller proceeds. Resale checkout becomes available with account commerce.",
+                      })}
+                    </Note>
+                    <div className="coupon-grid" data-columns="3">
+                      <CSV
+                        key={`${selected.id}:${String(selected.version)}:games`}
+                        label={t("coupons.eligibleGameSlugs", {
+                          defaultValue: "Eligible game slugs",
+                        })}
+                        name="games"
+                        values={c.games}
+                        change={(games) => {
+                          update({ games });
+                        }}
+                        help={t(
+                          "coupons.commaSeparatedPermanentGameSlugsEmptyMeansAny",
+                          {
+                            defaultValue:
+                              "Comma-separated permanent game slugs. Empty means any game.",
+                          },
+                        )}
+                      />
+                      <CSV
+                        key={`${selected.id}:${String(selected.version)}:services`}
+                        label={t("coupons.eligibleServiceKeys", {
+                          defaultValue: "Eligible service keys",
+                        })}
+                        name="services"
+                        values={c.services}
+                        change={(services) => {
+                          update({ services });
+                        }}
+                        help={t(
+                          "coupons.commaSeparatedKeysChooseGameSlugsWhenRestricting",
+                          {
+                            defaultValue:
+                              "Comma-separated keys; choose game slugs when restricting services.",
+                          },
+                        )}
+                      />
+                      <CSV
+                        key={`${selected.id}:${String(selected.version)}:packages`}
+                        label={t("coupons.eligiblePackageKeys", {
+                          defaultValue: "Eligible package keys",
+                        })}
+                        name="packages"
+                        values={c.packages}
+                        change={(packages) => {
+                          update({ packages });
+                        }}
+                        help={t(
+                          "coupons.commaSeparatedKeysChooseGameSlugsWhenRestricting2",
+                          {
+                            defaultValue:
+                              "Comma-separated keys; choose game slugs when restricting packages. Empty includes custom services.",
+                          },
+                        )}
+                      />
+                    </div>
+                  </fieldset>
+                  <div className="staff-row-buttons">
+                    <Button
+                      className="btn"
+                      disabled={!dirty || stale || (busy && !saving)}
+                      onClick={() => void save()}
+                      busy={saving}
+                      busyLabel={t("coupons.saving", {
+                        defaultValue: "Saving…",
+                      })}
+                    >
+                      {t("coupons.saveCoupon", {
+                        defaultValue: "Save coupon",
+                      })}
+                    </Button>
                     <button
                       type="button"
                       className="btn"
                       data-variant="quiet"
+                      disabled={busy}
                       onClick={() => {
                         closedID.current = selected.id;
                         setSelected(null);

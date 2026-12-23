@@ -23,6 +23,7 @@ import {
   type ChatForm,
 } from "./model";
 import "./forms.css";
+import { Button } from "../../ui/primitives";
 
 /** The API says who may see a form only through `audience`. */
 const boosterSees = (row: ChatForm) => /booster/i.test(row.audience);
@@ -447,42 +448,50 @@ function FormContent({
             void submit();
           }}
         >
-          <fieldset disabled={busy}>
+          <fieldset>
             <legend className="sr-only">
               {t("card.yourResponse", { defaultValue: "Your response" })}
             </legend>
-            {row.fields.map((field) => (
-              <AnswerInput
-                key={field.key}
-                field={field}
-                disabled={unknown}
-                value={answers[field.key] ?? ""}
-                error={
-                  issues.find((i) => i.path === `answers.${field.key}`)?.message
-                }
-                change={(value) => {
-                  setAnswers({ ...answers, [field.key]: value });
-                  setLocalIssues(
-                    issues.filter(
-                      (issue) => issue.path !== `answers.${field.key}`,
-                    ),
-                  );
-                  if (error instanceof APIError && error.issues.length)
-                    setError(null);
-                }}
-              />
-            ))}
-            <button className="button" type="submit">
-              {busy
-                ? t("support:copy.sending", { defaultValue: "Sending…" })
-                : unknown
-                  ? t("support:copy.retrySameResponse", {
-                      defaultValue: "Retry same response",
-                    })
-                  : t("support:copy.sendResponse", {
-                      defaultValue: "Send response",
-                    })}
-            </button>
+            <fieldset className="busy-fields" disabled={busy}>
+              {row.fields.map((field) => (
+                <AnswerInput
+                  key={field.key}
+                  field={field}
+                  disabled={unknown}
+                  value={answers[field.key] ?? ""}
+                  error={
+                    issues.find((i) => i.path === `answers.${field.key}`)
+                      ?.message
+                  }
+                  change={(value) => {
+                    setAnswers({ ...answers, [field.key]: value });
+                    setLocalIssues(
+                      issues.filter(
+                        (issue) => issue.path !== `answers.${field.key}`,
+                      ),
+                    );
+                    if (error instanceof APIError && error.issues.length)
+                      setError(null);
+                  }}
+                />
+              ))}
+            </fieldset>
+            <Button
+              className="button"
+              type="submit"
+              busy={busy}
+              busyLabel={t("support:copy.sending", {
+                defaultValue: "Sending…",
+              })}
+            >
+              {unknown
+                ? t("support:copy.retrySameResponse", {
+                    defaultValue: "Retry same response",
+                  })
+                : t("support:copy.sendResponse", {
+                    defaultValue: "Send response",
+                  })}
+            </Button>
           </fieldset>
         </form>
       ) : (
@@ -540,16 +549,15 @@ function FormContent({
                   ) : (
                     <div ref={triggerRef}>
                       <Action
-                        disabled={reveal.busy}
                         onClick={() => void reveal.reveal()}
+                        busy={reveal.busy}
+                        busyLabel={t("support:copy.verifying", {
+                          defaultValue: "Verifying…",
+                        })}
                       >
-                        {reveal.busy
-                          ? t("support:copy.verifying", {
-                              defaultValue: "Verifying…",
-                            })
-                          : t("support:copy.revealProtectedDetails", {
-                              defaultValue: "Reveal protected details",
-                            })}
+                        {t("support:copy.revealProtectedDetails", {
+                          defaultValue: "Reveal protected details",
+                        })}
                       </Action>
                     </div>
                   )}

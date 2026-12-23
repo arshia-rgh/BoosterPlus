@@ -386,7 +386,7 @@
     "priceUpdatedAt": "Prix mis à jour <time/>",
     "priceUpdatedAutomatically": "Prix mis à jour automatiquement le <time/> ({{before}}<arrow/>{{after}}).",
     "products": "Produits",
-    "queueing": "Mise en file d’attente…",
+    "queueing": "Mise en file…",
     "recentUpdateCount": "Mises à jour automatiques récentes · 7 derniers jours ({{amount}})",
     "refreshHint": "Pour modifier un prix fixe ou actualiser un produit : ouvrez-le dans le catalogue fournisseur, enregistrez toute modification, choisissez « Actualiser le brouillon depuis les paramètres fournisseur », puis publiez le nouveau brouillon.",
     "reloadAlerts": "Recharger les alertes",

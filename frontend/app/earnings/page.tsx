@@ -529,10 +529,13 @@ function ReleaseDialog({
         />
         <ErrorNotice error={error} />
         <div className="catalog-actions">
-          <Action variant="primary" disabled={busy} onClick={() => void pay()}>
-            {busy
-              ? t("earnings:copy.paying", { defaultValue: "Paying…" })
-              : t("earnings:copy.payNow", { defaultValue: "Pay now" })}
+          <Action
+            variant="primary"
+            onClick={() => void pay()}
+            busy={busy}
+            busyLabel={t("earnings:copy.paying", { defaultValue: "Paying…" })}
+          >
+            {t("earnings:copy.payNow", { defaultValue: "Pay now" })}
           </Action>
           <Action variant="secondary" disabled={busy} onClick={close}>
             {t("page.back", { defaultValue: "Back" })}
@@ -834,131 +837,138 @@ export function AgreementActions({
         </div>
       ) : (
         <ActionFields error={consentMissing ?? error} busy={busy}>
-          <fieldset disabled={busy || stale}>
+          <fieldset disabled={stale}>
             <legend>{labels.get(mode)}</legend>
-            {mode === "proposals" && (
-              <>
-                <MoneyInput
-                  name="net_minor"
-                  label={t("page.newPay", { defaultValue: "New pay" })}
-                  currency="USD"
-                  precision={2}
-                  value={net}
-                  change={setNet}
+            <fieldset className="busy-fields" disabled={busy}>
+              {mode === "proposals" && (
+                <>
+                  <MoneyInput
+                    name="net_minor"
+                    label={t("page.newPay", { defaultValue: "New pay" })}
+                    currency="USD"
+                    precision={2}
+                    value={net}
+                    change={setNet}
+                  />
+                  <Text
+                    name="terms"
+                    label={t("page.workAndPayTerms", {
+                      defaultValue: "Work and pay terms",
+                    })}
+                    multiline
+                    value={terms}
+                    change={setTerms}
+                    help={t("page.theBoosterSeesThisAtLeast10", {
+                      defaultValue:
+                        "The booster sees this. At least 10 characters.",
+                    })}
+                    maxLength={4000}
+                  />
+                  <p className="quiet">
+                    {t("earnings:page.acceptNewPay", {
+                      defaultValue:
+                        "{{name}} must accept the new pay. Until then the old pay stays.",
+                      name: name,
+                    })}
+                  </p>
+                </>
+              )}
+              {mode === "accept" && (
+                // The work and pay terms being accepted, in the consent box (§6.9).
+                <ConsentCheckbox
+                  name="confirm_pay"
+                  checked={agree}
+                  onChange={(value) => {
+                    setAgree(value);
+                    setConsentMissing(null);
+                  }}
+                  label={t("earnings:sentences.iAcceptForThisWork", {
+                    defaultValue: "I accept {{amount}} for this work.",
+                    amount: formatMoney(item.agreement.net_minor),
+                  })}
+                  terms={
+                    <p className="payment-policy">{item.agreement.terms}</p>
+                  }
+                  termsTitle={t("earnings:page.termsTitle", {
+                    defaultValue: "Terms for this pay",
+                  })}
+                  version={String(item.agreement.revision)}
+                  date={item.agreement.created_at}
+                  binding={JSON.stringify([
+                    item.agreement.id,
+                    item.agreement.revision,
+                    item.agreement.net_minor,
+                    item.version,
+                  ])}
                 />
+              )}
+              {mode !== "accept" && (
                 <Text
-                  name="terms"
-                  label={t("page.workAndPayTerms", {
-                    defaultValue: "Work and pay terms",
-                  })}
-                  multiline
-                  value={terms}
-                  change={setTerms}
-                  help={t("page.theBoosterSeesThisAtLeast10", {
-                    defaultValue:
-                      "The booster sees this. At least 10 characters.",
-                  })}
-                  maxLength={4000}
-                />
-                <p className="quiet">
-                  {t("earnings:page.acceptNewPay", {
-                    defaultValue:
-                      "{{name}} must accept the new pay. Until then the old pay stays.",
-                    name: name,
-                  })}
-                </p>
-              </>
-            )}
-            {mode === "accept" && (
-              // The work and pay terms being accepted, in the consent box (§6.9).
-              <ConsentCheckbox
-                name="confirm_pay"
-                checked={agree}
-                onChange={(value) => {
-                  setAgree(value);
-                  setConsentMissing(null);
-                }}
-                label={t("earnings:sentences.iAcceptForThisWork", {
-                  defaultValue: "I accept {{amount}} for this work.",
-                  amount: formatMoney(item.agreement.net_minor),
-                })}
-                terms={<p className="payment-policy">{item.agreement.terms}</p>}
-                termsTitle={t("earnings:page.termsTitle", {
-                  defaultValue: "Terms for this pay",
-                })}
-                version={String(item.agreement.revision)}
-                date={item.agreement.created_at}
-                binding={JSON.stringify([
-                  item.agreement.id,
-                  item.agreement.revision,
-                  item.agreement.net_minor,
-                  item.version,
-                ])}
-              />
-            )}
-            {mode !== "accept" && (
-              <Text
-                name="reason"
-                label={
-                  admin
-                    ? mode === "proposals"
-                      ? t("earnings:copy.whyTheBoosterSeesThis", {
-                          defaultValue: "Why (the booster sees this)",
+                  name="reason"
+                  label={
+                    admin
+                      ? mode === "proposals"
+                        ? t("earnings:copy.whyTheBoosterSeesThis", {
+                            defaultValue: "Why (the booster sees this)",
+                          })
+                        : t("earnings:copy.why", { defaultValue: "Why" })
+                      : t("earnings:copy.whyOptionalStaffSeeThis", {
+                          defaultValue: "Why (optional, staff see this)",
                         })
-                      : t("earnings:copy.why", { defaultValue: "Why" })
-                    : t("earnings:copy.whyOptionalStaffSeeThis", {
-                        defaultValue: "Why (optional, staff see this)",
-                      })
-                }
-                multiline
-                value={reason}
-                change={setReason}
-                help={
-                  admin
-                    ? t("earnings:copy.atLeast10Characters", {
-                        defaultValue: "At least 10 characters.",
-                      })
-                    : ""
-                }
-                maxLength={2000}
-              />
-            )}
-            {mode === "proposals" && (
-              <Text
-                name="evidence"
-                label={t("page.staffNote", { defaultValue: "Staff note" })}
-                multiline
-                value={evidence}
-                change={setEvidence}
-                maxLength={2000}
-                help={
-                  replacesAccepted
-                    ? t(
-                        "earnings:copy.requiredWhenChangingAcceptedPayAtLeast10CharactersOnlyStaffSeeThis",
-                        {
-                          defaultValue:
-                            "Required when changing accepted pay. At least 10 characters. Only staff see this.",
-                        },
-                      )
-                    : t("earnings:copy.optionalOnlyStaffSeeThis", {
-                        defaultValue: "Optional. Only staff see this.",
-                      })
-                }
-              />
-            )}
+                  }
+                  multiline
+                  value={reason}
+                  change={setReason}
+                  help={
+                    admin
+                      ? t("earnings:copy.atLeast10Characters", {
+                          defaultValue: "At least 10 characters.",
+                        })
+                      : ""
+                  }
+                  maxLength={2000}
+                />
+              )}
+              {mode === "proposals" && (
+                <Text
+                  name="evidence"
+                  label={t("page.staffNote", { defaultValue: "Staff note" })}
+                  multiline
+                  value={evidence}
+                  change={setEvidence}
+                  maxLength={2000}
+                  help={
+                    replacesAccepted
+                      ? t(
+                          "earnings:copy.requiredWhenChangingAcceptedPayAtLeast10CharactersOnlyStaffSeeThis",
+                          {
+                            defaultValue:
+                              "Required when changing accepted pay. At least 10 characters. Only staff see this.",
+                          },
+                        )
+                      : t("earnings:copy.optionalOnlyStaffSeeThis", {
+                          defaultValue: "Optional. Only staff see this.",
+                        })
+                  }
+                />
+              )}
+            </fieldset>
             <ErrorNotice error={error} />
             <div className="catalog-actions">
               <Action
                 variant="primary"
-                disabled={busy || stale}
+                disabled={stale}
                 onClick={() => void submit()}
+                busy={busy}
+                busyLabel={t("earnings:copy.saving", {
+                  defaultValue: "Saving…",
+                })}
               >
-                {busy
-                  ? t("earnings:copy.saving", { defaultValue: "Saving…" })
-                  : labels.get(mode)}
+                {labels.get(mode)}
               </Action>
               <Action
                 variant="secondary"
+                disabled={busy}
                 onClick={() => {
                   setMode("");
                 }}
