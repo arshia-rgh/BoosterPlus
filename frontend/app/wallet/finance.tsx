@@ -22,6 +22,7 @@ import { CardHead, Pill } from "../admin/staff-page";
 import { RegionError } from "../ui/feedback";
 import { Icon } from "../ui/icon";
 import { Link, useSearchParams } from "../portal-router";
+import { Button } from "../ui/primitives";
 
 function SettingsForm({
   saved,
@@ -202,121 +203,117 @@ function SettingsForm({
           </div>
         </dl>
       ) : (
-        <fieldset
-          className="finance-form finance-settings"
-          disabled={busy || stale}
-        >
-          <div className="finance-cell">
-            <span className="finance-label">
-              {t("finance.nOWPaymentsProcessingFeePaidBy", {
-                defaultValue: "NOWPayments processing fee paid by",
-              })}
-            </span>
-            <SegmentedControl
-              label={t("finance.nOWPaymentsProcessingFeePaidBy", {
-                defaultValue: "NOWPayments processing fee paid by",
-              })}
-              value={draft.fee_mode}
-              onChange={(v) => {
-                edit(
-                  v === "customer"
-                    ? { fee_mode: "customer", rate_mode: "fixed" }
-                    : { fee_mode: "merchant" },
-                );
-              }}
-              options={[
-                {
-                  value: "customer",
-                  label: t("finance.customer", { defaultValue: "Customer" }),
-                },
-                { value: "merchant", label: "PLAYORA" },
-              ]}
-            />
-          </div>
-          <div className="finance-cell">
-            <span className="finance-label">
-              {t("finance.topUpExchangeRate", {
-                defaultValue: "Top-up exchange rate",
-              })}
-            </span>
-            <SegmentedControl
-              label={t("finance.topUpExchangeRate", {
-                defaultValue: "Top-up exchange rate",
-              })}
-              value={draft.rate_mode}
-              onChange={(v) => {
-                edit({ rate_mode: v });
-              }}
-              options={[
-                {
-                  value: "fixed",
-                  label: t("finance.fixed", { defaultValue: "Fixed" }),
-                },
-                {
-                  value: "floating",
-                  label: t("finance.floating", { defaultValue: "Floating" }),
-                  // NOWPayments refuses a floating rate when the customer pays.
-                  disabled: customerPays,
-                },
-              ]}
-            />
-            {customerPays && (
-              <span className="staff-small staff-subtle">
-                {t("finance.nOWPaymentsRequiresAFixedRateWhenThe", {
-                  defaultValue:
-                    "NOWPayments requires a fixed rate when the customer pays its fee. Choose PLAYORA as the fee payer to enable a floating rate.",
+        <fieldset className="finance-form finance-settings" disabled={stale}>
+          <fieldset className="busy-fields" disabled={busy}>
+            <div className="finance-cell">
+              <span className="finance-label">
+                {t("finance.nOWPaymentsProcessingFeePaidBy", {
+                  defaultValue: "NOWPayments processing fee paid by",
                 })}
               </span>
-            )}
-          </div>
-          <div className="finance-minimums">
-            <MoneyInput
-              name="min_topup_minor"
-              label={t("finance.minimumTopUp", {
-                defaultValue: "Minimum top-up",
-              })}
-              currency="USD"
-              precision={2}
-              help=""
-              value={draft.min_topup_minor}
-              change={(v) => {
-                edit({ min_topup_minor: v });
-              }}
-            />
-            <MoneyInput
-              name="min_withdraw_minor"
-              label={t("finance.minimumWithdrawal", {
-                defaultValue: "Minimum withdrawal",
-              })}
-              currency="USD"
-              precision={2}
-              help=""
-              value={draft.min_withdraw_minor}
-              change={(v) => {
-                edit({ min_withdraw_minor: v });
-              }}
-            />
-          </div>
+              <SegmentedControl
+                label={t("finance.nOWPaymentsProcessingFeePaidBy", {
+                  defaultValue: "NOWPayments processing fee paid by",
+                })}
+                value={draft.fee_mode}
+                onChange={(v) => {
+                  edit(
+                    v === "customer"
+                      ? { fee_mode: "customer", rate_mode: "fixed" }
+                      : { fee_mode: "merchant" },
+                  );
+                }}
+                options={[
+                  {
+                    value: "customer",
+                    label: t("finance.customer", { defaultValue: "Customer" }),
+                  },
+                  { value: "merchant", label: "PLAYORA" },
+                ]}
+              />
+            </div>
+            <div className="finance-cell">
+              <span className="finance-label">
+                {t("finance.topUpExchangeRate", {
+                  defaultValue: "Top-up exchange rate",
+                })}
+              </span>
+              <SegmentedControl
+                label={t("finance.topUpExchangeRate", {
+                  defaultValue: "Top-up exchange rate",
+                })}
+                value={draft.rate_mode}
+                onChange={(v) => {
+                  edit({ rate_mode: v });
+                }}
+                options={[
+                  {
+                    value: "fixed",
+                    label: t("finance.fixed", { defaultValue: "Fixed" }),
+                  },
+                  {
+                    value: "floating",
+                    label: t("finance.floating", { defaultValue: "Floating" }),
+                    // NOWPayments refuses a floating rate when the customer pays.
+                    disabled: customerPays,
+                  },
+                ]}
+              />
+              {customerPays && (
+                <span className="staff-small staff-subtle">
+                  {t("finance.nOWPaymentsRequiresAFixedRateWhenThe", {
+                    defaultValue:
+                      "NOWPayments requires a fixed rate when the customer pays its fee. Choose PLAYORA as the fee payer to enable a floating rate.",
+                  })}
+                </span>
+              )}
+            </div>
+            <div className="finance-minimums">
+              <MoneyInput
+                name="min_topup_minor"
+                label={t("finance.minimumTopUp", {
+                  defaultValue: "Minimum top-up",
+                })}
+                currency="USD"
+                precision={2}
+                help=""
+                value={draft.min_topup_minor}
+                change={(v) => {
+                  edit({ min_topup_minor: v });
+                }}
+              />
+              <MoneyInput
+                name="min_withdraw_minor"
+                label={t("finance.minimumWithdrawal", {
+                  defaultValue: "Minimum withdrawal",
+                })}
+                currency="USD"
+                precision={2}
+                help=""
+                value={draft.min_withdraw_minor}
+                change={(v) => {
+                  edit({ min_withdraw_minor: v });
+                }}
+              />
+            </div>
+          </fieldset>
           <span className="staff-small staff-subtle">
             {t("finance.enterAPositiveUSDAmountForEach", {
               defaultValue: "Enter a positive USD amount for each minimum.",
             })}
           </span>
           <div className="finance-actions">
-            <button
-              type="button"
+            <Button
               className="btn"
-              data-variant="primary"
-              disabled={busy || !dirty}
-              aria-busy={busy || undefined}
+              disabled={!dirty}
               onClick={() => void save()}
+              busy={busy}
+              busyLabel={t("finance.saving", { defaultValue: "Saving…" })}
             >
-              {busy
-                ? t("finance.saving", { defaultValue: "Saving…" })
-                : t("finance.saveWalletSettings", {
-                    defaultValue: "Save wallet settings",
-                  })}
-            </button>
+              {t("finance.saveWalletSettings", {
+                defaultValue: "Save wallet settings",
+              })}
+            </Button>
             {!dirty && !busy && (
               <span className="staff-small staff-subtle">
                 {t("finance.noChangesToSave", {

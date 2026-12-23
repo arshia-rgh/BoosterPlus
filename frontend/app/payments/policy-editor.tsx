@@ -39,6 +39,7 @@ import {
   type Settings,
   type Policy,
 } from "./model";
+import { Button } from "../ui/primitives";
 function PolicyLeaveGuard({ dirty, busy }: { dirty: boolean; busy: boolean }) {
   const { t } = useI18n("payments");
   const leavePanel = useRef<HTMLElement>(null);
@@ -422,103 +423,64 @@ export default function PaymentPolicyEditor({
           <fieldset
             className="finance-form"
             data-editor-region
-            disabled={busy || stale || unavailable || locked}
+            disabled={stale || unavailable || locked}
             aria-label={t("policyEditor.editSavedRevision", {
               defaultValue: "Edit saved revision {{version}}",
               version: saved.version,
             })}
           >
-            <div className="policy-group">
-              {summary(
-                t("policyEditor.paymentWording", {
-                  defaultValue: "Payment wording",
-                }),
-                ["label", "text"],
-                "policy-group-wording",
-              )}
-              <Text
-                name="label"
-                label={t("policyEditor.policyTitle", {
-                  defaultValue: "Policy title",
-                })}
-                value={data.label}
-                change={(label) => {
-                  setData({ ...data, label });
-                }}
-              />
-              <Text
-                name="text"
-                label={t("policyEditor.customerPaymentPolicy", {
-                  defaultValue: "Customer payment policy",
-                })}
-                multiline
-                value={data.text}
-                change={(text) => {
-                  setData({ ...data, text });
-                }}
-              />
-              <span className="staff-small staff-subtle">
-                {t("policyEditor.enterApprovedTermsBlankFieldsCannotBe", {
-                  defaultValue:
-                    "Enter approved terms. Blank fields cannot be published. These terms are saved with each checkout.",
-                })}
-              </span>
-            </div>
-            <div className="policy-group">
-              {summary(
-                t("policyEditor.serviceRemedies", {
-                  defaultValue: "Service remedies",
-                }),
-                getRemedyLabels(t).map(([key]) => `remedies.${key}`),
-                "policy-group-remedies",
-              )}
-              {getRemedyLabels(t).map(([key, label]) => (
+            <fieldset className="busy-fields" disabled={busy}>
+              <div className="policy-group">
+                {summary(
+                  t("policyEditor.paymentWording", {
+                    defaultValue: "Payment wording",
+                  }),
+                  ["label", "text"],
+                  "policy-group-wording",
+                )}
                 <Text
-                  key={key}
-                  name={`remedies.${key}`}
-                  label={label}
-                  multiline
-                  value={remedyText(remedies, key)}
-                  change={(value) => {
-                    setData({
-                      ...data,
-                      remedies: { ...remedies, [key]: value },
-                    });
+                  name="label"
+                  label={t("policyEditor.policyTitle", {
+                    defaultValue: "Policy title",
+                  })}
+                  value={data.label}
+                  change={(label) => {
+                    setData({ ...data, label });
                   }}
                 />
-              ))}
-            </div>
-            <div className="policy-group">
-              {summary(
-                t("policyEditor.reviewWindowsAndCheckout", {
-                  defaultValue: "Review windows and checkout",
-                }),
-                [
-                  "remedies.dispute_hours",
-                  "remedies.appeal_hours",
-                  "remedies.max_appeals",
-                  "window_minutes",
-                  "currencies",
-                  "method",
-                  "fee_mode",
-                  "rate_mode",
-                  "routes",
-                ],
-                "policy-group-windows",
-              )}
-              <div className="finance-minimums">
-                {windows.map(([key, label]) => (
-                  <NumberInput
+                <Text
+                  name="text"
+                  label={t("policyEditor.customerPaymentPolicy", {
+                    defaultValue: "Customer payment policy",
+                  })}
+                  multiline
+                  value={data.text}
+                  change={(text) => {
+                    setData({ ...data, text });
+                  }}
+                />
+                <span className="staff-small staff-subtle">
+                  {t("policyEditor.enterApprovedTermsBlankFieldsCannotBe", {
+                    defaultValue:
+                      "Enter approved terms. Blank fields cannot be published. These terms are saved with each checkout.",
+                  })}
+                </span>
+              </div>
+              <div className="policy-group">
+                {summary(
+                  t("policyEditor.serviceRemedies", {
+                    defaultValue: "Service remedies",
+                  }),
+                  getRemedyLabels(t).map(([key]) => `remedies.${key}`),
+                  "policy-group-remedies",
+                )}
+                {getRemedyLabels(t).map(([key, label]) => (
+                  <Text
                     key={key}
                     name={`remedies.${key}`}
                     label={label}
-                    value={
-                      key === "dispute_hours"
-                        ? remedies.dispute_hours
-                        : key === "appeal_hours"
-                          ? remedies.appeal_hours
-                          : remedies.max_appeals
-                    }
+                    multiline
+                    value={remedyText(remedies, key)}
                     change={(value) => {
                       setData({
                         ...data,
@@ -527,79 +489,123 @@ export default function PaymentPolicyEditor({
                     }}
                   />
                 ))}
-                <NumberInput
-                  name="window_minutes"
-                  label={t("policyEditor.localCheckoutWindowInMinutes151440", {
-                    defaultValue: "Local checkout window in minutes (15–1440)",
-                  })}
-                  value={data.window_minutes}
-                  change={(window_minutes) => {
-                    setData({ ...data, window_minutes });
-                  }}
-                />
               </div>
-              <Check
-                name="method"
-                label={t("policyEditor.useTheseTermsForWalletPurchases", {
-                  defaultValue: "Use these terms for wallet purchases",
-                })}
-                value={data.method === "wallet"}
-                change={(enabled) => {
-                  setData({
-                    ...data,
-                    method: enabled ? "wallet" : undefined,
-                    ...(enabled
-                      ? {
-                          fee_mode: data.fee_mode || "customer",
-                          rate_mode: data.rate_mode || "fixed",
-                          currencies: ["USD"],
-                          routes: [],
-                        }
-                      : {}),
-                  });
-                }}
-              />
-              <span className="staff-small staff-subtle">
-                {t("policyEditor.walletPurchasesUseUSDCustomersChooseA", {
-                  defaultValue:
-                    "Wallet purchases use USD. Customers choose a supported coin and network on NOWPayments when adding funds.",
-                })}{" "}
-                {t(
-                  "policyEditor.newPurchasesRequireAPublishedWalletAgreement",
-                  {
-                    defaultValue:
-                      "New purchases require a published wallet agreement. Review its customer wording and remedies before publishing. The owner controls new top-up fees, rate and minimums in Wallet settings.",
-                  },
+              <div className="policy-group">
+                {summary(
+                  t("policyEditor.reviewWindowsAndCheckout", {
+                    defaultValue: "Review windows and checkout",
+                  }),
+                  [
+                    "remedies.dispute_hours",
+                    "remedies.appeal_hours",
+                    "remedies.max_appeals",
+                    "window_minutes",
+                    "currencies",
+                    "method",
+                    "fee_mode",
+                    "rate_mode",
+                    "routes",
+                  ],
+                  "policy-group-windows",
                 )}
-              </span>
-              {!data.currencies.includes("USD") && (
+                <div className="finance-minimums">
+                  {windows.map(([key, label]) => (
+                    <NumberInput
+                      key={key}
+                      name={`remedies.${key}`}
+                      label={label}
+                      value={
+                        key === "dispute_hours"
+                          ? remedies.dispute_hours
+                          : key === "appeal_hours"
+                            ? remedies.appeal_hours
+                            : remedies.max_appeals
+                      }
+                      change={(value) => {
+                        setData({
+                          ...data,
+                          remedies: { ...remedies, [key]: value },
+                        });
+                      }}
+                    />
+                  ))}
+                  <NumberInput
+                    name="window_minutes"
+                    label={t(
+                      "policyEditor.localCheckoutWindowInMinutes151440",
+                      {
+                        defaultValue:
+                          "Local checkout window in minutes (15–1440)",
+                      },
+                    )}
+                    value={data.window_minutes}
+                    change={(window_minutes) => {
+                      setData({ ...data, window_minutes });
+                    }}
+                  />
+                </div>
                 <Check
-                  name="currencies"
-                  label={t("policyEditor.enableUSDPricing", {
-                    defaultValue: "Enable USD pricing",
+                  name="method"
+                  label={t("policyEditor.useTheseTermsForWalletPurchases", {
+                    defaultValue: "Use these terms for wallet purchases",
                   })}
-                  value={false}
-                  change={() => {
-                    setData({ ...data, currencies: ["USD"] });
+                  value={data.method === "wallet"}
+                  change={(enabled) => {
+                    setData({
+                      ...data,
+                      method: enabled ? "wallet" : undefined,
+                      ...(enabled
+                        ? {
+                            fee_mode: data.fee_mode || "customer",
+                            rate_mode: data.rate_mode || "fixed",
+                            currencies: ["USD"],
+                            routes: [],
+                          }
+                        : {}),
+                    });
                   }}
                 />
-              )}
-            </div>
-            <div className="finance-actions">
-              <button
-                type="button"
-                className="btn"
-                data-variant="primary"
-                disabled={!dirty}
-                aria-busy={busy || undefined}
-                onClick={() => void save("save")}
-              >
-                {busy
-                  ? t("policyEditor.saving", { defaultValue: "Saving…" })
-                  : t("policyEditor.savePolicyDraft", {
-                      defaultValue: "Save policy draft",
+                <span className="staff-small staff-subtle">
+                  {t("policyEditor.walletPurchasesUseUSDCustomersChooseA", {
+                    defaultValue:
+                      "Wallet purchases use USD. Customers choose a supported coin and network on NOWPayments when adding funds.",
+                  })}{" "}
+                  {t(
+                    "policyEditor.newPurchasesRequireAPublishedWalletAgreement",
+                    {
+                      defaultValue:
+                        "New purchases require a published wallet agreement. Review its customer wording and remedies before publishing. The owner controls new top-up fees, rate and minimums in Wallet settings.",
+                    },
+                  )}
+                </span>
+                {!data.currencies.includes("USD") && (
+                  <Check
+                    name="currencies"
+                    label={t("policyEditor.enableUSDPricing", {
+                      defaultValue: "Enable USD pricing",
                     })}
-              </button>
+                    value={false}
+                    change={() => {
+                      setData({ ...data, currencies: ["USD"] });
+                    }}
+                  />
+                )}
+              </div>
+            </fieldset>
+            <div className="finance-actions">
+              <Button
+                className="btn"
+                disabled={!dirty}
+                onClick={() => void save("save")}
+                busy={busy}
+                busyLabel={t("policyEditor.saving", {
+                  defaultValue: "Saving…",
+                })}
+              >
+                {t("policyEditor.savePolicyDraft", {
+                  defaultValue: "Save policy draft",
+                })}
+              </Button>
               {!dirty && !busy && (
                 <span className="staff-small staff-subtle">
                   {t("policyEditor.noChangesToSave", {
@@ -635,34 +641,33 @@ export default function PaymentPolicyEditor({
               <PolicyPreview policy={saved.draft} />
               <fieldset
                 className="finance-form"
-                disabled={busy || stale || dirty || unavailable || locked}
+                disabled={stale || dirty || unavailable || locked}
                 aria-labelledby="policy-publish-heading"
               >
-                <h3 className="staff-h4" id="policy-publish-heading">
-                  {t("policyEditor.reviewBeforePublishing", {
-                    defaultValue: "Review before publishing",
-                  })}
-                </h3>
-                <FieldValidation value={ackValidation}>
-                  <Check
-                    name="reviewed"
-                    label={t(
-                      "policyEditor.iReviewedTheseExactSavedPaymentAnd",
-                      {
-                        defaultValue:
-                          "I reviewed these exact saved payment and remedy terms for customers",
-                      },
-                    )}
-                    value={reviewed}
-                    change={setReviewed}
-                  />
-                </FieldValidation>
+                <fieldset className="busy-fields" disabled={busy}>
+                  <h3 className="staff-h4" id="policy-publish-heading">
+                    {t("policyEditor.reviewBeforePublishing", {
+                      defaultValue: "Review before publishing",
+                    })}
+                  </h3>
+                  <FieldValidation value={ackValidation}>
+                    <Check
+                      name="reviewed"
+                      label={t(
+                        "policyEditor.iReviewedTheseExactSavedPaymentAnd",
+                        {
+                          defaultValue:
+                            "I reviewed these exact saved payment and remedy terms for customers",
+                        },
+                      )}
+                      value={reviewed}
+                      change={setReviewed}
+                    />
+                  </FieldValidation>
+                </fieldset>
                 <div className="finance-actions">
-                  <button
-                    type="button"
+                  <Button
                     className="btn"
-                    data-variant="primary"
-                    aria-busy={busy || undefined}
                     onClick={() => {
                       if (!reviewed) {
                         setAckIssues([
@@ -678,15 +683,15 @@ export default function PaymentPolicyEditor({
                       }
                       void save("publish");
                     }}
+                    busy={busy}
+                    busyLabel={t("policyEditor.publishing", {
+                      defaultValue: "Publishing…",
+                    })}
                   >
-                    {busy
-                      ? t("policyEditor.publishing", {
-                          defaultValue: "Publishing…",
-                        })
-                      : t("policyEditor.publishPaymentPolicy", {
-                          defaultValue: "Publish payment policy",
-                        })}
-                  </button>
+                    {t("policyEditor.publishPaymentPolicy", {
+                      defaultValue: "Publish payment policy",
+                    })}
+                  </Button>
                 </div>
               </fieldset>
             </>

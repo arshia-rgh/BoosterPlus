@@ -463,18 +463,19 @@ export function FinalPayPanel({
             <div className="catalog-actions">
               <Action
                 variant="primary"
-                disabled={busy}
                 onClick={() => void send()}
+                busy={busy}
+                busyLabel={t("earnings:copy.saving", {
+                  defaultValue: "Saving…",
+                })}
               >
-                {busy
-                  ? t("earnings:copy.saving", { defaultValue: "Saving…" })
-                  : zero
-                    ? t("earnings:copy.closeWithNoPay", {
-                        defaultValue: "Close with no pay",
-                      })
-                    : later
-                      ? t("earnings:copy.save", { defaultValue: "Save" })
-                      : t("earnings:copy.payNow", { defaultValue: "Pay now" })}
+                {zero
+                  ? t("earnings:copy.closeWithNoPay", {
+                      defaultValue: "Close with no pay",
+                    })
+                  : later
+                    ? t("earnings:copy.save", { defaultValue: "Save" })
+                    : t("earnings:copy.payNow", { defaultValue: "Pay now" })}
               </Action>
               <Action
                 variant="secondary"

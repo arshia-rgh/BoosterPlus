@@ -385,7 +385,7 @@
     "priceUpdatedAt": "価格更新：<time/>",
     "priceUpdatedAutomatically": "<time/> に価格を自動更新しました（{{before}}<arrow/>{{after}}）。",
     "products": "商品",
-    "queueing": "キューに追加中…",
+    "queueing": "追加中…",
     "recentUpdateCount": "最近の自動更新 · 過去7日間（{{amount}}）",
     "refreshHint": "固定価格の変更や商品の更新を行うには、仕入先カタログで商品を開いて変更を保存し、「仕入先設定から下書きを更新」を選んでから、新しい下書きを公開してください。",
     "reloadAlerts": "アラートを再読み込み",

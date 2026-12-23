@@ -38,6 +38,7 @@ import {
   NoRefundReview,
 } from "./refund-decision";
 import { shopRefundSchema } from "./model";
+import { Button } from "../ui/primitives";
 export const resolutionSchema = z.object({
   wallet_refund: shopRefundSchema.optional(),
   state: z.enum(["", "processing", "completed", "failed"]),
@@ -690,33 +691,31 @@ export function SupplierResolution({
                 <ErrorNotice error={error} hideIssues />
               )}
               <div className="button-row">
-                <button
+                <Button
                   type="submit"
                   className="button"
-                  data-variant={action === "fail" ? "destructive" : undefined}
-                  disabled={
-                    disabled || busy || uncertain || !choices.includes(action)
-                  }
+                  variant={action === "fail" ? "destructive" : "primary"}
+                  disabled={disabled || uncertain || !choices.includes(action)}
+                  busy={busy}
+                  busyLabel={t("supplierResolution.savingDecision", {
+                    defaultValue: "Saving decision…",
+                  })}
                 >
-                  {busy
-                    ? t("supplierResolution.savingDecision", {
-                        defaultValue: "Saving decision…",
+                  {t("supplierResolution.confirmDecision", {
+                    defaultValue: "Confirm: {{action}}",
+                    action: (
+                      translatedLabel(
+                        headings,
+                        action,
+                        "shop:supplierResolution.heading",
+                        t,
+                      ) ??
+                      t("supplierResolution.deliveryDecisionLower", {
+                        defaultValue: "delivery decision",
                       })
-                    : t("supplierResolution.confirmDecision", {
-                        defaultValue: "Confirm: {{action}}",
-                        action: (
-                          translatedLabel(
-                            headings,
-                            action,
-                            "shop:supplierResolution.heading",
-                            t,
-                          ) ??
-                          t("supplierResolution.deliveryDecisionLower", {
-                            defaultValue: "delivery decision",
-                          })
-                        ).toLocaleLowerCase(locale),
-                      })}
-                </button>
+                    ).toLocaleLowerCase(locale),
+                  })}
+                </Button>
                 <Action
                   disabled={busy}
                   onClick={() => {

@@ -18,7 +18,7 @@ import {
   signedOutEvent,
   type Portal,
 } from "./portal";
-import { Button } from "../ui/primitives";
+import { Button, ButtonLabels } from "../ui/primitives";
 import { Icon } from "../ui/icon";
 import {
   FieldValidation,
@@ -405,8 +405,10 @@ function NotYou({ signOut }: { signOut: () => Promise<void> }) {
         <button
           type="button"
           className="account-text-action"
-          disabled={busy}
+          aria-disabled={busy || undefined}
+          aria-busy={busy || undefined}
           onClick={() => {
+            if (busy) return;
             setBusy(true);
             setProblem(null);
             signOut()
@@ -418,9 +420,16 @@ function NotYou({ signOut }: { signOut: () => Promise<void> }) {
               });
           }}
         >
-          {busy
-            ? t("identity.signingOut", { defaultValue: "Signing out…" })
-            : t("identity.signOut", { defaultValue: "Sign out" })}
+          <span className="busy-text">
+            <ButtonLabels
+              busy={busy}
+              busyLabel={t("identity.signingOut", {
+                defaultValue: "Signing out…",
+              })}
+            >
+              {t("identity.signOut", { defaultValue: "Sign out" })}
+            </ButtonLabels>
+          </span>
         </button>
       </p>
       {problem != null && (
@@ -752,17 +761,16 @@ function PortalIdentity({
                 <RetryButton
                   deadline={retryAt}
                   busy={refreshing}
+                  busyLabel={t("identity.checkingConnection", {
+                    defaultValue: "Checking connection…",
+                  })}
                   onRetry={() => {
                     void refresh(false);
                   }}
                 >
-                  {refreshing
-                    ? t("identity.checkingConnection", {
-                        defaultValue: "Checking connection…",
-                      })
-                    : t("identity.retryConnection", {
-                        defaultValue: "Retry connection",
-                      })}
+                  {t("identity.retryConnection", {
+                    defaultValue: "Retry connection",
+                  })}
                 </RetryButton>
               </PanelState>
             ) : !shown || (entry && !forms) ? (

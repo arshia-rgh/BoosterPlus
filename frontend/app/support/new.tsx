@@ -19,6 +19,7 @@ import {
 } from "./model";
 import { releaseSchema } from "../catalog/model";
 import { useResource } from "../orders/resource";
+import { Button } from "../ui/primitives";
 type OrderSupportProps = { id: string; name: string; admin?: boolean };
 
 export function OrderSupport(props: OrderSupportProps) {
@@ -68,12 +69,15 @@ function OrderSupportButton({ id, name, admin = false }: OrderSupportProps) {
   }
   return (
     <div>
-      <Action variant="primary" disabled={busy} onClick={() => void open()}>
-        {busy
-          ? t("support:copy.opening", { defaultValue: "Opening…" })
-          : t("support:copy.openOrderConversation", {
-              defaultValue: "Open order conversation",
-            })}
+      <Action
+        variant="primary"
+        onClick={() => void open()}
+        busy={busy}
+        busyLabel={t("support:copy.opening", { defaultValue: "Opening…" })}
+      >
+        {t("support:copy.openOrderConversation", {
+          defaultValue: "Open order conversation",
+        })}
       </Action>
       <ErrorNotice error={error} />
     </div>
@@ -397,27 +401,24 @@ function StartConversation({
                 : t("inbox.cancel", { defaultValue: "Cancel" })}
             </button>
           )}
-          <button
+          <Button
             className="btn"
-            data-variant="primary"
             type="submit"
-            disabled={busy}
+            busy={busy}
+            busyLabel={t("support:copy.opening", { defaultValue: "Opening…" })}
           >
-            {busy
-              ? t("support:copy.opening", { defaultValue: "Opening…" })
-              : // Once the conversation exists, the button only sends the message.
-                created
-                ? t("support:new.retrySend", {
-                    defaultValue: "Retry sending",
+            {created
+              ? t("support:new.retrySend", {
+                  defaultValue: "Retry sending",
+                })
+              : unknown
+                ? t("support:copy.retrySameConversation", {
+                    defaultValue: "Retry same conversation",
                   })
-                : unknown
-                  ? t("support:copy.retrySameConversation", {
-                      defaultValue: "Retry same conversation",
-                    })
-                  : t("support:copy.startConversation", {
-                      defaultValue: "Start conversation",
-                    })}
-          </button>
+                : t("support:copy.startConversation", {
+                    defaultValue: "Start conversation",
+                  })}
+          </Button>
         </div>
       </form>
     </FieldValidation>

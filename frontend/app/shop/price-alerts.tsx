@@ -11,7 +11,7 @@ import { Action, ErrorNotice } from "../catalog/controls";
 import { APIError, post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { Feedback } from "../ui/feedback";
-import { StatusBadge } from "../ui/primitives";
+import { StatusBadge, Button } from "../ui/primitives";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { SegmentedControl } from "../ui/primitives/segmented-control";
 import {
@@ -154,26 +154,26 @@ function Actions({
     </Link>
   );
   const button = (kind: "keep" | "dismiss", primary: boolean) => (
-    <button
+    <Button
       key={kind}
-      type="button"
-      className="ui-button"
-      data-variant={primary ? undefined : "secondary"}
-      disabled={busy || locked}
+      variant={primary ? "primary" : "secondary"}
+      disabled={locked}
+      busy={busy}
+      busyLabel={actionText(
+        kind === "keep"
+          ? t("priceAlerts.keeping", { defaultValue: "Keeping…" })
+          : t("priceAlerts.dismissing", { defaultValue: "Dismissing…" }),
+      )}
       onClick={() => {
         act(kind);
       }}
     >
       {actionText(
         kind === "keep"
-          ? busy
-            ? t("priceAlerts.keeping", { defaultValue: "Keeping…" })
-            : t("priceAlerts.keepMyPrice", { defaultValue: "Keep my price" })
-          : busy
-            ? t("priceAlerts.dismissing", { defaultValue: "Dismissing…" })
-            : t("priceAlerts.dismiss", { defaultValue: "Dismiss" }),
+          ? t("priceAlerts.keepMyPrice", { defaultValue: "Keep my price" })
+          : t("priceAlerts.dismiss", { defaultValue: "Dismiss" }),
       )}
-    </button>
+    </Button>
   );
   let items: ReactNode[];
   switch (review.status) {
@@ -189,7 +189,8 @@ function Actions({
             button("keep", false),
           ]
         : [
-            button("keep", true),
+            // On the product page, Save is the main action (DESIGN §6.1).
+            button("keep", product),
             supplier(
               t("priceAlerts.changeFixedPrice", {
                 defaultValue: "Change fixed price",
@@ -236,7 +237,7 @@ function Actions({
       ];
       break;
     default:
-      items = [button("dismiss", true)];
+      items = [button("dismiss", false)];
   }
   if (
     review.automation?.hold &&
@@ -629,16 +630,16 @@ export function PriceChecks({
         {data?.configured && (
           <>
             <div className="price-actions">
-              <button
-                type="button"
-                className="ui-button"
-                disabled={syncing}
+              <Button
+                variant="secondary"
+                busy={syncing}
+                busyLabel={t("priceAlerts.queueing", {
+                  defaultValue: "Queueing…",
+                })}
                 onClick={() => void syncNow()}
               >
-                {syncing
-                  ? t("priceAlerts.queueing", { defaultValue: "Queueing…" })
-                  : t("priceAlerts.syncNow", { defaultValue: "Sync now" })}
-              </button>
+                {t("priceAlerts.syncNow", { defaultValue: "Sync now" })}
+              </Button>
               <button
                 type="button"
                 className="ui-button"

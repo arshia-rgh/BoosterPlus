@@ -25,6 +25,7 @@ import {
   type Offer,
   type Product,
 } from "./model";
+import { Button } from "../ui/primitives";
 
 export function OfferEditor({
   connection,
@@ -606,13 +607,16 @@ export function OfferEditor({
             )}
           </Disclosure>
           <div className="supplier-actions">
-            <button type="submit" className="button" disabled={busy}>
-              {busy
-                ? t("editor.saving", { defaultValue: "Saving…" })
-                : t("editor.savePrivateOffer", {
-                    defaultValue: "Save private offer",
-                  })}
-            </button>
+            <Button
+              type="submit"
+              className="button"
+              busy={busy}
+              busyLabel={t("editor.saving", { defaultValue: "Saving…" })}
+            >
+              {t("editor.savePrivateOffer", {
+                defaultValue: "Save private offer",
+              })}
+            </Button>
             <Action
               disabled={busy}
               onClick={() => {

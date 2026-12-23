@@ -120,6 +120,16 @@ function alerts(overrides: Record<string, unknown>[]) {
   );
   return reload;
 }
+// #865: turning emails back on moves focus to Stop, where a held Enter would
+// stop them again.
+it("ignores a held Enter on Stop emails", async () => {
+  alerts([{}]);
+  const stop = await screen.findByRole("button", {
+    name: "Stop emails for Synthetic package · Basic",
+  });
+  expect(fireEvent.keyDown(stop, { key: "Enter", repeat: true })).toBe(false);
+  expect(fireEvent.keyDown(stop, { key: "Enter" })).toBe(true);
+});
 it("reactivates only after the consent box is ticked, naming the box when it isn't (§6.9)", async () => {
   vi.mocked(post).mockResolvedValue({});
   const reload = alerts([{ state: "unsubscribed" }]);

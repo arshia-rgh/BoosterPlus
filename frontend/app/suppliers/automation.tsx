@@ -38,6 +38,7 @@ import {
 } from "./automation-model";
 import { AutomationTemplate } from "./automation-template";
 import "./automation.css";
+import { Button } from "../ui/primitives";
 
 export function ShopAutomation({
   accessLost,
@@ -438,16 +439,16 @@ function AutomationGame({
                 </button>
                 <Action
                   variant="secondary"
-                  disabled={busy || otherEditing || !rule.enabled}
+                  disabled={otherEditing || !rule.enabled}
                   onClick={() => void run()}
+                  busy={busy}
+                  busyLabel={t("automation.requestingRefresh", {
+                    defaultValue: "Requesting refresh…",
+                  })}
                 >
-                  {busy
-                    ? t("automation.requestingRefresh", {
-                        defaultValue: "Requesting refresh…",
-                      })
-                    : t("automation.refreshCatalogNow", {
-                        defaultValue: "Refresh catalog now",
-                      })}
+                  {t("automation.refreshCatalogNow", {
+                    defaultValue: "Refresh catalog now",
+                  })}
                 </Action>
               </>
             )}
@@ -688,15 +689,19 @@ function AutomationEditor({
         </p>
         <ErrorNotice error={error} />
         <div className="button-row">
-          <button type="submit" className="button" disabled={busy || stale}>
-            {busy
-              ? t("automation.savingAutomation", {
-                  defaultValue: "Saving automation…",
-                })
-              : t("automation.saveAutomation", {
-                  defaultValue: "Save automation",
-                })}
-          </button>
+          <Button
+            type="submit"
+            className="button"
+            disabled={stale}
+            busy={busy}
+            busyLabel={t("automation.savingAutomation", {
+              defaultValue: "Saving automation…",
+            })}
+          >
+            {t("automation.saveAutomation", {
+              defaultValue: "Save automation",
+            })}
+          </Button>
           <Action
             disabled={busy}
             onClick={() => {

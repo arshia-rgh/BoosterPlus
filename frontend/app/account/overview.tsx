@@ -26,6 +26,7 @@ import { Icon } from "../ui/icon";
 import { OfferArt, packageRanks, useNavGames, useReleases } from "./offer-art";
 import "../ui/primitives/badge.css";
 import "./account-overview.css";
+import { Button } from "../ui/primitives";
 
 function nextSteps(t: Translator): Record<string, string> {
   return {
@@ -325,25 +326,23 @@ export default function AccountOverview() {
                 )}
             </span>
           </p>
-          <button
-            type="button"
+          <Button
             className="btn"
-            data-variant="secondary"
             data-size="sm"
-            aria-disabled={retrying || undefined}
             onClick={() => {
               if (retrying) return;
               retried.current = true;
               reloadWork();
               if (!wallet.data) reloadWallet();
             }}
+            variant="secondary"
+            busy={retrying}
+            busyLabel={t("account:copy.tryingAgain", {
+              defaultValue: "Trying again…",
+            })}
           >
-            {retrying
-              ? t("account:copy.tryingAgain", {
-                  defaultValue: "Trying again…",
-                })
-              : t("account:copy.tryAgain", { defaultValue: "Try again" })}
-          </button>
+            {t("account:copy.tryAgain", { defaultValue: "Try again" })}
+          </Button>
           <span className="ui-visually-hidden" aria-live="polite">
             {retrying
               ? t("account:copy.tryingAgain", {

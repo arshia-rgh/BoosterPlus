@@ -18,6 +18,7 @@
     "status": "Status",
     "search": "Search",
     "apply": "Apply",
+    "applying": "Applying…",
     "filtersHelp": "Dates are UTC: From is included, Until is not. Search matches a name, alias, action or exact record ID.",
     "chooseAReportThenApply": "Choose a report and its filters, then Apply to preview up to 100 records.",
     "reportPages": "Report pages",

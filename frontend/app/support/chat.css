@@ -1058,7 +1058,7 @@
    of the history; it never competes with "Send message". */
 @layer features {
   .chat-earlier {
-    display: block;
+    display: grid;
     min-block-size: 24px;
     margin: 0 auto var(--space-3);
     padding: var(--space-1) var(--space-2);
@@ -1071,11 +1071,11 @@
     font-weight: 500;
     cursor: pointer;
   }
-  .chat-earlier:hover:not(:disabled) {
+  .chat-earlier:hover:not(:disabled, [aria-disabled="true"]) {
     text-decoration: underline;
     text-underline-offset: 3px;
   }
-  .chat-earlier:disabled {
+  .chat-earlier:is(:disabled, [aria-disabled="true"]) {
     color: var(--text-muted);
     cursor: default;
   }

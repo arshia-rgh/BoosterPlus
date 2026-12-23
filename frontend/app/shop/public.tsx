@@ -1745,18 +1745,18 @@ function ProductFlow({
                   disabled={
                     !signedIn ||
                     (pending
-                      ? busy || session.loading || !!session.error
+                      ? session.loading || !!session.error
                       : !valid || !quoted || locked)
                   }
                   onClick={() => void reserve()}
+                  busy={busy}
+                  busyLabel={t("public.placingOrder", {
+                    defaultValue: "Placing order…",
+                  })}
                 >
-                  {busy
-                    ? t("public.placingOrder", {
-                        defaultValue: "Placing order…",
-                      })
-                    : t("public.continueToPayment", {
-                        defaultValue: "Continue to payment",
-                      })}
+                  {t("public.continueToPayment", {
+                    defaultValue: "Continue to payment",
+                  })}
                 </Action>
               )}
             </div>

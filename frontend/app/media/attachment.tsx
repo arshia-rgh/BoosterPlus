@@ -9,6 +9,7 @@ import "./attachment.css";
 import { uploadError } from "./upload-error";
 import { FieldValidation } from "../ui/form-validation";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { Button } from "../ui/primitives";
 
 const mediaSchema = z.object({
   id: z.string(),
@@ -369,20 +370,20 @@ export function UploadImage({
       {file &&
         !removalPending &&
         (!item || item.state === "pending" || item.state === "uploaded") && (
-          <button
+          <Button
             ref={uploadRef}
             className="button"
-            type="button"
-            disabled={busy}
             onClick={(event) => {
               event.currentTarget.focus();
               void upload();
             }}
+            busy={busy}
+            busyLabel={t("media:copy.uploading", {
+              defaultValue: "Uploading…",
+            })}
           >
-            {busy
-              ? t("media:copy.uploading", { defaultValue: "Uploading…" })
-              : t("media:copy.uploadImage", { defaultValue: "Upload image" })}
-          </button>
+            {t("media:copy.uploadImage", { defaultValue: "Upload image" })}
+          </Button>
         )}
       <div ref={outcomeRef} tabIndex={-1}>
         {removalPending && !busy && (

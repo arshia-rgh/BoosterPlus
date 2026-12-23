@@ -270,14 +270,16 @@ function Proposal({
               })}
             </p>
           )}
-          <Action disabled={slots.loading} onClick={slots.reload}>
-            {slots.loading
-              ? t("fulfillment:copy.checkingAvailability", {
-                  defaultValue: "Checking availability…",
-                })
-              : t("fulfillment:copy.refreshAvailability", {
-                  defaultValue: "Refresh availability",
-                })}
+          <Action
+            onClick={slots.reload}
+            busy={slots.loading}
+            busyLabel={t("fulfillment:copy.checkingAvailability", {
+              defaultValue: "Checking availability…",
+            })}
+          >
+            {t("fulfillment:copy.refreshAvailability", {
+              defaultValue: "Refresh availability",
+            })}
           </Action>
           {!selectedSlot && (
             <p>

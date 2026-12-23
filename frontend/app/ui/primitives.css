@@ -138,6 +138,17 @@
     visibility: hidden;
   }
 
+  /* A text link or menu row that swaps its words: same cell, no ring. */
+  .busy-text {
+    display: inline-grid;
+    justify-items: start;
+    /* An underline does not reach into an inline grid by itself. */
+    text-decoration: inherit;
+  }
+  .busy-text .ui-button-loader {
+    display: none;
+  }
+
   .ui-action-fields {
     display: contents;
   }
@@ -156,11 +167,11 @@
     margin: 0.45rem 0 0;
   }
 }
-/* The identity Form's inner fieldset locks only its fields while it sends,
-   so its busy submit keeps focus (#637). It adds no box: the fields stay
+/* An inner fieldset locks only a form's fields while it sends, so the busy
+   submit beside them keeps focus (#637, #865). It adds no box: the fields stay
    items of the outer layout, above the `features` fieldset rules. */
 @layer overrides {
-  .identity-fields {
+  :is(.identity-fields, .busy-fields) {
     display: contents;
   }
 }

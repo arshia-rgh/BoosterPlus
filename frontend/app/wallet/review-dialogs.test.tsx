@@ -411,6 +411,47 @@ it("opens a selected staff request and retains the unsent failure decision acros
   ).toBeVisible();
 });
 
+// #865: the pressed button was replaced by a disabled "Saving…" one, which
+// dropped keyboard focus and changed its width.
+it("keeps the pressed claim button in place while it saves", () => {
+  vi.mocked(useResource).mockReturnValue({
+    data: {
+      withdrawals: [
+        withdrawalSchema.parse({
+          id: "request",
+          request_key: "key",
+          user_id: person.id,
+          person,
+          amount_minor: "1500",
+          state: "pending",
+          currency: "USDT",
+          network: "BSC",
+          address: "0x" + "ab".repeat(20),
+          created_at: "2026-11-03T10:00:00Z",
+        }),
+      ],
+      next: "",
+    },
+    error: null,
+    loading: false,
+    reload: vi.fn(),
+  });
+  vi.mocked(post).mockReturnValue(new Promise(() => {}));
+  mount("queue", true, true);
+  const claim = screen.getByRole("button", {
+    name: "Claim for manual transfer",
+  });
+  claim.focus();
+  fireEvent.click(claim);
+  fireEvent.click(claim);
+  expect(screen.getByRole("button", { name: "Saving…" })).toBe(claim);
+  expect(claim).toHaveFocus();
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(
+    screen.getByRole("button", { name: "Fail and release hold" }),
+  ).toBeDisabled();
+});
+
 // #570 round 1: a refreshed request clears the "changed" warning, so staff
 // see its current facts and actions without reselecting the row.
 it("shows the refreshed request after another staff member changed it", async () => {

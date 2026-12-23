@@ -504,7 +504,8 @@
    shared 45 % opacity leaves its label at 3.5:1, so it is drawn as an
    outline with the muted label instead (7.1:1 on surface-3). */
 @layer features {
-  .configuration-actions .button[aria-disabled="true"],
+  :where(.configuration-actions)
+    .button[aria-disabled="true"]:not([aria-busy="true"]),
   .selection-bar-continue[aria-disabled="true"],
   .selection-card-continue[aria-disabled="true"] {
     border: 1px solid var(--line-control);

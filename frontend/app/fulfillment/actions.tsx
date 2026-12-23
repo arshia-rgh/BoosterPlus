@@ -410,22 +410,22 @@ export function Assignment({
             <Action
               // Y6: changing an existing booster is not the section's next step.
               variant={work ? "secondary" : "primary"}
-              disabled={
-                busy || staff.loading || !!staff.error || !boosters.length
-              }
+              disabled={staff.loading || !!staff.error || !boosters.length}
               onClick={() => {
                 void save();
               }}
+              busy={busy}
+              busyLabel={t("fulfillment:copy.saving", {
+                defaultValue: "Saving…",
+              })}
             >
-              {busy
-                ? t("fulfillment:copy.saving", { defaultValue: "Saving…" })
-                : work
-                  ? t("fulfillment:copy.changeBooster", {
-                      defaultValue: "Change booster",
-                    })
-                  : t("fulfillment:copy.assignBooster", {
-                      defaultValue: "Assign booster",
-                    })}
+              {work
+                ? t("fulfillment:copy.changeBooster", {
+                    defaultValue: "Change booster",
+                  })
+                : t("fulfillment:copy.assignBooster", {
+                    defaultValue: "Assign booster",
+                  })}
             </Action>
           </>
         )}

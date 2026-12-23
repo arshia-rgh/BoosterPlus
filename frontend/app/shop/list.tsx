@@ -36,6 +36,7 @@ import {
 } from "../admin/staff-page";
 import "./shop.css";
 import "../admin/shop-pages.css";
+import { Button } from "../ui/primitives";
 
 const productStateTone = (state: string) =>
   state === "published" ? "done" : state === "paused" ? "action" : "closed";
@@ -721,18 +722,19 @@ function CreateForm({
                 defaultValue: "Cancel new product",
               })}
             </button>
-            <button
+            <Button
               type="submit"
               className="btn"
-              data-variant="primary"
-              disabled={busy || resource.loading || !!resource.error}
+              disabled={resource.loading || !!resource.error}
+              busy={busy}
+              busyLabel={t("list.creatingDraft", {
+                defaultValue: "Creating draft…",
+              })}
             >
-              {busy
-                ? t("list.creatingDraft", { defaultValue: "Creating draft…" })
-                : t("list.createProductDraft", {
-                    defaultValue: "Create product draft",
-                  })}
-            </button>
+              {t("list.createProductDraft", {
+                defaultValue: "Create product draft",
+              })}
+            </Button>
           </div>
         </form>
       </ActionFields>

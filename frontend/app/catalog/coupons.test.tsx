@@ -531,7 +531,7 @@ it("says Saving only while a save runs, not during other coupon actions", async 
   fireEvent.click(screen.getByRole("button", { name: "Show revisions" }));
   const save = screen.getByRole("button", { name: "Save coupon" });
   expect(save).not.toHaveAttribute("aria-busy");
-  expect(screen.queryByText("Saving…")).toBeNull();
+  expect(save).toBeDisabled();
 });
 it("holds the list's Try again while another coupon action runs (#654)", async () => {
   vi.mocked(get)

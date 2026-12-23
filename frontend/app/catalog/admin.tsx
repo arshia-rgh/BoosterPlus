@@ -60,6 +60,7 @@ import { useEditorLock } from "../ui/editor-lock";
 import { CardHead, Pill, StaffFilters } from "../admin/staff-page";
 import { Note } from "../ui/note";
 import { Dialog } from "../ui/primitives/dialog";
+import { ignoreHeldEnter } from "../ui/primitives";
 import "../admin/catalog-pages.css";
 
 function Preview({ draft }: { draft: Draft }) {
@@ -1503,6 +1504,8 @@ function ArtApproval({
           data-variant={approved ? "secondary" : "primary"}
           aria-describedby={dirty ? dirtyNote : blocked ? filesNote : undefined}
           disabled={blocked}
+          // Focus comes back here once saved, on the opposite action (#865).
+          onKeyDown={ignoreHeldEnter}
           onClick={() => {
             pending.current = true;
             toggle();

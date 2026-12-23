@@ -5,6 +5,7 @@ import { AuthorizedIdentity } from "../identity/frame";
 import { post } from "../identity/api";
 import { ErrorNotice } from "../catalog/controls";
 import { connectionSchema, type Connection } from "./model";
+import { Button } from "../ui/primitives";
 export function PurchasingControl({
   connection,
   changed,
@@ -125,16 +126,11 @@ export function PurchasingControl({
       <ErrorNotice error={error} />
       {owner && supported && !locked && (
         // Secondary: Import private catalog is the page's one primary (DESIGN §6.1).
-        <button
-          type="button"
+        <Button
           className="btn"
-          data-variant="secondary"
           disabled={
-            busy ||
-            (!connection.purchases_enabled &&
-              (!allowed ||
-                !connection.configured ||
-                !connection.current_import))
+            !connection.purchases_enabled &&
+            (!allowed || !connection.configured || !connection.current_import)
           }
           onClick={() => {
             if (lock.current) return;
@@ -162,21 +158,24 @@ export function PurchasingControl({
                 if (alive.current) setBusy(false);
               });
           }}
-        >
-          {busy
-            ? connection.purchases_enabled
+          variant="secondary"
+          busy={busy}
+          busyLabel={
+            connection.purchases_enabled
               ? t("purchasing.pausing", { defaultValue: "Pausing…" })
               : t("purchasing.enabling", { defaultValue: "Enabling…" })
-            : connection.purchases_enabled
-              ? t("purchasing.pauseNewPurchases", {
-                  defaultValue: "Pause new {{environment}} purchases",
-                  environment: environment,
-                })
-              : t("purchasing.enablePurchases", {
-                  defaultValue: "Enable {{environment}} purchases",
-                  environment: environment,
-                })}
-        </button>
+          }
+        >
+          {connection.purchases_enabled
+            ? t("purchasing.pauseNewPurchases", {
+                defaultValue: "Pause new {{environment}} purchases",
+                environment: environment,
+              })
+            : t("purchasing.enablePurchases", {
+                defaultValue: "Enable {{environment}} purchases",
+                environment: environment,
+              })}
+        </Button>
       )}
     </div>
   );

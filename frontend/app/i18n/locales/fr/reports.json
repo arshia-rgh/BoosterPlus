@@ -18,6 +18,7 @@
     "status": "Statut",
     "search": "Recherche",
     "apply": "Appliquer",
+    "applying": "Application…",
     "filtersHelp": "Les dates sont en UTC : la date « Du » est incluse, la date « Au » ne l’est pas. La recherche porte sur un nom, un alias, une action ou un identifiant d’enregistrement exact.",
     "chooseAReportThenApply": "Choisissez un rapport et ses filtres, puis cliquez sur Appliquer pour prévisualiser jusqu’à 100 enregistrements.",
     "reportPages": "Pages du rapport",

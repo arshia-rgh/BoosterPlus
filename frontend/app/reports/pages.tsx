@@ -12,7 +12,7 @@ import { useRecoverFocus } from "../ui/recover-focus";
 import { Icon } from "../ui/icon";
 import { CardHead, PageLead, Pill } from "../admin/staff-page";
 import { GameTag } from "../ui/primitives/surfaces";
-import { TableRegion } from "../ui/primitives";
+import { TableRegion, Button } from "../ui/primitives";
 import { formatDate } from "../ui/format";
 import { serviceLabel } from "../fulfillment/work-presentation";
 import { useRef, useState, type SubmitEvent } from "react";
@@ -376,16 +376,15 @@ export default function Reports() {
                   />
                 </fieldset>
                 {/* The page has no header action: previewing is its primary. */}
-                <button
+                <Button
                   type="submit"
                   className="btn"
-                  data-variant="primary"
                   disabled={busy === "download"}
-                  aria-disabled={busy === "preview" || undefined}
-                  aria-busy={busy === "preview" || undefined}
+                  busy={busy === "preview"}
+                  busyLabel={t("pages.applying", { defaultValue: "Applying…" })}
                 >
                   {t("pages.apply", { defaultValue: "Apply" })}
-                </button>
+                </Button>
               </div>
               <p className="staff-small staff-subtle">{filterHelp}</p>
             </fieldset>
@@ -582,27 +581,21 @@ export default function Reports() {
                 })}
               </Note>
             ) : (
-              <button
-                type="button"
+              <Button
                 className="btn report-download"
-                data-variant="primary"
-                aria-disabled={busy === "download" || undefined}
-                aria-busy={busy === "download" || undefined}
                 onClick={() => {
                   if (!busy) void download();
                 }}
+                busy={busy === "download"}
+                busyLabel={t("pages.preparing", { defaultValue: "Preparing…" })}
               >
-                {busy === "download" ? (
-                  t("pages.preparing", { defaultValue: "Preparing…" })
-                ) : (
-                  <>
-                    <Icon name="tray-arrow-down" size="sm" />
-                    {t("pages.downloadThisPageJson", {
-                      defaultValue: "Download this page (.json)",
-                    })}
-                  </>
-                )}
-              </button>
+                <>
+                  <Icon name="tray-arrow-down" size="sm" />
+                  {t("pages.downloadThisPageJson", {
+                    defaultValue: "Download this page (.json)",
+                  })}
+                </>
+              </Button>
             )}
           </section>
         )}

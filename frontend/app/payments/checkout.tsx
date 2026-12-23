@@ -710,18 +710,17 @@ function PayFromWallet({
           size="lg"
           disabled={blocked && !busy}
           busy={busy}
+          busyLabel={t("checkout.paying", { defaultValue: "Paying…" })}
           onClick={() => void pay()}
         >
           {submitted
             ? t("checkout.paymentRecorded", {
                 defaultValue: "Payment recorded",
               })
-            : busy
-              ? t("checkout.paying", { defaultValue: "Paying…" })
-              : t("checkout.payAmount", {
-                  defaultValue: "Pay {{amount}}",
-                  amount: total,
-                })}
+            : t("checkout.payAmount", {
+                defaultValue: "Pay {{amount}}",
+                amount: total,
+              })}
         </Action>
       </PayBar>
       <p className="op-small op-subtle">

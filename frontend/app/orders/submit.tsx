@@ -544,30 +544,31 @@ export default function SubmitOrder({
           {conflict && (
             <Action
               variant="secondary"
-              disabled={pending}
               onClick={() => void refreshPackage()}
+              busy={pending}
+              busyLabel={t("submit.checking", { defaultValue: "Checking…" })}
             >
-              {pending
-                ? t("submit.checking", { defaultValue: "Checking…" })
-                : t("submit.checkAgain", { defaultValue: "Check again" })}
+              {t("submit.checkAgain", { defaultValue: "Check again" })}
             </Action>
           )}
           <Action
             variant="primary"
-            disabled={pending || conflict}
+            disabled={conflict}
             onClick={() => void create()}
-          >
-            {pending && !conflict
-              ? variant
+            busy={pending && !conflict}
+            busyLabel={
+              variant
                 ? t("submit.placingOrder", { defaultValue: "Placing order…" })
                 : t("submit.sending", { defaultValue: "Sending…" })
-              : variant
-                ? t("submit.continueToPayment", {
-                    defaultValue: "Continue to payment",
-                  })
-                : t("submit.requestAQuote", {
-                    defaultValue: "Request a quote",
-                  })}
+            }
+          >
+            {variant
+              ? t("submit.continueToPayment", {
+                  defaultValue: "Continue to payment",
+                })
+              : t("submit.requestAQuote", {
+                  defaultValue: "Request a quote",
+                })}
           </Action>
         </>
       )}

@@ -329,7 +329,11 @@ it("lists the five account pages the Pro boards draw in the booster avatar menu"
   expect(
     within(menu)
       .getAllByRole("menuitem", { hidden: true })
-      .map((item) => [item.textContent, item.getAttribute("href")]),
+      .map((item) => [
+        // Sign out also holds its busy words, hidden until it works (#865).
+        (item.querySelector('[data-visible="true"]') ?? item).textContent,
+        item.getAttribute("href"),
+      ]),
   ).toEqual([
     ["Profile", "/booster/account/settings"],
     ["Security", "/booster/account/security"],

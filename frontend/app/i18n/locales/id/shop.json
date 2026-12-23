@@ -385,7 +385,7 @@
     "priceUpdatedAt": "Harga diperbarui <time/>",
     "priceUpdatedAutomatically": "Harga diperbarui otomatis pada <time/> ({{before}}<arrow/>{{after}}).",
     "products": "Produk",
-    "queueing": "Menambahkan ke antrean…",
+    "queueing": "Mengantrekan…",
     "recentUpdateCount": "Pembaruan otomatis terbaru · 7 hari terakhir ({{amount}})",
     "refreshHint": "Untuk mengubah harga tetap atau memperbarui produk: buka di katalog pemasok, simpan perubahan, pilih Perbarui draf dari pengaturan pemasok, lalu terbitkan draf baru.",
     "reloadAlerts": "Muat ulang peringatan",
