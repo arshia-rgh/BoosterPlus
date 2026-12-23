@@ -99,6 +99,17 @@ test("fresh quote, keyboard validation and uncertain reservation retain one requ
   });
   for (const width of [1440, 768, 320]) {
     await page.setViewportSize({ width, height: 1000 });
+    // The steps keep the column's gap to their form inside its wrapper (#858).
+    expect(
+      await page.locator(".shop-order-form").evaluate((form) => {
+        const steps = form.querySelector(".purchase-stepper");
+        const next = form.querySelector(".shop-step-card:not([hidden])");
+        return Math.round(
+          (next?.getBoundingClientRect().top ?? 0) -
+            (steps?.getBoundingClientRect().bottom ?? 0),
+        );
+      }),
+    ).toBe(18);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -185,7 +196,7 @@ test("expiry blocks payment and session loss clears private values and late rese
     window.finishNexusRequest();
   });
   await expect(
-    page.getByRole("link", { name: "Sign in to order" }),
+    page.getByRole("link", { name: "Sign in to recover your request" }),
   ).toBeVisible();
   await expect(page.getByLabel("Game password")).toHaveCount(0);
   await expect(page).toHaveURL(/\/games\/example\/shop\/synthetic-product/);

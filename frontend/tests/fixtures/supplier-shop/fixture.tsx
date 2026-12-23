@@ -241,6 +241,9 @@ window.fetch = async (input, init) => {
       headers: { "Content-Type": "application/json" },
     });
   if (path.endsWith("/session")) return send(session);
+  // The saved-order lookup of an interrupted checkout (#858): none here.
+  if (path.startsWith("/api/v1/me/order-requests/"))
+    return send({ order_id: "" });
   if (path.endsWith("/shop/manual-product/price")) {
     if (stage === "manual-expiry" && manualSaleExpired && failNextPriceRead) {
       failNextPriceRead = false;

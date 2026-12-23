@@ -282,6 +282,27 @@ it("retains bounded shop options after sign-in without recipient data", () => {
   expect(portalReturn("/games/mlbb/shop/item?quantity=101", "customer")).toBe(
     "/games/mlbb/shop/item",
   );
+  // An interrupted request's reference (#858), and nothing that is not one.
+  const request = "11111111-1111-4111-8111-111111111111";
+  expect(
+    portalReturn(
+      `/games/mlbb/shop/item?request=${request}&coupon=SAVE&step=review&player_id=private`,
+      "customer",
+    ),
+  ).toBe(`/games/mlbb/shop/item?request=${request}`);
+  for (const bad of [
+    "../bad",
+    request.toUpperCase().replace("-4", "-1"),
+    request + "0",
+    "11111111-1111-1111-8111-111111111111",
+  ])
+    expect(
+      portalReturn(`/games/mlbb/shop/item?request=${bad}`, "customer"),
+    ).toBe("/games/mlbb/shop/item");
+  for (const path of ["/games/mlbb/shop", "/shop", "/orders"])
+    expect(
+      portalReturn(`${path}?request=${request}`, "customer") ?? "",
+    ).not.toContain(request);
 });
 
 it.each(["admin", "booster"] as const)(

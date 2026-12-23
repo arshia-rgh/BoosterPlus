@@ -1089,5 +1089,11 @@
     "detail": "Détail",
     "value": "Valeur",
     "whatHappensNext": "La suite"
+  },
+  "savedRequest": {
+    "saved": "Votre commande conserve ses choix initiaux. Ouvrez-la pour voir son statut.",
+    "notFound": "Nous n’avons pas encore trouvé de commande enregistrée. Si un autre onglet est encore en train de l’envoyer, vérifiez d’abord à nouveau. Sinon, choisissez à nouveau vos options ci-dessous.",
+    "signedOut": "Connectez-vous pour récupérer une commande enregistrée. Les informations de livraison et votre acceptation n’ont pas été enregistrées.",
+    "checkFailed": "Nous n’avons pas pu vérifier si votre demande a été enregistrée. Vérifiez à nouveau avant de commander."
   }
 }
