@@ -491,7 +491,6 @@
   .configuration-actions .button[aria-disabled="true"],
   .selection-bar-continue[aria-disabled="true"],
   .selection-card-continue[aria-disabled="true"] {
-    --btn-bg: transparent;
     border: 1px solid var(--line-control);
     background: transparent;
     color: var(--text-muted);

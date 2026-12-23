@@ -127,22 +127,14 @@
      (experience.css, admin.css) drew it as an outline, so the fill is set
      here in features, which wins over legacy. */
   .mfa-enable .ui-button[type="submit"] {
+    --btn-bg: var(--action);
+    --btn-fg: var(--on-action);
+    --btn-hover-bg: var(--action-hover);
+    --btn-hover-fg: var(--on-action);
+    --btn-press-bg: var(--btn-hover-bg);
     inline-size: 100%;
     min-block-size: var(--space-12);
     border-color: transparent;
-  }
-  /* Busy or disabled keeps the primitives' surface-2 look, so both halves
-     of the busy ring show (#637). */
-  .mfa-enable
-    .ui-button[type="submit"]:where(:not(:disabled, [aria-disabled="true"])) {
-    background: var(--action);
-    color: var(--on-action);
-  }
-  @media (hover: hover) {
-    .mfa-enable
-      [type="submit"]:hover:where(:not(:disabled, [aria-disabled="true"])) {
-      background: var(--action-hover);
-    }
   }
   /* Not ready (fewer than six digits): still pressable, a jade tint with
      the normal label (about 5.3:1) instead of 45 % opacity (about 3:1). */
