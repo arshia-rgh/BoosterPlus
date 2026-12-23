@@ -161,7 +161,7 @@ it("retains visited ordinary drafts while unmounting payment instructions and ke
   ).not.toBeInTheDocument();
 });
 
-it("keeps the active section visible when an earlier link resizes, without moving focus or vertical scroll", async () => {
+it("keeps the active section visible when an earlier link resizes, without moving focus or vertical scroll", () => {
   const observed = new Set<Element>();
   let notifyResize: (target: Element) => void = () => {
     throw new Error("Resize observer is not installed");
@@ -183,17 +183,6 @@ it("keeps the active section visible when an earlier link resizes, without movin
       disconnect = disconnect;
     },
   );
-  const fontDescriptor = Object.getOwnPropertyDescriptor(document, "fonts");
-  let finishFonts: () => void = () => {
-    throw new Error("Font readiness callback is not installed");
-  };
-  const fontsReady = new Promise<void>((resolve) => {
-    finishFonts = resolve;
-  });
-  Object.defineProperty(document, "fonts", {
-    configurable: true,
-    value: { ready: fontsReady },
-  });
   try {
     const view = render(
       <MemoryRouter initialEntries={["/admin/orders/PL-1042?section=payment"]}>
@@ -230,13 +219,15 @@ it("keeps the active section visible when an earlier link resizes, without movin
         new DOMRect(100 + earlierWidth - navigation.scrollLeft, 50, 140, 44),
     );
     navigation.scrollTop = 37;
+    navigation.scrollLeft = 0;
     draft.focus();
     notifyResize(navigation);
-    expect(navigation.scrollLeft).toBe(20);
+    // Already clear of both fades.
+    expect(navigation.scrollLeft).toBe(0);
     // Only the preceding link resized. The navigation and active link sizes stay fixed.
     earlierWidth = 400;
     notifyResize(previousLink);
-    expect(navigation.scrollLeft).toBe(320);
+    expect(navigation.scrollLeft).toBe(280);
     const frame = navigation.getBoundingClientRect();
     const selected = activeLink.getBoundingClientRect();
     expect(selected.left).toBeGreaterThanOrEqual(frame.left);
@@ -247,16 +238,9 @@ it("keeps the active section visible when an earlier link resizes, without movin
     expect(navigation.scrollTop).toBe(37);
     view.unmount();
     expect(disconnect).toHaveBeenCalledOnce();
-    earlierWidth = 900;
-    finishFonts();
-    await fontsReady;
-    expect(navigation.scrollLeft).toBe(320);
   } finally {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
-    if (fontDescriptor)
-      Object.defineProperty(document, "fonts", fontDescriptor);
-    else Reflect.deleteProperty(document, "fonts");
   }
 });
 
@@ -320,13 +304,15 @@ it("brings a focused tab fully into view in a scrolling row (round 12, L6)", () 
   );
   const nav = screen.getByRole("navigation", { name: "Order sections" });
   const tab = screen.getByRole("link", { name: "Progress & sessions" });
-  const scroll = vi.fn();
-  tab.scrollIntoView = scroll;
-  // A row that fits leaves the page alone.
-  fireEvent.focus(tab);
-  expect(scroll).not.toHaveBeenCalled();
-  Object.defineProperty(nav, "scrollWidth", { configurable: true, value: 552 });
-  Object.defineProperty(nav, "clientWidth", { configurable: true, value: 358 });
-  fireEvent.focus(tab);
-  expect(scroll).toHaveBeenCalledWith({ block: "nearest", inline: "nearest" });
+  vi.spyOn(tab, "matches").mockReturnValue(true);
+  nav.getBoundingClientRect = () => new DOMRect(0, 0, 358, 48);
+  tab.getBoundingClientRect = () => new DOMRect(192, 0, 100, 48);
+  // A tab already clear of the fades leaves the row alone.
+  nav.scrollLeft = 0;
+  fireEvent.focusIn(tab);
+  expect(nav.scrollLeft).toBe(0);
+  tab.getBoundingClientRect = () => new DOMRect(392, 0, 160, 48);
+  fireEvent.focusIn(tab);
+  // 552 - (358 - 40 px of fade) = 234.
+  expect(nav.scrollLeft).toBe(234);
 });

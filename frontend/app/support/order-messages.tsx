@@ -12,6 +12,7 @@ import { conversationSchema, orderConversationRequest } from "./model";
 import Thread from "./thread";
 import { deliverySchema } from "../shop/model";
 import { CountBadge } from "../ui/primitives/surfaces";
+import { tabRow } from "../ui/primitives/tabs";
 function ShopProofThread({
   id,
   conversationID,
@@ -346,6 +347,7 @@ export default function OrderMessages({
       </h2>
       {allowed && (
         <nav
+          ref={tabRow}
           aria-label={t("orderMessages.orderConversationAudience", {
             defaultValue: "Order conversation audience",
           })}

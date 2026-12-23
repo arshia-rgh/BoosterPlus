@@ -10,6 +10,7 @@ import {
   useDocumentTitle,
   useOwnPageHeading,
 } from "./page-header";
+import { tabRow } from "./primitives/tabs";
 import { readSection, sectionLocation } from "./record-section";
 
 export interface RecordSection {
@@ -121,43 +122,6 @@ export function RecordShell({
   const [visited, setVisited] = useState([active]);
   if (!visited.includes(active)) setVisited([...visited, active]);
   const content = useRef<HTMLDivElement>(null);
-  const sectionNavigation = useRef<HTMLElement>(null);
-  // DESIGN §6.5: the current tab is scrolled into view on load in every
-  // record, sticky or not.
-  useEffect(() => {
-    const navigation = sectionNavigation.current;
-    const selectedLink =
-      navigation?.querySelector<HTMLElement>("[aria-current]");
-    if (!navigation || !selectedLink) return;
-    let mounted = true;
-    const center = () => {
-      if (!mounted) return;
-      const frame = navigation.getBoundingClientRect();
-      const link = selectedLink.getBoundingClientRect();
-      navigation.scrollLeft +=
-        link.left - frame.left - (frame.width - link.width) / 2;
-    };
-    center();
-    if ("fonts" in document) void document.fonts.ready.then(center);
-    const observer =
-      typeof ResizeObserver === "undefined"
-        ? undefined
-        : new ResizeObserver(center);
-    observer?.observe(navigation);
-    // Earlier links can move the active link without changing its own width.
-    for (const link of navigation.children) observer?.observe(link);
-    // A locale switch can reverse layout without changing the active section.
-    const directionObserver = new MutationObserver(center);
-    directionObserver.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["dir"],
-    });
-    return () => {
-      mounted = false;
-      observer?.disconnect();
-      directionObserver.disconnect();
-    };
-  }, [active, stickyStatus]);
   const previous = useRef(active);
   useEffect(() => {
     if (previous.current !== active) {
@@ -222,24 +186,12 @@ export function RecordShell({
           </p>
         )}
         <nav
-          ref={sectionNavigation}
+          ref={tabRow}
           className="record-sections"
           aria-label={t("ui:recordShell.sections", {
             defaultValue: "{{title}} sections",
             title,
           })}
-          // Round 12 (L6): a tab reached by keyboard in a scrolling row is
-          // brought fully into view (the row's scroll-padding leaves room
-          // for its ring), not left half off the edge until the next Tab.
-          onFocus={(event) => {
-            const tab = event.target;
-            if (
-              tab !== event.currentTarget &&
-              typeof tab.scrollIntoView === "function" &&
-              event.currentTarget.scrollWidth > event.currentTarget.clientWidth
-            )
-              tab.scrollIntoView({ block: "nearest", inline: "nearest" });
-          }}
         >
           {sections.map((section) => {
             return (

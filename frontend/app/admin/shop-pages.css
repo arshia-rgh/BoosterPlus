@@ -44,13 +44,11 @@
     margin: 0;
   }
   /* AdmShopOrders: the board's tight tabs fit all ten views at 1440. They
-     wrap rather than scroll there, so a longer language never hides a tab
-     behind a row that no longer fades. */
+     wrap rather than scroll there, so a longer language never hides a
+     tab. */
   @media (min-width: 1440px) {
     .shop-queue-card .staff-tabs {
       flex-wrap: wrap;
-      padding-inline-end: 0;
-      mask-image: none;
     }
     .shop-queue-card .staff-tab {
       padding-inline: var(--space-2);

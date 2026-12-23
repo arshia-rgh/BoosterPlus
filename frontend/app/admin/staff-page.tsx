@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../i18n/provider";
 import {
@@ -9,7 +9,7 @@ import {
 } from "../portal-router";
 import { usePageHeaderActions, usePageHeaderAfter } from "../ui/page-header";
 import { usePageLinks } from "../ui/data-table";
-import { revealInRow } from "../ui/primitives/tabs";
+import { tabRow } from "../ui/primitives/tabs";
 import { Select, Text } from "../catalog/controls";
 import { Icon, type IconName } from "../ui/icon";
 import type { ListTone } from "../ui/list-rows";
@@ -344,15 +344,8 @@ export function ViewTabs({
   label: string;
   items: { to: string; label: string; current: boolean; extra?: ReactNode }[];
 }) {
-  const row = useRef<HTMLElement>(null);
-  const current = items.findIndex((item) => item.current);
-  useEffect(() => {
-    const element = row.current;
-    const tab = element?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (element && tab) revealInRow(element, tab);
-  }, [current]);
   return (
-    <nav ref={row} className="staff-tabs" aria-label={label}>
+    <nav ref={tabRow} className="staff-tabs" aria-label={label}>
       {items.map((item) => (
         <Link
           key={item.to}

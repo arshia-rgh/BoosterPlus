@@ -45,7 +45,7 @@ function box(left: number, right: number) {
   return { left, right, top: 0, bottom: 48, width: right - left } as DOMRect;
 }
 
-it("scrolls a tab row, never the page, so the selected tab clears the end fade", () => {
+it("scrolls a tab row, never the page, so the selected tab clears both fades", () => {
   const row = document.createElement("div");
   const tab = document.createElement("button");
   row.append(tab);
@@ -55,15 +55,19 @@ it("scrolls a tab row, never the page, so the selected tab clears the end fade",
   tab.getBoundingClientRect = () => box(350, 420);
   revealInRow(row, tab);
   expect(row.scrollLeft).toBe(60);
-  // Before the start: scrolled back by the overlap.
+  // Before the start: scrolled back until 40 px of fade remain before it.
   row.scrollLeft = 100;
   tab.getBoundingClientRect = () => box(-30, 40);
   revealInRow(row, tab);
-  expect(row.scrollLeft).toBe(70);
+  expect(row.scrollLeft).toBe(30);
   // In view: unchanged.
   tab.getBoundingClientRect = () => box(100, 200);
   revealInRow(row, tab);
-  expect(row.scrollLeft).toBe(70);
+  expect(row.scrollLeft).toBe(30);
+  // Wider than the clear space: its start shows, not its end.
+  tab.getBoundingClientRect = () => box(60, 500);
+  revealInRow(row, tab);
+  expect(row.scrollLeft).toBe(50);
   row.remove();
 });
 

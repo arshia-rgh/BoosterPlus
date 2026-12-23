@@ -25,12 +25,6 @@
     color: var(--text);
     font-weight: 600;
   }
-  @media (min-width: 768px) {
-    .settings-tabs {
-      padding-inline-end: 0;
-      mask-image: none;
-    }
-  }
 
   /* Cards: a 20 px title, then rows 16 px apart. */
   .settings-card h2 {
