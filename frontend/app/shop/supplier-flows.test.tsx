@@ -10,7 +10,7 @@ import {
 import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { APIError, post } from "../identity/api";
+import { APIError, get, post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { SupplierPurchase } from "./supplier-purchase";
 import {
@@ -27,6 +27,7 @@ import {
 import { anotherPersonSignedIn } from "../../tests/another-person";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
+  get: vi.fn(),
   post: vi.fn(),
 }));
 vi.mock("../orders/resource", () => ({ useResource: vi.fn() }));
@@ -47,6 +48,7 @@ function mount(kind: "purchase" | "delivery" = "purchase", admin = false) {
         unavailable={false}
         crumbs={null}
         problem={null}
+        startNew={() => {}}
       />
     ) : (
       <SupplierDelivery data={delivery} admin={admin} refresh={reload} />
@@ -124,6 +126,12 @@ beforeEach(() => {
     reload,
   }));
   vi.mocked(post).mockResolvedValue(quote());
+  // A refused confirmation looks for a saved order first (#858): none here.
+  vi.mocked(get).mockImplementation((path) =>
+    Promise.resolve(
+      path === "/auth/session" ? customerSession : { order_id: "" },
+    ),
+  );
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -208,9 +216,14 @@ it("names a conflicting reservation and asks for a fresh review with consent res
   await review();
   fireEvent.click(screen.getByRole("checkbox"));
   fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
-  expect(
-    await screen.findByText(/We couldn’t confirm your order yet\./),
-  ).toBeVisible();
+  const refusal = await screen.findByText(
+    /We couldn’t confirm your order yet\./,
+  );
+  // Once no saved order was found, the reason has the focus (#858).
+  await waitFor(() => {
+    expect(refusal.parentElement).toHaveFocus();
+  });
+  expect(refusal).toBeVisible();
   expect(screen.queryByText("Quote changed upstream.")).not.toBeInTheDocument();
   expect(
     screen.queryByRole("heading", { name: "Review your purchase" }),

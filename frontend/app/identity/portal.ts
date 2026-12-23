@@ -121,10 +121,14 @@ export function portalReturn(
 
     if (
       portal === "customer" &&
-      /^\/games\/[^/]+\/(boosting|services|packages)\/[^/]+$/.test(path)
+      /^\/games\/[^/]+\/(boosting|services|packages|shop)\/[^/]+$/.test(path)
     ) {
       const coupon = url.searchParams.get("coupon");
-      if (coupon && /^[a-zA-Z0-9_-]{1,40}$/.test(coupon))
+      if (
+        !/\/shop\/[^/]+$/.test(path) &&
+        coupon &&
+        /^[a-zA-Z0-9_-]{1,40}$/.test(coupon)
+      )
         params.set("coupon", coupon);
       if (
         /\/(boosting|services)\//.test(path) &&

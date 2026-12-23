@@ -12,13 +12,22 @@ import { ShopTerms } from "./shop-terms";
 import { maskedRecipient } from "./recipient-summary";
 import { namedByItem } from "../orders/purchase-review-dialog";
 import { PublishedPrice } from "./published-price";
+import { requestReference } from "../orders/request-recovery";
+import { useSavedRequest } from "./saved-request";
 import { SupplierPurchase } from "./supplier-purchase";
 import { instantDeliveryLabel, productDeliveryLabel } from "./delivery-method";
 import { Loading } from "../ui/loading";
 import { ShopItemArt } from "./artwork";
 import { RegionBadge } from "./region-badge";
 import { TitleText } from "../ui/title-text";
-import { Suspense, useEffect, useState, useRef, type ReactNode } from "react";
+import {
+  Suspense,
+  useEffectEvent,
+  useEffect,
+  useState,
+  useRef,
+  type ReactNode,
+} from "react";
 import type { ShopSeed } from "./loaders.server";
 import {
   Link,
@@ -35,7 +44,13 @@ import {
 import type { Release } from "../catalog/model";
 import { serviceAvailable } from "../catalog/public-discovery";
 import { Action, ErrorNotice, Text } from "../catalog/controls";
-import { APIError, errorMessage, post, sessionSchema } from "../identity/api";
+import {
+  APIError,
+  errorMessage,
+  holdPeople,
+  post,
+  sessionSchema,
+} from "../identity/api";
 import { SwitchedNotice, useShownUser } from "../identity/shown-user";
 import { useResource, type ResourceSeed } from "../orders/resource";
 import { NumberStepper } from "../ui/number-stepper";
@@ -665,6 +680,35 @@ function ShopProduct({
     initial,
   );
   const [saved, setSaved] = useState<PublicProduct | null>(null);
+  // "Start a separate new request" (#858) mounts the form empty, once the
+  // address no longer names the saved one.
+  const navigate = useNavigate();
+  const reference = requestReference(useSearchParams()[0]);
+  const [leaving, setLeaving] = useState(false);
+  const [fresh, setFresh] = useState(0);
+  if (leaving && !reference) {
+    setLeaving(false);
+    setFresh(fresh + 1);
+  }
+  const startNew = () => {
+    setLeaving(true);
+    void navigate(
+      { search: "" },
+      {
+        state: location.state,
+        replace: true,
+        preventScrollReset: true,
+        // As in useSavedRequest's keep().
+        defaultShouldRevalidate: false,
+      },
+    );
+  };
+  useEffect(() => {
+    if (fresh)
+      document
+        .querySelector<HTMLElement>(".shop-order-form .shop-step-card h2")
+        ?.focus();
+  }, [fresh]);
   if (resource.data && resource.data !== saved) setSaved(resource.data);
   const product = saved?.id === id ? saved : null;
   const crumbs = (
@@ -712,7 +756,8 @@ function ShopProduct({
         </div>
       ) : product.definition.supplier ? (
         <SupplierPurchase
-          key={product.id}
+          key={`${product.id}-${String(fresh)}`}
+          startNew={startNew}
           product={product}
           crumbs={crumbs}
           problem={problem}
@@ -720,7 +765,8 @@ function ShopProduct({
         />
       ) : (
         <ProductFlow
-          key={product.id}
+          key={`${product.id}-${String(fresh)}`}
+          startNew={startNew}
           product={product}
           crumbs={crumbs}
           problem={problem}
@@ -777,7 +823,10 @@ function ProductFlow({
   problem,
   reload,
   unavailable,
+  startNew,
 }: {
+  /** Mounts this form again, empty. */
+  startNew: () => void;
   crumbs: ReactNode;
   /** The product's own reload error and retry. */
   problem: ReactNode;
@@ -808,12 +857,6 @@ function ProductFlow({
   const [error, setError] = useState<unknown>(null);
   const failurePanel = useRef<HTMLElement>(null);
   const focusFailure = useRef(false);
-  useEffect(() => {
-    if (!busy && error && focusFailure.current) {
-      focusFailure.current = false;
-      focusValidationTarget(failurePanel.current);
-    }
-  }, [busy, error]);
   const [recipientIssues, setRecipientIssues] = useState<FieldIssue[]>([]);
   const validation = useFormValidation(
     recipientIssues,
@@ -849,6 +892,39 @@ function ProductFlow({
     terms_version: string;
   };
   const [pending, setPending] = useState<Reservation | null>(null);
+  const refreshSession = session.reload;
+  const forget = () => {
+    setRecipient({});
+    setRecipientIssues([]);
+    setAcceptedReview("");
+    setStep("options");
+    setIdentity(null);
+    setPending(null);
+    setError(null);
+    epoch.current++;
+    refreshSession();
+  };
+  const request = useSavedRequest({
+    held: !!pending,
+    refused: !!error,
+    user: session.data ? (session.data.user?.id ?? "") : undefined,
+    forget,
+    startNew,
+  });
+  // The order holds its own details; none stay behind its card.
+  if (request.saved && (step !== "options" || Object.keys(recipient).length)) {
+    setStep("options");
+    setRecipient({});
+    setRecipientIssues([]);
+    setAcceptedReview("");
+  }
+  useEffect(() => {
+    // A refusal shows once the saved order has been looked for (#858).
+    if (!busy && !request.waiting && error && focusFailure.current) {
+      focusFailure.current = false;
+      focusValidationTarget(failurePanel.current);
+    }
+  }, [busy, request.waiting, error]);
   const [release, setRelease] = useState(product.release_id);
   const [changedTerms, setChangedTerms] = useState(false);
   const conflict =
@@ -886,25 +962,15 @@ function ProductFlow({
       window.removeEventListener("beforeunload", prevent);
     };
   }, [recipient, busy]);
-  const refreshSession = session.reload;
+  const changed = useEffectEvent((event: Event) => {
+    if (sessionEventMatches(event, "customer")) forget();
+  });
   useEffect(() => {
-    const changed = (event: Event) => {
-      if (sessionEventMatches(event, "customer")) {
-        setRecipient({});
-        setRecipientIssues([]);
-        setAcceptedReview("");
-        setStep("options");
-        setIdentity(null);
-        setPending(null);
-        epoch.current++;
-        refreshSession();
-      }
-    };
     window.addEventListener("boosterplus:session-changed", changed);
     return () => {
       window.removeEventListener("boosterplus:session-changed", changed);
     };
-  }, [refreshSession]);
+  }, []);
   const stock =
     Object.entries(product.available).find(
       ([name]) => name === variantKey,
@@ -1031,8 +1097,13 @@ function ProductFlow({
     setQuantityInput(nextQuantity);
     setAcceptedReview("");
     setKey(crypto.randomUUID());
+    const reference = requestReference(params);
     setParams(
-      { variant: nextVariant, quantity: nextQuantity },
+      {
+        variant: nextVariant,
+        quantity: nextQuantity,
+        ...(reference && { request: reference }),
+      },
       { replace: true, preventScrollReset: true },
     );
   }
@@ -1072,8 +1143,8 @@ function ProductFlow({
         return;
       }
     }
-    const request = pending ?? {
-      request_key: key,
+    const reservation = pending ?? {
+      request_key: request.reference || key,
       release_id: product.release_id,
       variant: variant?.key ?? "",
       quantity,
@@ -1085,19 +1156,26 @@ function ProductFlow({
       terms_version: session.data.terms_version,
     };
     const generation = epoch.current;
-    setPending(request);
+    setPending(reservation);
+    // Keeping the reference waits before the send: the order stays bound to the
+    // person who pressed the button (#862).
+    const release = holdPeople("customer");
     lock.current = true;
     setBusy(true);
     setError(null);
     try {
+      // Kept first: post() stops when the address changes while it reads the
+      // session.
+      await request.keep(reservation.request_key, session.data.user?.id ?? "");
+      if (generation !== epoch.current) return;
       const order = await post(
         `/games/${product.game_slug}/shop/${product.id}/reserve`,
-        request,
+        reservation,
         deliverySchema,
       );
       if (generation !== epoch.current) return;
+      // Still pending: the saved request's card stays away while Payment opens.
       setRecipient({});
-      setPending(null);
       // 03 §3.1, round 8 (F8): the Payment path itself, with the state
       // that moves focus to its heading (checkout.tsx). The leave guard
       // lets exactly this committed path through.
@@ -1117,6 +1195,7 @@ function ProductFlow({
       setError(cause);
       focusFailure.current = true;
     } finally {
+      release();
       lock.current = false;
       setBusy(false);
     }
@@ -1207,11 +1286,58 @@ function ProductFlow({
     .filter(Boolean)
     .join(" · ");
   const recipientFields = product.definition.recipient;
+  // While the form waits out of sight, this question still shows.
+  const leaving = blocker.state === "blocked" && (
+    <section className="shop-leave" role="alert" ref={leave} tabIndex={-1}>
+      <h3>
+        {t("public.keepThisPurchaseDraft", {
+          defaultValue: "Keep this purchase draft?",
+        })}
+      </h3>
+      <p>
+        {t("public.leavingClearsPrivateRecipientDetails", {
+          defaultValue: "Leaving clears private recipient details.",
+        })}
+      </p>
+      <div className="shop-actions">
+        <Action
+          onClick={() => {
+            blocker.reset();
+          }}
+        >
+          {t("public.stayWithPurchase", {
+            defaultValue: "Stay with purchase",
+          })}
+        </Action>
+        <Action
+          variant="destructive"
+          disabled={busy}
+          onClick={() => {
+            blocker.proceed();
+          }}
+        >
+          {t("public.discardDraftAndLeave", {
+            defaultValue: "Discard draft and leave",
+          })}
+        </Action>
+      </div>
+    </section>
+  );
   return (
     <FieldValidation value={validation}>
-      <ShopDetailIntro product={product} crumbs={crumbs}>
-        {problem}
-        <SwitchedNotice refusal={switched} />
+      <ShopDetailIntro
+        product={product}
+        crumbs={crumbs}
+        before={
+          <>
+            {problem}
+            <SwitchedNotice refusal={switched} />
+            {request.waiting && leaving}
+            {request.card}
+          </>
+        }
+        waiting={request.waiting}
+      >
         <ShopSteps
           current={
             step === "options"
@@ -1232,47 +1358,7 @@ function ProductFlow({
             })}
           </p>
         )}
-        {blocker.state === "blocked" && (
-          <section
-            className="shop-leave"
-            role="alert"
-            ref={leave}
-            tabIndex={-1}
-          >
-            <h3>
-              {t("public.keepThisPurchaseDraft", {
-                defaultValue: "Keep this purchase draft?",
-              })}
-            </h3>
-            <p>
-              {t("public.leavingClearsPrivateRecipientDetails", {
-                defaultValue: "Leaving clears private recipient details.",
-              })}
-            </p>
-            <div className="shop-actions">
-              <Action
-                onClick={() => {
-                  blocker.reset();
-                }}
-              >
-                {t("public.stayWithPurchase", {
-                  defaultValue: "Stay with purchase",
-                })}
-              </Action>
-              <Action
-                variant="destructive"
-                disabled={busy}
-                onClick={() => {
-                  blocker.proceed();
-                }}
-              >
-                {t("public.discardDraftAndLeave", {
-                  defaultValue: "Discard draft and leave",
-                })}
-              </Action>
-            </div>
-          </section>
-        )}
+        {!request.waiting && leaving}
         <fieldset
           id="shop-purchase-form"
           className="shop-step-card"
@@ -1654,7 +1740,14 @@ function ProductFlow({
                 <Action
                   variant="primary"
                   size="lg"
-                  disabled={!valid || !signedIn || !quoted || locked}
+                  // A saved order whose Payment page was interrupted can be
+                  // opened again: the same request returns it.
+                  disabled={
+                    !signedIn ||
+                    (pending
+                      ? busy || session.loading || !!session.error
+                      : !valid || !quoted || locked)
+                  }
                   onClick={() => void reserve()}
                 >
                   {busy

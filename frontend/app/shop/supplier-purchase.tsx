@@ -27,7 +27,13 @@ import {
 } from "react";
 import { Link, useBlocker, useNavigate } from "../portal-router";
 import { Action, ErrorNotice, Select, Text } from "../catalog/controls";
-import { APIError, errorMessage, post, sessionSchema } from "../identity/api";
+import {
+  APIError,
+  errorMessage,
+  holdPeople,
+  post,
+  sessionSchema,
+} from "../identity/api";
 import { SwitchedNotice, useShownUser } from "../identity/shown-user";
 import { Icon } from "../ui/icon";
 import { sessionEventMatches } from "../identity/portal";
@@ -41,6 +47,8 @@ import {
   type SupplierQuote,
 } from "../suppliers/contracts";
 import { deliverySchema, type PublicProduct } from "./model";
+import { useSavedRequest } from "./saved-request";
+import { focusValidationTarget } from "../ui/form-validation";
 
 type Acceptance = {
   request_key: string;
@@ -56,7 +64,10 @@ export function SupplierPurchase({
   unavailable,
   crumbs,
   problem,
+  startNew,
 }: {
+  /** Mounts this form again, empty. */
+  startNew: () => void;
   product: PublicProduct;
   unavailable: boolean;
   crumbs: ReactNode;
@@ -77,7 +88,9 @@ export function SupplierPurchase({
     [consentMissing, setConsentMissing] = useState<APIError | null>(null),
     [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null),
-    [pending, setPending] = useState<Acceptance | null>(null);
+    [pending, setPending] = useState<Acceptance | null>(null),
+    // Its order is saved; only opening Payment is left.
+    [placed, setPlaced] = useState(false);
   // A failed price check, shown beside Review order (not the field summary).
   const [quoteError, setQuoteError] = useState<unknown>(null);
   const [now, setNow] = useState(Date.now),
@@ -93,6 +106,43 @@ export function SupplierPurchase({
   const [notice, setNotice] = useState<Message>("");
   const [step, setStep] = useState<"options" | "delivery">("options"),
     [quantityError, setQuantityError] = useState("");
+  const invalidate = useCallback(() => {
+    epoch.current++;
+    lock.current = false;
+  }, []);
+  const clear = useCallback(() => {
+    invalidate();
+    setRecipient({});
+    setQuote(null);
+    setAccepted(false);
+    setPending(null);
+    setError(null);
+    setBusy(false);
+    // As the own-stock flow: back to Options, where sign-in is offered.
+    setStep("options");
+  }, [invalidate]);
+  const reloadSession = session.reload;
+  const forget = useCallback(() => {
+    clear();
+    setLost(true);
+    reloadSession();
+  }, [clear, reloadSession]);
+  const request = useSavedRequest({
+    held: !!pending,
+    refused: !!error,
+    user: session.data ? (session.data.user?.id ?? "") : undefined,
+    forget,
+    startNew,
+  });
+  const refusal = useRef<HTMLDivElement>(null),
+    focusRefusal = useRef(false);
+  useEffect(() => {
+    // A refusal shows once the saved order has been looked for (#858).
+    if (!busy && !request.waiting && error && focusRefusal.current) {
+      focusRefusal.current = false;
+      focusValidationTarget(refusal.current);
+    }
+  }, [busy, request.waiting, error]);
   const shownStep = quote ? "review" : step;
   const previousStep = useRef(shownStep);
   useEffect(() => {
@@ -101,7 +151,7 @@ export function SupplierPurchase({
     if (previousStep.current === shownStep) return;
     previousStep.current = shownStep;
     // By id: the delivery heading stays mounted (hidden) under the review.
-    if (!editing.current)
+    if (!editing.current && !request.waiting)
       document
         .getElementById(
           shownStep === "review"
@@ -109,7 +159,7 @@ export function SupplierPurchase({
             : `supplier-step-${shownStep}`,
         )
         ?.focus();
-  }, [shownStep]);
+  }, [shownStep, request.waiting]);
   if (product.release_id !== currentProduct.release_id && !pending) {
     setProduct(currentProduct);
     setRecipient({});
@@ -133,14 +183,18 @@ export function SupplierPurchase({
       ),
     );
   }
-  const invalidate = useCallback(() => {
-    epoch.current++;
-    lock.current = false;
-  }, []);
+  // The order holds its own details; none stay behind its card.
+  if (request.saved && (quote || Object.keys(recipient).length)) {
+    setRecipient({});
+    setQuote(null);
+    setAccepted(false);
+    setStep("options");
+  }
   useLayoutEffect(() => {
     invalidate();
   }, [product.release_id, invalidate]);
-  const hasDraft = Object.values(recipient).some(Boolean) || !!pending || busy;
+  const hasDraft =
+    Object.values(recipient).some(Boolean) || (!!pending && !placed) || busy;
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       hasDraft &&
@@ -163,18 +217,7 @@ export function SupplierPurchase({
   const identity = session.data?.user?.id ?? "";
   const switched = useShownUser("customer", identity);
   const activeIdentity = useRef(identity);
-  const reloadSession = session.reload;
   useEffect(() => {
-    const clear = () => {
-      invalidate();
-      setRecipient({});
-      setQuote(null);
-      setAccepted(false);
-      setPending(null);
-      setBusy(false);
-      // As the own-stock flow: back to Options, where sign-in is offered.
-      setStep("options");
-    };
     if (
       activeIdentity.current !== identity ||
       session.error ||
@@ -184,11 +227,7 @@ export function SupplierPurchase({
       clear();
     }
     const changed = (event: Event) => {
-      if (sessionEventMatches(event, "customer")) {
-        clear();
-        setLost(true);
-        reloadSession();
-      }
+      if (sessionEventMatches(event, "customer")) forget();
     };
     window.addEventListener("boosterplus:session-changed", changed);
     return () => {
@@ -197,7 +236,8 @@ export function SupplierPurchase({
     };
   }, [
     identity,
-    reloadSession,
+    clear,
+    forget,
     session.error,
     session.data?.mfa_required,
     invalidate,
@@ -367,8 +407,8 @@ export function SupplierPurchase({
       return;
     }
     setConsentMissing(null);
-    const request = pending ?? {
-      request_key: crypto.randomUUID(),
+    const reservation = pending ?? {
+      request_key: request.reference || crypto.randomUUID(),
       quote_id: quote?.id ?? "",
       expected_amount: quote?.amount_minor ?? "",
       terms_version: session.data?.terms_version ?? "",
@@ -376,19 +416,28 @@ export function SupplierPurchase({
       recipient: { ...recipient },
     };
     const generation = epoch.current;
+    // Keeping the reference waits before the send: the order stays bound to the
+    // person who pressed the button (#862).
+    const release = holdPeople("customer");
     lock.current = true;
-    setPending(request);
+    setPending(reservation);
+    setPlaced(false);
     setBusy(true);
     setError(null);
     try {
+      // Kept first: post() stops when the address changes while it reads the
+      // session.
+      await request.keep(reservation.request_key, identity);
+      if (epoch.current !== generation) return;
       const result = await post(
         `/games/${product.game_slug}/shop/${product.id}/supplier-reserve`,
-        request,
+        reservation,
         deliverySchema,
       );
       if (epoch.current !== generation) return;
+      // Still pending: the saved request's card stays away while Payment opens.
+      setPlaced(true);
       setRecipient({});
-      setPending(null);
       // 03 §3.1, round 8 (F8): the Payment path itself, with the state
       // that moves focus to its heading (checkout.tsx). The leave guard
       // lets exactly this committed path through.
@@ -403,6 +452,8 @@ export function SupplierPurchase({
         cause.status >= 400 &&
         cause.status < 500
       ) {
+        // Field problems take the focus to their own summary.
+        focusRefusal.current = !cause.issues.length;
         setPending(null);
         if (cause.status === 409 || cause.status === 422) {
           setQuote(null);
@@ -413,6 +464,7 @@ export function SupplierPurchase({
         }
       }
     } finally {
+      release();
       if (epoch.current === generation) {
         lock.current = false;
         setBusy(false);
@@ -431,19 +483,22 @@ export function SupplierPurchase({
   }
   const reviewNotices = (
     <>
-      {!pending &&
-        (error instanceof APIError && error.status === 409 ? (
-          // 04 §9.1: a conflict means the reviewed price or stock moved.
-          <p role="alert">
-            {t("supplierPurchase.weCouldnTConfirmYourOrderYetReview", {
-              defaultValue:
-                "We couldn’t confirm your order yet. Review your order again to see the current price and availability.",
-            })}
-          </p>
-        ) : (
-          <SupplierErrorNotice error={error} />
-        ))}
-      {pending && !busy && (
+      {!pending && !!error && (
+        <div ref={refusal} tabIndex={-1}>
+          {error instanceof APIError && error.status === 409 ? (
+            // 04 §9.1: a conflict means the reviewed price or stock moved.
+            <p role="alert">
+              {t("supplierPurchase.weCouldnTConfirmYourOrderYetReview", {
+                defaultValue:
+                  "We couldn’t confirm your order yet. Review your order again to see the current price and availability.",
+              })}
+            </p>
+          ) : (
+            <SupplierErrorNotice error={error} />
+          )}
+        </div>
+      )}
+      {pending && !busy && !!error && (
         <section
           className="purchase-review-recovery"
           role="alert"
@@ -490,10 +545,62 @@ export function SupplierPurchase({
           },
         };
   const policy = product.definition.policy;
+  // While the form waits out of sight, this question still shows.
+  const leaving = blocker.state === "blocked" && (
+    <section className="shop-leave" role="alert" ref={leave} tabIndex={-1}>
+      <h3>
+        {t("supplierPurchase.keepThisPurchaseDraft", {
+          defaultValue: "Keep this purchase draft?",
+        })}
+      </h3>
+      <p>
+        {pending && !placed
+          ? t("supplierPurchase.theSavedOrderResultIsStillBeingChecked", {
+              defaultValue:
+                "We’re still checking whether your order was saved. Check this order before you start a new purchase.",
+            })
+          : t("supplierPurchase.leavingClearsPrivateDeliveryDetails", {
+              defaultValue: "Leaving clears private delivery details.",
+            })}
+      </p>
+      <div className="shop-actions">
+        <Action
+          onClick={() => {
+            blocker.reset();
+          }}
+        >
+          {t("supplierPurchase.stayWithPurchase", {
+            defaultValue: "Stay with purchase",
+          })}
+        </Action>
+        <Action
+          variant="destructive"
+          disabled={busy}
+          onClick={() => {
+            blocker.proceed();
+          }}
+        >
+          {t("supplierPurchase.leaveThisPurchase", {
+            defaultValue: "Leave this purchase",
+          })}
+        </Action>
+      </div>
+    </section>
+  );
   return (
-    <ShopDetailIntro product={product} crumbs={crumbs}>
-      {problem}
-      <SwitchedNotice refusal={switched} />
+    <ShopDetailIntro
+      product={product}
+      crumbs={crumbs}
+      before={
+        <>
+          {problem}
+          <SwitchedNotice refusal={switched} />
+          {request.waiting && leaving}
+          {request.card}
+        </>
+      }
+      waiting={request.waiting}
+    >
       <ShopSteps current={shown} back={back} />
       {!currentProduct.supplier_available && (
         <p role="status" className="game-muted">
@@ -515,48 +622,11 @@ export function SupplierPurchase({
           })}
         </Action>
       )}
-      {blocker.state === "blocked" && (
-        <section className="shop-leave" role="alert" ref={leave} tabIndex={-1}>
-          <h3>
-            {t("supplierPurchase.keepThisPurchaseDraft", {
-              defaultValue: "Keep this purchase draft?",
-            })}
-          </h3>
-          <p>
-            {pending
-              ? t("supplierPurchase.theSavedOrderResultIsStillBeingChecked", {
-                  defaultValue:
-                    "We’re still checking whether your order was saved. Check this order before you start a new purchase.",
-                })
-              : t("supplierPurchase.leavingClearsPrivateDeliveryDetails", {
-                  defaultValue: "Leaving clears private delivery details.",
-                })}
-          </p>
-          <div className="shop-actions">
-            <Action
-              onClick={() => {
-                blocker.reset();
-              }}
-            >
-              {t("supplierPurchase.stayWithPurchase", {
-                defaultValue: "Stay with purchase",
-              })}
-            </Action>
-            <Action
-              variant="destructive"
-              disabled={busy}
-              onClick={() => {
-                blocker.proceed();
-              }}
-            >
-              {t("supplierPurchase.leaveThisPurchase", {
-                defaultValue: "Leave this purchase",
-              })}
-            </Action>
-          </div>
-        </section>
-      )}
-      <ActionFields error={pending ? null : error} busy={busy}>
+      {!request.waiting && leaving}
+      <ActionFields
+        error={pending || request.waiting ? null : error}
+        busy={busy}
+      >
         {/* The actions sit outside the fieldset: a disabled fieldset would
             disable "Review order" while its check runs and drop focus (§6.1). */}
         <div className="shop-step-card" hidden={!!quote}>
@@ -947,11 +1017,11 @@ export function SupplierPurchase({
                 {t("public.back", { defaultValue: "Back" })}
               </Action>
             )}
-            {!(pending && !busy) &&
-              (expired ? (
+            {!(pending && !busy && error) &&
+              (expired && !pending ? (
                 <Action
                   variant="secondary"
-                  disabled={disabled || !!pending}
+                  disabled={disabled}
                   onClick={() => void refreshQuote()}
                 >
                   {t("supplierPurchase.refreshPrice", {
@@ -962,7 +1032,9 @@ export function SupplierPurchase({
                 <Action
                   variant="primary"
                   size="lg"
-                  disabled={disabled || !!pending}
+                  // A saved order whose Payment page was interrupted can be
+                  // opened again: the same request returns it.
+                  disabled={disabled}
                   onClick={() => void reserve()}
                 >
                   {busy

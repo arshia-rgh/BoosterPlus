@@ -1080,5 +1080,11 @@
     "detail": "Detail",
     "value": "Value",
     "whatHappensNext": "What happens next"
+  },
+  "savedRequest": {
+    "saved": "Your order keeps its original choices. Open it to see its status.",
+    "notFound": "We haven’t found a saved order yet. If another tab is still sending it, check again first. Otherwise, choose your options again below.",
+    "signedOut": "Sign in to recover a saved order. Delivery details and your acceptance were not saved.",
+    "checkFailed": "We couldn’t check whether your request was saved. Check again before you order."
   }
 }

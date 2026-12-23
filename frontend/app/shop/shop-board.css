@@ -261,7 +261,7 @@
     gap: 18px;
     min-width: 0;
   }
-  .shop-pd-main > * {
+  :is(.shop-pd-main, .shop-order-form) > * {
     margin: 0;
   }
   .shop-pd-media {
@@ -434,6 +434,21 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
+  }
+  /* The form keeps its entries behind a saved-request card (#858). */
+  .shop-order-form:not([hidden]) {
+    display: contents;
+  }
+  .shop-saved-request .shop-actions > * {
+    margin: 0; /* The gap spaces them, not form-rhythm.css. */
+    /* The links are legacy .button.compact: same label and sides as Button. */
+    padding-inline: 18px;
+    font-size: var(--fs-control);
+  }
+  @media not (min-width: 480px) {
+    .shop-saved-request .shop-actions > * {
+      inline-size: 100%;
+    }
   }
   /* Scoped: orders' boost review dialog also uses .shop-review-total. */
   .shop-detail :is(.shop-step-total, .shop-review-total) {

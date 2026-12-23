@@ -9,13 +9,15 @@ import {
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { APIError, post } from "../identity/api";
+import { APIError, get, post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { GameShop } from "./public";
 import { emptyDefinition, type PublicProduct } from "./model";
 import { anotherPersonSignedIn } from "../../tests/another-person";
+import { customerSession } from "../../tests/fixtures/supplier-shop/data";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
+  get: vi.fn(),
   post: vi.fn(),
 }));
 vi.mock("../orders/resource", () => ({ useResource: vi.fn() }));
@@ -68,6 +70,17 @@ beforeEach(() => {
       ],
     },
   };
+  // A refused confirmation looks for a saved order first (#858): none here.
+  vi.mocked(get).mockImplementation((path) =>
+    Promise.resolve(
+      path === "/auth/session"
+        ? {
+            ...customerSession,
+            user: { ...customerSession.user, id: "customer" },
+          }
+        : { order_id: "" },
+    ),
+  );
   vi.mocked(useResource).mockImplementation((path) => ({
     data: path.includes("/price?")
       ? quantityPrice(path)
@@ -526,7 +539,7 @@ it("refetches the price and stock after a discount conflict and requires fresh c
     expect(reloadPrice).toHaveBeenCalledOnce();
   });
   expect(reload).toHaveBeenCalledOnce();
-  expect(screen.getByRole("checkbox")).not.toBeChecked();
+  expect(await screen.findByRole("checkbox")).not.toBeChecked();
   token = "";
   await act(async () => {
     await router.navigate("?quantity=1");

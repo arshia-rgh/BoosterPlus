@@ -44,10 +44,16 @@ function enabledRegions(product: PublicProduct) {
 export function ShopDetailIntro({
   product,
   crumbs,
+  before,
+  waiting = false,
   children,
 }: {
   product: PublicProduct;
   crumbs: ReactNode;
+  /** Above the steps: a load problem, a saved request (#858). */
+  before?: ReactNode;
+  /** Keeps the steps and their entries mounted, but not shown. */
+  waiting?: boolean;
   /** The steps and the current step's card. */
   children?: ReactNode;
 }) {
@@ -87,7 +93,12 @@ export function ShopDetailIntro({
             </span>
           )}
         </div>
-        {children}
+        {before}
+        {children && (
+          <div className="shop-order-form" hidden={waiting}>
+            {children}
+          </div>
+        )}
       </div>
       <div className="shop-pd-media">
         <div className="shop-pd-art">
