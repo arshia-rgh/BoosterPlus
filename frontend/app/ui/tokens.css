@@ -262,6 +262,8 @@
     --dur-hover: 140ms;
     --dur-value: 320ms;
     --dur-fill: 600ms;
+    /* A form shows its lock only after this long (#764). A wait, not motion. */
+    --lock: 0s 400ms forwards;
   }
 
   @media (min-width: 768px) {

@@ -145,10 +145,6 @@
     padding: 0;
     margin-bottom: 0.5rem;
   }
-  .artwork-upload[data-purpose="account"] input[type="file"]:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
   .artwork-limit {
     display: block;
     margin-top: 0.25rem;

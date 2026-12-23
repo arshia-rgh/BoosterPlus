@@ -122,7 +122,7 @@
     background: var(--danger-bg);
   }
   input:is([type="checkbox"], [type="radio"]):disabled {
-    opacity: 0.45;
+    opacity: var(--lock-fade, 0.45);
     cursor: not-allowed;
   }
   @media (hover: hover) {
@@ -163,6 +163,116 @@
   }
 }
 
+/* Locked fields (#764): one flat look, 400 ms after the lock, so a quick save
+   does not flicker. Animations, not transitions: they also wait on page load,
+   end at once when the field opens, and beat every page's own field colours. */
+@keyframes lock-field {
+  to {
+    border-color: var(--line-strong);
+    background-color: transparent;
+    box-shadow: none;
+    color: var(--text-muted);
+    -webkit-text-fill-color: var(--text-muted);
+    resize: none;
+  }
+}
+/* The message box draws the field around its textarea (conversation.css). */
+@keyframes lock-composer {
+  to {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+  }
+}
+/* A browser's autofill ground cannot be recoloured, only clipped away. */
+@keyframes lock-autofill {
+  to {
+    background-clip: text;
+  }
+}
+@keyframes lock-example {
+  to {
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+}
+@keyframes lock-words {
+  to {
+    color: var(--text-muted);
+  }
+}
+/* Choices fade by --lock-fade: 1 while they wait, then each one's own value.
+   A single choice switched off on its own never waits. */
+@keyframes lock-fade {
+  to {
+    --lock-fade: initial;
+  }
+}
+@layer primitives {
+  :is(
+    input:not([type="checkbox"], [type="radio"], [type="range"]),
+    select,
+    textarea
+  ):disabled {
+    /* Browsers fade disabled selects themselves. */
+    opacity: 1;
+    cursor: not-allowed;
+    animation: lock-field var(--lock);
+  }
+  input[type="file"]:disabled::file-selector-button {
+    cursor: not-allowed;
+    animation: lock-field var(--lock);
+  }
+  :is(input, textarea):disabled:autofill {
+    animation-name: lock-field, lock-autofill;
+  }
+  :is(input, textarea):disabled::placeholder {
+    animation: lock-example var(--lock);
+  }
+  /* WebKit greys these itself, to 2.2:1. */
+  input:disabled::-webkit-datetime-edit,
+  input:disabled::-webkit-datetime-edit-fields-wrapper,
+  input:disabled::-webkit-datetime-edit-text,
+  input:disabled::-webkit-datetime-edit-year-field,
+  input:disabled::-webkit-datetime-edit-month-field,
+  input:disabled::-webkit-datetime-edit-day-field,
+  input:disabled::-webkit-datetime-edit-hour-field,
+  input:disabled::-webkit-datetime-edit-minute-field,
+  input:disabled::-webkit-datetime-edit-ampm-field {
+    color: inherit;
+  }
+  label:where(
+      :not(
+        .choice-card,
+        .home-rank,
+        .rank-sheet-cell,
+        .rank-ladder-mode-option,
+        .discount-segmented > *,
+        .action-verification-methods > *
+      )
+    ):has(> input:is([type="checkbox"], [type="radio"]):disabled) {
+    animation: lock-words var(--lock);
+  }
+  /* Except the boxes below, which wait, words change with their box. */
+  label:not(.check, .catalog-check, .sign-in-consent label):has(
+      > input[disabled]
+    ) {
+    animation-delay: 0s;
+  }
+  :is(.segmented-control > button, .ui-chip, .seller-discount-chip):disabled {
+    opacity: var(--lock-fade, 0.45);
+    cursor: not-allowed;
+  }
+  :where(label:has(> input[disabled]), :is(input, button)[disabled]) {
+    --lock-fade: initial;
+  }
+  :is(fieldset, .switch):disabled,
+  .rank-ladder[data-disabled],
+  :is(.check, .catalog-check, .sign-in-consent label) > input:disabled {
+    --lock-fade: 1;
+    animation: lock-fade var(--lock);
+  }
+}
+
 @media (forced-colors: active) {
   input:is([type="checkbox"], [type="radio"]) {
     border-color: ButtonText;
@@ -170,6 +280,12 @@
   input:is([type="checkbox"], [type="radio"]):checked {
     background: Highlight;
     border-color: Highlight;
+  }
+  /* The system greys locked fields at once, but not an input without a type. */
+  input:not([type="checkbox"], [type="radio"], [type="range"]):disabled {
+    border-color: GrayText;
+    color: GrayText;
+    animation: none;
   }
 }
 

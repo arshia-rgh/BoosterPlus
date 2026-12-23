@@ -64,9 +64,6 @@
     background: var(--line);
     outline: 1px solid var(--action-hover);
   }
-  .catalog-choice-options label:has(:disabled) {
-    opacity: 0.65;
-  }
   .catalog-choice-search {
     display: flex;
     align-items: center;

@@ -110,7 +110,7 @@
     outline-offset: 2px;
   }
   .action-verification-methods:disabled label {
-    opacity: 0.45;
+    opacity: var(--lock-fade, 0.45);
     cursor: not-allowed;
   }
   .action-verification form {
@@ -141,9 +141,6 @@
   }
   .action-verification-code[aria-invalid="true"] {
     border-color: var(--danger);
-  }
-  .action-verification-code:disabled {
-    opacity: 0.45;
   }
   .action-verification-error {
     display: flex;

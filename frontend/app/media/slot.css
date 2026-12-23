@@ -15,7 +15,8 @@
   }
   .media-slot:focus-within {
     outline: 3px solid var(--accent, var(--action));
-    outline-offset: 2px;
+    /* Inside the card: outside, it showed beside the sticky tabs. */
+    outline-offset: -3px;
   }
   .media-slot[data-dragging] {
     border: 1px solid var(--accent, var(--action));

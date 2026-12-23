@@ -247,16 +247,15 @@
     gap: var(--space-3);
     max-inline-size: none;
   }
-  .seller-decision .seller-reject textarea {
+  .seller-reject textarea {
     min-block-size: 96px;
-    border: 0;
+    border: 1px solid var(--line-control);
     border-radius: var(--radius-sm);
     background: var(--surface-sunken);
-    box-shadow: inset 0 0 0 1px var(--line-control);
     font-size: var(--fs-control);
   }
   .seller-reject textarea[aria-invalid="true"] {
-    box-shadow: inset 0 0 0 1px var(--danger);
+    border-color: var(--danger);
   }
 
   /* Coupons (AdmCoupons): the policy card, then the coupon rail beside the
