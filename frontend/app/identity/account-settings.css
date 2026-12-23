@@ -288,8 +288,8 @@
     padding-inline: var(--space-6);
   }
   /* The storefront draws a compact form's submit as secondary (controls.css
-     patterns); here it is the card's primary action. */
-  .settings .ui-button[data-variant="primary"] {
+     patterns); here it is the card's primary action. Google keeps its own. */
+  .settings .ui-button[data-variant="primary"]:where(:not(.google-sign-in)) {
     --btn-bg: var(--action);
     --btn-fg: var(--on-action);
     --btn-ring: transparent;

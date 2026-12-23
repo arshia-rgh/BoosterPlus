@@ -464,56 +464,31 @@
   }
   .admin-app
     .button:is(:not(.secondary, [data-variant]), [data-variant="primary"]) {
+    --btn-bg: var(--action);
+    --btn-fg: var(--on-action);
+    --btn-hover-bg: var(--action-hover);
+    --btn-hover-fg: var(--on-action);
+    --btn-press-bg: var(--btn-hover-bg);
     border-color: transparent;
-    background: var(--action);
-    color: var(--on-action);
   }
-  .admin-app .button:is(.secondary, [data-variant="secondary"]) {
+  .admin-app
+    .button:is(.secondary, [data-variant="secondary"], [data-variant="quiet"]) {
+    --btn-bg: transparent;
+    --btn-fg: var(--text);
+    --btn-hover-bg: var(--surface-3);
+    --btn-hover-fg: var(--text);
     border-color: var(--line-control);
-    background: transparent;
-    color: var(--text);
   }
   .admin-app .button[data-variant="quiet"] {
+    --btn-fg: var(--action);
     border-color: transparent;
-    background: transparent;
-    color: var(--action);
   }
   .admin-app .button[data-variant="destructive"] {
+    --btn-bg: transparent;
+    --btn-fg: var(--danger);
+    --btn-hover-bg: var(--danger-bg);
+    --btn-hover-fg: var(--danger);
     border-color: var(--danger);
-    background: transparent;
-    color: var(--danger);
-  }
-  @media (hover: hover) {
-    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-    .admin-app
-      .button:is(
-        :not(.secondary, [data-variant]),
-        [data-variant="primary"]
-      ):hover:not(:disabled, [aria-disabled="true"]) {
-      background: var(--action-hover);
-      color: var(--on-action);
-    }
-    /* stylelint-enable selector-max-specificity */
-    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-    .admin-app
-      .button:is(
-        .secondary,
-        [data-variant="secondary"],
-        [data-variant="quiet"]
-      ):hover:not(:disabled, [aria-disabled="true"]) {
-      background: var(--surface-3);
-      color: var(--text);
-    }
-    /* stylelint-enable selector-max-specificity */
-    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-    .admin-app
-      .button[data-variant="destructive"]:hover:not(
-        :disabled,
-        [aria-disabled="true"]
-      ) {
-      background: var(--danger-bg);
-    }
-    /* stylelint-enable selector-max-specificity */
   }
   /* DESIGN.md §6.1 disabled look (#694). The border is this button's edge,
      so the shared inset edge would double it. */
