@@ -24,8 +24,7 @@ import { useResource } from "../orders/resource";
 import { Feedback, RegionError } from "../ui/feedback";
 import { setMotionSetting, useMotionSetting } from "../ui/reduced-motion";
 import "../ui/feedback.css";
-import { revealInRow } from "../ui/primitives/tabs";
-import "../ui/primitives/tabs.css";
+import { tabRow } from "../ui/primitives/tabs";
 import "./account-settings.css";
 import {
   type RefObject,
@@ -1775,13 +1774,6 @@ export function Account({
   const { t } = useI18n("identity");
   const portal = session.portal;
   const base = portal === "customer" ? "/account" : `/${portal}/account`;
-  const tabs = useRef<HTMLElement>(null);
-  // The row scrolls sideways at 390 px: bring the current tab clear of the fade.
-  useEffect(() => {
-    const row = tabs.current;
-    const tab = row?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (row && tab) revealInRow(row, tab);
-  }, [section]);
   if (!session.user) return null;
   const leads = {
     profile: t("identity.settingsLead", {
@@ -1808,7 +1800,7 @@ export function Account({
         <p className="settings-lead">{leads[section]}</p>
       )}
       <nav
-        ref={tabs}
+        ref={tabRow}
         className="tabs-list settings-tabs"
         aria-label={t("identity.accountSettings", {
           defaultValue: "Account settings",

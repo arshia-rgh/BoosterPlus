@@ -61,6 +61,7 @@ import { z } from "../validation";
 import { slotMediaSchema } from "../media/video-model";
 import { useMediaActivity } from "../media/slot";
 import { ListingMediaEditor } from "./listing-media";
+import { tabRow } from "../ui/primitives/tabs";
 import {
   inventorySchema,
   listingSchema,
@@ -1330,6 +1331,7 @@ export function AccountInventory() {
         {/* Ownership views are tabs (§6.5, 04 §14.2): an underline on the
             current view, never a filled pill. */}
         <div
+          ref={tabRow}
           className="admin-view-nav ownership-filter"
           role="group"
           aria-label={t("inventory.ownership", { defaultValue: "Ownership" })}

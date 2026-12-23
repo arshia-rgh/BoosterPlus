@@ -8,7 +8,6 @@
     --inline-direction: -1;
     --inline-start-edge: right;
     --inline-start-fade: to left;
-    --inline-end-fade: to right;
   }
 
   /* Mona remains the Latin face. Script-specific fallbacks are installed

@@ -263,15 +263,13 @@
   /* Round 12 (L6): the row scrolls, so it clips anything outside it,
      including a focused tab's ring (2 px, 3 px out). The row gets 8 px of
      room at each end, pulled out into the page gutter so the tabs keep
-     their place, and RecordShell scrolls a focused tab fully into view. */
+     their place, and tabRow scrolls a focused tab fully into view. */
   .record-shell .record-sticky-context .record-sections {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
     margin-inline: calc(-1 * var(--space-2));
-    /* The end keeps room for the tab row's fade (design-system.css). */
-    padding-inline: var(--space-2) 40px;
-    scroll-padding-inline: var(--space-2) 40px;
+    padding-inline: var(--space-2);
   }
   .record-shell .record-sticky-context .record-sections a {
     flex-shrink: 0;

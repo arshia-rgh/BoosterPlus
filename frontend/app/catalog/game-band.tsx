@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useImageFailureRef } from "../ui/image-failure";
 import { FavoriteButton } from "../orders/favorites";
 import { useI18n } from "../i18n/provider";
@@ -16,7 +10,7 @@ import { activeServices, gameState, type GameState } from "./game-state";
 import { capabilitiesFor, serviceLabel } from "./public-discovery";
 import { bandPicture, type Sources } from "./page-pictures";
 import type { Release } from "./model";
-import "../ui/primitives/tabs.css";
+import { tabRow } from "../ui/primitives/tabs";
 import "../ui/primitives/segmented-control.css";
 import "./game-band.css";
 
@@ -108,40 +102,6 @@ export function GameBand({
   const state = gameState({ paused: release.paused, capabilities });
   const picture = bandPicture(release.slug, release.art_approved);
   const hub = section === "hub";
-  const tabsRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    // Centre the current tab by scrolling the tabs' own scroller, and only
-    // when they overflow. scrollIntoView would also move the browser's
-    // sequential focus starting point, so the first Tab would skip the skip
-    // link and the header (round 7, WCAG 2.4.1 and 2.4.3).
-    const list = tabsRef.current;
-    const item = list?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!list || !item || list.scrollWidth <= list.clientWidth) return;
-    const left =
-      item.getBoundingClientRect().left -
-      list.getBoundingClientRect().left +
-      list.scrollLeft;
-    list.scrollTo({ left: left - (list.clientWidth - item.offsetWidth) / 2 });
-  }, [section]);
-  useEffect(() => {
-    // Fade the end only while the tabs scroll (#459): a short row would
-    // otherwise have its own words faded.
-    const list = tabsRef.current;
-    if (!list) return;
-    // > 1: a fractional width can round scrollWidth up by one pixel.
-    const measure = () =>
-      list.toggleAttribute(
-        "data-overflow",
-        list.scrollWidth - list.clientWidth > 1,
-      );
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(list);
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
   const tabs: { key: Section; label: string; to: string }[] = [
     {
       key: "hub",
@@ -243,7 +203,7 @@ export function GameBand({
           </p>
         )}
         <nav
-          ref={tabsRef}
+          ref={tabRow}
           className="tabs-list game-band-tabs"
           aria-label={t("gameShell.sectionsFor", {
             defaultValue: "{{game}} sections",

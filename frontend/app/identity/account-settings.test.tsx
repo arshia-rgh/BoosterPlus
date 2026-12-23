@@ -13,12 +13,6 @@ import CustomerActivity from "../account/activity";
 import Identity from "./identity";
 import { setMotionSetting } from "../ui/reduced-motion";
 import fixtures from "../../tests/fixtures/mfa/enrollment.json";
-import { revealInRow } from "../ui/primitives/tabs";
-
-vi.mock("../ui/primitives/tabs", async (actual) => ({
-  ...(await actual<typeof import("../ui/primitives/tabs")>()),
-  revealInRow: vi.fn(),
-}));
 
 // Customer settings tabs rebuilt to the canvas boards (card #564).
 const user = {
@@ -393,16 +387,28 @@ it("returns a Google link to the Profile tab it started from", async () => {
 });
 
 it("scrolls the current tab into its row on load", async () => {
-  open("preferences");
-  const current = await screen.findByRole("link", { name: "Preferences" });
-  expect(current).toHaveAttribute("aria-current", "page");
-  // The page scrolls in an effect, which can run just after the link appears.
-  await waitFor(() => {
-    expect(vi.mocked(revealInRow)).toHaveBeenLastCalledWith(
-      current.closest("nav"),
-      current,
-    );
-  });
+  // A 300 px row with the current tab 500 px in.
+  const rects = vi
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockImplementation(function (this: HTMLElement) {
+      return this.matches('.settings-tabs [aria-current="page"]')
+        ? new DOMRect(500, 0, 100, 48)
+        : new DOMRect(0, 0, 300, 48);
+    });
+  const scrolled = vi.spyOn(Element.prototype, "scrollLeft", "set");
+  try {
+    open("preferences");
+    const current = await screen.findByRole("link", { name: "Preferences" });
+    expect(current).toHaveAttribute("aria-current", "page");
+    // 600 - (300 - 40 px of fade) = 340.
+    await waitFor(() => {
+      expect(scrolled).toHaveBeenCalledWith(340);
+    });
+    expect(scrolled.mock.contexts[0]).toBe(current.closest("nav"));
+  } finally {
+    rects.mockRestore();
+    scrolled.mockRestore();
+  }
 });
 
 it("keeps replaced recovery codes on screen after switching tab", async () => {

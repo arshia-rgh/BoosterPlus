@@ -23,7 +23,7 @@ import HeroLayoutEditor from "./hero-layout-editor";
 import { gameArtKit } from "./game-art";
 import ConfigurationImport from "./configuration-import";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { revealInRow } from "../ui/primitives/tabs";
+import { tabRow } from "../ui/primitives/tabs";
 import {
   Link,
   useBlocker,
@@ -330,14 +330,6 @@ function Editor({
     );
   };
   const shownDraft = useRef("");
-  // The row never wraps: bring the current section's tab into view (DESIGN
-  // §6 Tabs), as ViewTabs does.
-  const sectionRow = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const row = sectionRow.current;
-    const tab = row?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (row && tab) revealInRow(row, tab);
-  }, [section, draft?.id]);
   const validationDestination = useRef<{
     field: string;
     section: string;
@@ -772,7 +764,7 @@ function Editor({
         ) : (
           <>
             <nav
-              ref={sectionRow}
+              ref={tabRow}
               data-editor-region
               className="staff-tabs catalog-section-nav"
               aria-label={t("admin.catalogSections", {

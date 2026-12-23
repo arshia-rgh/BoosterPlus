@@ -1103,15 +1103,13 @@
   @media (width < 768px) {
     /* Round 12 (L6): as the staff rows: 8 px of room at each end for the
        focus ring, pulled out into the gutter so the tabs keep their place,
-       and a focused tab scrolls fully into view (RecordShell). */
+       and a focused tab scrolls fully into view (tabRow). */
     .customer-order-workspace .record-sections {
       flex-wrap: nowrap;
       overflow-x: auto;
       scrollbar-width: none;
       margin-inline: calc(-1 * var(--space-2));
-      /* The end keeps room for the tab row's 40 px fade. */
-      padding-inline: var(--space-2) 40px;
-      scroll-padding-inline: var(--space-2) 40px;
+      padding-inline: var(--space-2);
     }
     .customer-order-workspace .record-sections a {
       flex-shrink: 0;
