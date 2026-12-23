@@ -36,6 +36,7 @@ import type { Release } from "../catalog/model";
 import { serviceAvailable } from "../catalog/public-discovery";
 import { Action, ErrorNotice, Text } from "../catalog/controls";
 import { APIError, errorMessage, post, sessionSchema } from "../identity/api";
+import { SwitchedNotice, useShownUser } from "../identity/shown-user";
 import { useResource, type ResourceSeed } from "../orders/resource";
 import { NumberStepper } from "../ui/number-stepper";
 import "../ui/list-rows.css";
@@ -985,6 +986,7 @@ function ProductFlow({
     session.data.user.role === "customer" &&
     !session.data.mfa_required;
   const currentIdentity = session.data?.user?.id ?? null;
+  const switched = useShownUser("customer", currentIdentity);
   const denied =
     session.error instanceof APIError &&
     [401, 403].includes(session.error.status);
@@ -1209,6 +1211,7 @@ function ProductFlow({
     <FieldValidation value={validation}>
       <ShopDetailIntro product={product} crumbs={crumbs}>
         {problem}
+        <SwitchedNotice refusal={switched} />
         <ShopSteps
           current={
             step === "options"

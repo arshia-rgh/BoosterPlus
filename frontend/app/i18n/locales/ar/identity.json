@@ -395,6 +395,7 @@
     "local_correct_the_highlighted_number_fields_before": "صحّح حقول الأرقام المحددة قبل المتابعة.",
     "local_your_portal_changed_return_to_the": "تغيّرت بوابتك. عُد إلى الإجراء وراجعه مجددًا.",
     "local_verification_was_cancelled_your_action_was": "أُلغي التحقق. لم يُرسل الإجراء؛ لا تزال تغييراتك هنا.",
+    "local_signed_in_as_someone_else": "أنت الآن مسجّل الدخول بحساب شخص آخر، لذلك لم يُرسَل هذا. تحقّق من الحساب المسجّل قبل أن تتابع.",
     "local_your_sign_in_or_page_changed": "تغيّر تسجيل دخولك أو الصفحة. راجع الإجراء مجددًا.",
     "local_identity_confirmed_select_reveal_again_to": "تم التحقق من هويتك. اضغط مجددًا على زر عرض هذه المعلومات.",
     "local_finish_signing_in_to_this_workspace": "أكمل تسجيل الدخول إلى مساحة العمل هذه أولًا.",
@@ -464,5 +465,8 @@
     "cancel_this_seller_payout": "إلغاء دفعة البائع هذه",
     "update_this_seller_payout": "تحديث دفعة البائع هذه",
     "continue_viewing_protected_information": "متابعة عرض المعلومات المحمية"
+  },
+  "switched": {
+    "earlierAttempt": "ربما نجحت محاولة سابقة. راجع السجل أولًا."
   }
 }

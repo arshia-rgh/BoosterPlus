@@ -60,7 +60,7 @@ it("stacks dialog actions full width on phones", () => {
   );
 });
 
-it("puts a row action's error under its button, in the danger colour", () => {
+it("puts a row action's error under its button", () => {
   const row = ":is(.settings-session, .settings-table, .ui-note)";
   const start = settings.indexOf(row);
   const rules = settings.slice(
@@ -69,12 +69,7 @@ it("puts a row action's error under its button, in the danger colour", () => {
   );
   expect(rules).not.toMatch(/nowrap/);
   expect(rules).toMatch(/> \.ui-feedback\s*\{[^}]*flex-basis:\s*100%;/);
-  expect(signIn).toMatch(
-    /\.admin-app \.identity-page :is\(\[role="alert"\], \.field-error\)\s*\{[^}]*color:\s*var\(--danger\);/,
-  );
-  expect(privacy).toMatch(
-    /\.privacy-card \.ui-feedback\[data-kind="error"\]\s*\{[^}]*color:\s*var\(--danger\);/,
-  );
+  // The colour is the shared rule's: ui/error-colour-css.test.ts (#855).
 });
 
 it("gives the sign-in footer's links a full hit area", () => {

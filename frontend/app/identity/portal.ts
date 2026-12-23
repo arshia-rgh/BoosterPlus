@@ -325,6 +325,17 @@ export function notifySession(
       new CustomEvent(sessionEvent, { detail: { portal, verification } }),
     );
 }
+/** A different person is signed in now: everything reads the session again. */
+export function notifyPersonChanged(portal: Portal) {
+  window.dispatchEvent(
+    new CustomEvent(sessionEvent, { detail: { portal, person: true } }),
+  );
+}
+export const personChanged = (event: Event) =>
+  event instanceof CustomEvent &&
+  typeof event.detail === "object" &&
+  event.detail !== null &&
+  "person" in event.detail;
 /** This browser's own session has ended (not merely changed): drop secrets
  * on screen or in memory now, before the next session read answers. Every
  * listener for a changed session hears it too. */

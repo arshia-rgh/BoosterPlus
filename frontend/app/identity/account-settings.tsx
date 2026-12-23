@@ -43,6 +43,7 @@ import {
   command,
   codesSchema,
   errorMessage,
+  holdPeople,
   sessionsSchema,
   type Session,
 } from "./api";
@@ -1465,7 +1466,12 @@ function TimeZone({
   useEffect(() => {
     latest.current = { user: session.user, refresh };
   });
+  // The choice waits before it is sent, also when this closes because someone
+  // else has signed in: it stays bound to the person who made it (#862).
+  const held = useRef<(() => void) | undefined>(undefined);
   const save = useRef((next: string) => {
+    const release = held.current;
+    held.current = undefined;
     pending.current = undefined;
     const ticket = ++queued.current;
     setState("saving");
@@ -1475,7 +1481,7 @@ function TimeZone({
       if (!current) return;
       return command("/me/profile", { time_zone: next }).then(reload);
     });
-    queue.current = run.catch(() => undefined);
+    queue.current = run.catch(() => undefined).finally(release);
     run.then(
       () => {
         if (ticket === queued.current) setState("saved");
@@ -1518,6 +1524,8 @@ function TimeZone({
           aria-describedby={`${id}-hint`}
           onChange={(event) => {
             const next = event.target.value;
+            held.current?.();
+            held.current = holdPeople(session.portal);
             setZone(next);
             pending.current = next;
             window.clearTimeout(timer.current);

@@ -300,6 +300,70 @@ it("still saves a time zone picked just before leaving the tab", async () => {
   });
 });
 
+/** Another tab signs someone else in, and this window gets focus again. */
+async function switchTo(identity: typeof user) {
+  Object.assign(identity, {
+    id: "customer-reference-2",
+    display_name: "Other",
+  });
+  fireEvent.focus(window);
+  await waitFor(() => {
+    expect(screen.getByLabelText("Display name")).toHaveValue("Other");
+  });
+}
+const saves = (bodies: Record<string, unknown>[]) =>
+  bodies
+    .filter((body) => String(body.url).endsWith("/me/profile"))
+    .map((body) => body.time_zone);
+it("does not save one person's time zone on the account of someone who signed in meanwhile (#862)", async () => {
+  const { bodies, identity } = open("profile");
+  fireEvent.change(await screen.findByLabelText("Time zone"), {
+    target: { value: "Asia/Tokyo" },
+  });
+  await switchTo(identity);
+  expect(
+    await screen.findByText(
+      "You’re now signed in as someone else, so this was not sent. Check who is signed in before you continue.",
+    ),
+  ).toBeVisible();
+  expect(saves(bodies)).toEqual([]);
+  // The new person's own choice is theirs to save.
+  fireEvent.change(screen.getByLabelText("Time zone"), {
+    target: { value: "Europe/Paris" },
+  });
+  await waitFor(
+    () => {
+      expect(saves(bodies)).toEqual(["Europe/Paris"]);
+    },
+    { timeout: 3000 },
+  );
+});
+it("does not send a choice queued behind a slow save as someone else (#862)", async () => {
+  let release = () => {};
+  const { bodies, identity } = open("profile", {
+    hold: new Promise((resolve) => {
+      release = resolve;
+    }),
+  });
+  const select = await screen.findByLabelText("Time zone");
+  fireEvent.change(select, { target: { value: "Asia/Tokyo" } });
+  await waitFor(
+    () => {
+      expect(saves(bodies)).toEqual(["Asia/Tokyo"]);
+    },
+    { timeout: 3000 },
+  );
+  fireEvent.change(select, { target: { value: "Europe/Paris" } });
+  await switchTo(identity);
+  release();
+  expect(
+    await screen.findByText(
+      "You’re now signed in as someone else, so this was not sent. Check who is signed in before you continue.",
+    ),
+  ).toBeVisible();
+  expect(saves(bodies)).toEqual(["Asia/Tokyo"]);
+});
+
 it("returns a Google link to the Profile tab it started from", async () => {
   // The customer Google row moved from Security to Profile (card #564).
   window.sessionStorage.clear();

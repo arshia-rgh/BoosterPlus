@@ -161,10 +161,6 @@
   .privacy-card form .ui-button {
     margin: 0;
   }
-  /* Admin has no shared colour for errors (the site's is .experience). */
-  .privacy-card .ui-feedback[data-kind="error"] {
-    color: var(--danger);
-  }
   .privacy-card .ui-feedback:empty {
     /* Out of the layout but still a live region (ui/feedback.css). */
     position: absolute;

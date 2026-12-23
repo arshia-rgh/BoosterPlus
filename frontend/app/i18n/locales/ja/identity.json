@@ -395,6 +395,7 @@
     "local_correct_the_highlighted_number_fields_before": "続行する前に、強調表示された数値入力欄を修正してください。",
     "local_your_portal_changed_return_to_the": "ポータルが変更されました。操作に戻り、もう一度確認してください。",
     "local_verification_was_cancelled_your_action_was": "認証がキャンセルされました。操作は送信されていません。変更内容は保持されています。",
+    "local_signed_in_as_someone_else": "現在は別の人としてログインしているため、送信されませんでした。続ける前に、誰がログインしているかを確認してください。",
     "local_your_sign_in_or_page_changed": "ログイン状態またはページが変更されました。操作をもう一度確認してください。",
     "local_identity_confirmed_select_reveal_again_to": "本人確認が完了しました。もう一度「表示」を選択すると、この情報を確認できます。",
     "local_finish_signing_in_to_this_workspace": "まず、このワークスペースへのログインを完了してください。",
@@ -464,5 +465,8 @@
     "cancel_this_seller_payout": "この出品者支払いをキャンセル",
     "update_this_seller_payout": "この出品者支払いを更新",
     "continue_viewing_protected_information": "保護された情報の表示を続行"
+  },
+  "switched": {
+    "earlierAttempt": "以前の操作が完了している可能性があります。先に履歴を確認してください。"
   }
 }

@@ -58,6 +58,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.resetAllMocks();
+  vi.unstubAllGlobals();
   sessionStorage.clear();
 });
 /** Every address the browser showed, even for a moment, and how it got there. */
@@ -273,35 +274,35 @@ it("sends the text in the body only, and forgets it on sign-out (#846)", async (
   expect(Object.keys(sessionStorage)).toEqual(["other"]);
   vi.unstubAllGlobals();
 });
+const signedIn = (user: string | null) =>
+  sessionSchema.parse({
+    user: user && { ...person, id: user, portal: "admin", role: "owner" },
+    portal: "admin",
+    csrf_token: "a".repeat(64),
+    google_enabled: false,
+    google_linked: false,
+    mfa_required: false,
+    capabilities: user ? ["admin", "owner"] : [],
+    terms_version: "test",
+    terms_url: "/terms",
+  });
+const staffPage = (
+  <MemoryRouter initialEntries={["/admin"]}>
+    <IdentityFrame value={AdminShell}>
+      <Identity title="Overview" capability="admin">
+        <p>Ready</p>
+      </Identity>
+    </IdentityFrame>
+  </MemoryRouter>
+);
 it("forgets the text once the session is gone or someone else's, not on a failed read (#846)", async () => {
-  const signedIn = (user: string | null) =>
-    sessionSchema.parse({
-      user: user && { ...person, id: user, portal: "admin", role: "owner" },
-      portal: "admin",
-      csrf_token: "a".repeat(64),
-      google_enabled: false,
-      google_linked: false,
-      mfa_required: false,
-      capabilities: user ? ["admin", "owner"] : [],
-      terms_version: "test",
-      terms_url: "/terms",
-    });
   let read = () => Promise.resolve(signedIn("staff"));
   vi.mocked(get).mockImplementation((path) =>
     path === "/auth/session"
       ? read()
       : Promise.reject(new Error("not in this test")),
   );
-  const page = (
-    <MemoryRouter initialEntries={["/admin"]}>
-      <IdentityFrame value={AdminShell}>
-        <Identity title="Overview" capability="admin">
-          <p>Ready</p>
-        </Identity>
-      </IdentityFrame>
-    </MemoryRouter>
-  );
-  const first = render(page);
+  const first = render(staffPage);
   await screen.findByText("Ready");
   let value = "";
   const type = () => {
@@ -322,7 +323,7 @@ it("forgets the text once the session is gone or someone else's, not on a failed
   type();
   // Their next page, or a reload.
   first.unmount();
-  const { container } = render(page);
+  const { container } = render(staffPage);
   await screen.findByText("Ready");
   expect(kept()).toBe("jane@example.test");
   await again(() => Promise.reject(new Error("offline")), refocus);
@@ -345,6 +346,39 @@ it("forgets the text once the session is gone or someone else's, not on a failed
   expect(kept()).toBeNull();
   expect(sessionStorage).toHaveLength(0);
   expect(container).not.toHaveTextContent("Ready");
+});
+it("forgets the text when a list request is what finds someone else signed in (#846, #862)", async () => {
+  const real =
+    await vi.importActual<typeof import("../identity/api")>("../identity/api");
+  let user = "staff";
+  vi.stubGlobal("fetch", (input: Request | string) =>
+    Promise.resolve(
+      Response.json(
+        (typeof input === "string" ? input : input.url).includes("/session")
+          ? signedIn(user)
+          : { users: [], next: "" },
+      ),
+    ),
+  );
+  vi.mocked(get).mockImplementation((path, ...rest) =>
+    path === "/auth/session"
+      ? real.get(path, ...rest)
+      : Promise.reject(new Error("not in this test")),
+  );
+  render(staffPage);
+  await screen.findByText("Ready");
+  const value = rememberSearch("staff", "jane@example.test");
+  const search = () =>
+    act(() => real.query("/admin/users/search", "{}", z.unknown(), "admin"));
+  await search();
+  expect(recallSearch("staff", value)).toBe("jane@example.test");
+  // Another tab signs in as someone else; nothing tells this one.
+  user = "other-staff";
+  await search();
+  await waitFor(() => {
+    expect(recallSearch("staff", value)).toBeNull();
+  });
+  expect(sessionStorage).toHaveLength(0);
 });
 it("keeps a full account ID in the address (#846)", async () => {
   open();

@@ -20,18 +20,21 @@ export function Note({
   tone = "neutral",
   title,
   action,
+  urgent = tone === "danger",
   children,
 }: {
   tone?: NoteTone;
   title?: ReactNode;
   action?: ReactNode;
+  /** Announced at once, not when the reader pauses. Errors always are. */
+  urgent?: boolean;
   children: ReactNode;
 }) {
   return (
     <div
       className="ui-note"
       data-tone={tone}
-      role={tone === "danger" ? "alert" : "status"}
+      role={urgent ? "alert" : "status"}
     >
       {/* eslint-disable-next-line security/detect-object-injection -- tone is the closed NoteTone union. */}
       <Icon name={noteIcons[tone]} className="ui-note-icon" />

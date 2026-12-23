@@ -6,7 +6,7 @@ import {
 } from "../i18n/message";
 import { RecordReturn } from "../ui/record-return";
 import { Icon } from "../ui/icon";
-import { OwnedPageTitle } from "../ui/page-header";
+import { OwnedHeaderNote, OwnedPageTitle } from "../ui/page-header";
 import { formatDate, useTimeZone } from "../ui/format";
 import {
   useCallback,
@@ -1031,6 +1031,7 @@ function ThreadSession({
             <Icon name="arrow-left" directional /> {backLabel}
           </RecordReturn>
         )}
+        <OwnedHeaderNote />
         <div className="conv-grid">
           <ConversationRail
             current={id}
@@ -1177,6 +1178,8 @@ function ThreadSession({
         (embedded ? " embedded-chat" : "")
       }
     >
+      {/* A record around the conversation shows the note under its own title. */}
+      {!embedded && <OwnedHeaderNote />}
       {!chat.thread ? (
         access
       ) : (

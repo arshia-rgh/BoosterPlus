@@ -25,6 +25,7 @@ import {
 } from "../portal-router";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { APIError, get, post, sessionSchema } from "../identity/api";
+import { SwitchedNotice, useShownUser } from "../identity/shown-user";
 import RequestJourney, {
   requestReference,
   recoverySchema,
@@ -383,6 +384,7 @@ function Purchase({
   ]);
   const accept = acceptedReview === reviewKey;
   const conflict = error instanceof APIError && error.status === 409;
+  const switched = useShownUser("customer", session.data?.user?.id);
   if (acceptedReview && !accept) setAcceptedReview("");
   const lock = useRef(false);
   const generation = useRef(0);
@@ -702,6 +704,7 @@ function Purchase({
                   defaultValue: "Reserve this exact account",
                 })}
               </legend>
+              <SwitchedNotice refusal={switched} />
               {conflict ? (
                 <>
                   <p role="alert">

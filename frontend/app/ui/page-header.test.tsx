@@ -9,6 +9,9 @@ import {
   PageTitleProvider,
 } from "./page-header";
 import { RecordShell } from "./record-shell";
+import { WalletHead } from "../wallet/ledger";
+import { OrdersHead } from "../orders/orders-head";
+import { WorkHead } from "../fulfillment/work-head";
 
 // Round 12 (L4): a record's visible title is the page's single h1. The page
 // header used to keep its own h1 in the page, visually hidden ("Order
@@ -134,3 +137,23 @@ it("lets a record without RecordShell own the heading too", () => {
   expect(headings[0]).toHaveTextContent("Season 38 launch");
   expect(headings[0]).toHaveClass("discount-record-title", "record-title");
 });
+
+it.each([
+  ["wallet", <WalletHead key="wallet" title="Board" />],
+  ["orders", <OrdersHead key="orders" title="Board" lead="Lead" />],
+  ["work", <WorkHead key="work" title="Board" />],
+])(
+  "shows the page's note once under the %s board's title (#862)",
+  (_, head) => {
+    render(
+      <PageTitleProvider note={<p>Not sent.</p>}>
+        <PageHeader title="Route" />
+        {head}
+      </PageTitleProvider>,
+    );
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Board",
+    );
+    expect(screen.getAllByText("Not sent.")).toHaveLength(1);
+  },
+);

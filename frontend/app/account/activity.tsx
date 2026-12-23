@@ -2,7 +2,13 @@ import { useI18n } from "../i18n/provider";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useLocation } from "../portal-router";
 import { APIError, sessionSchema } from "../identity/api";
-import { portalFromPath, sessionEventMatches } from "../identity/portal";
+import { useShownUser } from "../identity/shown-user";
+import {
+  personChanged,
+  portalFromPath,
+  sessionEvent,
+  sessionEventMatches,
+} from "../identity/portal";
 import { useResource } from "../orders/resource";
 import { otherWorkspaces } from "./nav-items";
 const ActivityWork = lazy(() => import("./activity-panel"));
@@ -89,16 +95,25 @@ function ActivitySession() {
       )
         reload();
     };
+    const person = (event: Event) => {
+      if (sessionEventMatches(event, "customer") && personChanged(event))
+        reload();
+    };
     const timer = setInterval(check, 60000);
+    window.addEventListener(sessionEvent, person);
     window.addEventListener("focus", check);
     window.addEventListener("online", check);
     return () => {
       clearInterval(timer);
+      window.removeEventListener(sessionEvent, person);
       window.removeEventListener("focus", check);
       window.removeEventListener("online", check);
     };
   }, [reload, session.loading, session.error]);
   const value = session.error ? null : session.data;
+  // The header names the person on public pages, so what they save there
+  // (a favourite, an alert) is theirs. Those forms show their own errors.
+  useShownUser("customer", value?.user?.id);
   useSessionHintSettled(
     !session.loading && (!!session.data || !!session.error),
     verifiedFor(value, false),
@@ -118,7 +133,9 @@ export default function CustomerActivity({
   const [blocked, setBlocked] = useState<string | null>(null);
   useEffect(() => {
     const changed = (event: Event) => {
-      if (sessionEventMatches(event, "customer")) setBlocked(key);
+      // Someone else signed in is no reason to hide: the header names them.
+      if (sessionEventMatches(event, "customer") && !personChanged(event))
+        setBlocked(key);
     };
     const focused = () => {
       setBlocked(null);

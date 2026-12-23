@@ -395,6 +395,7 @@
     "local_correct_the_highlighted_number_fields_before": "Исправьте отмеченные числовые поля, прежде чем продолжить.",
     "local_your_portal_changed_return_to_the": "Ваш портал изменился. Вернитесь к действию и проверьте его снова.",
     "local_verification_was_cancelled_your_action_was": "Проверка отменена. Действие не отправлено; ваши изменения сохранены здесь.",
+    "local_signed_in_as_someone_else": "Сейчас выполнен вход под другим пользователем, поэтому ничего не отправлено. Прежде чем продолжить, проверьте, кто вошёл.",
     "local_your_sign_in_or_page_changed": "Ваш вход или страница изменились. Проверьте действие снова.",
     "local_identity_confirmed_select_reveal_again_to": "Ваша личность подтверждена. Снова выберите «Показать», чтобы увидеть эти сведения.",
     "local_finish_signing_in_to_this_workspace": "Сначала завершите вход в это рабочее пространство.",
@@ -464,5 +465,8 @@
     "cancel_this_seller_payout": "Отменить эту выплату продавцу",
     "update_this_seller_payout": "Обновить эту выплату продавцу",
     "continue_viewing_protected_information": "Продолжить просмотр защищённых сведений"
+  },
+  "switched": {
+    "earlierAttempt": "Предыдущая попытка могла пройти. Сначала проверьте историю."
   }
 }
