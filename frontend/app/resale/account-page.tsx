@@ -6,10 +6,7 @@ import { MediaGlyph } from "../media/glyph";
 import { MediaViewer } from "../media/viewer";
 import { CurrencyAmount, percentLabel } from "../ui/price";
 import { TitleText } from "../ui/title-text";
-import {
-  AccountAgreements,
-  AccountDeliveryFacts,
-} from "./account-presentation";
+import { AccountAgreements, AccountDeliveryFacts } from "./account-blocks";
 import {
   accountCount,
   listedSkinsNote,

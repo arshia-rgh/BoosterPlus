@@ -1,0 +1,84 @@
+/* Styles of the blocks and pictures that the public account page shares with
+   the older account layout (card #948). */
+/* stylelint-disable media-feature-name-disallowed-list, media-feature-name-value-allowed-list -- legacy, moved unchanged from account-presentation.css */
+@layer legacy {
+  .account-delivery-facts > div {
+    min-width: 0;
+  }
+  .account-delivery-facts dt {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    line-height: 1.5;
+  }
+  .account-delivery-facts dd {
+    margin: 0.3rem 0 0;
+    color: var(--text);
+    font-size: var(--fs-body);
+    line-height: 1.5;
+    font-weight: 550;
+    overflow-wrap: anywhere;
+  }
+  .account-delivery-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    margin: 0;
+  }
+  @media (max-width: 580px) {
+    .account-delivery-facts {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+/* stylelint-enable media-feature-name-disallowed-list, media-feature-name-value-allowed-list */
+
+.account-agreement-original {
+  display: block;
+  margin-block-start: 0.75rem;
+}
+
+/* A failed or missing image shows the PLAYORA O at 30% and no visible
+   text (§5.5); the words stay for screen readers. */
+@layer features {
+  :is(
+    .loading-image-fallback,
+    .shop-artwork-unavailable,
+    .account-image-placeholder
+  ) {
+    position: relative;
+    color: transparent;
+    font-size: 0;
+  }
+  :is(
+      .loading-image-fallback,
+      .shop-artwork-unavailable,
+      .account-image-placeholder
+    )
+    > * {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  :is(
+    .loading-image-fallback,
+    .shop-artwork-unavailable,
+    .account-image-placeholder
+  )::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    inline-size: 56px;
+    block-size: 56px;
+    background: url("../ui/primitives/playora-symbol.svg") center / contain
+      no-repeat;
+    opacity: 0.3;
+  }
+  /* Inside an image frame the fallback fills it, so the O is centred. */
+  .loading-image-frame > .loading-image-fallback {
+    position: absolute;
+    inset: 0;
+  }
+}
