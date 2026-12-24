@@ -41,6 +41,20 @@ func TestDestructiveAndInvalidCommandsFailBeforeDatabaseAccess(t *testing.T) {
 	}
 }
 
+func TestShopRunsNeedAnOperatorAndReviewedIDs(t *testing.T) {
+	t.Parallel()
+	for _, name := range []string{"update-terms", "retire-provider"} {
+		for want, args := range map[string][]string{"--operator is required": {"shop", name}, "--execute requires --ids from a reviewed report": {"shop", name, "--operator", "test", "--execute"}} {
+			var output bytes.Buffer
+			command := cli.New(&output, func(string) string { return "production" })
+			command.SetArgs(args)
+			if err := command.ExecuteContext(t.Context()); err == nil || err.Error() != want {
+				t.Fatal("run not refused by its own check", args, err)
+			}
+		}
+	}
+}
+
 func TestCreatedMigrationIsForwardOnlyAndLoads(t *testing.T) {
 	t.Parallel()
 	directory := t.TempDir()
