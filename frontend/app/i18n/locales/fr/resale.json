@@ -45,7 +45,7 @@
     "accountPriceOff": "Prix du compte, {{percent}} de réduction",
     "percentOff": "{{percent}} de réduction",
     "checkedBeforeListed": "Vérifiés par notre équipe avant leur mise en vente.",
-    "anotherBuyerIsCheckingOut": "Un autre acheteur est en train de payer. Le compte revient dans la liste s’il ne paie pas.",
+    "accountReservedNow": "Ce compte est réservé pour le moment. Il revient dans la liste s’il n’est pas payé.",
     "getAlerts": "Recevoir des alertes",
     "reservationUnknownTitle": "Nous ne savons pas encore si ce compte est réservé",
     "reservationUnknownBody": "Votre réservation est peut-être déjà enregistrée. Revenez pour réessayer sans risque. Fermer ne l’annule pas.",

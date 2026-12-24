@@ -44,7 +44,7 @@
     "accountPriceOff": "Account price, {{percent}} off",
     "percentOff": "{{percent}} off",
     "checkedBeforeListed": "Checked by our team before they are listed.",
-    "anotherBuyerIsCheckingOut": "Another buyer is checking out. It returns to the list if they don’t pay.",
+    "accountReservedNow": "This account is reserved right now. It returns to the list if it isn’t paid for.",
     "getAlerts": "Get alerts",
     "reservationUnknownTitle": "We don’t know yet if this account is reserved",
     "reservationUnknownBody": "Your reservation may already be saved. Go back to retry it safely. Closing doesn’t cancel it.",

@@ -44,7 +44,7 @@
     "accountPriceOff": "Harga akun, diskon {{percent}}",
     "percentOff": "Diskon {{percent}}",
     "checkedBeforeListed": "Diperiksa oleh tim kami sebelum dijual.",
-    "anotherBuyerIsCheckingOut": "Pembeli lain sedang melakukan pembayaran. Akun kembali ke daftar jika mereka tidak membayar.",
+    "accountReservedNow": "Akun ini sedang dipesan. Akun kembali ke daftar jika tidak dibayar.",
     "getAlerts": "Dapatkan notifikasi",
     "reservationUnknownTitle": "Kami belum tahu apakah akun ini sudah dipesan",
     "reservationUnknownBody": "Pemesanan Anda mungkin sudah tersimpan. Kembali untuk mencoba lagi dengan aman. Menutup tidak membatalkannya.",

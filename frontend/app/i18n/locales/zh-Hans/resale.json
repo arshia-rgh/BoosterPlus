@@ -44,7 +44,7 @@
     "accountPriceOff": "账号价格，减免 {{percent}}",
     "percentOff": "减免 {{percent}}",
     "checkedBeforeListed": "上架前均由我们的团队检查。",
-    "anotherBuyerIsCheckingOut": "另一位买家正在结账。如果对方未付款，此账号会回到列表。",
+    "accountReservedNow": "此账号目前已被预订。如果未付款，此账号会回到列表。",
     "getAlerts": "接收通知",
     "reservationUnknownTitle": "我们尚不确定此账号是否已预订",
     "reservationUnknownBody": "您的预订可能已保存。返回即可安全重试。关闭不会取消预订。",

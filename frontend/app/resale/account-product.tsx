@@ -440,9 +440,9 @@ function Purchase({
             <>
               <p className="account-buy-note" role="status" tabIndex={-1}>
                 {listing.state === "reserved"
-                  ? t("market.anotherBuyerIsCheckingOut", {
+                  ? t("market.accountReservedNow", {
                       defaultValue:
-                        "Another buyer is checking out. It returns to the list if they don’t pay.",
+                        "This account is reserved right now. It returns to the list if it isn’t paid for.",
                     })
                   : listing.state === "sold"
                     ? t("market.accountSold", {

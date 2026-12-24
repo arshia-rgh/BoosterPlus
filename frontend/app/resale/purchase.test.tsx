@@ -920,3 +920,22 @@ it("offers an alert on a reserved account only", () => {
   ).toBeVisible();
   expect(post).not.toHaveBeenCalled();
 });
+
+it("doesn’t say that another buyer holds an account the person may have reserved (#929)", async () => {
+  const reserved = { ...listing, state: "reserved" };
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data: path === "/auth/session" ? session : reserved,
+    error: null,
+    loading: false,
+    reload: vi.fn(),
+  }));
+  mount("?request=" + reference);
+  expect(
+    await screen.findByRole("heading", { name: "Resume your request" }),
+  ).toBeVisible();
+  expect(
+    screen.getByText(
+      "This account is reserved right now. It returns to the list if it isn’t paid for.",
+    ),
+  ).toBeVisible();
+});
