@@ -4,14 +4,7 @@ import { useI18n } from "../i18n/provider";
 import { useEffect, useId, useRef, useState } from "react";
 import { LocalTime } from "../ui/local-time";
 import { z } from "../validation";
-import {
-  Action,
-  Check,
-  ErrorNotice,
-  Issues,
-  Select,
-  Text,
-} from "../catalog/controls";
+import { Action, ErrorNotice, Issues, Select, Text } from "../catalog/controls";
 import { APIError, post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { sellerSettlementSchema, type Transfer } from "../payments/cases-model";
@@ -21,6 +14,9 @@ import { maximumMinor } from "./market-price";
 import { Link } from "../portal-router";
 import { denied } from "../support/chat-state";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { ConsentCheckbox } from "../ui/consent-checkbox";
+import { PhoneEditNote } from "../ui/editor-lock";
+import { consentMissing } from "../orders/consent-issue";
 
 const reviewSchema = sellerSettlementSchema.extend({
   beneficiary: z.object({ id: z.string(), display_name: z.string() }),
@@ -226,12 +222,19 @@ function SettlementDetail({
             />
           </p>
           <p>
-            {t("sellerSettlement.acceptedWalletAmountUSDConfirmedBuyer", {
-              defaultValue:
-                "Accepted wallet amount: USD {{amount}} · Confirmed buyer wallet refunds: USD {{amount1}}.",
-              amount: formatMinor(data.original_minor),
-              amount1: formatMinor(data.refunded_minor),
-            })}
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="sellerSettlement.acceptedWalletAmountUSDConfirmedBuyer"
+              defaults={
+                "Accepted wallet amount: <money>USD\u00a0{{amount}}</money> · Confirmed buyer wallet refunds: <money>USD\u00a0{{amount1}}</money>."
+              }
+              values={{
+                amount: formatMinor(data.original_minor),
+                amount1: formatMinor(data.refunded_minor),
+              }}
+              components={{ money: <span className="money" /> }}
+            />
           </p>
           {data.may_decide ? (
             <DecisionForm
@@ -282,22 +285,28 @@ function SettlementDetail({
             {data.history.map((item) => (
               <article key={item.id}>
                 <h5>
-                  {t("sellerSettlement.uSD", {
-                    defaultValue: "{{value}} · USD {{amount}}",
-                    value:
-                      item.decision === "cancel"
-                        ? t("sellerSettlement.cancelled", {
-                            defaultValue: "Cancelled",
-                          })
-                        : item.decision === "reduce"
-                          ? t("sellerSettlement.reduced", {
-                              defaultValue: "Reduced",
+                  <Trans
+                    i18n={i18n}
+                    t={t}
+                    i18nKey="sellerSettlement.uSD"
+                    defaults={"{{value}} · <money>USD\u00a0{{amount}}</money>"}
+                    values={{
+                      value:
+                        item.decision === "cancel"
+                          ? t("sellerSettlement.cancelled", {
+                              defaultValue: "Cancelled",
                             })
-                          : t("sellerSettlement.preserved", {
-                              defaultValue: "Preserved",
-                            }),
-                    amount: formatMinor(item.payable_minor),
-                  })}
+                          : item.decision === "reduce"
+                            ? t("sellerSettlement.reduced", {
+                                defaultValue: "Reduced",
+                              })
+                            : t("sellerSettlement.preserved", {
+                                defaultValue: "Preserved",
+                              }),
+                      amount: formatMinor(item.payable_minor),
+                    }}
+                    components={{ money: <span className="money" /> }}
+                  />
                 </h5>
                 <p>
                   <LocalTime value={item.created_at} /> · {item.reason}
@@ -340,7 +349,7 @@ function DecisionForm({
   done: () => void;
   onStateChange: (state: { dirty: boolean; busy: boolean }) => void;
 }) {
-  const { t, formatMinor } = useI18n("resale");
+  const { t, i18n, formatMinor } = useI18n("resale");
   const [decision, setDecision] = useState("preserve");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
@@ -413,12 +422,7 @@ function DecisionForm({
     if (!confirmed)
       issues.push({
         path: "confirm",
-        message: localizedText(
-          "resale:sellerSettlement.reviewTheExactDecisionAndAmountFirst",
-          {
-            defaultValue: "Review the exact decision and amount first.",
-          },
-        ),
+        message: consentMissing(),
       });
     if (!validation.check(issues)) return;
     const input = {
@@ -454,7 +458,8 @@ function DecisionForm({
   }
   return (
     <FieldValidation value={validation.validation}>
-      <fieldset disabled={disabled || busy}>
+      <PhoneEditNote />
+      <fieldset disabled={disabled || busy} data-edit-entry>
         <legend>
           {t("sellerSettlement.recordAReviewedSellerSettlement", {
             defaultValue: "Record a reviewed seller settlement",
@@ -571,16 +576,26 @@ function DecisionForm({
           }}
         />
         <p>
-          {t("sellerSettlement.acceptedWalletAmountUSDReviewedPayable", {
-            defaultValue:
-              "Accepted wallet amount: USD {{amount}} → Reviewed payable: {{value}}.",
-            amount: formatMinor(review.original_minor),
-            value: payable
-              ? `USD ${formatMinor(payable)}`
-              : t("sellerSettlement.enterAnAmount", {
-                  defaultValue: "Enter an amount",
-                }),
-          })}
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey="sellerSettlement.acceptedWalletAmountUSDReviewedPayable"
+            defaults={
+              "Accepted wallet amount: <money>USD\u00a0{{amount}}</money> → Reviewed payable: <payable>{{value}}</payable>."
+            }
+            values={{
+              amount: formatMinor(review.original_minor),
+              value: payable
+                ? ["USD", formatMinor(payable)].join("\u00a0")
+                : t("sellerSettlement.enterAnAmount", {
+                    defaultValue: "Enter an amount",
+                  }),
+            }}
+            components={{
+              money: <span className="money" />,
+              payable: <span className={payable ? "money" : undefined} />,
+            }}
+          />
         </p>
         <p>
           {decision === "cancel"
@@ -593,7 +608,7 @@ function DecisionForm({
                   "Saving records this decision only. Staff must separately release the proceeds once all sale conditions are met.",
               })}
         </p>
-        <Check
+        <ConsentCheckbox
           name="confirm"
           label={t("sellerSettlement.iReviewedTheAcceptedTermsEvidenceSeller", {
             defaultValue:
@@ -601,15 +616,17 @@ function DecisionForm({
             value: review.beneficiary.display_name || "this customer",
             id: review.beneficiary.id,
           })}
-          value={confirmed}
-          change={setConfirmed}
+          checked={confirmed}
+          onChange={setConfirmed}
         />
-        <Issues issues={validation.issues} />
+        {/* A missing tick is named at its box alone (DESIGN §6.9). */}
+        <Issues
+          issues={validation.issues.filter(({ path }) => path !== "confirm")}
+        />
         <ErrorNotice error={error} hideIssues />
         <Action
           variant="primary"
           onClick={() => void submit()}
-          disabled={!confirmed}
           busy={busy}
           busyLabel={t("sellerSettlement.recordingDecision", {
             defaultValue: "Recording decision…",

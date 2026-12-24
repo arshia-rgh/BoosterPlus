@@ -550,6 +550,33 @@ async function phoneDecisionsHidden(page: Page, names: (string | RegExp)[]) {
       page.getByRole("button", { name, exact: typeof name === "string" }),
     ).toBeHidden();
 }
+/** DESIGN §6.9: an unticked press answers at the box, takes focus there and sends nothing. */
+async function untickedPress(
+  page: Page,
+  button: string,
+  reasons: string | RegExp,
+) {
+  for (const reason of await page.getByLabel(reasons).all())
+    await reason.fill("Synthetic reviewed reason for this decision.");
+  await page.getByRole("button", { name: button, exact: true }).click();
+  const box = page.getByRole("checkbox");
+  await expect(box).toBeFocused();
+  await expect(box).toHaveAccessibleDescription("Tick this box to continue.");
+  await expect(page.getByText("Tick this box to continue.")).toHaveCount(1);
+}
+/** Every amount reads "USD 12.34" on one line. */
+async function wholeAmounts(page: Page) {
+  const amounts = await page
+    .locator(".money:visible")
+    .evaluateAll((all) =>
+      all.map((el) => [el.textContent, el.getClientRects().length] as const),
+    );
+  expect(amounts.length).toBeGreaterThan(0);
+  for (const [text, lines] of amounts) {
+    expect(text).toMatch(/^USD\u00a0[\d,]+\.\d{2}$/);
+    expect(lines).toBe(1);
+  }
+}
 async function capture(page: Page, name: string) {
   await expect(page.getByRole("alert")).toHaveCount(0);
   // Dialogs and disclosures fade in (DESIGN §10); axe must read settled
@@ -826,14 +853,20 @@ for (const width of [390, 1440]) {
     const state = await fixture(page, "admin");
     await page.goto(origin + "/admin/review?scene=refund");
     await expect(
-      page.getByRole("button", { name: "Credit customer wallet" }),
-    ).toBeDisabled();
-    await expect(
       page.getByText(
         /Cash restored: USD 7.34 · Spending credit restored: USD 5.00/,
       ),
     ).toBeVisible();
     await capture(page, `refund-source-review-${String(width)}`);
+    await untickedPress(page, "Credit customer wallet", "Approval reason");
+    if (width >= 768) {
+      await page.goto(origin + "/admin/review?scene=refund-dialog");
+      await page.getByRole("button", { name: "Review wallet refund" }).click();
+      await expect(
+        page.getByRole("dialog", { name: "Approve wallet refund" }),
+      ).toBeVisible();
+      await untickedPress(page, "Credit customer wallet", "Approval reason");
+    }
     await page.goto(origin + "/admin/review?scene=later-refund");
     if (width < 768)
       await phoneDecisionsHidden(page, ["Review remaining USD 12.34"]);
@@ -847,15 +880,32 @@ for (const width of [390, 1440]) {
     }
     await capture(page, `later-shop-refund-${String(width)}`);
     // Opening the settlement review is reading, so it stays available on a
-    // phone; recording the decision stays disabled until it is complete.
+    // phone; there the note stands in place of the form (R-088).
     await page.goto(origin + "/admin/review?scene=settlement");
     await page
       .getByRole("button", { name: "Review seller settlement" })
       .click();
     await expect(
-      page.getByRole("button", { name: "Record settlement decision" }),
-    ).toBeDisabled();
+      page.getByText(/Confirmed buyer wallet refunds/),
+    ).toBeVisible();
+    await wholeAmounts(page);
     await capture(page, `seller-settlement-${String(width)}`);
+    if (width < 768)
+      await phoneDecisionsHidden(page, ["Record settlement decision"]);
+    else
+      await untickedPress(
+        page,
+        "Record settlement decision",
+        /\(staff only\)$/,
+      );
+    await page.goto(origin + "/admin/review?scene=seller-credit");
+    await expect(page.getByRole("heading", { level: 3 })).toHaveText(
+      /USD\u00a012\.34/,
+    );
+    await wholeAmounts(page);
+    await capture(page, `seller-credit-${String(width)}`);
+    if (width < 768) await phoneDecisionsHidden(page, ["Credit seller wallet"]);
+    else await untickedPress(page, "Credit seller wallet", "Approval reason");
     expect(state.requests).toEqual([]);
     expect(state.unexpected).toEqual([]);
   });

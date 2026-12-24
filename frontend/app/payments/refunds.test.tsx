@@ -96,8 +96,15 @@ it("requires consent to the exact quoted USD amount on the original obligation",
   const action = screen.getByRole("button", {
     name: "Accept exact wallet credit",
   });
-  expect(action).toBeDisabled();
-  fireEvent.click(screen.getByLabelText(/I agree to receive USD 4.25/));
+  const box = screen.getByLabelText(/I agree to receive USD 4.25/);
+  // DESIGN §6.9: an unticked press answers at the box and sends nothing.
+  fireEvent.click(action);
+  expect(box).toHaveAccessibleDescription("Tick this box to continue.");
+  await waitFor(() => {
+    expect(box).toHaveFocus();
+  });
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.click(box);
   fireEvent.click(action);
   await waitFor(() => {
     expect(post).toHaveBeenCalledOnce();
@@ -136,10 +143,16 @@ it("requires explicit staff approval before crediting a wallet purchase", async 
     wrapper: MemoryRouter,
   });
   const action = screen.getByRole("button", { name: "Credit customer wallet" });
-  expect(action).toBeDisabled();
   fireEvent.change(screen.getByLabelText("Approval reason"), {
     target: { value: "Approve the exact reviewed refund." },
   });
+  fireEvent.click(action);
+  const box = screen.getByLabelText(/I reviewed USD 1.25 cash/);
+  expect(box).toHaveAccessibleDescription("Tick this box to continue.");
+  await waitFor(() => {
+    expect(box).toHaveFocus();
+  });
+  expect(post).not.toHaveBeenCalled();
   expect(
     screen.getByText(
       /Cash restored: USD 1.25 · Spending credit restored: USD 3.00/,
@@ -223,14 +236,14 @@ it("requires renewed confirmation when the reviewed refund sources change", () =
       refreshing={false}
     />,
   );
-  expect(
+  const box = screen.getByLabelText(
+    /I reviewed USD 0.01 cash and USD 0.00 spending credit/,
+  );
+  expect(box).not.toBeChecked();
+  fireEvent.click(
     screen.getByRole("button", { name: "Credit customer wallet" }),
-  ).toBeDisabled();
-  expect(
-    screen.getByLabelText(
-      /I reviewed USD 0.01 cash and USD 0.00 spending credit/,
-    ),
-  ).not.toBeChecked();
+  );
+  expect(box).toHaveAccessibleDescription("Tick this box to continue.");
   expect(post).not.toHaveBeenCalled();
 });
 
@@ -255,13 +268,30 @@ it("does not load staff refund tokens in the customer view", () => {
     screen.queryByRole("button", { name: "Credit customer wallet" }),
   ).not.toBeInTheDocument();
 });
-it("names a seller's own payout as its card does, and staff's as before", () => {
+it("writes a wallet payout's amount as USD first, for the seller and for staff", () => {
   const record = {
     ...transferRecord("wallet_credited"),
     kind: "seller_payout",
     currency: "USD",
     network: "wallet",
     amount: "180.00",
+    seller_agreement: {
+      id: "agreement",
+      accepted_at: null,
+      terms: {
+        model: "consignment" as const,
+        currency: "USD",
+        network: "wallet",
+        amount: "180.00",
+        proceeds_basis: "Synthetic basis.",
+        fees: "Synthetic fees.",
+        transfer_requirements: "Synthetic requirements.",
+        dispute_terms: "Synthetic dispute terms.",
+        withdrawal_terms: "Synthetic withdrawal terms.",
+        payout_delay_hours: 72,
+        payout_deadline_hours: 168,
+      },
+    },
   };
   const show = (admin: boolean) =>
     render(
@@ -278,11 +308,18 @@ it("names a seller's own payout as its card does, and staff's as before", () => 
   expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent(
     "Seller proceeds · USD 180.00 · Your USD wallet",
   );
+  expect(screen.queryByText("Payment arrangement")).not.toBeInTheDocument();
   own.unmount();
   show(true);
-  expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent(
-    "Seller proceeds · 180.00 USD · PLAYORA wallet",
+  expect(
+    screen.getByText("Payment arrangement").nextElementSibling,
+  ).toHaveTextContent("Pay after buyer delivery and initial inspection");
+  const heading = screen.getByRole("heading", { level: 3 });
+  expect(heading).toHaveTextContent(
+    "Seller proceeds · USD 180.00 · PLAYORA wallet",
   );
+  // A no-break space keeps the amount on one line.
+  expect(heading.querySelector(".money")?.textContent).toBe("USD\u00a0180.00");
 });
 it("locks an uncertain refund proposal and retries its unchanged request", async () => {
   const reload = vi.fn();
@@ -470,8 +507,12 @@ it("keeps an opted-in wallet approval draft on close, invalidates changed source
   const approve = within(dialog).getByRole("button", {
     name: "Credit customer wallet",
   });
-  expect(approve).toBeDisabled();
-  fireEvent.click(within(dialog).getByLabelText(/I reviewed USD 2.25 cash/));
+  const box = within(dialog).getByLabelText(/I reviewed USD 2.25 cash/);
+  expect(box).not.toBeChecked();
+  fireEvent.click(approve);
+  expect(box).toHaveAccessibleDescription("Tick this box to continue.");
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.click(box);
   fireEvent.click(approve);
   expect(
     within(dialog).getByRole("button", { name: "Close Approve wallet refund" }),

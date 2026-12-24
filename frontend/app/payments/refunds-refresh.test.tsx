@@ -154,9 +154,12 @@ it("refreshes nested refund evidence without reusing old consent or discarding a
   expect(
     within(dialog).getByLabelText(/I reviewed USD 7.50 cash/),
   ).not.toBeChecked();
-  expect(
+  fireEvent.click(
     within(dialog).getByRole("button", { name: "Credit customer wallet" }),
-  ).toBeDisabled();
+  );
+  expect(
+    within(dialog).getByLabelText(/I reviewed USD 7.50 cash/),
+  ).toHaveAccessibleDescription("Tick this box to continue.");
   expect(post).not.toHaveBeenCalled();
 });
 

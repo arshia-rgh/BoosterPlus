@@ -72,18 +72,27 @@ it("requires explicit approval to credit seller proceeds and cannot cancel accep
   const action = screen.getByRole("button", {
     name: "Credit seller wallet",
   });
-  expect(action).toBeDisabled();
+  // Below 768 px shell.css hides the form and shows the note (R-088).
+  const form = action.closest("fieldset");
+  expect(form).toHaveAttribute("data-edit-entry");
+  expect(form?.previousElementSibling).toHaveTextContent(
+    "Editing needs a larger screen.",
+  );
   fireEvent.change(screen.getByLabelText("Approval reason"), {
     target: { value: "Authorize the accepted exact seller obligation." },
   });
-  expect(action).toBeDisabled();
   fireEvent.click(action);
-  expect(post).not.toHaveBeenCalled();
-  fireEvent.click(
-    screen.getByLabelText(
-      "I reviewed the eligibility and exact credit of USD 10.00 to wallet seller-customer",
-    ),
+  const box = screen.getByLabelText(
+    "I reviewed the eligibility and exact credit of USD 10.00 to wallet seller-customer",
   );
+  expect(box).toHaveAccessibleDescription("Tick this box to continue.");
+  expect(box).toBeInvalid();
+  await waitFor(() => {
+    expect(box).toHaveFocus();
+  });
+  expect(screen.getAllByText("Tick this box to continue.")).toHaveLength(1);
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.click(box);
   fireEvent.click(action);
   await waitFor(() => {
     expect(reload).toHaveBeenCalled();

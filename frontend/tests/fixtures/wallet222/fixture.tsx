@@ -165,6 +165,29 @@ function Screen() {
         refreshing={false}
       />
     </>
+  ) : scene === "refund-dialog" ? (
+    <>
+      <h2>Refund review</h2>
+      <TransferRecord
+        record={transfer}
+        admin
+        owner
+        reload={() => {}}
+        refreshing={false}
+        compactReview
+      />
+    </>
+  ) : scene === "seller-credit" ? (
+    <>
+      <h2>Seller earnings</h2>
+      <TransferRecord
+        record={{ ...transfer, kind: "seller_payout" }}
+        admin
+        owner
+        reload={() => {}}
+        refreshing={false}
+      />
+    </>
   ) : scene === "settlement" ? (
     <>
       <h2>Seller earnings</h2>
