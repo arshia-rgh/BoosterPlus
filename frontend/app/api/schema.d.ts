@@ -9235,6 +9235,7 @@ export interface components {
       version: number;
       title: string;
       game: string;
+      slug: string;
       /** @enum {string} */
       state:
         | "draft"
@@ -9248,6 +9249,22 @@ export interface components {
       created_at: string;
       /** Format: date-time */
       updated_at: string;
+      /**
+       * @description The seller's own list only: a sale proposal waiting for an answer, or one that ran out.
+       * @enum {string}
+       */
+      offer_state?: "offered" | "expired";
+      /**
+       * @description The seller's own list only: the state of the account's listing.
+       * @enum {string}
+       */
+      listing_state?:
+        | "draft"
+        | "published"
+        | "unavailable"
+        | "reserved"
+        | "sold"
+        | "withdrawn";
     };
     SubmissionView: {
       submission: components["schemas"]["SubmissionSummary"];
@@ -9261,10 +9278,22 @@ export interface components {
       };
       ownership_notes: string;
       ownership_declared: boolean;
+      /** @enum {string} */
+      ownership_statement: "authority" | "transfer";
       note: string;
       conversation_id: string;
       /** @description Bound seller media. Sellers receive current slot files; administrators receive every bound file, including superseded ones, and none while the submission is a draft. */
       media: components["schemas"]["SubmissionMediaFile"][];
+      /** @description Administrators only: the customer who sells the account. */
+      seller?: {
+        id: string;
+        name: string;
+      };
+      /**
+       * Format: date-time
+       * @description Administrators only: the latest time the seller sent it for review.
+       */
+      submitted_at?: string;
     };
     SubmissionMediaInput: {
       /** @enum {string} */
@@ -9331,6 +9360,11 @@ export interface components {
       };
       ownership_notes: string;
       ownership_declared: boolean;
+      /**
+       * @description The sentence shown next to the tick. A declared submission whose record names another sentence is refused with 409; it is never stored from here.
+       * @enum {string}
+       */
+      ownership_statement?: "authority" | "transfer";
     };
     SubmissionAction: {
       version: number;
@@ -9874,6 +9908,11 @@ export interface components {
       wallet_credit?: components["schemas"]["TransferWalletCredit"];
       seller_settlement?: components["schemas"]["SellerSettlementSummary"];
       beneficiary_id: string;
+      /**
+       * Format: date-time
+       * @description One sale's payouts only: when it may be credited, once every other condition is met.
+       */
+      due_at?: string;
     };
     RefundHistory: {
       transfers: components["schemas"]["RefundTransfer"][];
@@ -9946,6 +9985,13 @@ export interface components {
       control_verified_at: string | null;
       /** Format: date-time */
       created_at: string;
+      /**
+       * Format: date-time
+       * @description When the seller declined or staff withdrew it.
+       */
+      ended_at?: string;
+      /** @description The reason given with that decision. */
+      ended_note?: string;
     };
     SellerOffers: {
       offers: components["schemas"]["SellerOffer"][];
@@ -10034,6 +10080,8 @@ export interface components {
       origin: "playora" | "buy_first" | "consignment";
       /** @enum {string} */
       ownership: "playora" | "seller";
+      /** @description The listing is live and its saved draft differs from what buyers see. Left out when they are the same. */
+      unpublished_changes?: boolean;
       seller_payout_confirmed?: boolean;
       blockers?: string[];
       video?: components["schemas"]["ListingVideoSummary"];
@@ -22923,6 +22971,8 @@ export interface operations {
           | "approved_pending_terms"
           | "rejected"
           | "withdrawn";
+        /** @description Where the sale stands. Every sale that has not ended is in exactly one stage. */
+        stage?: "draft" | "review" | "proposal" | "listed" | "sold";
       };
       header?: never;
       path?: never;

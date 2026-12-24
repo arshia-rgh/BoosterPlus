@@ -51,7 +51,10 @@ func (s *Store) Progress(ctx context.Context, p *identity.Principal, id string, 
 		if offer == nil {
 			return nil
 		}
-		result.OfferID, result.OfferState = offer.ID, offer.State
+		result.OfferID = offer.ID
+		if result.OfferState, _, e = offerEnd(ctx, tx, offer); e != nil {
+			return e
+		}
 		if offer.State == "offered" && !offer.ExpiresAt.After(s.instant()) {
 			result.OfferState = "expired"
 		}

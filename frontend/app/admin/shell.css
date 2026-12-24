@@ -565,9 +565,6 @@
     padding-block: 0;
   }
   /* stylelint-enable selector-max-specificity */
-  .admin-app .account-inventory-filters .ownership-filter {
-    margin-block-end: 0;
-  }
 }
 
 /* R-088: below 768 an admin editor is read-only. Its form regions and its

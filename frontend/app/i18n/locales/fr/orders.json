@@ -643,7 +643,6 @@
     "review": "Vérifier",
     "choose": "Choisir",
     "pay": "Payer",
-    "goBack": "{{label}} (revenir)",
     "checkoutSteps": "Étapes de paiement",
     "configureYourBoost": "Configurer votre boost"
   },

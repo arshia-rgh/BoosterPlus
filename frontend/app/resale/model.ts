@@ -28,6 +28,9 @@ export const offerSchema = z.object({
   accepted_at: z.string().nullable(),
   control_verified_at: z.string().nullable(),
   created_at: z.string(),
+  /** When, and why, it was declined or withdrawn. */
+  ended_at: z.string().optional(),
+  ended_note: z.string().optional(),
 });
 export const offersSchema = z.object({ offers: z.array(offerSchema) });
 export const productSchema = z.object({
@@ -103,6 +106,8 @@ export const listingSchema = z.object({
   ownership: ownershipSchema,
   seller_payout_confirmed: z.boolean().optional(),
   blockers: z.array(z.string()).optional(),
+  /** A published row's saved draft differs from what buyers see. */
+  unpublished_changes: z.boolean().optional(),
   /** Processing state of the draft's listing video (single reads and changes). */
   video: z
     .object({

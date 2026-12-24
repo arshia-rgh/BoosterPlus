@@ -251,8 +251,10 @@ function ThreadSession({
   booster,
   embedded,
   visible,
+  readOnScreen,
   shopProof,
 }: {
+  readOnScreen: boolean;
   shopProof: boolean;
   id: string;
   admin: boolean;
@@ -326,9 +328,14 @@ function ThreadSession({
   const refresh = chat.refresh,
     fail = chat.fail;
   const latest = chat.messages.at(-1)?.sequence ?? 0;
+  // Beside other cards the messages may be below the fold: not read yet.
+  const [seen, setSeen] = useState(
+    () => !readOnScreen || typeof IntersectionObserver === "undefined",
+  );
   const markRead = useCallback(() => {
     if (
       !visible ||
+      !seen ||
       chat.loading ||
       !latest ||
       chat.error ||
@@ -345,7 +352,7 @@ function ThreadSession({
         marked.current = 0;
         fail(cause);
       });
-  }, [base, latest, chat.error, chat.loading, visible, refresh, fail]);
+  }, [base, latest, chat.error, chat.loading, visible, seen, refresh, fail]);
   const atBottom = useCallback(() => {
     const box = history.current;
     if (!box || !visible) return;
@@ -516,6 +523,21 @@ function ThreadSession({
     };
     // hasMessages: the list may render after the thread; watch it once it does.
   }, [chat.thread?.id, visible, toBottom, hasMessages]);
+  useEffect(() => {
+    const box = history.current;
+    if (!box || !readOnScreen || typeof IntersectionObserver === "undefined")
+      return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setSeen(entries.at(-1)?.isIntersecting ?? false);
+      },
+      { threshold: 0.5 },
+    );
+    observer.observe(box);
+    return () => {
+      observer.disconnect();
+    };
+  }, [chat.thread?.id, hasMessages, readOnScreen]);
   // A blip stays silent; a lasting failure says so.
   const troubled = !!chat.error;
   const [showTrouble, setShowTrouble] = useState(false);
@@ -1297,6 +1319,7 @@ export default function Thread({
   conversationID,
   embedded = false,
   visible = true,
+  readOnScreen = false,
   shopProof = false,
 }: {
   admin?: boolean;
@@ -1304,6 +1327,8 @@ export default function Thread({
   conversationID?: string;
   embedded?: boolean;
   visible?: boolean;
+  /** Mark messages read only once the message box is on screen. */
+  readOnScreen?: boolean;
   shopProof?: boolean;
 }) {
   const { id: routeID = "" } = useParams();
@@ -1316,6 +1341,7 @@ export default function Thread({
       booster={booster}
       embedded={embedded}
       visible={visible}
+      readOnScreen={readOnScreen}
       shopProof={shopProof}
     />
   );

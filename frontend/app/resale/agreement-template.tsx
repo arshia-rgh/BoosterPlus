@@ -2,6 +2,7 @@ import { useI18n } from "../i18n/provider";
 import { useEffect, useRef, useState } from "react";
 import { ErrorNotice } from "../catalog/controls";
 import { get } from "../identity/api";
+import { Button } from "../ui/primitives";
 import { agreementDefaultsSchema } from "./model";
 import type { z } from "../validation";
 
@@ -51,21 +52,19 @@ export function AgreementTemplate({
     }
   }
   return (
-    <div>
-      <button
-        type="button"
-        className="button compact secondary"
-        aria-disabled={busy}
-        aria-busy={busy}
+    <div className="listing-template">
+      <Button
+        variant="secondary"
+        data-size="sm"
+        busy={busy}
+        busyLabel={t("agreementTemplate.loadingApprovedWording", {
+          defaultValue: "Loading approved wording…",
+        })}
         onClick={() => void load()}
       >
-        {busy
-          ? t("agreementTemplate.loadingApprovedWording", {
-              defaultValue: "Loading approved wording…",
-            })
-          : label}
-      </button>
-      <p role="status">
+        {label}
+      </Button>
+      <p role="status" className="staff-small staff-muted">
         {applied
           ? t("agreementTemplate.approvedWordingAppliedReviewBeforeSaving", {
               defaultValue: "Approved wording applied. Review before saving.",

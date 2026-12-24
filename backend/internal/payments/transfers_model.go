@@ -100,4 +100,6 @@ type TransferView struct {
 	ApprovedAt       *time.Time               `json:"approved_at"`
 	CreatedAt        time.Time                `json:"created_at"`
 	UpdatedAt        time.Time                `json:"updated_at"`
+	// DueAt is set only in one sale's payouts, once every other condition is met.
+	DueAt *time.Time `json:"due_at,omitempty"`
 }

@@ -20,8 +20,6 @@ export const PageHeaderNote = createContext<ReactNode>(null);
  * nothing moves (R-007).
  */
 const PageTitle = createContext<{
-  title: string | null;
-  set: (title: string | null) => void;
   /**
    * Round 12 (L4): a record shows its own title as the page's h1
    * (useOwnPageHeading), so the page header leaves out its own.
@@ -48,7 +46,6 @@ export function PageTitleProvider({
   children: ReactNode;
 }) {
   const shellNote = useContext(PageHeaderNote);
-  const [title, set] = useState<string | null>(null);
   const [after, setAfter] = useState<HTMLElement | null>(null);
   const [actions, setActions] = useState<HTMLElement | null>(null);
   const [owned, setOwned] = useState(false);
@@ -56,8 +53,6 @@ export function PageTitleProvider({
   return (
     <PageTitle.Provider
       value={{
-        title,
-        set,
         after,
         setAfter,
         actions,
@@ -98,23 +93,6 @@ export function usePageHeaderAfter() {
  */
 export function usePageHeaderActions() {
   return useContext(PageTitle)?.actions ?? null;
-}
-
-/**
- * Shows `title` as the page's h1 while the caller is mounted. A layout
- * effect (round 11, J5/K3), so the swap never gets a paint of its own: the
- * page is never painted with the content in place and the old title above.
- */
-export function usePageTitle(title: string | null) {
-  const set = useContext(PageTitle)?.set;
-  useLayoutEffect(() => {
-    // Null leaves the page's own title alone (a modal form, for one).
-    if (!set || title === null) return;
-    set(title);
-    return () => {
-      set(null);
-    };
-  }, [set, title]);
 }
 
 /**
@@ -185,7 +163,6 @@ export function PageHeader({
 }) {
   const note = useContext(PageHeaderNote);
   const context = useContext(PageTitle);
-  const shown = context?.title ?? title;
   // #655: a record that owns the h1 shows the note under its own header.
   if (context?.owned) return null;
   return (
@@ -194,7 +171,7 @@ export function PageHeader({
         <div>
           {before && <div className="page-heading-before">{before}</div>}
           {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-          <h1 tabIndex={-1}>{shown}</h1>
+          <h1 tabIndex={-1}>{title}</h1>
           {afterSlot && (
             <div className="page-heading-after" ref={context?.setAfter} />
           )}

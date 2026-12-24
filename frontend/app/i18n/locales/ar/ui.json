@@ -262,7 +262,10 @@
     "administrator": "مسؤول",
     "owner": "مالك",
     "support": "دعم",
-    "media": "وسائط"
+    "media": "وسائط",
+    "seller": "البائع",
+    "staff": "الموظفون",
+    "system": "النظام"
   },
   "unknown": "غير معروف",
   "identityRef": {
@@ -323,5 +326,8 @@
     "reconnect": "إعادة الاتصال",
     "trying": "جارٍ المحاولة…",
     "dismiss": "إخفاء"
+  },
+  "stepList": {
+    "goBack": "{{label}} (رجوع)"
   }
 }

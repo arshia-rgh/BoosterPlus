@@ -1,12 +1,19 @@
 import "../../tests/dialog";
 import { readFileSync } from "node:fs";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { APIError, get, post } from "../identity/api";
 import { emptyConfiguration, emptyField } from "../catalog/model";
 import { useResource } from "../orders/resource";
-import { NewSubmission, SubmissionList } from "./pages";
+import { NewSubmission } from "./pages";
 import type { Submission } from "./model";
 import * as sellerDialog from "./sell-dialog";
 vi.mock("../identity/api", async (original) => ({
@@ -53,6 +60,7 @@ function submission(state: Submission["submission"]["state"] = "draft") {
       version: 1,
       title: "Private review title",
       game: "Review game",
+      slug: "review-game",
       state,
       created_at: "2026-09-10T00:00:00Z",
       updated_at: "2026-09-10T00:00:00Z",
@@ -61,6 +69,7 @@ function submission(state: Submission["submission"]["state"] = "draft") {
     answers: {},
     ownership_notes: "",
     ownership_declared: false,
+    ownership_statement: "authority",
     note: "",
     conversation_id: "thread",
     media: [],
@@ -120,16 +129,15 @@ function renderAt(entry: string) {
 it("shows open games as tiles and opens the sell page for the chosen game", async () => {
   resources();
   const router = renderAt("/sell/new");
+  expect(screen.getByText("Choose the game.")).toBeInTheDocument();
+  // A closed game keeps its tile, greyed and off (board SellNew).
   expect(
-    screen.getByText(
-      "Choose your game. You’ll need a profile screenshot and a video of your Elite and higher skins.",
-    ),
-  ).toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: "Closed game" }),
-  ).not.toBeInTheDocument();
+    screen.getByRole("button", { name: "Closed game Not yet" }),
+  ).toBeDisabled();
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Review game" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Review game Accepting" }),
+  );
   // #603: a tile pick keeps the chooser shown while the form loads.
   expect(document.querySelector(".sell-start[data-picked]")).not.toBeNull();
   // R-081: the form is the page itself, not a modal over the chooser.
@@ -149,15 +157,39 @@ it("shows open games as tiles and opens the sell page for the chosen game", asyn
   );
 });
 
+it("shows the games in the owner's order, not the API's (#371)", () => {
+  vi.mocked(useResource).mockReturnValue({
+    data: {
+      games: [
+        { slug: "dota-2", name: "Dota 2", display_order: 3 },
+        { slug: "mobile-legends", name: "Mobile Legends", display_order: 1 },
+      ].map((game) => ({ ...game, id: game.slug, intake_enabled: true })),
+      next: "",
+    },
+    loading: false,
+    error: null,
+    reload: vi.fn(),
+  });
+  renderAt("/sell/new");
+  expect(
+    screen
+      .getAllByRole("button", { name: /Accepting/ })
+      .map((tile) => tile.textContent),
+  ).toEqual(["Mobile Legends Accepting", "Dota 2 Accepting"]);
+});
+
 it("creates the draft and records it and its step in the address", async () => {
   resources();
   vi.mocked(post).mockResolvedValueOnce(submission());
   const router = renderAt("/sell/new?slug=review-game");
-  fireEvent.change(await screen.findByLabelText("Account title (required)"), {
-    target: { value: "Private review title" },
-  });
+  fireEvent.change(
+    await screen.findByLabelText("Title for your listing (required)"),
+    {
+      target: { value: "Private review title" },
+    },
+  );
   fireEvent.click(screen.getByRole("button", { name: "Save and add photos" }));
-  await screen.findByRole("heading", { name: "Photos & video" });
+  await screen.findByRole("heading", { name: "Required uploads" });
   await waitFor(() => {
     expect(router.state.location.search).toBe(
       `?slug=review-game&draft=${draftID}&step=media`,
@@ -185,6 +217,29 @@ it("leaves the sell page through its back link, with no close button", async () 
   expect(post).not.toHaveBeenCalled();
 });
 
+it("asks before Back to the games drops typed answers", async () => {
+  resources();
+  const router = renderAt("/sell/new?slug=review-game");
+  fireEvent.change(
+    await screen.findByLabelText("Title for your listing (required)"),
+    { target: { value: "Typed" } },
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  const prompt = await screen.findByRole("alertdialog");
+  expect(router.state.location.search).toBe("?slug=review-game");
+  fireEvent.click(
+    within(prompt).getByRole("button", { name: "Leave without saving" }),
+  );
+  await waitFor(() => {
+    expect(router.state.location.search).toBe("");
+  });
+  await waitFor(() => {
+    expect(
+      screen.getByRole("heading", { name: "Sell your account" }),
+    ).toHaveFocus();
+  });
+});
+
 it("does not open a paused game and keeps the tiles", () => {
   resources({ paused: true });
   renderAt("/sell/new?slug=review-game");
@@ -192,7 +247,9 @@ it("does not open a paused game and keeps the tiles", () => {
   expect(
     screen.getByText("This game is not accepting new submissions right now."),
   ).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Review game" })).toBeEnabled();
+  expect(
+    screen.getByRole("button", { name: "Review game Accepting" }),
+  ).toBeEnabled();
 });
 
 it("hides the chooser while the chosen game's form loads (#603)", () => {
@@ -220,6 +277,78 @@ it("hides the chooser while the chosen game's form loads (#603)", () => {
   expect(container.querySelector(".sell-start[data-picked]")).toBeNull();
 });
 
+it("keeps the chooser away while the closed form's sale opens (#612)", async () => {
+  // Both ways out of the form: its own submit or close, and a draft address
+  // whose draft is no longer editable.
+  const chooserHidden =
+    /\.sell-start:has\(\.form-page, \.sell-form-closing\)\s*>\s*\.sell-chooser,/;
+  expect(readFileSync("app/submissions/sell.css", "utf8")).toMatch(
+    chooserHidden,
+  );
+  resources({ draft: submission("submitted") });
+  const address = `/sell/new?slug=review-game&draft=${draftID}&step=review`;
+  // The markup of the moment before the redirect (its effect) runs.
+  expect(
+    renderToString(
+      <RouterProvider
+        router={createMemoryRouter(
+          [{ path: "/sell/new", element: <NewSubmission /> }],
+          { initialEntries: [address] },
+        )}
+      />,
+    ),
+  ).toContain('class="sell-form-closing"');
+  const router = renderAt(address);
+  await waitFor(() => {
+    expect(router.state.location.pathname).toBe(`/sell/${draftID}`);
+  });
+});
+
+it("marks the page as closing once the form reports its submission (#612)", async () => {
+  resources();
+  const dialog = vi
+    .spyOn(sellerDialog, "SellAccountDialog")
+    .mockImplementation(({ onSubmitted }) => (
+      <button
+        type="button"
+        onClick={() => {
+          onSubmitted(submission("submitted"));
+        }}
+      >
+        Submit it
+      </button>
+    ));
+  try {
+    const router = renderAt("/sell/new");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Review game Accepting" }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Submit it" }));
+    // The picked game's page: the marker hides the chooser here too.
+    expect(
+      document.querySelector(".sell-start[data-picked] .sell-form-closing"),
+    ).not.toBeNull();
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/sell/${draftID}`);
+    });
+  } finally {
+    dialog.mockRestore();
+  }
+});
+
+it("moves focus from the picked game to the form's heading (#618)", async () => {
+  resources();
+  renderAt("/sell/new");
+  const tile = screen.getByRole("button", { name: "Review game Accepting" });
+  tile.focus();
+  fireEvent.click(tile);
+  await waitFor(() => {
+    expect(
+      screen.getByRole("heading", { name: "Account details" }),
+    ).toHaveFocus();
+  });
+});
+
 it("explains an unavailable game without opening an empty form", () => {
   vi.mocked(useResource).mockImplementation((path) => ({
     data: path.startsWith("/catalog/games?") ? { games: [], next: "" } : null,
@@ -232,9 +361,9 @@ it("explains an unavailable game without opening an empty form", () => {
   renderAt("/sell/new?slug=missing-game");
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  expect(screen.getByRole("status")).toHaveTextContent(
-    "This game is unavailable. Choose another game.",
-  );
+  expect(
+    screen.getByText("This game is unavailable. Choose another game."),
+  ).toBeInTheDocument();
   expect(
     screen.getByText("No games on this page are accepting accounts."),
   ).toBeInTheDocument();
@@ -249,9 +378,7 @@ it("lets sellers retry the game list after a failed load", () => {
     reload,
   });
   renderAt("/sell/new");
-  fireEvent.click(
-    screen.getByRole("button", { name: "Retry available games" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(reload).toHaveBeenCalledOnce();
   expect(post).not.toHaveBeenCalled();
 });
@@ -262,11 +389,13 @@ it("keeps a newly created draft on Account when the details save fails", async (
     .mockResolvedValueOnce(submission())
     .mockRejectedValueOnce(new APIError("Could not save account details"));
   const router = renderAt("/sell/new?slug=review-game");
-  fireEvent.change(await screen.findByLabelText("Account title (required)"), {
-    target: { value: "Private review title" },
-  });
-  fireEvent.click(screen.getByText("Optional details"));
-  fireEvent.change(screen.getByLabelText("Notes (optional)"), {
+  fireEvent.change(
+    await screen.findByLabelText("Title for your listing (required)"),
+    {
+      target: { value: "Private review title" },
+    },
+  );
+  fireEvent.change(screen.getByLabelText("Seller notes (optional)"), {
     target: { value: "Keep my entered notes for retry" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Save and add photos" }));
@@ -276,7 +405,7 @@ it("keeps a newly created draft on Account when the details save fails", async (
   expect(router.state.location.search).toBe(
     `?slug=review-game&draft=${draftID}&step=account`,
   );
-  expect(screen.getByLabelText("Notes (optional)")).toHaveValue(
+  expect(screen.getByLabelText("Seller notes (optional)")).toHaveValue(
     "Keep my entered notes for retry",
   );
 });
@@ -285,7 +414,7 @@ it("reopens a saved draft on the step named in the address", async () => {
   resources();
   renderAt(`/sell/new?slug=review-game&draft=${draftID}&step=media`);
   expect(
-    await screen.findByRole("heading", { name: "Photos & video" }),
+    await screen.findByRole("heading", { name: "Required uploads" }),
   ).toBeVisible();
   expect(useResource).toHaveBeenCalledWith(
     `/submissions/${draftID}`,
@@ -331,26 +460,6 @@ it("closes the sell form when the customer session changes", async () => {
   expect(signIn.parentElement).toContainElement(
     screen.getByRole("button", { name: "Check submission access" }),
   );
-});
-
-it("opens seller drafts in the editor from the sales list", () => {
-  vi.mocked(useResource).mockReturnValue({
-    data: {
-      items: [submission().submission],
-      next: "",
-    },
-    loading: false,
-    error: null,
-    reload: vi.fn(),
-  });
-  const router = createMemoryRouter(
-    [{ path: "/sell", element: <SubmissionList /> }],
-    { initialEntries: ["/sell"] },
-  );
-  render(<RouterProvider router={router} />);
-  expect(
-    screen.getByRole("link", { name: "Private review title" }),
-  ).toHaveAttribute("href", `/sell/${draftID}?section=details&edit=1`);
 });
 
 it("passes the draft read start through SellHost for media freshness", async () => {

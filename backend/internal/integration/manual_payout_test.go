@@ -207,15 +207,17 @@ func TestManualPayoutTimingHoldDateRequiresAllOtherPrerequisites(t *testing.T) {
 	ctx := t.Context()
 	f.store.ConfigureOutgoing(&outgoingFixture{}, false)
 	payout := manualObligation(t, f, true)
+	var due *time.Time
 	readHold := func() *payments.ManualRecording {
 		t.Helper()
 		rows, err := f.store.SellerPayouts(ctx, f.base.other, f.offer.SubmissionID, false)
 		if err != nil || len(rows) != 1 || rows[0].ID != payout.ID || rows[0].ManualRecording == nil {
 			t.Fatal("missing seller payout status", err)
 		}
+		due = rows[0].DueAt
 		return rows[0].ManualRecording
 	}
-	if hold := readHold(); hold.Available || hold.Reason != "eligibility_hold" || hold.EligibleAfter != nil {
+	if hold := readHold(); hold.Available || hold.Reason != "eligibility_hold" || hold.EligibleAfter != nil || due != nil {
 		t.Fatal("unfulfilled sale suggested a timing-only hold", hold)
 	}
 	f.publish(t)
@@ -236,7 +238,7 @@ func TestManualPayoutTimingHoldDateRequiresAllOtherPrerequisites(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if hold := readHold(); hold.EligibleAfter != nil {
+	if hold := readHold(); hold.EligibleAfter != nil || due != nil {
 		t.Fatal("unacknowledged delivery suggested a payout date", hold)
 	}
 	delivery, err = f.resale.ChangeDelivery(ctx, f.base.buyer, order.Order.ID, "acknowledge", false, resale.DeliveryChange{Version: delivery.Version, Instructions: "I received and tested the synthetic account ownership.", Accept: true})
@@ -247,13 +249,16 @@ func TestManualPayoutTimingHoldDateRequiresAllOtherPrerequisites(t *testing.T) {
 	if hold.Available || hold.Reason != "eligibility_hold" || hold.EligibleAfter == nil || !hold.EligibleAfter.Equal(*delivery.DisputeUntil) {
 		t.Fatal("inspection-only hold did not expose its authoritative deadline", hold)
 	}
+	if due == nil || !due.Equal(*delivery.DisputeUntil) {
+		t.Fatal("the payout row did not carry the same due time", due)
+	}
 	if _, err = f.store.RecordManualSellerPayout(ctx, f.base.admin, payout.ID, manualInput(f, payout)); !errors.Is(err, payments.ErrConflict) {
 		t.Fatal("displayed deadline weakened the payout hold", err)
 	}
 	if _, err = f.store.OpenCase(ctx, f.base.buyer, order.Order.ID, false, payments.CaseInput{RequestKey: uuid.NewString(), Kind: "dispute", Note: "Synthetic access concern prevents a timing-only eligibility promise."}); err != nil {
 		t.Fatal(err)
 	}
-	if hold = readHold(); hold.Available || hold.Reason != "eligibility_hold" || hold.EligibleAfter != nil {
+	if hold = readHold(); hold.Available || hold.Reason != "eligibility_hold" || hold.EligibleAfter != nil || due != nil {
 		t.Fatal("active dispute retained a misleading payout-ready date", hold)
 	}
 }

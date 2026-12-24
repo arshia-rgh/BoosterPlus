@@ -21,9 +21,6 @@ it.each([
   // Whole-view error or recovery states: the retry is the only action.
   ["orders/detail.tsx", "retryOrderAccess"],
   ["orders/admin-workspace.tsx", "retryAdminOrder"],
-  ["submissions/workspace.tsx", "retrySubmission"],
-  ["submissions/pages.tsx", "retrySubmission"],
-  ["submissions/pages.tsx", "retryAccountIntake"],
   ["support/thread.tsx", "retryConversationAccess"],
   ["routes/conversation-booster.tsx", "checkConversationAccess"],
   // Receipt and top-up dialogs that could not load.
@@ -34,6 +31,14 @@ it.each([
   ["shop/supplier-delivery.tsx", "checkRequiredAction"],
 ])("restores jade on %s %s", (file, key) => {
   expect(variantOf(file, key)).toBe("primary");
+});
+
+it("keeps the retry of a hidden submission a small secondary (#919)", () => {
+  const source = readFileSync("app/submissions/workspace.tsx", "utf8");
+  const retry = source.lastIndexOf('.retrySubmission"');
+  expect(source.slice(source.lastIndexOf("<Button", retry), retry)).toContain(
+    'variant="secondary"',
+  );
 });
 
 it.each([
@@ -65,11 +70,6 @@ it.each([
     "orders/detail.tsx",
     "checkOrderAccessAgain",
     'verification === "recent_auth_required" ? "secondary" : "primary"',
-  ],
-  [
-    "submissions/pages.tsx",
-    "retryAvailableGames",
-    'lost ? "secondary" : "primary"',
   ],
 ])("gives %s %s jade only when nothing else is", (file, key, rule) => {
   expect(variantOf(file, key)).toBe(rule);

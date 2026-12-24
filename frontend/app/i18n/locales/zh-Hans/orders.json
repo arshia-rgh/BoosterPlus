@@ -641,7 +641,6 @@
     "review": "确认",
     "choose": "选择",
     "pay": "支付",
-    "goBack": "{{label}}（返回）",
     "checkoutSteps": "结账步骤",
     "configureYourBoost": "配置代练服务"
   },

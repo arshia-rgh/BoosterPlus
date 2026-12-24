@@ -257,7 +257,10 @@
     "administrator": "administrator",
     "owner": "pemilik",
     "support": "dukungan",
-    "media": "media"
+    "media": "media",
+    "seller": "penjual",
+    "staff": "staf",
+    "system": "sistem"
   },
   "unknown": "Tidak diketahui",
   "identityRef": {
@@ -318,5 +321,8 @@
     "reconnect": "Sambungkan ulang",
     "trying": "Mencoba…",
     "dismiss": "Sembunyikan"
+  },
+  "stepList": {
+    "goBack": "{{label}} (kembali)"
   }
 }

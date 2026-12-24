@@ -1,348 +1,247 @@
-import { ConnectionNotice } from "../ui/connection-notice";
-import { submissionEventMessage } from "./event-message";
-import { roleLabel } from "../ui/role-label";
+import { useEffect, useRef } from "react";
+import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
-import { separator } from "../ui/separators";
-import { ActionFields, requireText } from "../ui/action-fields";
+import type { Translator } from "../i18n/runtime";
+import type { useResource } from "../orders/resource";
+import { RegionError } from "../ui/feedback";
+import { useLocation } from "../portal-router";
 import { LocalTime } from "../ui/local-time";
-import { useId, useState } from "react";
-import { Action, ErrorNotice, Text } from "../catalog/controls";
-import { post } from "../identity/api";
-import { useResource } from "../orders/resource";
-import {
-  historySchema,
-  submissionSchema,
-  actionLabel,
-  stateLabel,
-  type Submission,
-} from "./model";
-import { PhoneEditNote } from "../ui/editor-lock";
-import { Disclosure } from "../ui/primitives/disclosure";
-import { Dialog } from "../ui/primitives/dialog";
-import "../ui/leave-prompt.css";
-export function History({ id, admin }: { id: string; admin: boolean }) {
-  const { t } = useI18n("submissions");
-  const [after, setAfter] = useState(0),
-    resource = useResource(
-      `${admin ? "/admin" : ""}/submissions/${id}/history?after=${String(after)}`,
-      historySchema,
-    );
-  return (
-    <section className="catalog-section">
-      <h2 className="section-heading">
-        {t("recordParts.submissionHistory", {
-          defaultValue: "Submission history",
-        })}
-      </h2>
-      <ErrorNotice error={resource.error} />
-      {!resource.error && resource.data && (
-        <>
-          <ol>
-            {resource.data.events.map((event) => (
-              <li key={event.version}>
-                <p>
-                  {actionLabel(event.action, t)}
-                  {separator}
-                  {roleLabel(event.actor_role, t)}
-                  {separator}
-                  <LocalTime value={event.created_at} />
-                </p>
-                <p>{submissionEventMessage(event.action, event.message, t)}</p>
-              </li>
-            ))}
-          </ol>
-          {resource.data.events.length === 50 && (
-            <Action
-              onClick={() => {
-                setAfter(resource.data?.events.at(-1)?.version ?? 0);
-              }}
-            >
-              {t("recordParts.laterHistory", { defaultValue: "Later history" })}
-            </Action>
-          )}
-        </>
-      )}
-      {after > 0 && (
-        <Action
-          onClick={() => {
-            setAfter(0);
-          }}
-        >
-          {t("recordParts.firstHistory", { defaultValue: "First history" })}
-        </Action>
-      )}
-    </section>
-  );
-}
-export function ReviewActions({
-  value,
-  admin,
-  reload,
-}: {
-  value: Submission;
-  admin: boolean;
-  reload: () => void;
-}) {
-  const { t } = useI18n("submissions");
-  const [note, setNote] = useState(""),
-    [error, setError] = useState<unknown>(null),
-    [busy, setBusy] = useState(false),
-    [withdrawing, setWithdrawing] = useState(false),
-    [rejecting, setRejecting] = useState(false),
-    rejectId = useId(),
-    row = value.submission;
-  async function change(action: string) {
-    setBusy(true);
-    setError(null);
-    try {
-      if (admin) requireText("note", note, undefined, undefined, t);
-      await post(
-        `${admin ? "/admin" : ""}/submissions/${row.id}/${action}`,
-        { version: row.version, note },
-        submissionSchema,
+import { Button } from "../ui/primitives";
+import { roleLabel } from "../ui/role-label";
+import { separator } from "../ui/separators";
+import type { z } from "../validation";
+import { submissionEventMessage } from "./event-message";
+import { actionLabel, historySchema } from "./model";
+import "./record-parts.css";
+
+/**
+ * Links from other pages, and from the next step, name one card. It is looked
+ * for once the page has everything it shows.
+ */
+export function useSectionLink(ready = true) {
+  const location = useLocation();
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const section = new URLSearchParams(location.search).get("section") ?? "";
+    // The first card is where the page starts anyway.
+    if (!ready || ["", "overview", "details"].includes(section)) return;
+    const frame = requestAnimationFrame(() => {
+      const card = [
+        ...(root.current?.querySelectorAll<HTMLElement>("[data-section]") ??
+          []),
+      ].find(
+        (item) =>
+          item.dataset.section ===
+          (section === "handover" ? "messages" : section),
       );
-      reload();
-    } catch (cause) {
-      setError(cause);
-    } finally {
-      setBusy(false);
-    }
+      card?.focus({ preventScroll: true });
+      card?.scrollIntoView({ block: "start" });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [ready, location.key, location.search]);
+  return root;
+}
+
+/** What happened, to the seller ("You …") or to staff ("Seller …"). */
+function eventName(
+  action: string,
+  message: string,
+  admin: boolean,
+  t: Translator,
+) {
+  switch (action) {
+    case "edited":
+      return t("submissions:event.draftSaved", { defaultValue: "Draft saved" });
+    case "reject":
+      return admin
+        ? actionLabel(action, t)
+        : t("submissions:event.notAccepted", {
+            defaultValue: "Submission not accepted",
+          });
+    case "approve_review":
+      return t("submissions:event.reviewApproved", {
+        defaultValue: "Review approved",
+      });
+    case "withdraw":
+      return admin
+        ? t("submissions:event.sellerWithdrew", {
+            defaultValue: "Seller withdrew the submission",
+          })
+        : t("submissions:event.youWithdrew", {
+            defaultValue: "You withdrew the submission",
+          });
+    case "offer_proposed":
+      return t("submissions:event.proposalSent", {
+        defaultValue: "Proposal sent",
+      });
+    case "offer_accept":
+      return admin
+        ? t("submissions:event.sellerAccepted", {
+            defaultValue: "Seller accepted the proposal",
+          })
+        : t("submissions:event.youAccepted", {
+            defaultValue: "You accepted the proposal",
+          });
+    case "offer_decline":
+      return admin
+        ? t("submissions:event.sellerDeclined", {
+            defaultValue: "Seller declined the proposal",
+          })
+        : t("submissions:event.youDeclined", {
+            defaultValue: "You declined the proposal",
+          });
+    case "offer_withdraw":
+      return t("submissions:event.proposalWithdrawn", {
+        defaultValue: "PLAYORA withdrew the proposal",
+      });
+    case "discount_requested":
+      return t("submissions:event.discountRequested", {
+        defaultValue: "Discount requested",
+      });
+    case "discount_withdraw":
+      return admin
+        ? t("submissions:event.sellerDiscountWithdrawn", {
+            defaultValue: "Seller withdrew the discount request",
+          })
+        : t("submissions:event.discountWithdrawn", {
+            defaultValue: "You withdrew the discount request",
+          });
+    case "discount_remove":
+      return admin
+        ? t("submissions:event.sellerDiscountRemoved", {
+            defaultValue: "Seller removed the discount",
+          })
+        : t("submissions:event.discountRemoved", {
+            defaultValue: "You removed the discount",
+          });
+    case "discount_approved":
+      return t("submissions:event.discountApproved", {
+        defaultValue: "Discount approved",
+      });
+    case "discount_rejectd":
+      return t("submissions:event.discountNotApproved", {
+        defaultValue: "Discount not approved",
+      });
+    case "seller_payout_confirmed":
+      return t("submissions:event.payoutCredited", {
+        defaultValue: "Payout credited",
+      });
+    case "seller_payout_updated":
+      return message === walletCredited
+        ? t("submissions:event.payoutCredited", {
+            defaultValue: "Payout credited",
+          })
+        : t("submissions:event.payoutUpdated", {
+            defaultValue: "Payout updated",
+          });
+    default:
+      return actionLabel(action, t);
   }
-  if (
-    row.state === "accepted" ||
-    row.state === "withdrawn" ||
-    row.state === "rejected" ||
-    (admin && row.state === "draft")
-  )
-    return null;
-  const form = (
-    <ActionFields error={error} busy={busy}>
-      <section className="catalog-section">
-        <h2 className="section-heading">
-          {admin
-            ? t("recordParts.reviewDecision", {
-                defaultValue: "Review decision",
-              })
-            : t("recordParts.beforeCommercialAcceptance", {
-                defaultValue: "Before commercial acceptance",
-              })}
-        </h2>
-        <ErrorNotice error={error} />
-        {admin ? (
-          <>
-            <Text
-              name="note"
-              label={t("recordParts.sellerVisibleReviewReason", {
-                defaultValue: "Seller-visible review reason",
-              })}
-              value={note}
-              change={setNote}
-              multiline
-            />
-            {/* Round 12 (L8): every decision is secondary; the next-step
-                panel's action is the record's one primary. Reject has danger
-                text and asks first, as withdrawing a review does (J7). */}
-            <fieldset disabled={busy}>
-              <legend>
-                {t("recordParts.reviewActions", {
-                  defaultValue: "Review actions",
-                })}
-              </legend>
-              {row.state !== "needs_information" && (
-                <Action
-                  variant="secondary"
-                  onClick={() => {
-                    void change("clarify");
-                  }}
-                >
-                  {t("recordParts.requestAccountInformation", {
-                    defaultValue: "Request account information",
-                  })}
-                </Action>
-              )}
-              {row.state === "submitted" && (
-                <Action
-                  variant="secondary"
-                  onClick={() => {
-                    void change("approve_review");
-                  }}
-                >
-                  {t("recordParts.approveReviewPendingTerms", {
-                    defaultValue: "Approve review pending terms",
-                  })}
-                </Action>
-              )}
-              <button
-                type="button"
-                className="button compact secondary submission-reject"
-                onClick={() => {
-                  // The reason is checked first, so the confirm never opens
-                  // for a decision the server would refuse.
-                  try {
-                    requireText("note", note);
-                  } catch (cause) {
-                    setError(cause);
-                    return;
-                  }
-                  setError(null);
-                  setRejecting(true);
-                }}
-              >
-                {t("recordParts.rejectAccountSubmission", {
-                  defaultValue: "Reject account submission",
-                })}
-              </button>
-            </fieldset>
-            {rejecting && (
-              <Dialog
-                role="alertdialog"
-                className="leave-prompt"
-                size="sm"
-                aria-labelledby={`${rejectId}-title`}
-                initialFocus="heading"
-                returnFocus
-                onCancel={() => {
-                  setRejecting(false);
-                }}
-              >
-                <h2 id={`${rejectId}-title`} tabIndex={-1}>
-                  {t("recordParts.rejectThisAccountSubmission", {
-                    defaultValue: "Reject this account submission?",
-                  })}
-                </h2>
-                <ConnectionNotice />
-                <p>
-                  {t("recordParts.theSellerSeesYourReason", {
-                    defaultValue: "The seller sees your reason.",
-                  })}
-                </p>
-                <div className="leave-prompt-actions">
-                  <button
-                    type="button"
-                    className="btn"
-                    data-variant="primary"
-                    onClick={() => {
-                      setRejecting(false);
-                    }}
-                  >
-                    {t("recordParts.keepReviewing", {
-                      defaultValue: "Keep reviewing",
-                    })}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn leave-prompt-leave"
-                    data-variant="secondary"
-                    disabled={busy}
-                    onClick={() => {
-                      setRejecting(false);
-                      void change("reject");
-                    }}
-                  >
-                    {t("recordParts.rejectAccountSubmission", {
-                      defaultValue: "Reject account submission",
-                    })}
-                  </button>
-                </div>
-              </Dialog>
-            )}
-            <p>
-              {t("recordParts.thisDecisionDoesNotVerifyATransfer", {
-                defaultValue:
-                  "This decision does not verify a transfer, publish a listing, accept commercial terms or create a payout.",
-              })}
-            </p>
-          </>
-        ) : (
-          <Disclosure
-            summary={t("recordParts.submissionOptions", {
-              defaultValue: "Submission options",
-            })}
-          >
-            <p>
-              {t("recordParts.youMayWithdrawThisSubmissionBeforeAccepting", {
-                defaultValue:
-                  "You may withdraw this submission before accepting any commercial agreement.",
-              })}
-            </p>
-            <Action
-              disabled={busy}
-              onClick={() => {
-                setWithdrawing(true);
-              }}
-            >
-              {t("recordParts.withdrawAccountSubmission", {
-                defaultValue: "Withdraw account submission",
-              })}
-            </Action>
-            {withdrawing && (
-              <fieldset disabled={busy}>
-                <legend>
-                  {t("recordParts.confirmWithdrawalOf", {
-                    defaultValue: "Confirm withdrawal of {{title}}",
-                    title: row.title,
-                  })}
-                </legend>
-                <p>
-                  {t("recordParts.thisRemovesTheAccountFromReviewBefore", {
-                    defaultValue:
-                      "This removes the account from review before commercial acceptance. Its history remains available. This does not cancel an accepted agreement.",
-                  })}
-                </p>
-                <Action
-                  variant="primary"
-                  onClick={() => {
-                    void change("withdraw");
-                  }}
-                >
-                  {t("recordParts.confirmAccountWithdrawal", {
-                    defaultValue: "Confirm account withdrawal",
-                  })}
-                </Action>
-                <Action
-                  onClick={() => {
-                    setWithdrawing(false);
-                  }}
-                >
-                  {t("recordParts.keepThisSubmission", {
-                    defaultValue: "Keep this submission",
-                  })}
-                </Action>
-              </fieldset>
-            )}
-          </Disclosure>
-        )}
-      </section>
-    </ActionFields>
+}
+/** The server's record of a wallet credit (payments/seller_payouts.go). */
+export const walletCredited =
+  "Staff approved your net seller proceeds. The credit is available in your wallet.";
+
+/** A record's events, newest first, fifty at a time. */
+export function HistoryPages({
+  resource,
+  after,
+  setAfter,
+  admin,
+}: {
+  resource: ReturnType<typeof useResource<z.infer<typeof historySchema>>>;
+  after: number;
+  setAfter: (after: number) => void;
+  admin: boolean;
+}) {
+  const { t, i18n, locale } = useI18n("submissions");
+  const events = resource.error ? undefined : resource.data?.events;
+  const pager = (label: string, to: number) => (
+    <Button
+      variant="secondary"
+      data-size="sm"
+      onClick={() => {
+        setAfter(to);
+      }}
+    >
+      {label}
+    </Button>
   );
-  if (!admin) return form;
-  // Round 11 (J2): on an admin phone the decision is not offered; the
-  // review's status and any reason already given stay readable.
   return (
     <>
-      <div data-edit-entry>{form}</div>
-      <section className="catalog-section" data-phone-only>
-        <h2 className="section-heading">
-          {t("recordParts.reviewDecision", {
-            defaultValue: "Review decision",
+      {!!resource.error && (
+        <RegionError
+          error={resource.error}
+          message={t("workspace.activityUnavailable", {
+            defaultValue: "We couldn’t load the activity.",
           })}
-        </h2>
-        <PhoneEditNote />
-        <p>
-          {t("recordParts.statusValue", {
-            defaultValue: "Status: {{status}}",
-            status: stateLabel(row.state, t),
+          retry={resource.reload}
+          busy={resource.loading}
+        />
+      )}
+      {events && (
+        <ol className="submission-history">
+          {events.toReversed().map((event) => {
+            // The seller's rows are short; only a reason staff wrote is added.
+            const reason = ["clarify", "reject"].includes(event.action);
+            // A proposal's row names it; its terms are in the agreement card.
+            const message =
+              reason || (admin && !event.action.startsWith("offer_"))
+                ? event.message.trim()
+                : "";
+            const actor = roleLabel(event.actor_role, t);
+            return (
+              <li key={event.version}>
+                <span>{eventName(event.action, event.message, admin, t)}</span>
+                <span className="submission-history-meta">
+                  {message && (
+                    <>
+                      {reason && admin ? (
+                        <Trans
+                          i18n={i18n}
+                          t={t}
+                          i18nKey="resale:agreement.reasonGiven"
+                          defaults="Reason given: <reason/>"
+                          components={{ reason: <bdi>{message}</bdi> }}
+                        />
+                      ) : (
+                        <bdi>
+                          {submissionEventMessage(event.action, message, t)}
+                        </bdi>
+                      )}
+                      {separator}
+                    </>
+                  )}
+                  {admin && (
+                    <>
+                      {actor.charAt(0).toLocaleUpperCase(locale) +
+                        actor.slice(1)}
+                      {separator}
+                    </>
+                  )}
+                  <LocalTime value={event.created_at} />
+                </span>
+              </li>
+            );
           })}
-        </p>
-        {value.note.trim() && (
-          <p dir="auto">
-            {t("recordParts.reasonGiven", {
-              defaultValue: "Reason given: {{reason}}",
-              reason: value.note,
-            })}
-          </p>
-        )}
-      </section>
+        </ol>
+      )}
+      {(after > 0 || resource.data?.events.length === 50) && (
+        <div className="submission-history-pages">
+          {after > 0 &&
+            pager(
+              t("recordParts.firstHistory", { defaultValue: "First history" }),
+              0,
+            )}
+          {resource.data?.events.length === 50 &&
+            pager(
+              t("recordParts.laterHistory", { defaultValue: "Later history" }),
+              resource.data.events.at(-1)?.version ?? 0,
+            )}
+        </div>
+      )}
     </>
   );
 }

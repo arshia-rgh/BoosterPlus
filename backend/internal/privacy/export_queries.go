@@ -234,7 +234,7 @@ func exportOrderEvent(ctx context.Context, tx *ent.Tx, userID, after string) ([]
 	return out, nil
 }
 func exportAccountSubmission(ctx context.Context, tx *ent.Tx, userID, after string) ([]map[string]any, error) {
-	fields := []string{"id", "game_name", "slug", "title", "state", "answers", "ownership_notes", "ownership_declared", "current_note", "created_at", "updated_at"}
+	fields := []string{"id", "game_name", "slug", "title", "state", "answers", "ownership_notes", "ownership_declared", "ownership_statement", "current_note", "created_at", "updated_at"}
 	q := tx.AccountSubmission.Query().Order(ent.Asc(accountsubmission.FieldID)).Limit(101)
 	q.Where(accountsubmission.UserIDEQ(userID))
 	if after != "" {

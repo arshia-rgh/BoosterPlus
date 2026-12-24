@@ -76,7 +76,9 @@
     "progressNamed": "{{title}}上传进度",
     "checkProgressNamed": "{{title}}检查进度",
     "viewNamed": "查看{{title}}",
-    "addNamed": "{{title}}：{{action}}"
+    "addNamed": "{{title}}：{{action}}",
+    "chooseFile": "选择文件",
+    "tryAgain": "重试"
   },
   "viewer": {
     "zoom": "缩放",

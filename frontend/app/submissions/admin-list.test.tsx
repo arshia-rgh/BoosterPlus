@@ -6,7 +6,7 @@ import {
   within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { get } from "../identity/api";
 import AdminSubmissionList from "./admin-list";
 vi.mock("../identity/api", async (original) => ({
@@ -16,51 +16,28 @@ vi.mock("../identity/api", async (original) => ({
 afterEach(() => {
   vi.clearAllMocks();
 });
-// jsdom has no modal dialog; ListFilters opens its Filters dialog with it.
-const originalShow = Object.getOwnPropertyDescriptor(
-  HTMLDialogElement.prototype,
-  "showModal",
-);
-const originalClose = Object.getOwnPropertyDescriptor(
-  HTMLDialogElement.prototype,
-  "close",
-);
-beforeEach(() => {
-  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-    configurable: true,
-    value(this: HTMLDialogElement) {
-      this.setAttribute("open", "");
-    },
-  });
-  Object.defineProperty(HTMLDialogElement.prototype, "close", {
-    configurable: true,
-    value(this: HTMLDialogElement) {
-      this.removeAttribute("open");
-      this.dispatchEvent(new Event("close"));
-    },
-  });
-});
-afterEach(() => {
-  for (const [name, descriptor] of [
-    ["showModal", originalShow],
-    ["close", originalClose],
-  ] as const) {
-    if (descriptor)
-      Object.defineProperty(HTMLDialogElement.prototype, name, descriptor);
-    else Reflect.deleteProperty(HTMLDialogElement.prototype, name);
-  }
-});
 const row = {
   id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
   version: 1,
   title: "Mythic main account",
   game: "Mobile Legends",
+  slug: "mobile-legends",
   state: "submitted",
   created_at: "2026-11-01T00:00:00Z",
   updated_at: "2026-11-02T00:00:00Z",
 };
+/** One page of the queue; the approved games give the thumbnails. */
+function serve(items = [row], approved = true) {
+  vi.mocked(get).mockImplementation((path) =>
+    Promise.resolve(
+      path.startsWith("/admin/catalog/games")
+        ? { games: [{ slug: "mobile-legends", art_approved: approved }] }
+        : { items, next: "" },
+    ),
+  );
+}
 it("lists staff submissions in a queue table that starts with the ones waiting for review", async () => {
-  vi.mocked(get).mockResolvedValue({ items: [row], next: "" });
+  serve();
   render(
     <MemoryRouter initialEntries={["/admin/submissions"]}>
       <AdminSubmissionList />
@@ -86,43 +63,58 @@ it("lists staff submissions in a queue table that starts with the ones waiting f
     "href",
     "/admin/submissions?state=",
   );
-  expect(screen.getByText("Showing 1–1 of 1 submission")).toBeInTheDocument();
+  await waitFor(() => {
+    expect(table.querySelector("img")).toHaveAttribute(
+      "src",
+      "/artwork/game-thumbs/mlbb-thumb-160x90.webp",
+    );
+  });
 });
 
-it("filters by any submission status with ListFilters beside the saved views", async () => {
-  vi.mocked(get).mockResolvedValue({ items: [row], next: "" });
+it("keeps an empty frame until the game's art is approved, and says when a view is empty", async () => {
+  serve([row], false);
+  const { unmount } = render(
+    <MemoryRouter initialEntries={["/admin/submissions"]}>
+      <AdminSubmissionList />
+    </MemoryRouter>,
+  );
+  const table = await screen.findByRole("table");
+  expect(table.querySelector(".sales-thumb")).toBeEmptyDOMElement();
+  unmount();
+  serve([]);
   render(
     <MemoryRouter initialEntries={["/admin/submissions"]}>
       <AdminSubmissionList />
     </MemoryRouter>,
   );
-  await screen.findByRole("table", { name: "Account submissions" });
-  // The default view (waiting for review) is not an applied filter chip.
   expect(
-    screen.queryByRole("button", { name: /^Remove submission status/ }),
-  ).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
-  const filters = screen.getByRole("dialog", { name: "Filter submissions" });
-  fireEvent.change(within(filters).getByLabelText("Submission status"), {
-    target: { value: "accepted" },
-  });
-  fireEvent.click(
-    within(filters).getByRole("button", { name: "Apply filters" }),
+    await screen.findByText("No submissions in this view"),
+  ).toBeInTheDocument();
+});
+
+it("filters by any submission status beside the saved views", async () => {
+  serve();
+  render(
+    <MemoryRouter initialEntries={["/admin/submissions?after=x"]}>
+      <AdminSubmissionList />
+    </MemoryRouter>,
   );
+  await screen.findByRole("table", { name: "Account submissions" });
+  const status = screen.getByLabelText("Submission status");
+  expect(status).toHaveValue("submitted");
+  fireEvent.change(status, { target: { value: "accepted" } });
   await waitFor(() => {
-    expect(get).toHaveBeenLastCalledWith(
+    expect(get).toHaveBeenCalledWith(
       "/admin/submissions?after=&state=accepted",
       expect.anything(),
       expect.anything(),
     );
   });
-  expect(
-    screen.getByRole("button", { name: /^Remove submission status filter/ }),
-  ).toBeInTheDocument();
+  expect(status).toHaveValue("accepted");
 });
 
 it("keeps a customer's filter from their profile (#527)", async () => {
-  vi.mocked(get).mockResolvedValue({ items: [row], next: "" });
+  serve();
   render(
     <MemoryRouter initialEntries={["/admin/submissions?state=&customer=c-1"]}>
       <AdminSubmissionList />

@@ -375,3 +375,48 @@
   }
   /* stylelint-enable selector-max-specificity */
 }
+/* The design's upload panel (DESIGN §6.9): sunken, dashed and centred while
+   empty; with a file, its picture and actions in the same frame. */
+@layer features {
+  .media-slot[data-panel] {
+    align-content: center;
+    justify-items: center;
+    gap: var(--space-2);
+    min-block-size: 180px;
+    padding: var(--space-4);
+    border: 1px dashed var(--line-control);
+    background: var(--surface-sunken);
+    text-align: center;
+  }
+  .media-slot[data-panel][data-dragging] {
+    border-color: var(--action);
+  }
+  .media-slot[data-panel][data-invalid] {
+    border-color: var(--danger);
+  }
+  .media-slot-clip {
+    color: var(--action);
+  }
+  .media-slot-formats {
+    margin: 0;
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  /* A chosen file keeps the panel near its empty height. */
+  .media-slot[data-panel] .media-slot-preview {
+    aspect-ratio: 16 / 9;
+  }
+  .media-slot[data-panel] .media-slot-action {
+    font-size: var(--fs-small);
+    font-weight: 600;
+  }
+  .media-slot[data-panel] .media-slot-head {
+    justify-content: center;
+  }
+  .media-slot[data-panel] .media-slot-actions {
+    justify-content: center;
+  }
+  [data-panel][data-phase="stopped"] > .media-slot-status {
+    color: var(--danger);
+  }
+}

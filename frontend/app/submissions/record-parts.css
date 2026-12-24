@@ -1,0 +1,30 @@
+/* The events of an account sale (card #571), for the seller and for staff. */
+@layer features {
+  .submission-history {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .submission-history > li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--line);
+    overflow-wrap: anywhere;
+  }
+  .submission-history-pages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+  .submission-history-meta {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+}

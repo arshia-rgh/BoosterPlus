@@ -1,163 +1,42 @@
-/* stylelint-disable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/token-values -- legacy, removed with its family (M13) */
-@layer legacy {
-  .seller-discount {
-    display: grid;
-    gap: var(--space-3);
-  }
-  .seller-discount-facts {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-    gap: var(--space-3);
-    margin: 0;
-  }
-  .seller-discount-facts dt {
-    color: var(--muted);
-    font-size: 0.9rem;
-  }
-  .seller-discount-facts dd {
+/* The seller's price and discount (card #571), from the canvas board
+   Submission: one small panel per request, and the request dialog. */
+@layer features {
+  .seller-discount-card {
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.2rem 0.5rem;
+    flex-direction: column;
+    gap: 6px;
+    font-size: var(--fs-small);
+  }
+  .seller-discount-card > p {
     margin: 0;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-  .seller-money {
-    white-space: nowrap;
-  }
-  .seller-was {
-    color: var(--price-was);
-    font-weight: 400;
-  }
-  .seller-coin {
-    flex-basis: 100%;
-    color: var(--muted);
-    font-weight: 400;
+    color: var(--text-muted);
     overflow-wrap: anywhere;
   }
-  .seller-discount-card,
-  .seller-discount-panel {
+  .seller-discount-card > .ui-button {
+    align-self: flex-start;
+  }
+  .seller-discount-fields {
     display: grid;
-    gap: var(--space-3);
-    min-width: 0;
-    border: 0;
-    border-top: 1px solid var(--line);
-    border-radius: 0;
-    padding: var(--space-4) 0 0;
-    background: transparent;
-  }
-  .seller-discount-card :is(h4, .subsection-heading),
-  .seller-discount-panel :is(h4, .subsection-heading) {
-    margin: 0;
-    font-size: 1.1rem;
-  }
-  .seller-discount-card .ui-button {
-    justify-self: start;
-  }
-  .seller-discount-card > p,
-  .seller-discount-panel p {
-    margin: 0;
-  }
-  .seller-discount-group {
-    display: grid;
-    gap: var(--space-2);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: var(--space-4);
+    min-inline-size: 0;
     margin: 0;
     padding: 0;
     border: 0;
-    min-width: 0;
   }
-  .seller-discount-group legend {
-    margin-bottom: var(--space-2);
-    font-weight: 600;
+  .seller-discount-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+  .seller-discount-label {
+    font-size: var(--fs-control);
+    font-weight: 500;
   }
   .seller-discount-chips {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-  }
-  .seller-discount .seller-discount-chip {
-    min-width: 56px;
-    min-height: 44px;
-    padding: 0 0.9rem;
-    border: 2px solid var(--line);
-    border-radius: 999px;
-    background: var(--surface-2);
-    color: var(--text);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  /* A selection, so jade marks it (DESIGN §3.5); a percentage is not money,
-     so the figure stays body text, never a champagne fill. */
-  .seller-discount .seller-discount-chip[aria-pressed="true"] {
-    border-color: var(--action);
-    background: var(--surface-3);
-    color: var(--text);
-  }
-  .seller-discount .seller-discount-chip:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 3px;
-  }
-  .seller-discount-percent {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    max-width: 14rem;
-  }
-  .seller-discount-percent > span {
-    font-weight: 600;
-  }
-  .seller-discount-preview {
-    display: grid;
-    gap: var(--space-2);
-  }
-  /* D2: was an h5 (bold, the body's line height); kept that look. */
-  .seller-discount-preview h4 {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 600;
-    line-height: inherit;
-  }
-  .seller-discount-preview .ui-price-lines > div {
-    flex-wrap: wrap;
-  }
-  .seller-discount-preview .ui-price-lines dd {
-    margin-inline-start: auto;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    column-gap: 0.4rem;
-  }
-  .seller-discount-preview .ui-price-lines dd s {
-    display: inline;
-  }
-  @media (max-width: 599px) {
-    .seller-discount-preview .ui-price-lines dd {
-      flex-direction: column;
-      align-items: flex-end;
-    }
-  }
-  .seller-discount-panel :is(input[type="radio"], input[type="checkbox"]) {
-    accent-color: var(--accent);
-  }
-  .seller-discount-group .catalog-check {
-    min-height: 44px;
-    align-items: center;
-  }
-  .seller-discount-group > p:empty,
-  .seller-discount-panel > p:empty {
-    display: none;
-  }
-}
-
-/* Round 14 (S7): every money value on the seller's price card is champagne
-   (D1); an amount struck through as the earlier figure stays the "was" tone. */
-@layer features {
-  .seller-money {
-    color: var(--money);
-  }
-  :is(s, .seller-was) .seller-money {
-    color: var(--price-was);
   }
 }

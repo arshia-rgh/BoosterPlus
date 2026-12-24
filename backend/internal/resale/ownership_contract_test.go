@@ -42,6 +42,7 @@ func TestOwnershipResponsesAndRequestsMatchContract(t *testing.T) {
 	}
 	paid := false
 	bought.SellerPayoutConfirmed = &paid
+	bought.UnpublishedChanges = true
 	if owned.SubmissionID != "" || owned.OfferID != "" || owned.Ownership != "playora" || bought.Ownership != "playora" || bought.SubmissionID != id {
 		t.Fatalf("unexpected projections: %+v %+v", owned, bought)
 	}

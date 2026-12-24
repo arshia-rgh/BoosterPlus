@@ -1,165 +1,81 @@
 import { useI18n } from "../i18n/provider";
-import { Trans } from "react-i18next";
-import { useRefreshOnReturn } from "../ui/refresh-on-return";
-import { RegionError } from "../ui/feedback";
 import "../resale/marketplace.css";
-import { LocalTime } from "../ui/local-time";
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { Link, useNavigate, useSearchParams } from "../portal-router";
-import { Action, ErrorNotice, Select } from "../catalog/controls";
+import { Action } from "../catalog/controls";
 import {
   listingSchema as gamesSchema,
   releaseSchema,
   type Release,
 } from "../catalog/model";
+import { byDisplayOrder } from "../catalog/game-state";
+import { gameTilePicture } from "../catalog/game-thumbnail";
 import { APIError } from "../identity/api";
 import { sessionEventMatches } from "../identity/portal";
 import { useResource } from "../orders/resource";
-import { LoadingImage } from "../ui/loading-image";
+import { denied } from "../support/chat-state";
+import { RegionError } from "../ui/feedback";
+import { useListRetry } from "../ui/list-retry";
+import { ListPager, ListPill } from "../ui/list-rows";
+import { Note } from "../ui/note";
+import { Skeleton } from "../ui/primitives";
 import { RecordDraftBoundary } from "../ui/record-drafts";
-import {
-  listingSchema,
-  stateLabel,
-  stateSchema,
-  submissionSchema,
-  type Submission,
-} from "./model";
+import { submissionSchema, type Submission } from "./model";
 import {
   SellAccountDialog,
+  sellAddress,
+  SellSteps,
   sellPendingText,
   sellStep,
   type SellStep,
 } from "./sell-dialog";
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import "./sell.css";
 
-export function SubmissionList() {
-  const { t, i18n } = useI18n("submissions");
-  const [params, setParams] = useSearchParams();
-  const after = params.get("after") ?? "";
-  const state = params.get("state") ?? "";
-  const setAfter = (after: string) => {
-    setParams((previous) => ({ ...Object.fromEntries(previous), after }));
-  };
-  const setState = (state: string) => {
-    setParams((previous) => ({
-      ...Object.fromEntries(previous),
-      state,
-      after: "",
-    }));
-  };
-  const resource = useResource(
-    `/submissions?after=${encodeURIComponent(after)}&state=${encodeURIComponent(state)}`,
-    listingSchema,
-  );
-  useRefreshOnReturn(resource.reload);
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** A failed read of the form, with focus kept on its retry. */
+function FormError({
+  region,
+  error,
+  retry,
+}: {
+  region: RefObject<HTMLDivElement | null>;
+  error: unknown;
+  retry: () => void;
+}) {
+  const { t } = useI18n("submissions");
   return (
-    <section
-      aria-label={t("pages.yourAccountSales", {
-        defaultValue: "Your account sales",
-      })}
-    >
-      <p>
-        {t("pages.sendYourAccountDetailsAgreeYourPayout", {
-          defaultValue:
-            "Send your account details, agree your payout, then let PLAYORA prepare the listing.",
+    <div className="ui-card" ref={region}>
+      <RegionError
+        error={error}
+        message={t("pages.couldNotLoadForm", {
+          defaultValue: "We couldn’t load the sell form.",
         })}
-      </p>
-      <Link className="button compact" to="/sell/new">
-        {t("pages.sellAnAccount", { defaultValue: "Sell an account" })}
-      </Link>
-      <Select
-        label={t("pages.submissionStatus", {
-          defaultValue: "Submission status",
-        })}
-        value={state}
-        options={[
-          ["", t("pages.allStatuses", { defaultValue: "All statuses" })],
-          ...stateSchema.options.map((s) => [s, stateLabel(s, t)] as const),
-        ]}
-        change={(value) => {
-          setState(value);
-        }}
+        retry={retry}
       />
-      {resource.error ? (
-        <RegionError
-          error={resource.error}
-          message={t("pages.couldNotLoadSales", {
-            defaultValue: "We couldn't load your account sales.",
-          })}
-          retry={resource.reload}
-          busy={resource.loading}
-        />
-      ) : null}
-      {resource.loading && (
-        <p role="status">
-          {t("pages.loadingPrivateSubmissions", {
-            defaultValue: "Loading your submissions…",
-          })}
-        </p>
-      )}
-      {!resource.error && resource.data && (
-        <>
-          <ul className="submission-list">
-            {resource.data.items.map((row) => (
-              <li key={row.id}>
-                <Link
-                  to={`/sell/${row.id}?section=${["draft", "needs_information"].includes(row.state) ? "details&edit=1" : "overview"}`}
-                  state={{ submissionListSearch: params.toString() }}
-                >
-                  {row.title}
-                </Link>
-                <span>{row.game}</span>
-                <strong className="submission-status">
-                  {stateLabel(row.state, t)}
-                </strong>
-                <time dateTime={row.updated_at}>
-                  <Trans
-                    t={t}
-                    i18n={i18n}
-                    i18nKey="pages.updatedAt"
-                    defaults="Updated <date/>"
-                    components={{
-                      date: <LocalTime value={row.updated_at} style="date" />,
-                    }}
-                  />
-                </time>
-              </li>
-            ))}
-          </ul>
-          {!resource.data.items.length && (
-            <p>
-              {t("pages.noSubmissionsInThisView", {
-                defaultValue: "No submissions in this view.",
-              })}
-            </p>
-          )}
-          {resource.data.next && (
-            <Action
-              onClick={() => {
-                setAfter(resource.data?.next ?? "");
-              }}
-            >
-              {t("pages.olderSubmissions", {
-                defaultValue: "Older submissions",
-              })}
-            </Action>
-          )}
-        </>
-      )}
-      {after && (
-        <Action
-          onClick={() => {
-            setAfter("");
-          }}
-        >
-          {t("pages.newestSubmissions", { defaultValue: "Newest submissions" })}
-        </Action>
-      )}
-    </section>
+    </div>
   );
 }
-
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+function FormLoading() {
+  const { t } = useI18n("submissions");
+  return (
+    <div className="ui-card sell-form-loading">
+      <Skeleton
+        label={t("pages.loadingIntakeForm", {
+          defaultValue: "Loading the sell form…",
+        })}
+        lines={6}
+      />
+    </div>
+  );
+}
 
 /** Loads the game's current release for a new draft. */
 function ReleaseLoader({
@@ -170,45 +86,36 @@ function ReleaseLoader({
   children: (release: Release) => ReactNode;
 }) {
   const { t } = useI18n("submissions");
-  const resource = useResource(
-    `/catalog/games/${encodeURIComponent(slug)}`,
-    releaseSchema,
-  );
+  const path = `/catalog/games/${encodeURIComponent(slug)}`;
+  const resource = useResource(path, releaseSchema);
+  const { region, retry } = useListRetry<HTMLDivElement>(path, resource);
   if (resource.error)
     return resource.error instanceof APIError &&
       resource.error.status === 404 ? (
-      <p role="status">
+      <Note tone="info">
         {t("pages.thisGameIsUnavailableChooseAnotherGame", {
           defaultValue: "This game is unavailable. Choose another game.",
         })}
-      </p>
+      </Note>
     ) : (
-      <section className="catalog-section">
-        <ErrorNotice error={resource.error} />
-        <Action variant="primary" onClick={resource.reload}>
-          {t("pages.retryAccountIntake", {
-            defaultValue: "Try again",
-          })}
-        </Action>
-      </section>
+      <FormError region={region} error={resource.error} retry={retry} />
     );
-  if (!resource.data)
-    return resource.loading ? (
-      <p role="status" className="sell-form-loading">
-        {t("pages.loadingIntakeForm", {
-          defaultValue: "Loading the sell form…",
-        })}
-      </p>
-    ) : null;
+  if (!resource.data) return resource.loading ? <FormLoading /> : null;
   if (resource.data.paused || !resource.data.configuration.intake)
     return (
-      <p>
+      <Note tone="info">
         {t("pages.thisGameIsNotAcceptingNewSubmissions", {
           defaultValue: "This game is not accepting new submissions right now.",
         })}
-      </p>
+      </Note>
     );
   return children(resource.data);
+}
+
+/** #612: the form has closed and the sale opens next; without this the CSS
+    would bring the game chooser back for the moment in between. */
+function SellClosing() {
+  return <span hidden className="sell-form-closing" />;
 }
 
 /** Loads a draft named in the address so a reload resumes the dialog. */
@@ -219,13 +126,17 @@ function DraftLoader({
   id: string;
   children: (value: Submission, requestedAt?: number) => ReactNode;
 }) {
-  const { t } = useI18n("submissions");
-  const resource = useResource(
-    `/submissions/${encodeURIComponent(id)}`,
-    submissionSchema,
-  );
+  const path = `/submissions/${encodeURIComponent(id)}`;
+  const resource = useResource(path, submissionSchema);
+  const { region, retry } = useListRetry<HTMLDivElement>(path, resource);
+  // A draft changed elsewhere: the form then offers to load the current one.
+  useRefreshOnReturn(resource.reload);
   const navigate = useNavigate();
-  const value = resource.data;
+  // A later read that fails hides the form; what was typed waits behind it.
+  const [saved, setSaved] = useState<Submission | null>(null);
+  // Access gone: forget it for good, so no later failure can bring it back.
+  const value = denied(resource.error) ? null : (resource.data ?? saved);
+  if (saved !== value) setSaved(value);
   const editable =
     !!value && ["draft", "needs_information"].includes(value.submission.state);
   useEffect(() => {
@@ -234,24 +145,21 @@ function DraftLoader({
         replace: true,
       });
   }, [value, editable, navigate]);
-  if (resource.error)
-    return (
-      <section className="catalog-section">
-        <ErrorNotice error={resource.error} />
-        <Action variant="primary" onClick={resource.reload}>
-          {t("pages.retrySubmission", { defaultValue: "Retry submission" })}
-        </Action>
-      </section>
-    );
-  if (!value)
-    return resource.loading ? (
-      <p role="status" className="sell-form-loading">
-        {t("pages.loadingIntakeForm", {
-          defaultValue: "Loading the sell form…",
-        })}
-      </p>
-    ) : null;
-  return editable ? children(value, resource.requestedAt) : null;
+  if (value && !editable) return <SellClosing />;
+  return (
+    <>
+      {resource.error ? (
+        <FormError region={region} error={resource.error} retry={retry} />
+      ) : (
+        !value && resource.loading && <FormLoading />
+      )}
+      {value && (
+        <div hidden={!!resource.error}>
+          {children(value, resource.requestedAt)}
+        </div>
+      )}
+    </>
+  );
 }
 
 /** Hosts one sell dialog for a game; it stays mounted across address updates. */
@@ -281,16 +189,13 @@ function SellHost({
       clearTimeout(timer);
     };
   }, [leaving, navigate]);
-  if (leaving) return null;
-  const address = (id: string, next: SellStep) =>
-    `/sell/new?${new URLSearchParams({ slug, draft: id, step: next }).toString()}`;
+  if (leaving) return <SellClosing />;
   const dialog = (
     release: Release | null,
     value: Submission | null,
     requestedAt?: number,
   ) => (
     <SellAccountDialog
-      page
       release={release}
       value={value}
       valueRequestedAt={requestedAt}
@@ -298,22 +203,20 @@ function SellHost({
       onCreated={(view) => {
         const id = view.submission.id;
         setCreated(id);
-        void navigate(address(id, "account"), {
+        void navigate(sellAddress(slug, id, "account"), {
           replace: true,
           preventScrollReset: true,
         });
       }}
       onStep={(next) => {
         if (draftID)
-          void navigate(address(draftID, next), {
+          void navigate(sellAddress(slug, draftID, next), {
             replace: true,
             preventScrollReset: true,
           });
       }}
-      onClose={(view) => {
-        if (view)
-          setLeaving({ to: `/sell/${view.submission.id}?section=details` });
-        else void navigate("/sell/new", { replace: true });
+      onClose={() => {
+        void navigate("/sell/new", { replace: true });
       }}
       onSubmitted={(view) => {
         setLeaving({
@@ -324,13 +227,45 @@ function SellHost({
     />
   );
   return draft && draft !== created ? (
-    <DraftLoader id={draft}>
+    <DraftLoader key={draft} id={draft}>
       {(value, requestedAt) => dialog(null, value, requestedAt)}
     </DraftLoader>
   ) : (
     <ReleaseLoader slug={slug}>
       {(release) => dialog(release, null)}
     </ReleaseLoader>
+  );
+}
+
+function TileArt({
+  slug,
+  approved,
+  first,
+}: {
+  slug: string;
+  approved: boolean | undefined;
+  /** On a phone's first screen: its picture is the page's largest content. */
+  first: boolean;
+}) {
+  const [failed, setFailed] = useState(false);
+  const picture = gameTilePicture(slug, approved);
+  if (!picture || failed) return null;
+  return (
+    <picture>
+      <source type="image/avif" srcSet={picture.avif} />
+      <img
+        src={picture.src}
+        alt=""
+        width={960}
+        height={411}
+        loading={first ? "eager" : "lazy"}
+        fetchPriority={first ? "high" : undefined}
+        decoding="async"
+        onError={() => {
+          setFailed(true);
+        }}
+      />
+    </picture>
   );
 }
 
@@ -346,10 +281,16 @@ function SellStart() {
     // #603: a tile pick keeps the chooser (and the keyboard focus on it) in view.
     [picked, setPicked] = useState(false),
     [lost, setLost] = useState(false),
-    resource = useResource(
-      `/catalog/games?after=${encodeURIComponent(after)}`,
-      gamesSchema,
-    );
+    path = `/catalog/games?after=${encodeURIComponent(after)}`,
+    resource = useResource(path, gamesSchema),
+    { region, retry } = useListRetry<HTMLDivElement>(path, resource);
+  // Back from the form: its controls are gone, so focus starts the game step.
+  const title = useRef<HTMLHeadingElement>(null);
+  const opened = useRef(slug);
+  useEffect(() => {
+    if (opened.current && !slug) title.current?.focus();
+    opened.current = slug;
+  }, [slug]);
   useEffect(() => {
     const changed = (event: Event) => {
       if (sessionEventMatches(event, "customer")) setLost(true);
@@ -359,121 +300,154 @@ function SellStart() {
       window.removeEventListener("boosterplus:session-changed", changed);
     };
   }, []);
-  const games =
-    resource.data?.games.filter((g) => g.intake_enabled && !g.paused) ?? [];
+  // The API lists by slug; the tiles follow the owner's order (#371).
+  const games = (resource.data?.games ?? []).toSorted(byDisplayOrder);
+  const accepting = (game: (typeof games)[number]) =>
+    game.intake_enabled && !game.paused;
   // R-081: once the form opens it is the page; the chooser steps aside (CSS,
   // .sell-start:has(.form-page)) and stays for a paused or unknown game.
   // #603: it also steps aside while a game named in the address loads.
   return (
     <section className="sell-start" data-picked={picked || undefined}>
       <div className="sell-chooser">
-        <h2>
-          {t("pages.sellYourAccount", { defaultValue: "Sell your account" })}
-        </h2>
-        <p>
-          {t("pages.chooseYourGameYouLlNeedAProfile", {
-            defaultValue:
-              "Choose your game. You’ll need a profile screenshot and a video of your Elite and higher skins.",
-          })}
-        </p>
-        {lost && (
-          <section
-            aria-label={t("pages.submissionAccessRemoved", {
-              defaultValue: "Submission access removed",
-            })}
-          >
-            <p role="alert">
-              {t("pages.accessChangedPrivateDetailsAndUnsentDrafts", {
-                defaultValue:
-                  "Access changed. Private details and unsent drafts have been cleared.",
-              })}
-            </p>
-            <div className="sell-recovery-actions">
-              <Link className="button" to="/login">
-                {t("pages.signInToThisWorkspace", {
-                  defaultValue: "Sign in to this workspace",
-                })}
-              </Link>
-              <Action
-                variant="secondary"
-                onClick={() => {
-                  setLost(false);
-                }}
-              >
-                {t("pages.checkSubmissionAccess", {
-                  defaultValue: "Check submission access",
-                })}
-              </Action>
-            </div>
-          </section>
-        )}
-        <ErrorNotice error={resource.error} />
-        {resource.loading && (
-          <p role="status">
-            {t("pages.loadingGames", { defaultValue: "Loading games…" })}
+        <SellSteps current="game" />
+        <div className="ui-card sell-card" ref={region}>
+          <h2 ref={title} tabIndex={-1}>
+            {t("pages.sellYourAccount", { defaultValue: "Sell your account" })}
+          </h2>
+          <p className="sell-lead">
+            {t("pages.chooseTheGame", { defaultValue: "Choose the game." })}
           </p>
-        )}
-        {!!resource.error && (
-          <Action
-            // "Sign in to this workspace" is the jade step once access is lost.
-            variant={lost ? "secondary" : "primary"}
-            onClick={resource.reload}
-          >
-            {t("pages.retryAvailableGames", {
-              defaultValue: "Retry available games",
-            })}
-          </Action>
-        )}
-        {!resource.error && resource.data && (
-          <>
-            <ul className="sell-games">
-              {games.map((game) => (
-                <li key={game.id}>
-                  <button
-                    type="button"
-                    className="sell-game"
-                    onClick={() => {
-                      setPicked(true);
-                      setParams({ slug: game.slug }, { replace: true });
-                    }}
-                  >
-                    {game.asset ? (
-                      <LoadingImage frame src={game.asset} alt="" />
-                    ) : (
-                      <span className="sell-game-art" aria-hidden="true" />
-                    )}
-                    <span>{game.name}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {!games.length && (
-              <p>
-                {t("pages.noGamesOnThisPageAreAccepting", {
-                  defaultValue: "No games on this page are accepting accounts.",
+          {lost && (
+            <section
+              aria-label={t("pages.submissionAccessRemoved", {
+                defaultValue: "Submission access removed",
+              })}
+            >
+              <p role="alert">
+                {t("pages.accessChangedPrivateDetailsAndUnsentDrafts", {
+                  defaultValue:
+                    "Access changed. Private details and unsent drafts have been cleared.",
                 })}
               </p>
-            )}
-            {resource.data.next && (
-              <Action
-                onClick={() => {
-                  setAfter(resource.data?.next ?? "");
-                }}
-              >
-                {t("pages.moreGames", { defaultValue: "More games" })}
-              </Action>
-            )}
-          </>
-        )}
-        {after && (
-          <Action
-            onClick={() => {
-              setAfter("");
-            }}
-          >
-            {t("pages.firstGames", { defaultValue: "First games" })}
-          </Action>
-        )}
+              <div className="sell-recovery-actions">
+                <Link className="button" to="/login">
+                  {t("pages.signInToThisWorkspace", {
+                    defaultValue: "Sign in to this workspace",
+                  })}
+                </Link>
+                <Action
+                  variant="secondary"
+                  onClick={() => {
+                    setLost(false);
+                  }}
+                >
+                  {t("pages.checkSubmissionAccess", {
+                    defaultValue: "Check submission access",
+                  })}
+                </Action>
+              </div>
+            </section>
+          )}
+          {!!resource.error && (
+            <RegionError
+              error={resource.error}
+              message={t("pages.couldNotLoadGames", {
+                defaultValue: "We couldn’t load the games.",
+              })}
+              retry={retry}
+            />
+          )}
+          {!resource.error && !resource.data && (
+            <div className="sell-games" role="status">
+              <span className="ui-visually-hidden">
+                {t("pages.loadingGames", { defaultValue: "Loading games…" })}
+              </span>
+              {[0, 1, 2].map((n) => (
+                <span key={n} className="sell-game" aria-hidden="true">
+                  <span className="sell-game-art" />
+                  <span className="sell-game-foot" />
+                </span>
+              ))}
+            </div>
+          )}
+          {!resource.error && resource.data && (
+            <>
+              {!games.some(accepting) && (
+                <Note tone="info">
+                  {t("pages.noGamesOnThisPageAreAccepting", {
+                    defaultValue:
+                      "No games on this page are accepting accounts.",
+                  })}
+                </Note>
+              )}
+              <ul className="sell-games">
+                {games.map((game, index) => {
+                  const open = accepting(game);
+                  return (
+                    <li key={game.id}>
+                      <button
+                        type="button"
+                        className="sell-game"
+                        data-list-result={open || undefined}
+                        disabled={!open}
+                        onClick={() => {
+                          setPicked(true);
+                          setParams({ slug: game.slug }, { replace: true });
+                        }}
+                      >
+                        <span className="sell-game-art">
+                          <TileArt
+                            slug={game.slug}
+                            approved={game.art_approved}
+                            first={index < 2}
+                          />
+                        </span>
+                        <span className="sell-game-foot">
+                          <strong>
+                            <bdi>{game.name}</bdi>
+                          </strong>{" "}
+                          <ListPill tone={open ? "done" : "closed"}>
+                            {open
+                              ? t("pages.accepting", {
+                                  defaultValue: "Accepting",
+                                })
+                              : t("pages.notYet", { defaultValue: "Not yet" })}
+                          </ListPill>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+          {(after || resource.data?.next) && (
+            <ListPager>
+              {after ? (
+                <Action
+                  variant="quiet"
+                  onClick={() => {
+                    setAfter("");
+                  }}
+                >
+                  {t("pages.firstGames", { defaultValue: "First games" })}
+                </Action>
+              ) : (
+                <span />
+              )}
+              {resource.data?.next && (
+                <Action
+                  onClick={() => {
+                    setAfter(resource.data?.next ?? "");
+                  }}
+                >
+                  {t("pages.moreGames", { defaultValue: "More games" })}
+                </Action>
+              )}
+            </ListPager>
+          )}
+        </div>
       </div>
       {!lost && slug && (
         <SellHost key={slug} slug={slug} draft={draft} step={step} />
@@ -487,6 +461,8 @@ export function NewSubmission() {
   return (
     <RecordDraftBoundary
       record="submission"
+      // Back to the game step keeps the path; it still asks about typed answers.
+      queryKeys={["slug"]}
       description={t("pages.yourSavedDraftStaysLeavingDiscardsUnsaved", {
         defaultValue:
           "Your saved draft stays. Changes since your last save are lost.",
@@ -497,5 +473,3 @@ export function NewSubmission() {
     </RecordDraftBoundary>
   );
 }
-
-export { default as SubmissionDetail } from "./workspace";

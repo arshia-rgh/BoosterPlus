@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { get, post } from "../identity/api";
+import { get } from "../identity/api";
 import { imageGrant, videoGrant } from "../media/download";
 import { emptyConfiguration } from "../catalog/model";
 import type { SlotMedia } from "../media/video-model";
@@ -67,6 +67,7 @@ function submission(
       version: 3,
       title: "Mythic account",
       game: "Mobile Legends",
+      slug: "mobile-legends",
       state,
       created_at: "2026-10-29T00:00:00Z",
       updated_at: "2026-10-29T00:00:00Z",
@@ -83,6 +84,7 @@ function submission(
     answers: {},
     ownership_notes: "",
     ownership_declared: true,
+    ownership_statement: "authority",
     note: "",
     conversation_id: "thread",
     media: items,
@@ -91,6 +93,9 @@ function submission(
 
 it("formats picture and video facts for staff", () => {
   expect(mediaMeta(media({}))).toBe("JPEG · 1.2 MB · 1080 × 2400");
+  expect(mediaMeta(media({}), "ar")).toMatch(
+    /^\u2068JPEG\u2069 · \u20681.2 .+\u2069 · /,
+  );
   expect(
     mediaMeta(
       media({
@@ -105,10 +110,6 @@ it("formats picture and video facts for staff", () => {
 });
 
 it("shows every seller slot with previews, states, replaced files and one-click downloads", async () => {
-  // The inline player requests its own preview grant inside media/download.
-  vi.mocked(post).mockResolvedValue({
-    url: "/api/v1/admin/media/videos/video/content?preview=1",
-  });
   render(
     <AdminSellerMedia
       value={submission([
@@ -137,13 +138,18 @@ it("shows every seller slot with previews, states, replaced files and one-click 
   expect(
     screen.getByRole("heading", { name: "Seller media" }),
   ).toBeInTheDocument();
-  const profile = screen.getAllByRole("article", { name: "Profile" })[0];
+  const profile = screen.getAllByRole("article", {
+    name: "Profile screenshot",
+  })[0];
   if (!profile) throw new Error("missing profile");
-  expect(
-    await within(profile).findByRole("img", {
-      name: "Profile — seller picture",
-    }),
-  ).toHaveAttribute("src", "/api/v1/admin/media/profile/content?signature=s");
+  // The button names the file; its picture adds nothing to read.
+  await waitFor(() => {
+    expect(
+      within(profile)
+        .getByRole("button", { name: "View Profile screenshot" })
+        .querySelector("img"),
+    ).toHaveAttribute("src", "/api/v1/admin/media/profile/content?signature=s");
+  });
   expect(profile).toHaveTextContent("JPEG · 1.2 MB · 1080 × 2400");
   expect(
     within(
@@ -156,23 +162,14 @@ it("shows every seller slot with previews, states, replaced files and one-click 
     within(other).queryByRole("button", { name: /Download/ }),
   ).not.toBeInTheDocument();
   const video = screen.getByRole("article", {
-    name: "Video of Elite and higher skins",
+    name: "Skins video",
   });
   expect(video).toHaveTextContent("MP4 · 182 MB · 2:41");
+  // The video plays in the viewer, so a tile asks for no video address.
   expect(
-    await within(video).findByLabelText(
-      "Video of Elite and higher skins — seller video",
-    ),
-  ).toHaveAttribute(
-    "src",
-    "/api/v1/admin/media/videos/video/content?preview=1",
-  );
-  expect(post).toHaveBeenCalledWith(
-    "/admin/media/videos/video/preview",
-    {},
-    expect.anything(),
-    expect.anything(),
-  );
+    within(video).getByRole("button", { name: "View Skins video" }),
+  ).toBeInTheDocument();
+  expect(videoGrant).not.toHaveBeenCalled();
   // R1-06: replaced files follow the current ones in one closed disclosure.
   expect(screen.getAllByRole("article")).toHaveLength(4);
   const replaced = screen
@@ -183,13 +180,13 @@ it("shows every seller slot with previews, states, replaced files and one-click 
   expect(within(replaced).getAllByText("Replaced")).toHaveLength(2);
   expect(
     within(replaced).getByRole("button", {
-      name: "View Profile (replaced)",
+      name: "View Profile screenshot (replaced)",
       hidden: true,
     }),
   ).toBeInTheDocument();
   expect(
     within(replaced).getByRole("button", {
-      name: "Download Profile (replaced)",
+      name: "Download Profile screenshot (replaced)",
       hidden: true,
     }),
   ).toBeInTheDocument();
@@ -205,14 +202,16 @@ it("shows every seller slot with previews, states, replaced files and one-click 
   expect(screen.queryByText("Ready ✓")).toBeNull();
   fireEvent.click(
     within(video).getByRole("button", {
-      name: "Download Video of Elite and higher skins",
+      name: "Download Skins video",
     }),
   );
   await waitFor(() => {
     expect(videoGrant).toHaveBeenCalledWith("video", "download", "admin");
   });
   fireEvent.click(
-    within(profile).getByRole("button", { name: "Download Profile" }),
+    within(profile).getByRole("button", {
+      name: "Download Profile screenshot",
+    }),
   );
   await waitFor(() => {
     expect(imageGrant).toHaveBeenCalledWith("profile");
@@ -286,7 +285,9 @@ it("keeps unsubmitted drafts private and notes legacy screenshots", async () => 
 it("shows sellers their own slots without staff actions", async () => {
   render(<SellerMediaSummary value={submission([media({})], "submitted")} />);
   expect(
-    await screen.findByRole("img", { name: "Profile — seller picture" }),
+    await screen.findByRole("img", {
+      name: "Profile screenshot — seller picture",
+    }),
   ).toBeInTheDocument();
   expect(imageGrant).toHaveBeenCalledWith("profile", false);
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
@@ -303,7 +304,7 @@ it("shows sellers their own slots without staff actions", async () => {
 it("keeps a historical accepted record without video factual and read-only", () => {
   render(<SellerMediaSummary value={submission([media({})], "accepted")} />);
   const card = screen.getByRole("article", {
-    name: "Video of Elite and higher skins",
+    name: "Skins video",
   });
   expect(card).toHaveTextContent("Not provided");
   expect(card).not.toHaveTextContent("Required");

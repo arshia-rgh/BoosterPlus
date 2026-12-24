@@ -306,13 +306,6 @@ export function portalReturn(
         }
       }
     }
-    if (
-      portal === "customer" &&
-      /^\/sell\/[^/]+$/.test(path) &&
-      params.get("section") === "details" &&
-      url.searchParams.get("edit") === "1"
-    )
-      params.set("edit", "1");
     const query = params.toString();
     return path + (query ? `?${query}` : "");
   } catch {

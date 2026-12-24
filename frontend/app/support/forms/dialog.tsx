@@ -18,7 +18,6 @@ import {
 } from "../../ui/record-drafts";
 import { ignoreHeldEnter } from "../../ui/primitives";
 import { Dialog, DialogClose } from "../../ui/primitives/dialog";
-import { usePageTitle } from "../../ui/page-header";
 const Guard = createContext<
   | ((state: { dirty: boolean; busy: boolean; uncertain: boolean }) => void)
   | null
@@ -139,16 +138,16 @@ export function FormDialog({
   money?: boolean;
   suspended?: boolean | undefined;
   /**
-   * R-081: render the same form as the page itself instead of a modal. The
-   * title becomes the page's h1 and there is no close button: the page's
-   * own back link and the record's leave guard (RecordDraftBoundary) ask
-   * before unsaved work or an upload is left behind.
+   * R-081: render the same form as the page itself instead of a modal: the
+   * header, then the children, which hold their own actions. The title names
+   * the region and there is no close button: the page's own back link and the
+   * record's leave guard (RecordDraftBoundary) ask before unsaved work or an
+   * upload is left behind.
    */
   page?: boolean;
 }) {
   const { t } = useI18n("support");
   const defaults = defaultCopy(t);
-  usePageTitle(page ? title : null);
   const navigationBlocked = useRecordNavigationBlocked();
   const titleElement = useRef<HTMLHeadingElement>(null),
     label = useId();
@@ -255,29 +254,8 @@ export function FormDialog({
             aria-live="polite"
             data-announcer=""
           />
-          {header !== undefined && (
-            <header
-              className="form-page-head"
-              hidden={!!confirm}
-              inert={!!confirm}
-            >
-              {header}
-            </header>
-          )}
-          {prompt}
-          <div ref={content} hidden={!!confirm} inert={!!confirm}>
-            {children}
-          </div>
-          {footer !== undefined && (
-            <footer
-              ref={foot}
-              className="form-page-foot"
-              hidden={!!confirm}
-              inert={!!confirm}
-            >
-              <Footer footer={footer} cancel={requestClose} />
-            </footer>
-          )}
+          {header}
+          {children}
         </section>
       </Guard>
     );

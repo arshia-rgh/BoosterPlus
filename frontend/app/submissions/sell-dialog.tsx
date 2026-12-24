@@ -11,8 +11,9 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
 } from "react";
-import { Check, ErrorNotice, Issues, Text } from "../catalog/controls";
+import { ErrorNotice, Issues, Text } from "../catalog/controls";
 import { Input } from "../catalog/dynamic-form";
 import {
   changeLinkedChoice,
@@ -23,26 +24,24 @@ import {
   conditionFields,
   intakeService,
   matches,
-  optionsFor,
+  releaseSchema,
   visibleAnswers,
   type Answers,
   type Field,
   type Release,
 } from "../catalog/model";
-import { selectedLabel } from "../experience/selection-summary";
+import { answerText } from "./answer-text";
 import { APIError, post } from "../identity/api";
 import { actionRoute } from "../identity/action-verification";
 import {
   MediaSlot,
-  MediaSlotGrid,
   useMediaActivity,
   type MediaActivity,
   type MediaSlotItem,
   type SlotPhase,
 } from "../media/slot";
-import { PIC_MB, type SlotKey, type SlotMedia } from "../media/video-model";
+import { type SlotKey, type SlotMedia } from "../media/video-model";
 import { readResume, resumeHours, videoResumeKey } from "../media/video-upload";
-import { MediaGlyph } from "../media/glyph";
 import { uncertain } from "../support/chat-state";
 import { FormDialog, useFormGuard } from "../support/forms/dialog";
 import {
@@ -53,9 +52,8 @@ import {
   type FieldIssue,
   type RegisteredField,
 } from "../ui/form-validation";
-import { submissionSchema, type Submission } from "./model";
+import { ownershipStatement, submissionSchema, type Submission } from "./model";
 import {
-  GrantedPicture,
   cachedImageGrant,
   currentMedia,
   sellSlots,
@@ -63,26 +61,59 @@ import {
   useLegacyScreenshots,
 } from "./sell-media";
 import { Disclosure } from "../ui/primitives/disclosure";
-import { FollowingDisclosure } from "../orders/following-disclosure";
+import { StepList, type StepBack } from "../orders/purchase-steps";
+import { useResource } from "../orders/resource";
+import { ConsentCheckbox } from "../ui/consent-checkbox";
+import { Note } from "../ui/note";
+import { Button } from "../ui/primitives";
+import "../ui/primitives/surfaces.css";
 import "../support/forms/forms.css";
 import "./sell.css";
 
 export type SellStep = "account" | "media" | "review";
 export const sellPendingMessage =
-  "Wait for the current request to finish. To stop an upload, use Close in the sell form.";
+  "Wait for the current request to finish. To stop an upload, press Cancel on its file.";
 export function sellPendingText(t: Translator) {
   return t("submissions:sellDialog.pendingRequest", {
     defaultValue: sellPendingMessage,
   });
 }
 const steps: readonly { id: SellStep; label: string }[] = [
-  { id: "account", label: "Account" },
-  { id: "media", label: "Photos & video" },
+  { id: "account", label: "Account details" },
+  { id: "media", label: "Uploads" },
   { id: "review", label: "Review" },
 ];
 const order = (step: SellStep) => steps.findIndex((s) => s.id === step);
 const stepLabel = (step: (typeof steps)[number] | undefined, t: Translator) =>
   step ? t(`sellDialog.steps.${step.id}`, { defaultValue: step.label }) : "";
+/** The page's four steps (board SellNew): the game, then the form's three. */
+export function SellSteps({
+  current,
+  back = {},
+}: {
+  current: "game" | SellStep;
+  back?: Partial<Record<"game" | SellStep, StepBack | undefined>>;
+}) {
+  const { t } = useI18n("submissions");
+  const game = t("sellDialog.game", { defaultValue: "Game" });
+  const label = (id: "game" | SellStep) =>
+    id === "game" ? game : stepLabel(steps[order(id)], t);
+  return (
+    <StepList
+      name={t("sellDialog.sellSteps", { defaultValue: "Sell steps" })}
+      labels={[game, ...steps.map((step) => stepLabel(step, t))]}
+      current={label(current)}
+      back={{
+        [game]: back.game,
+        [label("account")]: back.account,
+        [label("media")]: back.media,
+      }}
+    />
+  );
+}
+/** The sell form, open at a step of a saved sale. */
+export const sellAddress = (slug: string, id: string, step: SellStep) =>
+  `/sell/new?${new URLSearchParams({ slug, draft: id, step }).toString()}`;
 export function sellStep(value: string | null): SellStep | null {
   return value === "account" || value === "media" || value === "review"
     ? value
@@ -149,8 +180,6 @@ function requiredMediaKey(path: string): RequiredMediaKey | null {
       ? "video"
       : null;
 }
-const PERMISSION =
-  "I control this account and have authority to submit it for review";
 const choicesRestored =
   "Categories match your saved choices. Use Limit choices to narrow them.";
 
@@ -265,202 +294,38 @@ function SellIssues({
   );
 }
 
-function Stepper({
-  step,
-  furthest,
-  reachable,
-  go,
+/** A draft whose game has stopped taking submissions stays readable, but
+    cannot be sent (card #571). The draft's own release is a snapshot, so the
+    live game is read. */
+function DraftSalesCheck({
+  slug,
+  report,
 }: {
-  step: SellStep;
-  furthest: number;
-  reachable: (step: SellStep) => boolean;
-  go: (step: SellStep) => void;
+  slug: string;
+  report: (paused: boolean) => void;
 }) {
-  const { t, formatNumber } = useI18n("submissions");
-  const index = order(step);
-  return (
-    <nav
-      className="sell-stepper"
-      aria-label={t("sellDialog.sellSteps", { defaultValue: "Sell steps" })}
-    >
-      <ol className="sell-stepper-list">
-        {steps.map((item, i) => {
-          const current = item.id === step;
-          const done = !current && i < Math.max(furthest, index);
-          const content = (
-            <>
-              <span className="sell-step-mark" aria-hidden="true">
-                {done ? "✓" : formatNumber(i + 1)}
-              </span>
-              <span>{stepLabel(item, t)}</span>
-            </>
-          );
-          return (
-            <li
-              key={item.id}
-              aria-current={current ? "step" : undefined}
-              data-done={done || undefined}
-            >
-              {!current && reachable(item.id) ? (
-                <button
-                  type="button"
-                  className="sell-step"
-                  onClick={() => {
-                    go(item.id);
-                  }}
-                >
-                  {content}
-                </button>
-              ) : (
-                <span className="sell-step">{content}</span>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-      <div className="sell-stepper-compact">
-        <p>
-          {t("sellDialog.stepPosition", {
-            defaultValue: "Step {{number}} of {{total}} · {{label}}",
-            number: formatNumber(index + 1),
-            total: formatNumber(steps.length),
-            label: stepLabel(steps.at(index), t),
-          })}
-        </p>
-        <span className="sell-stepper-bar" aria-hidden="true">
-          {steps.map((item, i) => (
-            <span key={item.id} data-on={i <= index || undefined} />
-          ))}
-        </span>
-      </div>
-    </nav>
+  const { t } = useI18n("submissions");
+  const { data, error } = useResource(
+    `/catalog/games/${encodeURIComponent(slug)}`,
+    releaseSchema,
   );
-}
-
-const reviewUploadLabel = new Map(
-  Object.entries({
-    invalid: "File not added",
-    preparing: "Preparing file",
-    uploading: "Uploading",
-    paused: "Paused",
-    waiting: "Waiting for connection",
-    checking: "Checking file",
-    delayed: "Check delayed",
-    removing: "Removing",
-    removal_uncertain: "Removal not confirmed",
-    stopped: "Upload stopped",
-    rejected: "Not accepted.",
-  } satisfies Record<Exclude<SlotPhase, "ready" | "empty">, string>),
-);
-
-/** Review both required files and any optional screenshots the seller chose. */
-function ReviewMedia({
-  value,
-  phases,
-  previews,
-  visible,
-}: {
-  value: Submission;
-  phases: Partial<Record<SlotKey, SlotPhase>>;
-  /** Local previews of files chosen in this session (blob or data URLs). */
-  previews: Partial<Record<SlotKey, string>>;
-  visible: boolean;
-}) {
-  const { t, locale } = useI18n("submissions");
-  return (
-    <ul className="sell-review-media">
-      {localizedSellSlots(t, locale).map((slot) => {
-        const item = currentMedia(value.media, slot.key);
-        const phase = phases[slot.key];
-        if (!slot.required && !item && (!phase || phase === "empty"))
-          return null;
-        const ready = item?.state === "ready";
-        const state =
-          (reviewUploadLabel.has(phase ?? "empty")
-            ? t(`sellDialog.uploadState.${phase ?? "empty"}`, {
-                defaultValue: reviewUploadLabel.get(phase ?? "empty"),
-              })
-            : undefined) ??
-          (ready
-            ? t("sellDialog.ready", { defaultValue: "Ready ✓" })
-            : item?.state === "rejected"
-              ? t("sellDialog.notAccepted", { defaultValue: "Not accepted." })
-              : item
-                ? t("sellDialog.checkingFile", {
-                    defaultValue: "Checking file",
-                  })
-                : t("sellDialog.required", { defaultValue: "Required" }));
-        return (
-          <li
-            key={slot.key}
-            data-ready={
-              (!reviewUploadLabel.has(phase ?? "empty") && ready) || undefined
-            }
-          >
-            <span className="sell-review-thumb">
-              <ReviewThumb
-                kind={slot.kind}
-                id={ready ? item.id : ""}
-                local={ready ? previews[slot.key] : undefined}
-                visible={visible}
-              />
-            </span>
-            <span className="sell-review-label">{slot.title}</span>
-            <span className="sell-review-state">
-              {phase === "invalid" && ready
-                ? t("sellDialog.previousFileKept", {
-                    defaultValue: "Previous file kept",
-                  })
-                : state}
-            </span>
-          </li>
-        );
+  const paused = data
+    ? data.paused || !data.configuration.intake
+    : error instanceof APIError && error.status === 404;
+  useEffect(() => {
+    report(paused);
+    return () => {
+      report(false);
+    };
+  }, [paused, report]);
+  return paused ? (
+    <Note tone="warning">
+      {t("sellDialog.salesPaused", {
+        defaultValue:
+          "This game is not accepting new submissions right now. Your draft is kept.",
       })}
-    </ul>
-  );
-}
-
-/**
- * A ready item's real thumbnail (R1-03): the local file from this session,
- * otherwise the seller's own preview grant; the glyph only when neither exists.
- */
-function ReviewThumb({
-  kind,
-  id,
-  local,
-  visible,
-}: {
-  kind: "image" | "video";
-  id: string;
-  local: string | undefined;
-  visible: boolean;
-}) {
-  const [failed, setFailed] = useState("");
-  if (id && local && failed !== local)
-    return kind === "image" ? (
-      <img
-        src={local}
-        alt=""
-        onError={() => {
-          setFailed(local);
-        }}
-      />
-    ) : (
-      <video
-        src={local}
-        muted
-        playsInline
-        preload="metadata"
-        aria-hidden="true"
-        tabIndex={-1}
-        onError={() => {
-          setFailed(local);
-        }}
-      />
-    );
-  if (id && kind === "image" && visible)
-    return <GrantedPicture id={id} admin={false} alt="" />;
-  return <MediaGlyph kind={kind} />;
+    </Note>
+  ) : null;
 }
 
 export type SellAccountDialogProps = {
@@ -470,42 +335,31 @@ export type SellAccountDialogProps = {
   value: Submission | null;
   /** Same-page monotonic request start from useResource, for media freshness. */
   valueRequestedAt?: number | undefined;
-  suspended?: boolean | undefined;
   initialStep?: SellStep;
   /** A draft was created; its initial details save has settled. */
   onCreated?: ((value: Submission) => void) | undefined;
   onStep?: ((step: SellStep) => void) | undefined;
   /** A save or media change was stored. */
   onSaved?: ((value: Submission) => void) | undefined;
-  /** Closed; `value` is the draft when one exists. */
-  onClose: (value: Submission | null) => void;
+  /** Back to the game step; nothing is saved yet. */
+  onClose: () => void;
   onSubmitted: (value: Submission) => void;
-  /** R-081: `/sell/new` shows the form as the page, not a modal. */
-  page?: boolean | undefined;
 };
 
-/** "Sell your account" stepped form (MEDIA202 UX §2): a page at /sell/new
-    (R-081), a modal when editing a submission. */
+/** "Sell your account" stepped form (MEDIA202 UX §2), the page at /sell/new
+    (R-081): a new sale, a saved draft and a submission sent back. */
 export function SellAccountDialog({
   release,
   value: given,
   valueRequestedAt = 0,
   initialStep = "account",
-  suspended = false,
   onCreated,
   onStep,
   onSaved,
   onClose,
   onSubmitted,
-  page = false,
 }: SellAccountDialogProps) {
   const { t, i18n, locale, formatNumber } = useI18n("submissions");
-  // D2: on the /sell/new page the steps sit directly under the page h1, so
-  // they are h2 (h3 inside the dialog, under its h2 title), keeping the look.
-  const Step = page ? "h2" : "h3";
-  const stepClass = page ? "section-heading" : undefined;
-  const Sub = page ? "h3" : "h4";
-  const subClass = page ? "subsection-heading" : undefined;
   const callbacks = useRef({ onCreated, onStep, onSaved, onSubmitted });
   const mounted = useRef(false);
   useLayoutEffect(() => {
@@ -608,11 +462,11 @@ export function SellAccountDialog({
     [extra, setExtra] = useState<FieldIssue[]>([]),
     [mediaAsked, setMediaAsked] = useState(false),
     [phases, setPhases] = useState<Partial<Record<SlotKey, SlotPhase>>>({}),
-    [previews, setPreviews] = useState<Partial<Record<SlotKey, string>>>({}),
+    [percents, setPercents] = useState<Partial<Record<SlotKey, number>>>({}),
+    [salesPaused, setSalesPaused] = useState(false),
     [live, setLive] = useState("");
   const start = current ? initialStep : "account";
   const [step, setStep] = useState<SellStep>(start);
-  const [furthest, setFurthest] = useState(order(start));
   const [requestKey] = useState(() => crypto.randomUUID());
   const lock = useRef(false),
     last = useRef<"account" | "submit">("account"),
@@ -684,7 +538,7 @@ export function SellAccountDialog({
     !busy,
   );
 
-  /* Step change: scroll the body to the top and focus the step heading. */
+  /* Step change: show the step from its start and focus its heading. */
   useEffect(() => {
     if (shown.current === step) return;
     shown.current = step;
@@ -694,28 +548,22 @@ export function SellAccountDialog({
       return;
     }
     const heading = headings.current.get(step);
-    const body = heading?.closest(".form-dialog-body");
-    if (body) body.scrollTop = 0;
     heading?.focus({ preventScroll: true });
+    const page = heading?.closest(".form-page");
+    if (page && page.getBoundingClientRect().top < 0) page.scrollIntoView();
     callbacks.current.onStep?.(step);
   }, [step]);
-  /* R2-08: on open, focus the current step heading (after the native modal
-     has run its own initial focus, which would land on Close). */
+  /* R2-08: on open, focus the current step heading, unless something other
+     than the game step this form replaced already has focus (#618). */
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      const heading = headings.current.get(shown.current);
-      const dialog = heading?.closest("dialog");
       const active = document.activeElement;
-      // Only replace the native initial focus (Close, the dialog itself or
-      // nothing). A close prompt, a field or any other control that already
-      // has focus keeps it.
-      const initial =
+      if (
         !active ||
         active === document.body ||
-        active === dialog ||
-        (active instanceof HTMLElement &&
-          active.matches(".form-dialog-title > button"));
-      if (heading && initial) heading.focus({ preventScroll: true });
+        active.closest(".sell-chooser")
+      )
+        headings.current.get(shown.current)?.focus({ preventScroll: true });
     });
     return () => {
       cancelAnimationFrame(frame);
@@ -748,12 +596,12 @@ export function SellAccountDialog({
       };
     return result;
   }, [report]);
-  const previewReporters = useMemo(() => {
-    const result = {} as Record<SlotKey, (src: string | undefined) => void>;
+  const progressReporters = useMemo(() => {
+    const result = {} as Record<SlotKey, (percent: number) => void>;
     for (const slot of sellSlots)
-      result[slot.key] = (src) => {
-        setPreviews((old) =>
-          old[slot.key] === src ? old : { ...old, [slot.key]: src },
+      result[slot.key] = (percent) => {
+        setPercents((old) =>
+          old[slot.key] === percent ? old : { ...old, [slot.key]: percent },
         );
       };
     return result;
@@ -846,16 +694,23 @@ export function SellAccountDialog({
     media.sending ||
     media.checking ||
     requiredMedia.some((item) => item.pending);
-  const [optionalMediaOpen, setOptionalMediaOpen] = useState(false);
-  const hasOptionalMedia = sellSlots.some(
-    (slot) =>
-      !slot.required &&
-      (currentMedia(current?.media ?? [], slot.key) ||
-        (phases[slot.key] && phases[slot.key] !== "empty")),
+  /* The overall bar (board SellNew): every file chosen, those sent first. */
+  const sendingSlots = sellSlots.filter((slot) =>
+    ["preparing", "uploading", "paused", "waiting"].includes(
+      phases[slot.key] ?? "",
+    ),
   );
-  useEffect(() => {
-    if (hasOptionalMedia && step === "media") setOptionalMediaOpen(true);
-  }, [hasOptionalMedia, step]);
+  const sentSlots = sellSlots.filter(
+    (slot) =>
+      !sendingSlots.includes(slot) &&
+      (["checking", "delayed"].includes(phases[slot.key] ?? "") ||
+        currentMedia(current?.media ?? [], slot.key)?.state === "ready"),
+  );
+  const uploadTotal = sendingSlots.length + sentSlots.length;
+  const uploadPercent =
+    (sentSlots.length * 100 +
+      sendingSlots.reduce((sum, slot) => sum + (percents[slot.key] ?? 0), 0)) /
+    (uploadTotal || 1);
   const unaccepted = Object.values(phases).some(
     (phase) =>
       phase === "rejected" ||
@@ -900,9 +755,9 @@ export function SellAccountDialog({
               {
                 path: "ownership_declared",
                 message: localizedText(
-                  "submissions:sellDialog.confirmYouControlThisAccount",
+                  "ui:consentCheckbox.tickThisBoxToContinue",
                   {
-                    defaultValue: "Confirm you control this account.",
+                    defaultValue: "Tick this box to continue.",
                   },
                 ),
               },
@@ -946,10 +801,8 @@ export function SellAccountDialog({
         title={t("sellDialog.sellYourAccount", {
           defaultValue: "Sell your account",
         })}
-        page={page}
-        close={() => {
-          onClose(current);
-        }}
+        page
+        close={onClose}
       >
         <p>
           {t("sellDialog.thePinnedIntakeFormIsUnavailableContact", {
@@ -1066,6 +919,7 @@ export function SellAccountDialog({
           answers: values,
           ownership_notes: notes,
           ownership_declared: declared,
+          ownership_statement: created.ownership_statement,
         },
         submissionSchema,
       );
@@ -1093,7 +947,6 @@ export function SellAccountDialog({
   }
   function moveTo(target: SellStep) {
     setStep(target);
-    setFurthest((old) => Math.max(old, order(target)));
   }
   function askMedia(key: RequiredMediaKey) {
     setMediaAsked(true);
@@ -1157,6 +1010,7 @@ export function SellAccountDialog({
             answers: values,
             ownership_notes: notes,
             ownership_declared: declared,
+            ownership_statement: view.ownership_statement,
           },
           submissionSchema,
         );
@@ -1222,7 +1076,6 @@ export function SellAccountDialog({
       return;
     }
     if (issue.path.startsWith("media")) {
-      setOptionalMediaOpen(true);
       moveTo("media");
       return;
     }
@@ -1254,14 +1107,6 @@ export function SellAccountDialog({
         : optionalFields;
     fields.push(field);
   }
-  const hasOptionalError = issues.some(
-    (issue) =>
-      issue.path === "ownership_notes" ||
-      optionalFields.some(
-        (field) =>
-          issue.path === field.key || issue.path.startsWith(field.key + "."),
-      ),
-  );
   function renderField(field: Field) {
     return (
       <Input
@@ -1310,17 +1155,18 @@ export function SellAccountDialog({
     );
   }
 
-  function renderSlot(slot: (typeof sellSlots)[number]) {
+  function renderSlot(slot: ReturnType<typeof localizedSellSlots>[number]) {
     if (!current) return null;
     return (
       <MediaSlot
         key={slot.key}
         title={slot.title}
         help={slot.help}
+        panel={slot.formats}
         tag={
           slot.required
             ? t("sellDialog.required", { defaultValue: "Required" })
-            : undefined
+            : t("sellDialog.optional", { defaultValue: "Optional" })
         }
         adapter={
           slot.kind === "video"
@@ -1335,7 +1181,7 @@ export function SellAccountDialog({
         bind={binders[slot.key]}
         announce={announce}
         onActivity={reporters[slot.key]}
-        onPreview={previewReporters[slot.key]}
+        onProgress={progressReporters[slot.key]}
         error={
           slot.key === "profile" || slot.key === "video"
             ? mediaError(slot.key)
@@ -1374,25 +1220,58 @@ export function SellAccountDialog({
             });
   const blockedCreate = !current && (!release || release.paused);
   const requested = state === "needs_information" && !!current?.note;
+  // A draft that has left the game step keeps its game; until then Back
+  // returns to the tiles (the page's leave prompt asks about typed answers).
+  const toGames =
+    !current && !busy && !unknown
+      ? () => {
+          onClose();
+        }
+      : undefined;
+  const back =
+    step === "account"
+      ? toGames
+      : () => {
+          setStep(step === "review" ? "media" : "account");
+        };
   const footer = (
     <div className="sell-footer">
-      <div className="form-actions sell-actions">
-        {step !== "account" && (
+      <p className="sell-save-status">
+        {status === "saving" &&
+          t("sellDialog.saving", { defaultValue: "Saving…" })}
+        {status === "saved" &&
+          t("sellDialog.draftSaved", { defaultValue: "Draft saved" })}
+        {status === "failed" && (
+          <Trans
+            t={t}
+            i18n={i18n}
+            i18nKey="sellDialog.notSavedRetry"
+            defaults="Not saved · <retry>Retry</retry>"
+            components={{
+              retry: <button type="button" disabled={busy} onClick={retry} />,
+            }}
+          />
+        )}
+      </p>
+      <div className="sell-actions">
+        {back && (
           <button
             type="button"
-            className="button secondary"
+            className="btn"
+            data-variant="quiet"
             disabled={busy}
-            onClick={() => {
-              setStep(step === "review" ? "media" : "account");
-            }}
+            onClick={back}
           >
             {t("sellDialog.back", { defaultValue: "Back" })}
           </button>
         )}
-        <button
-          type="button"
-          className="button"
-          disabled={busy || blockedCreate || (stale && dirty)}
+        <Button
+          busy={busy}
+          disabled={
+            blockedCreate ||
+            (stale && dirty) ||
+            (salesPaused && step === "review")
+          }
           onClick={() => {
             if (step === "account") void go("media");
             else if (step === "media") void go("review");
@@ -1400,36 +1279,55 @@ export function SellAccountDialog({
           }}
         >
           {primary}
-        </button>
+        </Button>
       </div>
-      <p className="sell-save-status">
-        {status === "saving" &&
-          t("sellDialog.saving", { defaultValue: "Saving…" })}
-        {status === "saved" &&
-          t("sellDialog.draftSaved", { defaultValue: "Draft saved" })}
-        {status === "failed" && (
-          <>
-            <Trans
-              t={t}
-              i18n={i18n}
-              i18nKey="sellDialog.notSavedRetry"
-              defaults="Not saved · <retry>Retry</retry>"
-              components={{
-                retry: (
-                  <button
-                    type="button"
-                    className="chat-text-button"
-                    disabled={busy}
-                    onClick={retry}
-                  />
-                ),
-              }}
-            />
-          </>
-        )}
-      </p>
     </div>
   );
+  const uploads = sentSlots.length;
+  const reviewRows: { key: string; label: ReactNode; value: ReactNode }[] = [
+    {
+      key: "game",
+      label: t("sellDialog.game", { defaultValue: "Game" }),
+      value: <bdi>{game}</bdi>,
+    },
+    {
+      key: "title",
+      label: t("sellDialog.listingTitle", {
+        defaultValue: "Title for your listing",
+      }),
+      value: <bdi>{title}</bdi>,
+    },
+    ...[...mainFields, ...optionalFields]
+      .filter((field) => answered(values[field.key]))
+      .map((field) => ({
+        key: `answer.${field.key}`,
+        label: <bdi>{field.label}</bdi>,
+        value: (
+          <bdi>{answerText(field, values[field.key], config, t, locale)}</bdi>
+        ),
+      })),
+    ...(notes.trim()
+      ? [
+          {
+            key: "notes",
+            label: t("sellDialog.sellerNotes", {
+              defaultValue: "Seller notes",
+            }),
+            value: <bdi>{notes}</bdi>,
+          },
+        ]
+      : []),
+    {
+      key: "uploads",
+      label: t("sellDialog.steps.media", { defaultValue: "Uploads" }),
+      value: t("sellDialog.files", {
+        defaultValue_one: "{{countLabel}} file",
+        defaultValue_other: "{{countLabel}} files",
+        count: uploads,
+        countLabel: formatNumber(uploads),
+      }),
+    },
+  ];
   return (
     <FormDialog
       title={t("sellDialog.sellGameAccount", {
@@ -1437,518 +1335,386 @@ export function SellAccountDialog({
         game,
       })}
       className="sell-dialog"
-      page={page}
-      suspended={suspended}
-      close={() => {
-        onClose(current);
-      }}
-      confirm={{
-        dirty: {
-          title: t("sellDialog.discardUnsavedChanges", {
-            defaultValue: "Discard unsaved changes?",
-          }),
-          body: t("sellDialog.yourSavedDraftStays", {
-            defaultValue: "Your saved draft stays.",
-          }),
-          stay: t("sellDialog.returnToForm", {
-            defaultValue: "Return to form",
-          }),
-          leave: t("sellDialog.discardChanges", {
-            defaultValue: "Discard changes",
-          }),
-        },
-        ...(!busy && {
-          busy: {
-            title: t("sellDialog.uploadInProgress", {
-              defaultValue: "Upload in progress",
-            }),
-            body: t("sellDialog.closingStopsItYouCanContinueLater", {
-              defaultValue:
-                "Closing stops it. You can continue later by choosing the same file.",
-            }),
-            stay: t("sellDialog.keepUploading", {
-              defaultValue: "Keep uploading",
-            }),
-            leave: t("sellDialog.stopAndClose", {
-              defaultValue: "Stop and close",
-            }),
-          },
-        }),
-        uncertain: {
-          title: t("sellDialog.creationWasNotConfirmed", {
-            defaultValue: "Submission not confirmed",
-          }),
-          body: t("sellDialog.keepThisPageOpenAndRetryTo", {
-            defaultValue:
-              "Keep this page open and retry to recover the same submission.",
-          }),
-          stay: t("sellDialog.returnToForm", {
-            defaultValue: "Return to form",
-          }),
-          leave: t("sellDialog.closeAnyway", { defaultValue: "Close anyway" }),
-        },
-      }}
+      page
+      close={onClose}
       header={
-        <Stepper
-          step={step}
-          furthest={furthest}
-          reachable={(target) =>
-            !busy &&
-            (target === "account" || (!!current && order(target) <= furthest))
+        <SellSteps
+          current={step}
+          back={
+            busy
+              ? {}
+              : {
+                  game: toGames && { onClick: toGames },
+                  account: {
+                    onClick: () => {
+                      void go("account");
+                    },
+                  },
+                  media: {
+                    onClick: () => {
+                      void go("media");
+                    },
+                  },
+                }
           }
-          go={(target) => {
-            void go(target);
-          }}
         />
       }
-      footer={footer}
     >
       <GuardReporter
         dirty={dirty}
         sending={busy || media.sending}
         uncertain={unknown}
       />
-      <p className="sr-only" role="status">
-        {live}
-      </p>
-      <FieldValidation value={validation}>
-        <ErrorNotice error={error} hideIssues />
-        <SellIssues
-          issues={issues}
-          shown={shownIssues}
-          fields={validation.fields}
-          titleEmpty={!title.trim()}
-        />
+      <div className="ui-card sell-card">
+        <p className="sr-only" role="status">
+          {live}
+        </p>
+        {current && !release && state === "draft" && (
+          <DraftSalesCheck
+            slug={current.submission.slug}
+            report={setSalesPaused}
+          />
+        )}
+        <FieldValidation value={validation}>
+          <ErrorNotice error={error} hideIssues />
+          <SellIssues
+            issues={issues}
+            shown={shownIssues}
+            fields={validation.fields}
+            titleEmpty={!title.trim()}
+          />
 
-        <section
-          className="sell-step-panel"
-          data-sell-step="account"
-          hidden={step !== "account"}
-          aria-labelledby={generated + "-account"}
-        >
-          <Step
-            className={stepClass}
-            id={generated + "-account"}
-            tabIndex={-1}
-            ref={(node) => {
-              if (node) headings.current.set("account", node);
-              else headings.current.delete("account");
-            }}
+          <section
+            className="sell-step-panel"
+            data-sell-step="account"
+            hidden={step !== "account"}
+            aria-labelledby={generated + "-account"}
           >
-            {t("sellDialog.account", { defaultValue: "Account" })}
-          </Step>
-          {!requested && (
-            <p>
-              {t("sellDialog.describeYourAccountThenAddYourProfile", {
-                defaultValue:
-                  "Describe your account, then add your profile screenshot and skins video for private review.",
-              })}
-            </p>
-          )}
-          {requested && (
-            <section
-              className="sell-requested"
-              aria-label={t("sellDialog.requestedChanges", {
-                defaultValue: "Requested changes",
-              })}
+            <h2
+              id={generated + "-account"}
+              tabIndex={-1}
+              ref={(node) => {
+                if (node) headings.current.set("account", node);
+                else headings.current.delete("account");
+              }}
             >
-              <Sub className={subClass}>
-                {t("sellDialog.requestedChanges", {
-                  defaultValue: "Requested changes",
-                })}
-              </Sub>
-              <p>{current.note}</p>
-            </section>
-          )}
-          {form.description && (
-            <Disclosure
-              className="sell-help media-disclosure"
-              summary={t("sellDialog.sellingHelp", {
-                defaultValue: "Selling help",
-              })}
-            >
-              <p>{form.description}</p>
-            </Disclosure>
-          )}
-          {stale && dirty && (
-            <section role="alert">
-              <p>
-                {t("sellDialog.thisSubmissionChangedSinceYouStartedEditing", {
-                  defaultValue:
-                    "This submission changed since you started editing. Your draft is still here; compare it with the latest record before continuing.",
-                })}
-              </p>
-              <button
-                type="button"
-                className="button secondary"
-                onClick={() => {
-                  reset(current);
-                }}
-              >
-                {t("sellDialog.discardThisDraftAndLoadCurrentDetails", {
-                  defaultValue: "Discard this draft and load current details",
-                })}
-              </button>
-            </section>
-          )}
-          {choiceNotice && (
-            <p role="status">
-              {choiceNotice === choicesRestored
-                ? t("sellDialog.choicesRestored", {
-                    defaultValue:
-                      "Categories match your saved choices. Use Limit choices to narrow them.",
-                  })
-                : resolveMessage(choiceNotice, t, locale)}
-            </p>
-          )}
-          <fieldset disabled={busy || unknown || (stale && dirty)}>
-            <legend className="sr-only">
               {t("sellDialog.accountDetails", {
                 defaultValue: "Account details",
               })}
-            </legend>
-            <div className="seller-intake-fields form-grid">
-              <Text
-                name="title"
-                label={t("sellDialog.accountTitleRequired", {
-                  defaultValue: "Account title (required)",
+            </h2>
+            {requested && (
+              <section
+                className="sell-requested"
+                aria-label={t("sellDialog.requestedChanges", {
+                  defaultValue: "Requested changes",
                 })}
-                value={title}
-                help={t("sellDialog.onlyYouAndOurTeamSeeThis", {
-                  defaultValue: "Only you and our team see this.",
+              >
+                <h3>
+                  {t("sellDialog.requestedChanges", {
+                    defaultValue: "Requested changes",
+                  })}
+                </h3>
+                <p dir="auto">{current.note}</p>
+              </section>
+            )}
+            {form.description && (
+              <Disclosure
+                className="sell-help media-disclosure"
+                summary={t("sellDialog.sellingHelp", {
+                  defaultValue: "Selling help",
                 })}
-                change={(next) => {
-                  setTitle(next);
-                  setDirty(true);
-                }}
-              />
-              {mainFields.map(renderField)}
-            </div>
-            <FollowingDisclosure
-              className="sell-optional-details media-disclosure"
-              summary={t("sellDialog.optionalDetails", {
-                defaultValue: "Optional details",
-              })}
-              open={
-                requested ||
-                optionalFields.some((field) =>
-                  answered(current?.answers[field.key] ?? field.default),
-                ) ||
-                !!current?.ownership_notes.trim() ||
-                hasOptionalError
-              }
+              >
+                <p dir="auto">{form.description}</p>
+              </Disclosure>
+            )}
+            {stale && dirty && (
+              <section role="alert">
+                <p>
+                  {t("sellDialog.thisSubmissionChangedSinceYouStartedEditing", {
+                    defaultValue:
+                      "This submission changed since you started editing. Your draft is still here; compare it with the latest record before continuing.",
+                  })}
+                </p>
+                <button
+                  type="button"
+                  className="button secondary"
+                  onClick={() => {
+                    reset(current);
+                  }}
+                >
+                  {t("sellDialog.discardThisDraftAndLoadCurrentDetails", {
+                    defaultValue: "Discard this draft and load current details",
+                  })}
+                </button>
+              </section>
+            )}
+            {choiceNotice && (
+              <p role="status">
+                {choiceNotice === choicesRestored
+                  ? t("sellDialog.choicesRestored", {
+                      defaultValue:
+                        "Categories match your saved choices. Use Limit choices to narrow them.",
+                    })
+                  : resolveMessage(choiceNotice, t, locale)}
+              </p>
+            )}
+            <fieldset
+              disabled={busy || unknown || (stale && dirty)}
+              aria-labelledby={generated + "-account"}
             >
-              <div className="seller-intake-fields form-grid">
-                {optionalFields.map(renderField)}
+              <div className="sell-fields form-grid">
+                {[...mainFields, ...optionalFields].map(renderField)}
+                <div className="form-wide">
+                  <Text
+                    name="title"
+                    label={t("sellDialog.listingTitleRequired", {
+                      defaultValue: "Title for your listing (required)",
+                    })}
+                    placeholder={t("sellDialog.whatMakesThisAccountStandOut", {
+                      defaultValue: "What makes this account stand out",
+                    })}
+                    // Empty, the page's direction places the placeholder.
+                    dir={title ? "auto" : undefined}
+                    value={title}
+                    change={(next) => {
+                      setTitle(next);
+                      setDirty(true);
+                    }}
+                  />
+                </div>
                 <Text
                   name="ownership_notes"
-                  label={t("sellDialog.notesOptional", {
-                    defaultValue: "Notes (optional)",
+                  label={t("sellDialog.sellerNotesOptional", {
+                    defaultValue: "Seller notes (optional)",
                   })}
                   multiline
-                  value={notes}
-                  help={t("sellDialog.anythingABuyerShouldKnowNoLogin", {
-                    defaultValue:
-                      "Anything a buyer should know. No login details.",
+                  placeholder={t("sellDialog.anythingABuyerShouldKnow", {
+                    defaultValue: "Anything a buyer should know",
                   })}
+                  help={t("sellDialog.noLoginDetails", {
+                    defaultValue: "Don’t include login details.",
+                  })}
+                  dir={notes ? "auto" : undefined}
+                  value={notes}
                   change={(next) => {
                     setNotes(next);
                     setDirty(true);
                   }}
                 />
               </div>
-            </FollowingDisclosure>
-          </fieldset>
-          {unknown && (
-            <p role="status">
-              {t("sellDialog.creationWasNotConfirmedKeepThisPage", {
-                defaultValue:
-                  "We couldn’t confirm your submission was saved. Keep this page open and retry to recover the same submission. You can’t change the game until then.",
-              })}
-            </p>
-          )}
-          {blockedCreate && release?.paused && (
-            <p>
-              {t("sellDialog.thisGameIsNotAcceptingNewSubmissions", {
-                defaultValue:
-                  "This game is not accepting new submissions right now.",
-              })}
-            </p>
-          )}
-        </section>
-
-        <section
-          className="sell-step-panel"
-          data-sell-step="media"
-          hidden={step !== "media"}
-          aria-labelledby={generated + "-media"}
-        >
-          <Step
-            className={stepClass}
-            id={generated + "-media"}
-            tabIndex={-1}
-            ref={(node) => {
-              if (node) headings.current.set("media", node);
-              else headings.current.delete("media");
-            }}
-          >
-            {t("sellDialog.photosVideo", { defaultValue: "Photos & video" })}
-          </Step>
-          {requested && (
-            <Disclosure
-              className="sell-requested sell-requested-compact"
-              summary={
-                <>
-                  <strong>
-                    {t("sellDialog.requestedChanges", {
-                      defaultValue: "Requested changes",
-                    })}
-                  </strong>{" "}
-                  <span className="sell-requested-line">{current.note}</span>{" "}
-                  <span className="sell-requested-show">
-                    {t("sellDialog.show", { defaultValue: "Show" })}
-                  </span>
-                </>
-              }
-            >
-              <p>{current.note}</p>
-            </Disclosure>
-          )}
-          <p>
-            {t("sellDialog.hideYourLoginEmailAndRecoveryDetails", {
-              defaultValue:
-                "Hide your login, email and recovery details in every upload.",
-            })}
-          </p>
-          <p className="quiet">
-            {t("sellDialog.pictureFormats", {
-              defaultValue: "Pictures: JPEG, PNG or WebP, up to {{size}} MB.",
-              size: formatNumber(PIC_MB),
-            })}
-          </p>
-          {legacy && (
-            <p className="quiet">
-              {t("sellDialog.earlierScreenshotsStayInMessages", {
-                defaultValue: "Earlier screenshots stay in Messages.",
-              })}
-            </p>
-          )}
-          {current && (
-            <>
-              <div className="sell-required-uploads">
-                <MediaSlotGrid
-                  label={t("sellDialog.requiredUploads", {
-                    defaultValue: "Required uploads",
-                  })}
-                >
-                  {localizedSellSlots(t, locale)
-                    .filter((slot) => slot.required)
-                    .map(renderSlot)}
-                </MediaSlotGrid>
-              </div>
-              <Disclosure
-                className="sell-optional-media media-disclosure"
-                summary={t("sellDialog.optionalScreenshots", {
-                  defaultValue: "Optional screenshots",
+            </fieldset>
+            {unknown && (
+              <p role="status">
+                {t("sellDialog.creationWasNotConfirmedKeepThisPage", {
+                  defaultValue:
+                    "We couldn’t confirm your submission was saved. Keep this page open and retry to recover the same submission. You can’t change the game until then.",
                 })}
-                open={optionalMediaOpen}
-                onToggle={setOptionalMediaOpen}
-              >
-                <MediaSlotGrid
-                  label={t("sellDialog.optionalUploads", {
-                    defaultValue: "Optional uploads",
-                  })}
-                >
-                  {localizedSellSlots(t, locale)
-                    .filter((slot) => !slot.required)
-                    .map(renderSlot)}
-                </MediaSlotGrid>
-              </Disclosure>
-            </>
-          )}
-        </section>
+              </p>
+            )}
+            {blockedCreate && release?.paused && (
+              <p>
+                {t("sellDialog.thisGameIsNotAcceptingNewSubmissions", {
+                  defaultValue:
+                    "This game is not accepting new submissions right now.",
+                })}
+              </p>
+            )}
+          </section>
 
-        <section
-          className="sell-step-panel"
-          data-sell-step="review"
-          hidden={step !== "review"}
-          aria-labelledby={generated + "-review"}
-        >
-          <Step
-            className={stepClass}
-            id={generated + "-review"}
-            tabIndex={-1}
-            ref={(node) => {
-              if (node) headings.current.set("review", node);
-              else headings.current.delete("review");
-            }}
+          <section
+            className="sell-step-panel"
+            data-sell-step="media"
+            hidden={step !== "media"}
+            aria-labelledby={generated + "-media"}
           >
-            {t("sellDialog.review", { defaultValue: "Review" })}
-          </Step>
-          {blockers.some((issue) => issue.path !== "ownership_declared") && (
-            <div
-              ref={summary}
+            <h2
+              id={generated + "-media"}
               tabIndex={-1}
-              role="alert"
-              className="catalog-issues sell-blockers"
+              ref={(node) => {
+                if (node) headings.current.set("media", node);
+                else headings.current.delete("media");
+              }}
             >
-              <p>
-                {t("sellDialog.checkTheHighlightedDetailsBeforeContinuing", {
-                  defaultValue:
-                    "Check the highlighted details before continuing:",
-                })}
-              </p>
-              <ul className="ui-validation-summary">
-                {blockers.map((issue, index) => (
-                  <li key={`${issue.path}:${String(index)}`}>
-                    {issue.path === "media.uploads" ? (
-                      fieldIssueMessage(issue.message, t, locale)
-                    ) : (
-                      <a
-                        href={`#${
-                          issue.path === "ownership_declared"
-                            ? (review.fields.find(
-                                (field) => field.name === issue.path,
-                              )?.id ?? generated + "-review")
-                            : issue.path === "media.profile"
-                              ? mediaInput("profile")
-                              : issue.path === "media.video"
-                                ? mediaInput("video")
-                                : generated + "-media"
-                        }`}
-                        onClick={(event) => {
-                          event.preventDefault();
-                          focusBlocker(issue);
-                        }}
-                      >
-                        {fieldIssueMessage(issue.message, t, locale)}
-                      </a>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {current && (
-            <>
-              <section
-                className="sell-review-block"
-                aria-label={t("sellDialog.account", {
-                  defaultValue: "Account",
-                })}
-              >
-                <div className="sell-review-head">
-                  <Sub className={subClass}>
-                    {t("sellDialog.account", { defaultValue: "Account" })}
-                  </Sub>
-                  <button
-                    type="button"
-                    className="chat-text-button"
-                    aria-label={t("sellDialog.editAccount", {
-                      defaultValue: "Edit account",
-                    })}
-                    disabled={busy}
-                    onClick={() => {
-                      setStep("account");
-                    }}
-                  >
-                    {t("sellDialog.edit", { defaultValue: "Edit" })}
-                  </button>
-                </div>
-                <dl>
-                  <div>
-                    <dt>
-                      {t("sellDialog.accountTitle", {
-                        defaultValue: "Account title",
+              {t("sellDialog.requiredUploads", {
+                defaultValue: "Required uploads",
+              })}
+            </h2>
+            {requested && (
+              <Disclosure
+                className="sell-requested sell-requested-compact"
+                summary={
+                  <>
+                    <strong>
+                      {t("sellDialog.requestedChanges", {
+                        defaultValue: "Requested changes",
                       })}
-                    </dt>
-                    <dd>{title}</dd>
-                  </div>
-                  {visibleFields
-                    .filter((field) => answered(values[field.key]))
-                    .map((field) => (
-                      <div key={field.key}>
-                        <dt>{field.label}</dt>
-                        <dd>
-                          {selectedLabel(
-                            values[field.key],
-                            optionsFor(field, config),
-                            t,
-                            locale,
-                          ) ||
-                            t("sellDialog.noSkinGroups", {
-                              defaultValue: "No skin groups",
-                            })}
-                        </dd>
-                      </div>
-                    ))}
-                  {notes.trim() && (
-                    <div>
-                      <dt>
-                        {t("sellDialog.notes", { defaultValue: "Notes" })}
-                      </dt>
-                      <dd>{notes}</dd>
-                    </div>
-                  )}
-                </dl>
-              </section>
-              <section
-                className="sell-review-block"
-                aria-label={t("sellDialog.photosVideo", {
-                  defaultValue: "Photos & video",
-                })}
+                    </strong>{" "}
+                    <span className="sell-requested-line" dir="auto">
+                      {current.note}
+                    </span>{" "}
+                    <span className="sell-requested-show">
+                      {t("sellDialog.show", { defaultValue: "Show" })}
+                    </span>
+                  </>
+                }
               >
-                <div className="sell-review-head">
-                  <Sub className={subClass}>
-                    {t("sellDialog.photosVideo", {
-                      defaultValue: "Photos & video",
-                    })}
-                  </Sub>
-                  <button
-                    type="button"
-                    className="chat-text-button"
-                    aria-label={t("sellDialog.editPhotosVideo", {
-                      defaultValue: "Edit photos & video",
-                    })}
-                    disabled={busy}
-                    onClick={() => {
-                      setStep("media");
-                    }}
-                  >
-                    {t("sellDialog.edit", { defaultValue: "Edit" })}
-                  </button>
-                </div>
-                <ReviewMedia
-                  value={current}
-                  phases={phases}
-                  previews={previews}
-                  visible={step === "review"}
-                />
-              </section>
-              <p>
-                {t("sellDialog.yourDetailsStayPrivateDuringReviewIf", {
-                  defaultValue:
-                    "Your details stay private during review. If approved, you’ll receive a sale proposal to accept before your account is listed.",
+                <p dir="auto">{current.note}</p>
+              </Disclosure>
+            )}
+            <p className="quiet">
+              {t("sellDialog.hideYourLoginEmailAndRecoveryDetails", {
+                defaultValue:
+                  "Hide your login, email and recovery details in every upload.",
+              })}
+            </p>
+            {legacy && (
+              <p className="quiet">
+                {t("sellDialog.earlierScreenshotsStayInMessages", {
+                  defaultValue: "Earlier screenshots stay in Messages.",
                 })}
               </p>
-              <FieldValidation value={review}>
-                <Check
-                  name="ownership_declared"
-                  label={t("sellDialog.ownershipPermission", {
-                    defaultValue: PERMISSION,
+            )}
+            {current && (
+              <>
+                <div className="sell-uploads">
+                  {/* The two required files first, as the board draws them. */}
+                  {localizedSellSlots(t, locale)
+                    .sort((a, b) => Number(!!b.required) - Number(!!a.required))
+                    .map(renderSlot)}
+                </div>
+                {!!sendingSlots.length && (
+                  <div className="sell-upload-total">
+                    <progress
+                      value={uploadPercent}
+                      max={100}
+                      aria-labelledby={generated + "-total"}
+                    />
+                    <span id={generated + "-total"}>
+                      {t("sellDialog.uploadingFiles", {
+                        defaultValue: "Uploading {{number}} of {{total}}",
+                        number: formatNumber(sentSlots.length + 1),
+                        total: formatNumber(uploadTotal),
+                      })}
+                    </span>
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+
+          <section
+            className="sell-step-panel"
+            data-sell-step="review"
+            hidden={step !== "review"}
+            aria-labelledby={generated + "-review"}
+          >
+            <h2
+              id={generated + "-review"}
+              tabIndex={-1}
+              ref={(node) => {
+                if (node) headings.current.set("review", node);
+                else headings.current.delete("review");
+              }}
+            >
+              {t("sellDialog.review", { defaultValue: "Review" })}
+            </h2>
+            {blockers.some((issue) => issue.path !== "ownership_declared") && (
+              <div
+                ref={summary}
+                tabIndex={-1}
+                role="alert"
+                className="catalog-issues sell-blockers"
+              >
+                <p>
+                  {t("sellDialog.checkTheHighlightedDetailsBeforeContinuing", {
+                    defaultValue:
+                      "Check the highlighted details before continuing:",
                   })}
-                  value={declared}
-                  disabled={busy}
-                  change={(next) => {
-                    setDeclared(next);
-                    setDirty(true);
-                  }}
-                />
-              </FieldValidation>
-            </>
-          )}
-        </section>
-      </FieldValidation>
+                </p>
+                <ul className="ui-validation-summary">
+                  {blockers.map((issue, index) => (
+                    <li key={`${issue.path}:${String(index)}`}>
+                      {issue.path === "media.uploads" ? (
+                        fieldIssueMessage(issue.message, t, locale)
+                      ) : (
+                        <a
+                          href={`#${
+                            issue.path === "ownership_declared"
+                              ? (review.fields.find(
+                                  (field) => field.name === issue.path,
+                                )?.id ?? generated + "-review")
+                              : issue.path === "media.profile"
+                                ? mediaInput("profile")
+                                : issue.path === "media.video"
+                                  ? mediaInput("video")
+                                  : generated + "-media"
+                          }`}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            focusBlocker(issue);
+                          }}
+                        >
+                          {fieldIssueMessage(issue.message, t, locale)}
+                        </a>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {current && (
+              <>
+                <table className="sell-review">
+                  <thead>
+                    <tr>
+                      <th scope="col">
+                        {t("sellDialog.detail", { defaultValue: "Detail" })}
+                      </th>
+                      <th scope="col">
+                        {t("sellDialog.value", { defaultValue: "Value" })}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {reviewRows.map((row) => (
+                      <tr key={row.key}>
+                        <th scope="row">{row.label}</th>
+                        <td
+                          data-label={t("sellDialog.value", {
+                            defaultValue: "Value",
+                          })}
+                        >
+                          {row.value}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <Note tone="info">
+                  {t("sellDialog.reviewNote", {
+                    defaultValue:
+                      "Our team reviews it and sends a proposal. A {{commission}} seller commission applies when it sells.",
+                    commission: formatNumber(0.1, { style: "percent" }),
+                  })}
+                </Note>
+                <FieldValidation value={review}>
+                  <ConsentCheckbox
+                    name="ownership_declared"
+                    label={ownershipStatement(current.ownership_statement, t)}
+                    checked={declared}
+                    disabled={busy}
+                    onChange={(next) => {
+                      setDeclared(next);
+                      setDirty(true);
+                    }}
+                  />
+                </FieldValidation>
+              </>
+            )}
+          </section>
+        </FieldValidation>
+        {footer}
+      </div>
     </FormDialog>
   );
 }

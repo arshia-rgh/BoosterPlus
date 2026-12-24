@@ -24,6 +24,7 @@ export function sellerIssues(
   now = Date.now(),
   t?: ValidationCopy,
 ): FieldIssue[] {
+  // In the form's order: the first one takes the focus.
   const issues: FieldIssue[] = [];
   const add = (field: string, message: FieldIssue["message"]) => {
     issues.push({ path: `terms.${field}`, message });
@@ -46,43 +47,6 @@ export function sellerIssues(
         "Choose an available payout asset and network from the list.",
       ),
     );
-  for (const [field, value] of [
-    ["proceeds_basis", terms.proceeds_basis],
-    ["fees", terms.fees],
-    ["transfer_requirements", terms.transfer_requirements],
-    ["dispute_terms", terms.dispute_terms],
-    ["withdrawal_terms", terms.withdrawal_terms],
-  ] as const)
-    if (!text(value, 20, 2000))
-      add(
-        field,
-        copy(
-          t,
-          "resale:validation.enter202000CharactersDescribingThisTerm",
-          "Enter 20–2,000 characters describing this term.",
-        ),
-      );
-  if (!whole(terms.payout_delay_hours, 0, 8759))
-    add(
-      "payout_delay_hours",
-      copy(
-        t,
-        "resale:validation.enterAWholeNumberFrom0To",
-        "Enter a whole number from 0 to 8,759 hours.",
-      ),
-    );
-  if (
-    !whole(terms.payout_deadline_hours, 1, 8760) ||
-    terms.payout_deadline_hours <= terms.payout_delay_hours
-  )
-    add(
-      "payout_deadline_hours",
-      copy(
-        t,
-        "resale:validation.enter18760HoursLaterThanThePayout",
-        "Enter 1–8,760 hours, later than the payout delay.",
-      ),
-    );
   const quote = terms.commission;
   if (!quote || !/^[1-9][0-9]{0,11}$/.test(quote.base_minor))
     add(
@@ -93,7 +57,8 @@ export function sellerIssues(
         "Enter a positive USD base price with at most two decimal places.",
       ),
     );
-  if (!quote || !validConversionRate(quote.rate) || Number(quote.rate) <= 0)
+  // Without a price there is no quote yet: the price is the one thing to fix.
+  if (quote && (!validConversionRate(quote.rate) || Number(quote.rate) <= 0))
     add(
       "commission.rate",
       copy(
@@ -103,9 +68,9 @@ export function sellerIssues(
       ),
     );
   if (
-    !quote ||
-    !text(quote.rate_source, 3, 200) ||
-    quote.rate_source.trim() !== quote.rate_source
+    quote &&
+    (!text(quote.rate_source, 3, 200) ||
+      quote.rate_source.trim() !== quote.rate_source)
   )
     add(
       "commission.rate_source",
@@ -117,9 +82,10 @@ export function sellerIssues(
     );
   const quotedAt = Date.parse(quote?.quoted_at ?? "");
   if (
-    !Number.isFinite(quotedAt) ||
-    quotedAt > now + 60000 ||
-    (terms.network !== "wallet" && quotedAt < now - 86400000)
+    quote &&
+    (!Number.isFinite(quotedAt) ||
+      quotedAt > now + 60000 ||
+      (terms.network !== "wallet" && quotedAt < now - 86400000))
   )
     add(
       "commission.quoted_at",
@@ -165,6 +131,27 @@ export function sellerIssues(
         ),
       );
   }
+  if (!whole(terms.payout_delay_hours, 0, 8759))
+    add(
+      "payout_delay_hours",
+      copy(
+        t,
+        "resale:validation.enterAWholeNumberFrom0To",
+        "Enter a whole number from 0 to 8,759 hours.",
+      ),
+    );
+  if (
+    !whole(terms.payout_deadline_hours, 1, 8760) ||
+    terms.payout_deadline_hours <= terms.payout_delay_hours
+  )
+    add(
+      "payout_deadline_hours",
+      copy(
+        t,
+        "resale:validation.enter18760HoursLaterThanThePayout",
+        "Enter 1–8,760 hours, later than the payout delay.",
+      ),
+    );
   if (terms.payout_delay_hours !== 0)
     add(
       "payout_delay_hours",
@@ -197,6 +184,22 @@ export function sellerIssues(
         "Choose a future expiry within seven days.",
       ),
     });
+  for (const [field, value] of [
+    ["proceeds_basis", terms.proceeds_basis],
+    ["fees", terms.fees],
+    ["transfer_requirements", terms.transfer_requirements],
+    ["dispute_terms", terms.dispute_terms],
+    ["withdrawal_terms", terms.withdrawal_terms],
+  ] as const)
+    if (!text(value, 20, 2000))
+      add(
+        field,
+        copy(
+          t,
+          "resale:validation.enter202000CharactersDescribingThisTerm",
+          "Enter 20–2,000 characters describing this term.",
+        ),
+      );
   return issues;
 }
 export function lowerSkinTotal(named: number, t?: Translator): string;
@@ -521,7 +524,7 @@ export function listingMediaIssues(
   if (!product.thumbnail_id)
     add(
       "thumbnail_id",
-      copy(t, "resale:validation.addAThumbnail", "Add a thumbnail."),
+      copy(t, "resale:validation.addACardPicture", "Add a card picture."),
     );
   if (pictures.length > 4)
     add(
@@ -536,8 +539,8 @@ export function listingMediaIssues(
       "picture_ids",
       copy(
         t,
-        "resale:validation.chooseValidPicturesThatDifferFromEach",
-        "Choose valid pictures that differ from each other and the thumbnail.",
+        "resale:validation.chooseDifferentPictures",
+        "Choose valid pictures that differ from each other and the card picture.",
       ),
     );
   if (product.video_id && !uuid.test(product.video_id))

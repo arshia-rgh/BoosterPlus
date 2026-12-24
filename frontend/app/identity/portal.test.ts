@@ -39,7 +39,7 @@ it("keeps a bounded game selection for seller intake without private query data"
     "/sell/new",
   );
 });
-it("resumes a sell draft and step, and the open editor, after sign-in", () => {
+it("resumes a sell draft and step after sign-in", () => {
   const draft = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
   expect(
     portalReturn(
@@ -59,12 +59,6 @@ it("resumes a sell draft and step, and the open editor, after sign-in", () => {
       "customer",
     ),
   ).toBe(`/sell/new?slug=mobile-legends&draft=${draft}`);
-  expect(
-    portalReturn(`/sell/${draft}?section=details&edit=1`, "customer"),
-  ).toBe(`/sell/${draft}?section=details&edit=1`);
-  expect(
-    portalReturn(`/sell/${draft}?section=overview&edit=1`, "customer"),
-  ).toBe(`/sell/${draft}?section=overview`);
 });
 it("keeps the order a first review is about, and nothing else", () => {
   const order = "a7000099-0000-4000-8000-000000000099";

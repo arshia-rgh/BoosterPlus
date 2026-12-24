@@ -257,7 +257,10 @@
     "administrator": "管理者",
     "owner": "オーナー",
     "support": "サポート",
-    "media": "メディア"
+    "media": "メディア",
+    "seller": "出品者",
+    "staff": "スタッフ",
+    "system": "システム"
   },
   "unknown": "不明",
   "identityRef": {
@@ -318,5 +321,8 @@
     "reconnect": "再接続",
     "trying": "接続中…",
     "dismiss": "非表示"
+  },
+  "stepList": {
+    "goBack": "{{label}}（戻る）"
   }
 }

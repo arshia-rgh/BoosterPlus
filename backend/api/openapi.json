@@ -15203,6 +15203,15 @@
                 "withdrawn"
               ]
             }
+          },
+          {
+            "name": "stage",
+            "in": "query",
+            "description": "Where the sale stands. Every sale that has not ended is in exactly one stage.",
+            "schema": {
+              "type": "string",
+              "enum": ["draft", "review", "proposal", "listed", "sold"]
+            }
           }
         ]
       },
@@ -38183,6 +38192,9 @@
           "game": {
             "type": "string"
           },
+          "slug": {
+            "type": "string"
+          },
           "state": {
             "type": "string",
             "enum": [
@@ -38202,6 +38214,23 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "offer_state": {
+            "type": "string",
+            "description": "The seller's own list only: a sale proposal waiting for an answer, or one that ran out.",
+            "enum": ["offered", "expired"]
+          },
+          "listing_state": {
+            "type": "string",
+            "description": "The seller's own list only: the state of the account's listing.",
+            "enum": [
+              "draft",
+              "published",
+              "unavailable",
+              "reserved",
+              "sold",
+              "withdrawn"
+            ]
           }
         },
         "required": [
@@ -38209,6 +38238,7 @@
           "version",
           "title",
           "game",
+          "slug",
           "state",
           "created_at",
           "updated_at"
@@ -38252,6 +38282,10 @@
           "ownership_declared": {
             "type": "boolean"
           },
+          "ownership_statement": {
+            "type": "string",
+            "enum": ["authority", "transfer"]
+          },
           "note": {
             "type": "string"
           },
@@ -38264,6 +38298,25 @@
             "items": {
               "$ref": "#/components/schemas/SubmissionMediaFile"
             }
+          },
+          "seller": {
+            "type": "object",
+            "description": "Administrators only: the customer who sells the account.",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "name"]
+          },
+          "submitted_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Administrators only: the latest time the seller sent it for review."
           }
         },
         "required": [
@@ -38272,6 +38325,7 @@
           "answers",
           "ownership_notes",
           "ownership_declared",
+          "ownership_statement",
           "note",
           "conversation_id",
           "media"
@@ -38470,6 +38524,11 @@
           },
           "ownership_declared": {
             "type": "boolean"
+          },
+          "ownership_statement": {
+            "type": "string",
+            "description": "The sentence shown next to the tick. A declared submission whose record names another sentence is refused with 409; it is never stored from here.",
+            "enum": ["authority", "transfer"]
           }
         },
         "required": [
@@ -40459,6 +40518,11 @@
           },
           "beneficiary_id": {
             "type": "string"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "One sale's payouts only: when it may be credited, once every other condition is met."
           }
         }
       },
@@ -40698,6 +40762,15 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the seller declined or staff withdrew it."
+          },
+          "ended_note": {
+            "type": "string",
+            "description": "The reason given with that decision."
           }
         },
         "required": [
@@ -41012,6 +41085,10 @@
           "ownership": {
             "type": "string",
             "enum": ["playora", "seller"]
+          },
+          "unpublished_changes": {
+            "type": "boolean",
+            "description": "The listing is live and its saved draft differs from what buyers see. Left out when they are the same."
           },
           "seller_payout_confirmed": {
             "type": "boolean"

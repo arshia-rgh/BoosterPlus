@@ -161,15 +161,6 @@
     background: var(--surface-3);
     border-color: var(--line-control);
   }
-  .seller-intake-fields {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
-  }
-  .seller-intake-fields > :has(textarea),
-  .seller-intake-fields > :has(.catalog-choices) {
-    grid-column: 1/-1;
-  }
   .seller-next-step {
     border: 1px solid var(--line);
     padding: 0.9rem 1rem;
@@ -177,67 +168,9 @@
     line-height: 1.6;
     border-radius: var(--radius-md);
   }
-  .seller-term-list {
-    max-width: 75ch;
-  }
-  .seller-term-list > div {
-    padding: 1rem 0;
-    border-bottom: 1px solid var(--line);
-  }
-  .seller-term-list dt {
-    color: var(--text);
-    font-weight: 600;
-    font-size: var(--fs-small);
-  }
-  .seller-term-list dd {
-    margin: 0.5rem 0 0;
-  }
-  .offer-comparison {
-    max-width: 100%;
-    overflow: auto;
-    margin: 1rem 0;
-  }
-  .offer-comparison table {
-    width: 100%;
-    border-collapse: collapse;
-  }
-  .offer-comparison :is(th, td) {
-    text-align: start;
-    padding: 0.8rem;
-    min-width: 8rem;
-    border-bottom: 1px solid var(--line);
-  }
-  .submission-list {
-    list-style: none;
-    padding: 0;
-    display: grid;
-    gap: 0.8rem;
-  }
-  .submission-list li {
-    padding: 1.2rem;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.65rem 1rem;
-    border: 1px solid var(--line);
-    background: var(--surface-2);
-    border-radius: var(--radius-md);
-  }
-  .submission-list a {
-    font-weight: 600;
-  }
-  .submission-list time {
-    color: var(--text-muted);
-    font-size: var(--fs-small);
-  }
-  .submission-status {
-    font-size: var(--fs-small);
-    color: var(--text);
-  }
   @media (max-width: 639px) {
     .market-filters fieldset,
-    .seller-intake-fields,
-    .account-attributes,
-    .submission-list li {
+    .account-attributes {
       grid-template-columns: minmax(0, 1fr);
     }
     .market-filters .button {

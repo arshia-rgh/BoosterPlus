@@ -9,7 +9,6 @@ import AxeBuilder from "@axe-core/playwright";
 import { createServer, type Plugin, type ViteDevServer } from "vite";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { everySectionAxe } from "./section-axe";
 let server: ViteDevServer, origin: string;
 const id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   listing = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -143,7 +142,7 @@ for (const width of [320, 390, 768, 1280]) {
     await page
       .getByRole("link", { name: "Message the team", exact: true })
       .click();
-    await expect(page).toHaveURL(/section=messages$/);
+    await expect(page).toHaveURL(/\/support\/[0-9a-f-]{36}$/);
     await page.goto(
       `${origin}/admin/submissions/${id}?stage=listing_missing_handover`,
     );
@@ -174,9 +173,10 @@ for (const width of [320, 390, 768, 1280]) {
         exact: true,
       })
       .click();
+    await page.getByRole("button", { name: "Publish account listing" }).click();
     await expect(
-      page.getByRole("button", { name: "Publish account listing" }),
-    ).toBeDisabled();
+      page.getByText("Finish the items marked To do."),
+    ).toBeVisible();
     await expect(
       page.getByRole("link", {
         name: "Share account access securely",
@@ -208,11 +208,11 @@ for (const width of [320, 390, 768, 1280]) {
     await expect(
       page.getByText("Authority has not been declared."),
     ).toHaveCount(0);
-    // MEDIA202: the read-only summary opens the stepped sell dialog.
+    // The read-only summary links to the stepped sell page.
     await page
-      .getByRole("button", { name: "Continue selling", exact: true })
+      .getByRole("link", { name: "Continue selling", exact: true })
       .click();
-    const dialog = page.getByRole("dialog", {
+    const dialog = page.getByRole("region", {
       name: "Sell your Mobile Legends account",
     });
     await expect(dialog).toBeVisible();
@@ -223,26 +223,11 @@ for (const width of [320, 390, 768, 1280]) {
     await dialog.getByRole("button", { name: "Back", exact: true }).click();
     await dialog.getByRole("button", { name: "Back", exact: true }).click();
     await expect(
-      dialog.getByRole("heading", { name: "Account", exact: true }),
+      dialog.getByRole("heading", { name: "Account details", exact: true }),
     ).toBeFocused();
-    await dialog.getByLabel("Account title").fill("My account for review");
-    if (width >= 768) {
-      // FORMS172: paired intake controls share one top edge.
-      const tops = await dialog
-        .locator(".seller-intake-fields > *")
-        .evaluateAll((cells) =>
-          cells
-            .slice(0, 2)
-            .map(
-              (cell) =>
-                cell
-                  .querySelector("input, select, fieldset")
-                  ?.getBoundingClientRect().top ?? Number.NaN,
-            ),
-        );
-      expect(tops).toHaveLength(2);
-      expect(Math.abs((tops[0] ?? 0) - (tops[1] ?? 0))).toBeLessThan(2);
-    }
+    await dialog
+      .getByLabel(/^Title for your listing/)
+      .fill("My account for review");
     await page.screenshot({
       path: info.outputPath("intake.png"),
       fullPage: true,
@@ -252,7 +237,7 @@ for (const width of [320, 390, 768, 1280]) {
       .getByRole("button", { name: "Save and add photos", exact: true })
       .click();
     await expect(
-      dialog.getByRole("heading", { name: "Photos & video", exact: true }),
+      dialog.getByRole("heading", { name: "Required uploads", exact: true }),
     ).toBeFocused();
     await dialog
       .getByRole("button", { name: "Review submission", exact: true })
@@ -270,7 +255,7 @@ for (const width of [320, 390, 768, 1280]) {
     });
     await expect(ownership).toBeFocused();
     await expect(ownership).toHaveAccessibleDescription(
-      "Confirm you control this account.",
+      "Tick this box to continue.",
     );
     await dialog
       .getByLabel(
@@ -287,31 +272,18 @@ for (const width of [320, 390, 768, 1280]) {
       fullPage: true,
     });
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-    // R1-03: the ready Profile shows the seller's actual picture (own grant).
-    const strip = dialog.locator(".sell-review-block").nth(1);
-    await expect
-      .poll(() =>
-        strip
-          .locator(".sell-review-media > li")
-          .first()
-          .locator("img")
-          .evaluate((image: HTMLImageElement) => image.naturalWidth),
-      )
-      .toBeGreaterThan(0);
-    if (info.project.name === "desktop" && (width === 320 || width === 1280)) {
-      await captureOf(strip, info, "r1-03-review-strip", width);
+    await expect(
+      dialog.getByRole("row", { name: /^Uploads \d+ files$/ }),
+    ).toBeVisible();
+    if (info.project.name === "desktop" && (width === 320 || width === 1280))
       await capture(page, info, "sell-review", width);
-    }
     await submit.click();
     await expect(page.locator("html")).toHaveAttribute(
       "data-submit-requests",
       "1",
     );
     await expect(
-      dialog.getByRole("button", { name: "Close form" }),
-    ).toBeDisabled();
-    await expect(
-      dialog.getByRole("button", { name: "Edit account" }),
+      dialog.getByRole("button", { name: "Back", exact: true }),
     ).toBeDisabled();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeVisible();
@@ -327,8 +299,11 @@ for (const width of [320, 390, 768, 1280]) {
     await page.evaluate(() =>
       window.dispatchEvent(new Event("fixture:finish-submit")),
     );
-    await expect(page).toHaveURL(/section=overview$/);
-    await expect(page.getByText("Submitted for review.")).toBeFocused();
+    await expect(
+      page
+        .locator("[tabindex='-1']", { hasText: "Submitted for review." })
+        .last(),
+    ).toBeFocused();
     if (info.project.name === "desktop" && (width === 320 || width === 1280))
       await capture(page, info, "sell-submitted", width);
     await expect(
@@ -340,22 +315,25 @@ for (const width of [320, 390, 768, 1280]) {
     const publish = page.getByRole("button", {
       name: "Publish account listing",
     });
-    await expect(publish).toBeDisabled();
-    await page.getByRole("button", { name: "Show listing preview" }).click();
+    await publish.click();
+    await expect(
+      page.getByText("Finish the items marked To do."),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Preview saved listing" }).click();
+    await publish.click();
+    await expect(page.getByText("Tick this box to continue.")).toBeVisible();
     await page
       .getByLabel(
         "I reviewed every public field and selected image, with permission to publish, and removed private information",
       )
       .check();
-    await expect(publish).toBeEnabled();
     await publish.click();
     // ACCOUNTS175: a fresh publication announces itself instead of the
     // "already live" note shown on later visits.
-    await expect(
-      page.getByText(
-        "Published. Buyers can now find this account on the Mobile Legends Accounts page.",
-      ),
-    ).toBeFocused();
+    await expect(page.locator(".listing-result")).toBeFocused();
+    await expect(page.locator(".listing-result")).toContainText(
+      "Published. Buyers can now find this account on the Mobile Legends Accounts page.",
+    );
     await expect(page.getByText(/This account is live/)).toHaveCount(0);
     await page.screenshot({
       path: info.outputPath("published.png"),
@@ -377,7 +355,6 @@ test("progress states remain truthful and recoverable", async ({
     ["reserved", "A buyer is checking out"],
     ["sold", "Your account has sold"],
     ["unavailable", "Listing paused for this game"],
-    ["error", "Sale progress unavailable"],
   ] as const) {
     await page.goto(`${origin}/sell/${id}?stage=${stage}`);
     await expect(
@@ -393,6 +370,11 @@ test("progress states remain truthful and recoverable", async ({
       fullPage: true,
     });
   }
+  await page.goto(`${origin}/sell/${id}?stage=error`);
+  await expect(
+    page.getByText(/We could not check the next step\./),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   await page.goto(
     `${origin}/admin/accounts/${listing}?stage=incomplete&section=publication`,
   );
@@ -410,9 +392,16 @@ test("every account sale section keeps heading order for seller and staff (round
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${origin}/sell/${id}?stage=accepted`);
-  await everySectionAxe(page);
+  // The seller's and the staff record are one page each, without tabs.
+  await expect(
+    page.getByRole("heading", { name: "PLAYORA is preparing your listing" }),
+  ).toBeVisible();
+  await accessible(page);
   await page.goto(`${origin}/admin/submissions/${id}?stage=accepted`);
-  await everySectionAxe(page);
+  await expect(
+    page.getByRole("heading", { name: "Seller agreement" }).first(),
+  ).toBeVisible();
+  await accessible(page);
 });
 test("new listing and new submission return to an explicit next step", async ({
   page,
@@ -421,18 +410,19 @@ test("new listing and new submission return to an explicit next step", async ({
   await page
     .getByRole("button", { name: "Prepare listing", exact: true })
     .click();
-  await page.getByRole("link", { name: "← Account sale", exact: true }).click();
+  // The listing's own card links back to the seller agreement.
+  await page.getByRole("link", { name: id.slice(0, 8), exact: true }).click();
   await expect(page).toHaveURL(
-    new RegExp(`/admin/submissions/${id}\\?section=overview$`),
+    new RegExp(`/admin/submissions/${id}\\?section=agreement$`),
   );
   await page.goto(`${origin}/sell/new?stage=draft`);
-  await page
-    .getByRole("button", { name: "Mobile Legends", exact: true })
-    .click();
+  await page.getByRole("button", { name: /^Mobile Legends/ }).click();
   const dialog = page.getByRole("region", {
     name: "Sell your Mobile Legends account",
   });
-  await dialog.getByLabel(/^Account title/).fill("New synthetic account");
+  await dialog
+    .getByLabel(/^Title for your listing/)
+    .fill("New synthetic account");
   // MEDIA203: the required game question is answered before Continue.
   await dialog.getByLabel(/^Region/).fill("Europe");
   await dialog
@@ -442,7 +432,7 @@ test("new listing and new submission return to an explicit next step", async ({
     new RegExp(`/sell/new\\?slug=mobile-legends&draft=${id}&step=media$`),
   );
   await expect(
-    dialog.getByRole("heading", { name: "Photos & video", exact: true }),
+    dialog.getByRole("heading", { name: "Required uploads", exact: true }),
   ).toBeVisible();
   // R-081: /sell/new is a page with no Close; the saved draft is the
   // sale's record, where "Continue selling" resumes it.
@@ -451,7 +441,7 @@ test("new listing and new submission return to an explicit next step", async ({
   ).toHaveCount(0);
   await page.goto(`${origin}/sell/${id}?stage=draft&section=details`);
   await expect(
-    page.getByRole("button", { name: "Continue selling", exact: true }),
+    page.getByRole("link", { name: "Continue selling", exact: true }),
   ).toBeVisible();
 });
 
@@ -467,27 +457,31 @@ for (const width of [320, 1280]) {
       name: "Sell your Mobile Legends account",
     });
     await expect(dialog).toBeVisible();
-    await dialog.getByLabel(/^Account title/).fill("Profile check account");
+    await dialog
+      .getByLabel(/^Title for your listing/)
+      .fill("Profile check account");
     // MEDIA203: the required game question is answered before Continue.
     await dialog.getByLabel(/^Region/).fill("Europe");
     await dialog
       .getByRole("button", { name: "Save and add photos", exact: true })
       .click();
     await expect(
-      dialog.getByRole("heading", { name: "Photos & video", exact: true }),
+      dialog.getByRole("heading", { name: "Required uploads", exact: true }),
     ).toBeVisible();
     await expect(
-      dialog.locator(".media-slot-tag", { hasText: "Required" }),
+      dialog.locator(".media-slot-formats", { hasText: "Required" }),
     ).toHaveCount(2);
-    for (const name of ["Profile", "Video of Elite and higher skins"]) {
+    for (const name of ["Profile screenshot", "Skins video"]) {
       const slot = dialog.getByRole("article", { name, exact: true });
-      await expect(slot.locator(".media-slot-tag")).toHaveText("Required");
-      await expect(slot.locator(".media-slot-tag")).toBeVisible();
+      await expect(slot.locator(".media-slot-formats")).toHaveText(
+        /^Required · /,
+      );
+      await expect(slot.locator(".media-slot-formats")).toBeVisible();
     }
     await dialog
       .getByRole("button", { name: "Review submission", exact: true })
       .click();
-    const profile = dialog.getByLabel("Profile: Add picture");
+    const profile = dialog.getByLabel("Profile screenshot: Choose file");
     await expect(profile).toBeFocused();
     await expect(profile).toHaveAttribute("aria-invalid", "true");
     await expect(
@@ -513,8 +507,10 @@ for (const width of [320, 1280]) {
     expect(back.width, frame).toBeGreaterThanOrEqual(44);
     expect(back.height, frame).toBeGreaterThanOrEqual(44);
     expect(next.height, frame).toBeGreaterThanOrEqual(44);
-    if (width === 320) expect(next.width).toBeGreaterThan(back.width);
-    expect(Math.abs(back.y - next.y), frame).toBeLessThan(2);
+    // At 320 the two stack, Back first; from 390 they share a row.
+    if (width === 320)
+      expect(next.y, frame).toBeGreaterThanOrEqual(back.y + back.height);
+    else expect(Math.abs(back.y - next.y), frame).toBeLessThan(2);
     await expect(
       dialog.getByRole("button", { name: "Close form" }),
     ).toHaveCount(0);
@@ -542,7 +538,7 @@ for (const width of [320, 1280]) {
       path: info.outputPath(`profile-required-${String(width)}.png`),
     });
     await dialog.getByRole("button", { name: "Back", exact: true }).click();
-    await dialog.getByLabel(/^Account title/).fill("Edited title");
+    await dialog.getByLabel(/^Title for your listing/).fill("Edited title");
     // R-081: unsaved edits on the page are protected by the browser's leave
     // prompt (beforeunload), in place of the dialog's close prompt.
     const prompted = new Promise<string>((resolve) => {
@@ -580,6 +576,7 @@ for (const width of [320, 1280]) {
     await expect(
       page.getByLabel("Seller payout destination address"),
     ).toHaveCount(0);
+    await page.getByRole("button", { name: "Payout record" }).click();
     await expect(
       page.getByText(/Staff review this historical obligation/),
     ).toBeVisible();
@@ -615,12 +612,12 @@ for (const width of [320, 1280]) {
         exact: true,
       }),
     ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Publish account listing", exact: true })
+      .click();
     await expect(
-      page.getByRole("button", {
-        name: "Publish account listing",
-        exact: true,
-      }),
-    ).toBeDisabled();
+      page.getByText("Finish the items marked To do."),
+    ).toBeVisible();
     await page.screenshot({
       path: info.outputPath("publication-destination.png"),
       fullPage: true,
@@ -648,13 +645,9 @@ for (const width of [320, 1280] as const) {
     await expect(
       page.getByRole("heading", { name: "Sell your account", level: 2 }),
     ).toBeVisible();
+    await expect(page.getByText("Choose the game.")).toBeVisible();
     await expect(
-      page.getByText(
-        "Choose your game. You’ll need a profile screenshot and a video of your Elite and higher skins.",
-      ),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Mobile Legends", exact: true }),
+      page.getByRole("button", { name: /^Mobile Legends/ }),
     ).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(await noOverflow(page)).toBe(true);
@@ -668,11 +661,11 @@ for (const width of [320, 1280] as const) {
     });
     await expect(dialog).toBeVisible();
     await expect(
-      dialog.getByRole("heading", { name: "Account", exact: true }),
+      dialog.getByRole("heading", { name: "Account details", exact: true }),
     ).toBeVisible();
     // R2-08: on open, focus is on the step heading, not on Close.
     await expect(
-      dialog.getByRole("heading", { name: "Account", exact: true }),
+      dialog.getByRole("heading", { name: "Account details", exact: true }),
     ).toBeFocused();
     await expect(
       dialog.getByRole("button", { name: "Close form" }),
@@ -684,36 +677,44 @@ for (const width of [320, 1280] as const) {
     const help = dialog.locator(".disclosure.sell-help > .disclosure-trigger");
     await expect(help).toHaveText("Selling help");
     await expect(help.locator(":scope > .icon")).toBeVisible();
-    // R1-14: field groups keep the standard gap (Notes is inside the grid) and
-    // the footer starts at the body's left edge.
-    const titleHelp = await dialog
-      .getByText("Only you and our team see this.")
+    // R1-14: the form's buttons start at the fields' left edge.
+    const field = await dialog
+      .getByLabel(/^Title for your listing/)
       .boundingBox();
-    await dialog.getByText("Optional details", { exact: true }).click();
-    const notes = await dialog.getByText("Notes (optional)").boundingBox();
-    const field = await dialog.getByLabel(/^Account title/).boundingBox();
-    const primary = await dialog
-      .getByRole("button", { name: "Save and add photos", exact: true })
+    const back = await dialog
+      .getByRole("button", { name: "Back", exact: true })
       .boundingBox();
-    if (!titleHelp || !notes || !field || !primary)
-      throw new Error("Missing step 1 layout");
-    expect(notes.y - (titleHelp.y + titleHelp.height)).toBeGreaterThanOrEqual(
-      12,
-    );
-    expect(Math.abs(primary.x - field.x)).toBeLessThan(2);
+    if (!field || !back) throw new Error("Missing step 1 layout");
+    expect(Math.abs(back.x - field.x)).toBeLessThan(2);
     if (width === 1280) {
       await captureOf(help, info, "r1-09-selling-help-marker", width);
       await capture(page, info, "r1-14-step1-spacing-footer", width);
     }
 
+    if (width === 1280) {
+      // FORMS172: two questions side by side share one top edge.
+      await page.goto(
+        `${origin}/sell/new?stage=draft&slug=mobile-legends&total=1`,
+      );
+      const [region, total] = await Promise.all([
+        dialog.getByLabel(/^Region/).boundingBox(),
+        dialog.getByLabel(/^Total skins/).boundingBox(),
+      ]);
+      if (!region || !total) throw new Error("Missing paired questions");
+      expect(Math.abs(region.y - total.y)).toBeLessThan(2);
+      expect(total.x).toBeGreaterThan(region.x + region.width);
+      await page.goto(`${origin}/sell/new?stage=draft&slug=mobile-legends`);
+    }
+
     // Validation: summary plus focus on the first invalid field.
-    await dialog.getByLabel(/^Account title/).fill("");
+    await dialog.getByLabel(/^Title for your listing/).fill("");
     await dialog.getByLabel(/^Region/).fill("");
     await dialog
       .getByRole("button", { name: "Save and add photos", exact: true })
       .click();
-    const title = dialog.getByLabel(/^Account title/);
-    await expect(title).toBeFocused();
+    const title = dialog.getByLabel(/^Title for your listing/);
+    // The game's own questions come first, so the first gap is Region.
+    await expect(dialog.getByLabel(/^Region/)).toBeFocused();
     await expect(title).toHaveAttribute("aria-invalid", "true");
     await expect(
       dialog.getByText("Enter an account title of 1–120 characters.").first(),
@@ -734,7 +735,9 @@ for (const width of [320, 1280] as const) {
     const dialog = page.getByRole("region", {
       name: "Sell your Mobile Legends account",
     });
-    await dialog.getByLabel(/^Account title/).fill("Uncertain account");
+    await dialog
+      .getByLabel(/^Title for your listing/)
+      .fill("Uncertain account");
     // MEDIA203: the required game question is answered before Continue.
     await dialog.getByLabel(/^Region/).fill("Europe");
     await dialog
@@ -785,7 +788,7 @@ for (const width of [320, 1280] as const) {
     });
     // R-081: on the page the footer follows the form (it is not a sticky
     // dialog footer), so the step's action is reached by scrolling.
-    const footer = dialog.locator(".form-page-foot");
+    const footer = dialog.locator(".sell-footer");
     const save = footer.getByRole("button", {
       name: "Save and add photos",
       exact: true,
@@ -794,14 +797,16 @@ for (const width of [320, 1280] as const) {
     await expect(save).toBeInViewport();
     expect(await noOverflow(page)).toBe(true);
     await capture(page, info, "sell-zoom200-step1", width);
-    await dialog.getByLabel(/^Account title/).fill("Large text account");
+    await dialog
+      .getByLabel(/^Title for your listing/)
+      .fill("Large text account");
     // MEDIA203: the required game question is answered before Continue.
     await dialog.getByLabel(/^Region/).fill("Europe");
     await footer
       .getByRole("button", { name: "Save and add photos", exact: true })
       .click();
     await expect(
-      dialog.getByRole("heading", { name: "Photos & video", exact: true }),
+      dialog.getByRole("heading", { name: "Required uploads", exact: true }),
     ).toBeFocused();
     await footer
       .getByRole("button", { name: "Back", exact: true })
@@ -823,8 +828,13 @@ for (const width of [320, 1280] as const) {
     for (const button of [back, next])
       expect(
         await button.evaluate((element) => {
+          // The words only; the busy ring's box has its own height.
+          const words = document
+            .createTreeWalker(element, NodeFilter.SHOW_TEXT)
+            .nextNode();
+          if (!words) return 0;
           const range = document.createRange();
-          range.selectNodeContents(element);
+          range.selectNodeContents(words);
           return new Set(
             [...range.getClientRects()]
               .filter((rect) => rect.width > 0)
@@ -849,7 +859,7 @@ for (const width of [320, 1280] as const) {
     // Draft: read-only summary, no authority line (R1-13), Continue selling.
     await page.goto(`${origin}/sell/${id}?stage=draft&section=details`);
     await expect(
-      page.getByRole("button", { name: "Continue selling", exact: true }),
+      page.getByRole("link", { name: "Continue selling", exact: true }),
     ).toBeVisible();
     await expect(
       page.getByText("Authority has not been declared."),
@@ -871,8 +881,12 @@ for (const width of [320, 1280] as const) {
       });
 
     // R1-15: a complete draft reopens on Review…
-    await page.goto(`${origin}/sell/${id}?stage=draft&section=details&edit=1`);
-    const dialog = page.getByRole("dialog", {
+    const resume = page.getByRole("link", {
+      name: "Continue selling",
+      exact: true,
+    });
+    await resume.click();
+    const dialog = page.getByRole("region", {
       name: "Sell your Mobile Legends account",
     });
     await expect(
@@ -880,16 +894,17 @@ for (const width of [320, 1280] as const) {
     ).toBeVisible();
     await capture(page, info, "r1-15-draft-reopens-on-review", width);
     // …and one without a Profile picture reopens on Photos & video.
-    await page.goto(
-      `${origin}/sell/${id}?stage=draft_photos&section=details&edit=1`,
-    );
+    await page.goto(`${origin}/sell/${id}?stage=draft_photos&section=details`);
+    await resume.click();
     await expect(
-      dialog.getByRole("heading", { name: "Photos & video", exact: true }),
+      dialog.getByRole("heading", { name: "Required uploads", exact: true }),
     ).toBeVisible();
-    await expect(dialog.getByLabel("Profile: Add picture")).toBeAttached();
+    await expect(
+      dialog.getByLabel("Profile screenshot: Choose file"),
+    ).toBeAttached();
     await capture(page, info, "r1-15-draft-reopens-on-media", width);
 
-    // The session changes while the dialog is open: it closes and the
+    // The session changes while the form is open: it closes and the
     // recovery panel shows; the server draft is untouched.
     await page.evaluate(() => {
       window.dispatchEvent(
@@ -898,29 +913,45 @@ for (const width of [320, 1280] as const) {
         }),
       );
     });
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(dialog).toHaveCount(0);
     await expect(
       page.getByText(
         "Access changed. Private details and unsent drafts have been cleared.",
       ),
     ).toBeVisible();
-    // R2-07: the actions are stacked, Sign in first as a button.
+    // The sale's own page recovers the same way.
+    await page.goto(`${origin}/sell/${id}?stage=draft&section=details`);
+    await expect(resume).toBeVisible();
+    await page.evaluate(() => {
+      window.dispatchEvent(
+        new CustomEvent("boosterplus:session-changed", {
+          detail: { portal: "customer" },
+        }),
+      );
+    });
+    // R2-07: Sign in comes first, as a button; the actions stack on a phone
+    // and stand in one row on a wide screen.
     const signIn = page.getByRole("link", {
       name: "Sign in to this workspace",
     });
     const check = page.getByRole("button", { name: "Check submission access" });
     const back = page.getByRole("link", { name: "Return to submissions" });
     await expect(check).toBeVisible();
-    await expect(signIn).toHaveClass(/button/);
+    await expect(signIn).toHaveClass(/btn/);
     const [first, second, third] = await Promise.all([
       signIn.boundingBox(),
       check.boundingBox(),
       back.boundingBox(),
     ]);
     if (!first || !second || !third) throw new Error("Missing actions");
-    expect(second.y).toBeGreaterThanOrEqual(first.y + first.height);
-    expect(third.y).toBeGreaterThanOrEqual(second.y + second.height);
-    expect(Math.abs(first.x - second.x)).toBeLessThan(2);
+    if (width < 768) {
+      expect(second.y).toBeGreaterThanOrEqual(first.y + first.height);
+      expect(third.y).toBeGreaterThanOrEqual(second.y + second.height);
+      expect(Math.abs(first.x - second.x)).toBeLessThan(2);
+    } else {
+      expect(second.x).toBeGreaterThanOrEqual(first.x + first.width);
+      expect(third.x).toBeGreaterThanOrEqual(second.x + second.width);
+    }
     await accessible(page);
     await capture(page, info, "sell-session-changed", width);
     if (width === 320)
@@ -929,10 +960,12 @@ for (const width of [320, 1280] as const) {
     // Submitted: read-only seller media, authority line shown.
     await page.goto(`${origin}/sell/${id}?stage=submitted&section=details`);
     const media = page.getByRole("region", { name: "Photos & video" });
-    await expect(media.getByRole("article", { name: "Profile" })).toBeVisible();
+    await expect(
+      media.getByRole("article", { name: "Profile screenshot" }),
+    ).toBeVisible();
     await expect(media.getByRole("button")).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: "Continue selling" }),
+      page.getByRole("link", { name: "Continue selling" }),
     ).toHaveCount(0);
     await expect(
       page.getByText("Authority has not been declared."),
@@ -955,13 +988,10 @@ for (const width of [390, 1280] as const)
       `${origin}/admin/submissions/${id}?stage=submitted&media=full&section=details`,
     );
     const seller = page.getByRole("region", { name: "Seller media" });
-    await expect(seller.locator(".sell-media-card")).toHaveCount(4);
+    await expect(seller.locator(".seller-tile")).toHaveCount(4);
     await expect(
       seller.locator(".disclosure.sell-replaced > .disclosure-trigger"),
     ).toHaveText("Replaced files (2)");
-    await expect(
-      page.getByRole("link", { name: "Account details", exact: true }),
-    ).toHaveAttribute("aria-current", /.+/);
     expect(await noOverflow(page)).toBe(true);
     await accessible(page);
     await capture(page, info, "admin-submission-seller-media", width, {
@@ -973,49 +1003,45 @@ for (const width of [390, 1280] as const)
       `${origin}/admin/accounts/${listing}?stage=listing&media=full&section=images`,
     );
     await expect(
-      page.getByRole("heading", { name: "Listing media", exact: true }),
+      page.getByRole("heading", { name: "Pictures", exact: true }),
     ).toBeVisible();
-    await expect(page.getByLabel("Replace Thumbnail")).toBeAttached();
+    await expect(page.getByLabel("Replace Card picture")).toBeAttached();
     await expect(
       page.locator("ol.listing-media-pictures > li[data-picture-id]"),
     ).toHaveCount(4);
-    if (width >= 1024)
-      await expect(
-        page.getByRole("complementary", { name: "Seller originals" }),
-      ).toBeVisible();
-    else
-      await expect(
-        page.locator(".disclosure.listing-originals > .disclosure-trigger"),
-      ).toHaveText("Seller originals (4)");
+    await expect(
+      page.locator(".disclosure.listing-originals > .disclosure-trigger"),
+    ).toHaveText("Seller originals (4)");
     expect(await noOverflow(page)).toBe(true);
     await accessible(page);
     await capture(page, info, "admin-listing-media-seller", width, {
       fullPage: true,
     });
 
-    // Card preview built from the Thumbnail.
+    // Card preview built from the card picture.
     await page.goto(
       `${origin}/admin/accounts/${listing}?stage=listing&media=full&section=publication`,
     );
-    await page.getByRole("button", { name: "Show listing preview" }).click();
+    await page.getByRole("button", { name: "Preview saved listing" }).click();
     const preview = page.getByRole("region", {
       name: "Private staff listing preview",
     });
     await expect(preview.locator(".account-video-chip")).toHaveText("Video");
     await captureOf(preview, info, "admin-listing-card-preview-seller", width);
 
-    // Publication readiness blocker: no thumbnail yet.
+    // Publication readiness blocker: no card picture yet.
     await page.goto(
       `${origin}/admin/accounts/${listing}?stage=listing&media=blocked&section=publication`,
     );
     const blocker = page.getByRole("link", {
-      name: "Add a thumbnail and listing media",
+      name: "Add a card picture and listing media",
       exact: true,
     });
     await expect(blocker).toBeVisible();
+    await page.getByRole("button", { name: "Publish account listing" }).click();
     await expect(
-      page.getByRole("button", { name: "Publish account listing" }),
-    ).toBeDisabled();
+      page.getByText("Finish the items marked To do."),
+    ).toBeVisible();
     await capture(page, info, "admin-listing-readiness-blocked-seller", width, {
       fullPage: true,
     });
@@ -1023,26 +1049,23 @@ for (const width of [390, 1280] as const)
     await expect(page).toHaveURL(/section=images$/);
   });
 
-test("required upload targets contain their glyph and label at 200% text on 320px", async ({
+test("required upload buttons contain their label at 200% text on 320px", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.goto(
-    `${origin}/sell/${id}?stage=draft_photos&section=details&edit=1`,
+    `${origin}/sell/new?stage=draft_photos&slug=mobile-legends&draft=${id}&step=media`,
   );
-  const dialog = page.getByRole("dialog", {
+  const dialog = page.getByRole("region", {
     name: "Sell your Mobile Legends account",
   });
   await expect(
-    dialog.getByRole("heading", { name: "Photos & video", exact: true }),
+    dialog.getByRole("heading", { name: "Required uploads", exact: true }),
   ).toBeVisible();
-  const targets = dialog.locator(".sell-required-uploads .media-slot-drop");
+  const targets = dialog
+    .locator(".media-slot[data-panel]", { hasText: "Required · " })
+    .locator(".btn.media-slot-choose");
   await expect(targets).toHaveCount(2);
-  for (const target of await targets.all()) {
-    const normal = await target.boundingBox();
-    if (!normal) throw new Error("Missing required upload target");
-    expect(Math.abs(normal.width - 96)).toBeLessThan(1);
-  }
   // Enlarge computed text only; retain the actual 320px viewport and box widths.
   await page.evaluate(() => {
     const elements = [
@@ -1061,37 +1084,26 @@ test("required upload targets contain their glyph and label at 200% text on 320p
   });
   for (const target of await targets.all()) {
     await target.scrollIntoViewIfNeeded();
-    const bounds = await target.evaluate((element) => {
+    const inside = await target.evaluate((element) => {
       const outer = element.getBoundingClientRect();
-      const children = [...element.children].map((child) =>
-        child.getBoundingClientRect(),
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const panel = element.closest(".media-slot")?.getBoundingClientRect();
+      return (
+        !!panel &&
+        outer.left >= panel.left &&
+        outer.right <= panel.right &&
+        [...range.getClientRects()].every(
+          (text) =>
+            text.top >= outer.top &&
+            text.bottom <= outer.bottom &&
+            text.left >= outer.left &&
+            text.right <= outer.right,
+        )
       );
-      return {
-        height: outer.height,
-        target: {
-          top: outer.top,
-          right: outer.right,
-          bottom: outer.bottom,
-          left: outer.left,
-        },
-        children: children.map((child) => ({
-          top: child.top,
-          right: child.right,
-          bottom: child.bottom,
-          left: child.left,
-        })),
-        contains: children.every(
-          (child) =>
-            child.top >= outer.top + 2 &&
-            child.bottom <= outer.bottom - 2 &&
-            child.left >= outer.left &&
-            child.right <= outer.right,
-        ),
-      };
     });
-    expect(bounds.height).toBeGreaterThan(96);
-    expect(bounds.contains, JSON.stringify(bounds)).toBe(true);
-    const wordsStayWhole = await target.locator("span").evaluate((element) => {
+    expect(inside).toBe(true);
+    const wordsStayWhole = await target.evaluate((element) => {
       const node = element.firstChild;
       if (!node || node.nodeType !== Node.TEXT_NODE) return false;
       return [...(node.textContent ?? "").matchAll(/\S+/g)].every((word) => {
@@ -1150,15 +1162,15 @@ test("required upload targets contain their glyph and label at 200% text on 320p
 });
 
 for (const width of [320, 390, 1440])
-  test(`seller actions keep one row at normal text on ${String(width)}px`, async ({
+  test(`seller actions stay together at normal text on ${String(width)}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto(
-      `${origin}/sell/${id}?stage=draft_photos&section=details&edit=1`,
+      `${origin}/sell/new?stage=draft_photos&slug=mobile-legends&draft=${id}&step=media`,
     );
     const actions = page
-      .getByRole("dialog", { name: "Sell your Mobile Legends account" })
+      .getByRole("region", { name: "Sell your Mobile Legends account" })
       .locator(".sell-actions");
     const back = actions.getByRole("button", { name: "Back", exact: true });
     const primary = actions.getByRole("button", {
@@ -1171,6 +1183,9 @@ for (const width of [320, 390, 1440])
       primary.boundingBox(),
     ]);
     if (!backBox || !primaryBox) throw new Error("Missing seller actions");
-    expect(Math.abs(primaryBox.y - backBox.y)).toBeLessThan(1);
+    // At 320 the two stack, Back first; from 390 they share a row.
+    if (width === 320)
+      expect(primaryBox.y).toBeGreaterThanOrEqual(backBox.y + backBox.height);
+    else expect(Math.abs(primaryBox.y - backBox.y)).toBeLessThan(1);
     expect(await noOverflow(page)).toBe(true);
   });

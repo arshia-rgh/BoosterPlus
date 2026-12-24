@@ -8,7 +8,7 @@ import (
 )
 
 // SchemaVersion is the runtime's expected forward-compatible schema version.
-const SchemaVersion = 67
+const SchemaVersion = 68
 
 // Ready validates version state and critical schema shape without DDL or repair.
 func Ready(ctx context.Context, db *sql.DB) error {
@@ -97,7 +97,7 @@ func checkColumns(ctx context.Context, db *sql.DB) (result error) {
 		"service_cases.request_hash": "varchar", "service_cases.active_order_id": "varchar", "service_cases.policy": "json", "service_cases.version": "bigint", "case_events.version": "bigint", "case_events.actor_role": "varchar", "money_transfers.recipient": "json", "money_transfers.amount": "varchar", "transfer_attempts.active_transfer_id": "varchar", "transfer_observations.data": "json", "transfer_records.lease_until": "datetime", "transfer_events.version": "bigint", "payment_settings.outgoing_page": "bigint",
 		"payment_settings.version": "bigint", "payment_policies.data": "json", "payment_attempts.active_contract_id": "varchar", "payment_attempts.policy": "json", "payment_signals.digest": "varchar", "payment_records.lease_until": "datetime", "payment_observations.data": "json", "payment_receipts.amount": "varchar", "payment_allocations.amount_minor": "varchar",
 		"availability_targets.cycle": "bigint", "availability_subscriptions.email_fingerprint": "varchar", "availability_deliveries.state": "varchar", "jobs.retry_generation": "bigint", "reviews.body": "text", "reviews.rating": "tinyint", "reviews.policy": "json", "review_revisions.internal_reason": "text",
-		"account_submissions.answers": "json", "account_submissions.snapshot": "json", "account_submissions.ownership_declared": "tinyint", "account_submissions.version": "bigint", "submission_events.message": "text", "conversations.submission_id": "varchar",
+		"account_submissions.answers": "json", "account_submissions.snapshot": "json", "account_submissions.ownership_declared": "tinyint", "account_submissions.ownership_statement": "enum", "account_submissions.version": "bigint", "submission_events.message": "text", "conversations.submission_id": "varchar",
 		"fulfillments.forecast":              "json",
 		"conversations.fulfillment_order_id": "varchar", "conversations.booster_shared": "tinyint", "conversation_messages.purpose": "enum",
 		"staff_profiles.timezone": "varchar", "availability_windows.starts_at": "datetime", "bookings.starts_at": "datetime", "bookings.state": "varchar", "booking_events.note": "text",

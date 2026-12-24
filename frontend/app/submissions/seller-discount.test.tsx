@@ -126,7 +126,7 @@ it("previews exact figures and sends only with consent to them", async () => {
         }),
   );
   render(<SellerDiscount id="submission" />);
-  expect(screen.getByText("Buyer price").nextSibling).toHaveTextContent(
+  expect(screen.getByText("Buyer pays").nextSibling).toHaveTextContent(
     "USD 210.00",
   );
   fireEvent.click(screen.getByRole("button", { name: "Request a discount" }));
@@ -134,7 +134,9 @@ it("previews exact figures and sends only with consent to them", async () => {
     screen.getByRole("heading", { name: "Request a discount" }),
   ).toHaveFocus();
   const send = screen.getByRole("button", { name: "Send for approval" });
-  expect(send).toBeDisabled();
+  // Pressed too early, it names the first missing answer.
+  fireEvent.click(send);
+  expect(screen.getByText("Enter a whole number from 1 to 50.")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "10%" }));
   expect(screen.getByRole("button", { name: "10%" })).toHaveAttribute(
     "aria-pressed",
@@ -150,9 +152,9 @@ it("previews exact figures and sends only with consent to them", async () => {
   );
   expect(
     within(screen.getByRole("region", { name: "If approved" })).getByText(
-      "Your payout",
+      "You receive",
     ).nextSibling,
-  ).toHaveTextContent("Original agreement USD 180.00If approved USD 162.00");
+  ).toHaveTextContent("USD 162.00");
   expect(send).toBeEnabled();
   fireEvent.click(send);
   await act(async () => {
@@ -165,23 +167,31 @@ it("previews exact figures and sends only with consent to them", async () => {
   fireEvent.click(checkbox);
   expect(send).toBeEnabled();
   // Changing the percentage withdraws consent to the old figures.
-  fireEvent.change(screen.getByLabelText("Discount"), {
-    target: { value: "12" },
-  });
+  fireEvent.change(
+    screen.getByLabelText("Discount percentage", { selector: "input" }),
+    {
+      target: { value: "12" },
+    },
+  );
   expect(
     screen.getByRole("button", { name: "Send for approval" }),
   ).toBeDisabled();
-  fireEvent.change(screen.getByLabelText("Discount"), {
-    target: { value: "10" },
-  });
+  fireEvent.change(
+    screen.getByLabelText("Discount percentage", { selector: "input" }),
+    {
+      target: { value: "10" },
+    },
+  );
   await act(async () => {
     await vi.advanceTimersByTimeAsync(300);
   });
   fireEvent.click(screen.getByRole("checkbox", { name: figures.consent_text }));
   fireEvent.click(screen.getByRole("button", { name: "Send for approval" }));
-  expect(screen.getByLabelText("Discount")).toBeDisabled();
+  expect(
+    screen.getByLabelText("Discount percentage", { selector: "input" }),
+  ).toBeDisabled();
   expect(screen.getByRole("button", { name: "15%" })).toBeDisabled();
-  expect(screen.getByRole("radio", { name: "On a date" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "On a date" })).toBeDisabled();
   expect(
     screen.getByRole("checkbox", { name: figures.consent_text }),
   ).toBeDisabled();
@@ -204,13 +214,27 @@ it("previews exact figures and sends only with consent to them", async () => {
 it("rejects out-of-range percentages without asking the server", async () => {
   render(<SellerDiscount id="submission" />);
   fireEvent.click(screen.getByRole("button", { name: "Request a discount" }));
-  fireEvent.change(screen.getByLabelText("Discount"), {
-    target: { value: "60" },
-  });
+  fireEvent.change(
+    screen.getByLabelText("Discount percentage", { selector: "input" }),
+    {
+      target: { value: "60" },
+    },
+  );
   await act(async () => {
     await vi.advanceTimersByTimeAsync(300);
   });
+  fireEvent.click(screen.getByRole("button", { name: "Send for approval" }));
   expect(screen.getByText("Enter a whole number from 1 to 50.")).toBeVisible();
+  expect(post).not.toHaveBeenCalled();
+});
+
+it("asks for the end date before it sends a dated request", () => {
+  render(<SellerDiscount id="submission" />);
+  fireEvent.click(screen.getByRole("button", { name: "Request a discount" }));
+  fireEvent.click(screen.getByRole("button", { name: "10%" }));
+  fireEvent.click(screen.getByRole("button", { name: "On a date" }));
+  fireEvent.click(screen.getByRole("button", { name: "Send for approval" }));
+  expect(screen.getByText("Choose a date and time.")).toBeVisible();
   expect(post).not.toHaveBeenCalled();
 });
 
@@ -235,22 +259,20 @@ it("removes a live discount after confirming the restored price", async () => {
   vi.mocked(post).mockResolvedValue(request("removed"));
   render(<SellerDiscount id="submission" />);
   expect(screen.getByText("Live")).toBeVisible();
-  expect(
-    screen.getByRole("region", { name: "Current discount" }),
-  ).toBeVisible();
+  expect(screen.getByText("10% off")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Remove discount" }));
   expect(
-    screen.getByRole("dialog", { name: "Remove discount?" }),
+    screen.getByRole("alertdialog", { name: "Remove discount?" }),
   ).toHaveAttribute("data-money-dialog");
   expect(
-    screen.getByText(
-      /original price of USD 210\.00 for future buyers, with a payout of USD 180\.00/,
-    ),
-  ).toBeVisible();
+    screen.getByRole("alertdialog", { name: "Remove discount?" }),
+  ).toHaveTextContent(
+    "Future buyers pay your original price of USD 210.00, and you receive USD 180.00 after a sale.",
+  );
   await act(async () => {
     fireEvent.click(
       within(
-        screen.getByRole("dialog", { name: "Remove discount?" }),
+        screen.getByRole("alertdialog", { name: "Remove discount?" }),
       ).getByRole("button", { name: "Remove discount" }),
     );
     await vi.advanceTimersByTimeAsync(0);
@@ -266,17 +288,17 @@ it("allows removal while preserving the buyer's reserved price and payout", () =
   state = { ...state, listing_state: "reserved", live: request("live") };
   render(<SellerDiscount id="submission" />);
   expect(
-    screen.getByText(/A buyer reserved this account at USD 189\.00/),
+    screen.getByText(/The current reservation keeps its agreed price/),
   ).toBeVisible();
   expect(screen.getByRole("button", { name: "Remove discount" })).toBeEnabled();
   fireEvent.click(screen.getByRole("button", { name: "Remove discount" }));
-  expect(screen.getByRole("dialog")).toHaveTextContent(
-    "The current reservation keeps its agreed price and payout.",
+  expect(screen.getByRole("alertdialog")).toHaveAccessibleDescription(
+    /^Future buyers pay .* The current reservation keeps its agreed price and payout\.$/,
   );
 });
 
 it.each([
-  ["rejected", "Not approved", /PLAYORA: “Price too low for this rank.”/],
+  ["rejected", "Not approved", /^Price too low for this rank\.$/],
   ["expired", "Expired", /not approved within 72 hours of review time/],
   ["withdrawn", "Withdrawn", /You withdrew your 10% request/],
 ])("explains a %s request and offers a new one", (view, badge, copy) => {
@@ -307,20 +329,11 @@ it("shows live and pending independently and keeps original figures explicit", (
     pending: request("pending", { id: "replacement" }),
   };
   render(<SellerDiscount id="submission" />);
-  expect(
-    screen.getByRole("region", { name: "Current discount" }),
-  ).toHaveTextContent("Live");
-  expect(
-    screen
-      .getByRole("heading", { name: "Request awaiting review" })
-      .closest(".seller-discount-card"),
-  ).toHaveTextContent("Waiting for review");
-  // Round 29 (landmark-unique): a sale can list several requests, so the
-  // request card is not a named region.
-  expect(
-    screen.queryByRole("region", { name: "Request awaiting review" }),
-  ).toBeNull();
-  expect(screen.getByText("Buyer price").nextSibling).toHaveTextContent(
+  expect(screen.getByText("10% off").parentElement).toHaveTextContent("Live");
+  expect(screen.getByText("10% off request").parentElement).toHaveTextContent(
+    "Waiting for review",
+  );
+  expect(screen.getByText("Buyer pays").nextSibling).toHaveTextContent(
     "USD 189.00",
   );
   expect(screen.getByRole("button", { name: "Remove discount" })).toBeEnabled();
@@ -359,7 +372,9 @@ it("preserves input and requires fresh consent after a failed preview retry", as
   await act(async () => {
     await vi.advanceTimersByTimeAsync(300);
   });
-  expect(screen.getByLabelText("Discount")).toHaveValue(10);
+  expect(
+    screen.getByLabelText("Discount percentage", { selector: "input" }),
+  ).toHaveValue("10");
   expect(
     screen.getByRole("checkbox", { name: figures.consent_text }),
   ).not.toBeChecked();
@@ -389,7 +404,7 @@ it("shows loading and retry when price details cannot be read", () => {
   });
   view.rerender(<SellerDiscount id="submission" />);
   expect(screen.getByRole("alert")).toHaveTextContent(
-    "Your price details didn’t load.",
+    "We couldn’t load your price.",
   );
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(reload).toHaveBeenCalled();

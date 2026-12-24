@@ -2,7 +2,8 @@ import { useI18n } from "../i18n/provider";
 import { metadataTranslator } from "../brand/public-metadata";
 import type { PublicMetaArgs } from "../brand/public-metadata";
 import Identity from "../identity/identity";
-import { SubmissionDetail } from "../submissions/pages";
+import { SaleHead, SellerRecord } from "../submissions/seller-record";
+import SubmissionWorkspace from "../submissions/workspace";
 export function meta(args: PublicMetaArgs = {}) {
   return [
     {
@@ -22,7 +23,7 @@ export default function Page() {
       })}
       capability="account"
     >
-      <SubmissionDetail />
+      <SubmissionWorkspace record={SellerRecord} head={SaleHead} />
     </Identity>
   );
 }

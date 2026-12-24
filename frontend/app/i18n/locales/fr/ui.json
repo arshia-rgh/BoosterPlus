@@ -259,7 +259,10 @@
     "administrator": "administrateur",
     "owner": "propriétaire",
     "support": "assistance",
-    "media": "médias"
+    "media": "médias",
+    "seller": "vendeur",
+    "staff": "équipe",
+    "system": "système"
   },
   "unknown": "Inconnu",
   "identityRef": {
@@ -320,5 +323,8 @@
     "reconnect": "Se reconnecter",
     "trying": "Tentative…",
     "dismiss": "Masquer"
+  },
+  "stepList": {
+    "goBack": "{{label}} (revenir)"
   }
 }

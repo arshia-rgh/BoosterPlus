@@ -81,6 +81,41 @@ it("validates exact provider decimals and order of payout obligations", () => {
     expect.arrayContaining([expect.objectContaining({ path: "expires_at" })]),
   );
 });
+it("reports only the price while there is none to quote", () => {
+  const now = Date.parse("2026-10-08T00:00:00Z");
+  expect(
+    sellerIssues(
+      { ...terms, amount: "", commission: undefined },
+      "2026-10-09T00:00:00Z",
+      now,
+    ).map((issue) => issue.path),
+  ).toEqual(["terms.commission.base_minor"]);
+});
+it("reports faults in the order of the proposal form", () => {
+  const now = Date.parse("2026-10-08T00:00:00Z");
+  expect(
+    sellerIssues(
+      {
+        ...terms,
+        amount: "",
+        commission: undefined,
+        payout_delay_hours: -1,
+        proceeds_basis: "",
+        withdrawal_terms: "",
+      },
+      "",
+      now,
+    )
+      .map((issue) => issue.path)
+      .filter((path, index, all) => all.indexOf(path) === index),
+  ).toEqual([
+    "terms.commission.base_minor",
+    "terms.payout_delay_hours",
+    "expires_at",
+    "terms.proceeds_basis",
+    "terms.withdrawal_terms",
+  ]);
+});
 it("validates listing bounds, duplicate labels and Unicode using server code-point limits", () => {
   expect(productIssues(product)).toEqual([]);
   expect(productIssues({ ...product, title: "🎮".repeat(120) })).toEqual([]);
@@ -113,11 +148,11 @@ it("checks staff-built listing media like the server: thumbnail, four pictures, 
   expect(paths(product, true)).toEqual([]);
   expect(paths({ ...product, picture_ids: [uuid(1)] })).toContainEqual([
     "product.thumbnail_id",
-    "Add a thumbnail.",
+    "Add a card picture.",
   ]);
   expect(paths({ ...product, video_id: uuid(9) })).toContainEqual([
     "product.thumbnail_id",
-    "Add a thumbnail.",
+    "Add a card picture.",
   ]);
   expect(
     paths({
@@ -130,7 +165,7 @@ it("checks staff-built listing media like the server: thumbnail, four pictures, 
     paths({ ...product, thumbnail_id: uuid(1), picture_ids: [uuid(1)] }),
   ).toContainEqual([
     "product.picture_ids",
-    "Choose valid pictures that differ from each other and the thumbnail.",
+    "Choose valid pictures that differ from each other and the card picture.",
   ]);
   expect(
     paths({

@@ -189,6 +189,7 @@ var (
 		{Name: "snapshot", Type: field.TypeJSON},
 		{Name: "ownership_notes", Type: field.TypeString},
 		{Name: "ownership_declared", Type: field.TypeBool, Default: false},
+		{Name: "ownership_statement", Type: field.TypeString, Size: 16, Default: "authority"},
 		{Name: "current_note", Type: field.TypeString},
 		{Name: "request_key", Type: field.TypeString, Size: 36},
 		{Name: "request_hash", Type: field.TypeString, Size: 64},
@@ -204,17 +205,17 @@ var (
 			{
 				Name:    "submission_request",
 				Unique:  true,
-				Columns: []*schema.Column{AccountSubmissionsColumns[1], AccountSubmissionsColumns[13]},
+				Columns: []*schema.Column{AccountSubmissionsColumns[1], AccountSubmissionsColumns[14]},
 			},
 			{
 				Name:    "submission_customer",
 				Unique:  false,
-				Columns: []*schema.Column{AccountSubmissionsColumns[1], AccountSubmissionsColumns[15], AccountSubmissionsColumns[0]},
+				Columns: []*schema.Column{AccountSubmissionsColumns[1], AccountSubmissionsColumns[16], AccountSubmissionsColumns[0]},
 			},
 			{
 				Name:    "submission_queue",
 				Unique:  false,
-				Columns: []*schema.Column{AccountSubmissionsColumns[6], AccountSubmissionsColumns[15], AccountSubmissionsColumns[0]},
+				Columns: []*schema.Column{AccountSubmissionsColumns[6], AccountSubmissionsColumns[16], AccountSubmissionsColumns[0]},
 			},
 		},
 	}

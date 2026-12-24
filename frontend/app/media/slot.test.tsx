@@ -554,24 +554,20 @@ it("places a staff warning under the title and links it to the chooser", () => {
   );
 });
 
-it("reports the ready preview for review thumbnails and dims an uncertain removal", async () => {
-  const onPreview = vi.fn<(src: string | undefined) => void>();
+it("dims an uncertain removal", async () => {
   const bind = vi.fn<MediaSlotProps["bind"]>(() =>
     Promise.reject(new Error("offline")),
   );
   const { container } = setup({
     bind,
-    onPreview,
     value: { id: "old", kind: "image", src: "data:image/png;base64,b2xk" },
   });
-  expect(onPreview).toHaveBeenLastCalledWith("data:image/png;base64,b2xk");
   fireEvent.click(screen.getByRole("button", { name: "Remove" }));
   expect(await screen.findByText("Removal not confirmed.")).toBeInTheDocument();
   expect(container.querySelector(".media-slot")).toHaveAttribute(
     "data-phase",
     "removal_uncertain",
   );
-  expect(onPreview).toHaveBeenLastCalledWith(undefined);
 });
 
 it("puts extra actions on their own row and hides Ready chips when read-only", () => {

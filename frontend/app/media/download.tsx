@@ -5,6 +5,7 @@ import { activePortal, type Portal } from "../identity/portal";
 import { formatDuration, grantSchema, type VideoPurpose } from "./video-model";
 import { videoBase } from "./video-upload";
 import { documentMediaOrigin, mediaURL } from "./origin";
+import { Icon } from "../ui/icon";
 import "./download.css";
 import { ButtonLabels } from "../ui/primitives";
 
@@ -73,6 +74,8 @@ export type MediaDownloadProps = {
   /** Accessible name when several downloads share a page, e.g. "Download Profile". */
   name?: string;
   className?: string;
+  /** Only an icon, named by `name`: for small tiles. */
+  icon?: boolean;
 };
 
 /** One click: request a grant, then download immediately (UX §4.1). */
@@ -81,6 +84,7 @@ export function MediaDownload({
   label,
   name,
   className,
+  icon = false,
 }: MediaDownloadProps) {
   const { t } = useI18n("media");
   const [busy, setBusy] = useState(false);
@@ -105,12 +109,24 @@ export function MediaDownload({
       if (mounted.current) setBusy(false);
     }
   }, [grant]);
+  const face = icon ? (
+    <Icon name="tray-arrow-down" size="sm" />
+  ) : (
+    <span className="busy-text">
+      <ButtonLabels
+        busy={busy}
+        busyLabel={t("media:copy.preparing", { defaultValue: "Preparing…" })}
+      >
+        {label ?? t("media:download.download", { defaultValue: "Download" })}
+      </ButtonLabels>
+    </span>
+  );
   return (
     <span className={`media-download ${className ?? ""}`.trim()}>
       <button
         type="button"
-        className="media-download-button"
-        aria-label={busy ? undefined : name}
+        className={icon ? "icon-button" : "media-download-button"}
+        aria-label={busy && !icon ? undefined : name}
         aria-busy={busy || undefined}
         // Busy stays focusable and ignores presses (#681).
         aria-disabled={busy || undefined}
@@ -118,17 +134,7 @@ export function MediaDownload({
           if (!busy) void download();
         }}
       >
-        <span className="busy-text">
-          <ButtonLabels
-            busy={busy}
-            busyLabel={t("media:copy.preparing", {
-              defaultValue: "Preparing…",
-            })}
-          >
-            {label ??
-              t("media:download.download", { defaultValue: "Download" })}
-          </ButtonLabels>
-        </span>
+        {face}
       </button>
       {failed && (
         <span className="media-download-error" role="alert">

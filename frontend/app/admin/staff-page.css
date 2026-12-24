@@ -21,6 +21,12 @@
   .staff-page-actions {
     display: contents;
   }
+  /* Full-height targets on a phone. */
+  @media (width < 768px) {
+    .staff-page-actions > [data-size="sm"] {
+      min-block-size: 44px;
+    }
+  }
   :is(.staff-page, .staff-page-actions) :is(.btn, .ui-button, .button) {
     font-family: var(--font-sans);
     font-size: var(--fs-control);
@@ -48,9 +54,17 @@
   }
   .staff-page
     :is(.catalog-label, .ui-field)
-    :is([type="text"], [type="email"], [type="date"], [type="search"], select) {
+    :is(
+      [type="text"],
+      [type="email"],
+      [type="date"],
+      [type="datetime-local"],
+      [type="search"],
+      select
+    ) {
     inline-size: 100%;
-    block-size: var(--control-h-field);
+    /* Grows with enlarged text; 48 px otherwise. */
+    block-size: auto;
     min-block-size: var(--control-h-field);
     padding-block: var(--space-2);
     padding-inline-start: 14px;
@@ -659,6 +673,9 @@
     display: grid;
     gap: var(--space-4);
     margin: 0;
+  }
+  .staff-dialog-form[hidden] {
+    display: none;
   }
   .staff-dialog fieldset > .btn,
   .staff-dialog fieldset > .ui-button {

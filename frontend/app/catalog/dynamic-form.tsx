@@ -397,7 +397,7 @@ export function Input({
             {t("dynamicForm.choose", { defaultValue: "Choose…" })}
           </option>
           {options.map((option) => (
-            <option key={option.key} value={option.key}>
+            <option key={option.key} value={option.key} dir="auto">
               {option.label}
             </option>
           ))}
@@ -426,7 +426,9 @@ export function Input({
           />
         ) : (
           <>
-            <p>{label}</p>
+            <p>
+              <bdi>{label}</bdi>
+            </p>
             <p className="quiet">
               {field.stage === "order"
                 ? t("dynamicForm.privateScreenshotUploadIsAvailableInThe", {
@@ -558,7 +560,8 @@ export function Input({
         >
           {error && (
             <p id={errorId} className="field-error">
-              {error}
+              <Icon name="warning-circle" size="sm" />
+              <span>{error}</span>
             </p>
           )}
         </div>
@@ -575,12 +578,13 @@ export function Input({
       )}
       {(help || choiceState?.hint) && (
         <p id={helpId} className="quiet">
-          {help} {choiceState?.hint}
+          <bdi>{help}</bdi> {choiceState?.hint}
         </p>
       )}
       {error && !isWinRateField(field) && field.type !== "cosmetics" && (
         <p id={errorId} className="field-error">
-          {error}
+          <Icon name="warning-circle" size="sm" />
+          <span>{error}</span>
         </p>
       )}
     </div>

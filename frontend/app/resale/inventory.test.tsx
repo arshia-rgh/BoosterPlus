@@ -4,12 +4,14 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { setConnection } from "../ui/connection-notice-store";
 import { APIError, post } from "../identity/api";
 import { useResource } from "../orders/resource";
+import { PageHeader, PageTitleProvider } from "../ui/page-header";
 import { InventoryDetail } from "./inventory";
 import type { Listing } from "./model";
 vi.mock("../identity/api", async (original) => ({
@@ -68,6 +70,13 @@ beforeEach(() => {
   }));
 });
 afterEach(() => vi.clearAllMocks());
+// The page's buttons sit in its header, which the route supplies.
+const page = (router: ReturnType<typeof createMemoryRouter>) => (
+  <PageTitleProvider>
+    <PageHeader title="Account listing" afterSlot />
+    <RouterProvider router={router} />
+  </PageTitleProvider>
+);
 function mount(section = "details") {
   const router = createMemoryRouter(
     [
@@ -87,31 +96,76 @@ function mount(section = "details") {
       ],
     },
   );
-  return { ...render(<RouterProvider router={router} />), router };
+  return { ...render(page(router)), router };
 }
-it("keeps Save account listing primary while editing listing details", () => {
-  row.draft.skin_collection = { groups: [] };
+const variant = (name: string) =>
+  // A shared button keeps its busy words beside its label.
+  screen
+    .getAllByText(name)[0]
+    ?.closest(".btn, .ui-button")
+    ?.getAttribute("data-variant");
+it("shows the page's buttons while the account still loads, so nothing moves", () => {
+  vi.mocked(useResource).mockReturnValue({
+    data: null,
+    error: null,
+    loading: true,
+    reload,
+  });
   mount();
-  const primaries = () =>
-    [...screen.getAllByRole("button"), ...screen.getAllByRole("link")].filter(
-      (node) => node.matches(".button:not(.secondary):not([data-variant])"),
-    );
-  const save = screen.getByRole("button", { name: "Save account listing" });
-  expect(primaries()).toEqual([save]);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Mark skin details as not known" }),
-  );
-  expect(primaries()).toEqual([save]);
-});
-it("makes Publish the primary on a clean publication section (#636)", () => {
-  mount("publication");
+  expect(screen.getByText("Checking current inventory…")).toBeVisible();
   expect(
-    screen.getByRole("button", { name: "Publish account listing" }),
-  ).not.toHaveClass("secondary");
+    screen.getByRole("button", { name: /Refresh inventory item/ }),
+  ).toBeVisible();
   expect(
     screen.getByRole("button", { name: "Save account listing" }),
-  ).toHaveClass("secondary");
+  ).toBeDisabled();
 });
+it("draws saving and the next tab as the primaries while editing (canvas AdmAccount)", () => {
+  mount();
+  expect(variant("Save account listing")).toBe("primary");
+  expect(variant("Continue to listing media")).toBe("primary");
+  expect(variant("Refresh inventory item")).toBe("secondary");
+});
+it("moves to the next section's tab when continuing from the end of one", async () => {
+  mount();
+  fireEvent.click(
+    screen.getByRole("link", { name: "Continue to listing media" }),
+  );
+  await waitFor(() => {
+    expect(screen.getByRole("link", { name: "Listing media" })).toHaveFocus();
+  });
+});
+it("keeps Publish primary, and Save off until something changed (canvas AdmAccount)", () => {
+  mount("publication");
+  expect(variant("Publish account listing")).toBe("primary");
+  expect(
+    screen.getByRole("button", { name: "Save account listing" }),
+  ).toBeDisabled();
+});
+it("keeps saving out of reach while an order holds the account", () => {
+  row.state = "reserved";
+  mount();
+  expect(screen.getByText(/inventory is locked/)).toBeVisible();
+  expect(screen.getByLabelText("Public account title")).toBeDisabled();
+  expect(
+    screen.getByRole("button", { name: "Save account listing" }),
+  ).toBeDisabled();
+});
+it.each(["reserved", "sold"])(
+  "leaves publishing out of a %s account, but keeps its preview",
+  (state) => {
+    row.state = state;
+    mount("publication");
+    expect(screen.queryByText("Before publishing")).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Publish account listing" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Preview saved listing" }),
+    ).toBeEnabled();
+  },
+);
 it("keeps the edited base and one validation summary when the server rejects a consignment reprice", async () => {
   row.draft.dispute_hours = 168;
   vi.mocked(post).mockRejectedValueOnce(
@@ -156,20 +210,16 @@ it("keeps local listing drafts and requires an explicit choice before leaving th
     "Unsaved listing title",
   );
   fireEvent.click(
-    screen.getByRole("link", {
-      name: "Seller agreement and sale progress",
-    }),
+    screen.getByRole("link", { name: row.submission_id.slice(0, 8) }),
   );
-  expect(await screen.findByRole("alert")).toHaveFocus();
+  expect((await screen.findByRole("alert")).parentElement).toHaveFocus();
   expect(router.state.location.pathname).toBe(`/admin/accounts/${id}`);
   fireEvent.click(screen.getByRole("button", { name: "Stay with this draft" }));
   expect(screen.getByLabelText("Public account title")).toHaveValue(
     "Unsaved listing title",
   );
   fireEvent.click(
-    screen.getByRole("link", {
-      name: "Seller agreement and sale progress",
-    }),
+    screen.getByRole("link", { name: row.submission_id.slice(0, 8) }),
   );
   fireEvent.click(
     screen.getByRole("button", { name: "Discard draft and leave" }),
@@ -190,7 +240,7 @@ it("retains an ordinary draft during a recoverable failure but removes it after 
   error = Object.assign(new APIError("Connection unavailable"), {
     status: 503,
   });
-  view.rerender(<RouterProvider router={view.router} />);
+  view.rerender(page(view.router));
   // A local navigation forces the resource consumer to observe the changed fixture.
   await act(async () => {
     await view.router.navigate(`?section=terms`);
@@ -251,19 +301,35 @@ it("does not publish unsaved or unpreviewed changes and preserves the original r
   fireEvent.click(
     await screen.findByLabelText(/I reviewed every public field/),
   );
-  expect(
-    screen.getByRole("button", { name: "Publish account listing" }),
-  ).toBeDisabled();
-  fireEvent.click(screen.getByRole("button", { name: "Show listing preview" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Preview saved listing" }),
+  );
   await screen.findByRole("heading", {
     name: "Customer preview · private draft",
   });
+  // Another person's change is on the server: publishing waits for a refresh.
   expect(
     screen.getByRole("button", { name: "Publish account listing" }),
   ).toBeDisabled();
   await waitFor(() => {
     expect(post).toHaveBeenCalledOnce();
   });
+});
+
+it("names a listing without a title in its preview", async () => {
+  row.draft.title = "";
+  mount("publication");
+  fireEvent.click(
+    screen.getByRole("button", { name: "Preview saved listing" }),
+  );
+  const preview = await screen.findByRole("region", {
+    name: "Private staff listing preview",
+  });
+  const headings = within(preview).getAllByRole("heading");
+  expect(headings.map((heading) => heading.textContent)).not.toContain("");
+  expect(
+    within(preview).getAllByRole("heading", { name: "Untitled account" }),
+  ).toHaveLength(2);
 });
 
 it("reveals the invalid listing section and preserves the other draft fields", async () => {
@@ -289,4 +355,135 @@ it("reveals the invalid listing section and preserves the other draft fields", a
   expect(screen.getByLabelText("Buyer sale terms")).toHaveValue(
     "These terms stay while correcting the title.",
   );
+});
+
+const publish = () => {
+  fireEvent.click(
+    screen.getByRole("button", { name: "Publish account listing" }),
+  );
+};
+function ready() {
+  row.origin = "playora";
+  row.ownership = "playora";
+  row.submission_id = "";
+  row.offer_id = "";
+  row.blockers = [];
+  row.draft.dispute_hours = 168;
+  row.draft.hero_count = 118;
+  row.draft.skin_count = 214;
+  row.draft.thumbnail_id = "00000000-0000-4000-8000-000000000001";
+}
+
+it("publishes only after every item is done and the box is ticked", async () => {
+  ready();
+  mount("publication");
+  publish();
+  expect(await screen.findByText(/Finish the items marked/)).toBeVisible();
+  expect(
+    screen.getByRole("region", { name: "Before publishing" }),
+  ).toHaveFocus();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Preview the saved listing" }),
+  );
+  expect(screen.queryByText(/Finish the items marked/)).toBeNull();
+  publish();
+  const box = screen.getByLabelText(/I confirm PLAYORA owns this account/);
+  await waitFor(() => {
+    expect(box).toHaveFocus();
+  });
+  // Named on its own box, not again at the top of the page (DESIGN §6.9).
+  expect(screen.getAllByText("Tick this box to continue.")).toHaveLength(1);
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.click(box);
+  vi.mocked(post).mockResolvedValueOnce({
+    ...row,
+    version: 2,
+    state: "published",
+    release_id: "release",
+  });
+  publish();
+  const note = await screen.findByText(
+    "Published. Buyers can now find this account on the Game Accounts page.",
+  );
+  await waitFor(() => {
+    expect(note.closest("[tabindex]")).toHaveFocus();
+  });
+  expect(screen.queryByText("Before publishing")).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: "Publish account listing" }),
+  ).toBeNull();
+});
+
+it("offers to pause only a live listing, and pausing keeps unsaved edits", async () => {
+  ready();
+  const view = mount("publication");
+  expect(screen.queryByText("Pause public listing")).toBeNull();
+  view.unmount();
+  row.state = "published";
+  mount();
+  fireEvent.change(screen.getByLabelText("Public account title"), {
+    target: { value: "Unsaved title" },
+  });
+  fireEvent.click(screen.getByRole("link", { name: "Preview & publication" }));
+  // Unsaved changes are not public: the checklist is back.
+  expect(await screen.findByText("Save your listing changes")).toBeVisible();
+  vi.mocked(post).mockResolvedValueOnce({
+    ...row,
+    version: 2,
+    state: "withdrawn",
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Pause public listing" }));
+  expect(await screen.findByText(/This listing is paused/)).toBeVisible();
+  expect(screen.queryByText("Pause public listing")).toBeNull();
+  fireEvent.click(screen.getByRole("link", { name: "Listing details" }));
+  expect(await screen.findByLabelText("Public account title")).toHaveValue(
+    "Unsaved title",
+  );
+  // The next save goes against the paused version.
+  vi.mocked(post).mockResolvedValueOnce({ ...row, version: 3 });
+  fireEvent.click(screen.getByRole("button", { name: "Save account listing" }));
+  await waitFor(() => {
+    expect(post).toHaveBeenLastCalledWith(
+      `/admin/account-listings/${id}/save`,
+      expect.objectContaining({ version: 2 }),
+      expect.anything(),
+    );
+  });
+});
+
+it("offers publishing again while saved changes are not public yet", () => {
+  ready();
+  row.state = "published";
+  row.unpublished_changes = true;
+  mount("publication");
+  expect(screen.getByText(/Publishing again replaces/)).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Publish account listing" }),
+  ).toBeEnabled();
+  expect(
+    screen.getByRole("button", { name: "Pause public listing" }),
+  ).toBeEnabled();
+});
+
+it("does not say that buyers can find an account whose game sells none", () => {
+  ready();
+  row.state = "published";
+  row.blockers = ["game_unavailable"];
+  mount("publication");
+  expect(screen.getByText(/buyers can’t see this account/)).toBeVisible();
+  expect(screen.queryByText(/Buyers can now find/)).toBeNull();
+});
+
+it("removes a characteristic and keeps the keyboard's place", async () => {
+  row.draft.attributes = [{ label: "Emblems", value: "Maxed" }];
+  mount();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Remove characteristic 1" }),
+  );
+  expect(screen.queryByLabelText("Characteristic 1 name")).toBeNull();
+  await waitFor(() => {
+    expect(
+      screen.getByRole("button", { name: "Add account characteristic" }),
+    ).toHaveFocus();
+  });
 });

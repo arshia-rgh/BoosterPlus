@@ -109,6 +109,8 @@ export const transferSchema = z.object({
   approved_at: z.string().nullable(),
   created_at: z.string(),
   updated_at: z.string(),
+  /** One sale's payouts, once every other condition is met. */
+  due_at: z.string().optional(),
 });
 export const transfersSchema = z.object({ transfers: z.array(transferSchema) });
 export type Transfer = z.infer<typeof transferSchema>;

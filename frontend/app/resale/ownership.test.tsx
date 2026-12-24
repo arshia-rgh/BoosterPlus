@@ -1,4 +1,11 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import "../../tests/dialog";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { APIError, post } from "../identity/api";
@@ -68,12 +75,21 @@ const rows: Listing[] = [
     draft: { ...base.draft, title: "Seller account", amount_minor: "5250" },
   },
 ];
+/** Staff may add an account from 768 px. */
+function screenIs(size: "wide" | "phone") {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: size === "wide",
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+}
 const paths: string[] = [];
 let detail: Listing = base;
 beforeEach(() => {
   paths.length = 0;
   detail = structuredClone(base);
   HTMLElement.prototype.scrollIntoView = vi.fn();
+  screenIs("wide");
   vi.mocked(useResource).mockImplementation((path) => {
     paths.push(path);
     if (path.startsWith("/admin/account-listings?"))
@@ -123,7 +139,10 @@ beforeEach(() => {
     return { data: null, error: null, loading: true, reload: vi.fn() };
   });
 });
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+});
 function mount(entry: string) {
   const router = createMemoryRouter(
     [
@@ -143,48 +162,86 @@ function mount(entry: string) {
   return { ...render(<RouterProvider router={router} />), router };
 }
 
-it("separates ownership with labelled links, server counts and the sale rule on each card", async () => {
+it("separates ownership with server counts and says what is on sale", async () => {
   const { router } = mount("/admin/accounts");
   const group = await screen.findByRole("group", { name: "Ownership" });
-  expect(group).toHaveTextContent("All3");
-  expect(group).toHaveTextContent("PLAYORA-owned2");
-  expect(group).toHaveTextContent("Seller consignment1");
-  expect(screen.getByRole("link", { name: /^All/ })).toHaveAttribute(
-    "aria-current",
-    "true",
-  );
-  expect(screen.getAllByText("Created by staff")).toHaveLength(1);
-  expect(screen.getByText("Bought from seller")).toBeVisible();
-  expect(screen.getByText("Listed for a seller")).toBeVisible();
-  expect(screen.getByText("On sale: no seller payout.")).toBeVisible();
-  expect(
-    screen.getByText(
-      "On sale: no seller payout. The seller is paid before publication. Seller payout not confirmed yet.",
-    ),
-  ).toBeVisible();
-  expect(
-    screen.getByText(
-      "On sale: the seller is paid after the buyer's delivery and inspection.",
-    ),
-  ).toBeVisible();
-  expect(screen.getByText("Price not set")).toBeVisible();
-  // AB2 (D1): the label stays neutral; only the amount is money.
-  const price = screen.getByText("USD 105.00");
-  expect(price).toHaveClass("money");
-  expect(price.parentElement).toHaveTextContent(/^Buyer pays USD 105\.00$/);
-  expect(price.parentElement).not.toHaveClass("money");
-  // The status badge shows the editor's own word for a withdrawn listing.
-  expect(
-    screen.getByText("Paused", { selector: ".ui-status-badge" }),
-  ).toBeVisible();
-  fireEvent.click(screen.getByRole("link", { name: /^Seller consignment/ }));
+  const choice = (name: string) => within(group).getByRole("button", { name });
+  expect(choice("All (3)")).toHaveAttribute("aria-pressed", "true");
+  expect(choice("PLAYORA-owned (2)")).toBeVisible();
+  const cells = (title: string) =>
+    within(
+      screen.getByRole("link", { name: title }).closest("tr") as HTMLElement,
+    )
+      .getAllByRole("cell")
+      .slice(1)
+      .map((cell) => cell.textContent);
+  expect(cells("Mythic account")).toEqual([
+    "Draft",
+    "Mobile Legends",
+    "PLAYORA-owned",
+    "No",
+    "Price not set",
+    "",
+  ]);
+  expect(cells("Bought account")).toEqual([
+    "Draft",
+    "Mobile Legends",
+    "PLAYORA-owned",
+    "NoSeller payout not confirmed yet.",
+    "USD 105.00",
+    "",
+  ]);
+  // The status shows the editor's own word for a withdrawn listing.
+  expect(cells("Seller account").slice(0, 4)).toEqual([
+    "Paused",
+    "Mobile Legends",
+    "Seller consignment",
+    "No",
+  ]);
+  fireEvent.click(choice("Seller consignment (1)"));
   await waitFor(() => {
     expect(router.state.location.search).toBe("?owner=consignment");
   });
-  expect(paths.at(-1)).toContain("ownership=seller");
   expect(
-    screen.getByRole("link", { name: /^Seller consignment/ }),
-  ).toHaveAttribute("aria-current", "true");
+    paths.filter((path) => path.startsWith("/admin/account-listings?")).at(-1),
+  ).toContain("ownership=seller");
+  expect(choice("Seller consignment (1)")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
+it("counts a reserved account as on sale and a sold one as not", async () => {
+  const [first, second] = [rows[0], rows[1]];
+  rows[0] = { ...base, state: "reserved" };
+  rows[1] = {
+    ...base,
+    id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+    state: "sold",
+  };
+  try {
+    mount("/admin/accounts");
+    const table = await screen.findByRole("table");
+    const [, reserved, sold] = within(table).getAllByRole("row");
+    expect(reserved).toHaveTextContent(/Reserved.*Yes/);
+    expect(sold).toHaveTextContent(/Sold.*No/);
+  } finally {
+    rows.splice(0, 2, first as Listing, second as Listing);
+  }
+});
+
+it("does not call an account on sale while its game sells none", async () => {
+  const first = rows[0];
+  rows[0] = { ...base, state: "published", blockers: ["game_unavailable"] };
+  try {
+    mount("/admin/accounts");
+    const table = await screen.findByRole("table");
+    expect(within(table).getAllByRole("row")[1]).toHaveTextContent(
+      /Published.*No/,
+    );
+  } finally {
+    rows.splice(0, 1, first as Listing);
+  }
 });
 
 it("replaces an unknown ownership filter and offers a way out of an empty status view", async () => {
@@ -208,7 +265,7 @@ it("creates one private draft and reuses its request key after an uncertain fail
   fireEvent.click(
     await screen.findByRole("link", { name: "Add a PLAYORA account" }),
   );
-  const select = await screen.findByLabelText("Game (required)");
+  const select = await screen.findByLabelText("Game");
   await waitFor(() => {
     expect(select).toHaveFocus();
   });
@@ -221,12 +278,12 @@ it("creates one private draft and reuses its request key after an uncertain fail
   });
   expect(post).not.toHaveBeenCalled();
   fireEvent.change(select, { target: { value: game } });
-  fireEvent.change(screen.getByLabelText("Public account title (required)"), {
+  fireEvent.change(screen.getByLabelText("Public account title"), {
     target: { value: "Mythic account" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Create private draft" }));
   expect(
-    await screen.findByText(/couldn't confirm the draft was created/),
+    await screen.findByText(/couldn’t confirm the draft was created/),
   ).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Create private draft" }));
   await waitFor(() => {
@@ -248,23 +305,22 @@ it("asks before discarding a typed new listing", async () => {
   fireEvent.click(
     await screen.findByRole("link", { name: "Add a PLAYORA account" }),
   );
-  fireEvent.change(
-    await screen.findByLabelText("Public account title (required)"),
-    {
-      target: { value: "Typed" },
-    },
-  );
+  fireEvent.change(await screen.findByLabelText("Public account title"), {
+    target: { value: "Typed" },
+  });
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(
     await screen.findByRole("heading", { name: "Discard this new listing?" }),
   ).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Discard new listing" }));
   await waitFor(() => {
+    expect(screen.queryByLabelText("Public account title")).toBeNull();
+  });
+  await waitFor(() => {
     expect(
       screen.getByRole("link", { name: "Add a PLAYORA account" }),
-    ).not.toHaveAttribute("aria-disabled");
+    ).toHaveFocus();
   });
-  expect(screen.queryByLabelText("Public account title (required)")).toBeNull();
 });
 
 it("edits a PLAYORA listing without seller agreement, selling progress or chat images", async () => {
@@ -276,15 +332,15 @@ it("edits a PLAYORA listing without seller agreement, selling progress or chat i
   ).toBeNull();
   expect(
     screen.getByLabelText("Account base price (USD)"),
-  ).toHaveAccessibleDescription(
-    "Enter dollars, for example 100.00. The buyer pays 5% more.",
-  );
+  ).toHaveAccessibleDescription("The buyer pays 5% more.");
   expect(paths.some((path) => path.startsWith("/admin/submissions/"))).toBe(
     false,
   );
   fireEvent.click(screen.getByRole("link", { name: "Listing media" }));
   expect(await screen.findByText("Shown on account cards.")).toBeVisible();
-  expect(screen.getByLabelText("Thumbnail: Add picture")).toBeInTheDocument();
+  expect(
+    screen.getByLabelText("Card picture: Add picture"),
+  ).toBeInTheDocument();
   // PLAYORA-owned listings have no seller originals.
   expect(screen.queryByText(/Seller originals/)).toBeNull();
   expect(screen.queryByText("Existing artwork path")).toBeNull();
@@ -332,7 +388,9 @@ it("shows the closed-sales message when publication is refused for the game", as
   fireEvent.click(
     await screen.findByLabelText(/I confirm PLAYORA owns this account/),
   );
-  fireEvent.click(screen.getByRole("button", { name: "Show listing preview" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Preview saved listing" }),
+  );
   fireEvent.click(
     screen.getByRole("button", { name: "Publish account listing" }),
   );
@@ -344,29 +402,26 @@ it("shows the closed-sales message when publication is refused for the game", as
   );
 });
 
-it("lists inventory as table rows and opens the create panel from the page action's URL", async () => {
+it("lists inventory as table rows and opens the add dialog from the page action's URL", async () => {
   const { router } = mount("/admin/accounts?owner=playora");
   expect(
     await screen.findByRole("table", { name: "Account inventory" }),
   ).toBeInTheDocument();
-  const add = screen.getByRole("link", { name: "Add a PLAYORA account" });
-  expect(add).not.toHaveAttribute("aria-disabled");
-  fireEvent.click(add);
+  fireEvent.click(screen.getByRole("link", { name: "Add a PLAYORA account" }));
   await waitFor(() => {
     expect(router.state.location.search).toBe("?owner=playora&new=1");
   });
-  expect(
-    screen.getByRole("link", { name: "Add a PLAYORA account" }),
-  ).toHaveAttribute("aria-disabled", "true");
-  expect(
-    await screen.findByLabelText("Public account title (required)"),
-  ).toBeInTheDocument();
-  // Changing ownership keeps the open panel; its draft is not dropped.
-  fireEvent.click(screen.getByRole("link", { name: /^Seller consignment/ }));
-  await waitFor(() => {
-    expect(router.state.location.search).toBe("?owner=consignment&new=1");
+  const dialog = await screen.findByRole("dialog", {
+    name: "Add a PLAYORA account",
   });
+  expect(within(dialog).getByLabelText("Public account title")).toBeVisible();
+});
+
+it("adds no account on a phone, even from the dialog's own link (R-088)", async () => {
+  screenIs("phone");
+  mount("/admin/accounts?new=1");
   expect(
-    screen.getByLabelText("Public account title (required)"),
+    await screen.findByRole("table", { name: "Account inventory" }),
   ).toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).toBeNull();
 });

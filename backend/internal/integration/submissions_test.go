@@ -53,7 +53,7 @@ func (f *submissionFixture) createSubmission(t *testing.T) submissions.View {
 	return v
 }
 func submissionEdit(v submissions.View) submissions.Edit {
-	return submissions.Edit{Version: v.Submission.Version, Title: v.Submission.Title, Answers: catalog.Answers{"region": json.RawMessage(`"Synthetic region"`)}, OwnershipNotes: "I created and control this synthetic test account.", OwnershipDeclared: true}
+	return submissions.Edit{Version: v.Submission.Version, Title: v.Submission.Title, Answers: catalog.Answers{"region": json.RawMessage(`"Synthetic region"`)}, OwnershipNotes: "I created and control this synthetic test account.", OwnershipDeclared: true, OwnershipStatement: v.OwnershipStatement}
 }
 func (f *submissionFixture) submit(t *testing.T, v submissions.View) submissions.View {
 	t.Helper()
@@ -79,6 +79,9 @@ func TestSubmissionPrivateLifecycleAndReview(t *testing.T) {
 	if v.Submission.State != "draft" || v.ConversationID == "" {
 		t.Fatal("missing private draft/thread")
 	}
+	if v.OwnershipStatement != "transfer" {
+		t.Fatal("a new submission must declare the new sentence", v.OwnershipStatement)
+	}
 	for _, admin := range []bool{false, true} {
 		_, err := f.intake.Get(ctx, f.other, id, admin)
 		if !admin && !ent.IsNotFound(err) || admin && !errors.Is(err, identity.ErrForbidden) {
@@ -88,7 +91,7 @@ func TestSubmissionPrivateLifecycleAndReview(t *testing.T) {
 	if _, err := f.intake.Events(ctx, f.other, id, false, 0); !ent.IsNotFound(err) {
 		t.Fatal("foreign timeline", err)
 	}
-	list, err := f.intake.List(ctx, f.other, false, "", "", "")
+	list, err := f.intake.List(ctx, f.other, false, "", "", "", "")
 	if err != nil || len(list.Items) != 0 {
 		t.Fatal("foreign history", err)
 	}
@@ -111,6 +114,14 @@ func TestSubmissionPrivateLifecycleAndReview(t *testing.T) {
 	if _, err = f.intake.Transition(ctx, f.buyer, id, false, "submit", submissions.Action{Version: v.Submission.Version}); err == nil {
 		t.Fatal("undeclared authority accepted")
 	}
+	// A form that showed the earlier sentence, or names none, cannot declare this one.
+	for _, shown := range []string{"", "authority", "unknown"} {
+		stale := submissionEdit(v)
+		stale.OwnershipStatement = shown
+		if _, err = f.intake.Edit(ctx, f.buyer, id, stale); !errors.Is(err, submissions.ErrConflict) {
+			t.Fatalf("a tick beside %q was recorded as another sentence: %v", shown, err)
+		}
+	}
 	v = f.submit(t, v)
 	if _, err = f.intake.Edit(ctx, f.buyer, id, submissionEdit(v)); !errors.Is(err, submissions.ErrConflict) {
 		t.Fatal("submitted data silently changed", err)
@@ -122,7 +133,15 @@ func TestSubmissionPrivateLifecycleAndReview(t *testing.T) {
 	if err != nil || v.Submission.State != "needs_information" {
 		t.Fatal(err)
 	}
+	// An earlier submission keeps its sentence when it is edited and sent again.
+	if _, err = f.auth.client.ExecContext(ctx, "UPDATE account_submissions SET ownership_statement='authority' WHERE id=?", id); err != nil {
+		t.Fatal(err)
+	}
+	v.OwnershipStatement = "authority" // as its form reads it
 	v = f.submit(t, v)
+	if v.OwnershipStatement != "authority" {
+		t.Fatal("an earlier submission lost the sentence it declared", v.OwnershipStatement)
+	}
 	v, err = f.intake.Transition(ctx, f.admin, id, true, "approve_review", submissions.Action{Version: v.Submission.Version, Note: "Review complete; commercial terms remain pending."})
 	if err != nil || v.Submission.State != "approved_pending_terms" {
 		t.Fatal(err)
@@ -363,11 +382,11 @@ func TestSubmissionPinnedFormQuotaAndPagination(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	first, err := f.intake.List(ctx, f.buyer, false, "", "", "")
+	first, err := f.intake.List(ctx, f.buyer, false, "", "", "", "")
 	if err != nil || len(first.Items) != 50 || first.Next == "" {
 		t.Fatal("bounded first page", err)
 	}
-	second, err := f.intake.List(ctx, f.buyer, false, first.Next, "", "")
+	second, err := f.intake.List(ctx, f.buyer, false, first.Next, "", "", "")
 	if err != nil || len(second.Items) != 3 || second.Next != "" {
 		t.Fatal("bounded second page", err)
 	}
@@ -378,16 +397,16 @@ func TestSubmissionPinnedFormQuotaAndPagination(t *testing.T) {
 		}
 		seen[row.ID] = true
 	}
-	filtered, err := f.intake.List(ctx, f.admin, true, "", "withdrawn", "")
+	filtered, err := f.intake.List(ctx, f.admin, true, "", "withdrawn", "", "")
 	if err != nil || len(filtered.Items) != 33 {
 		t.Fatal("review state filter", err)
 	}
 	// #527: the staff customer profile lists one seller's submissions.
-	mine, err := f.intake.List(ctx, f.admin, true, "", "withdrawn", f.buyer.User.ID)
+	mine, err := f.intake.List(ctx, f.admin, true, "", "withdrawn", f.buyer.User.ID, "")
 	if err != nil || len(mine.Items) != 33 {
 		t.Fatal("customer filter", err)
 	}
-	if none, noneErr := f.intake.List(ctx, f.admin, true, "", "", uuid.NewString()); noneErr != nil || len(none.Items) != 0 {
+	if none, noneErr := f.intake.List(ctx, f.admin, true, "", "", uuid.NewString(), ""); noneErr != nil || len(none.Items) != 0 {
 		t.Fatal("another customer's submissions", noneErr)
 	}
 	for _, p := range []struct {
@@ -398,17 +417,29 @@ func TestSubmissionPinnedFormQuotaAndPagination(t *testing.T) {
 		if !p.admin {
 			principal = f.buyer
 		}
-		if _, err = f.intake.List(ctx, principal, p.admin, "", "", p.customer); !errors.Is(err, submissions.ErrInvalid) {
+		if _, err = f.intake.List(ctx, principal, p.admin, "", "", p.customer, ""); !errors.Is(err, submissions.ErrInvalid) {
 			t.Fatal("customer filter is staff-only and canonical", p.customer, err)
 		}
 	}
 	for _, cursor := range []string{"invalid", "%%%%"} {
-		if _, err = f.intake.List(ctx, f.buyer, false, cursor, "", ""); !errors.Is(err, submissions.ErrInvalid) {
+		if _, err = f.intake.List(ctx, f.buyer, false, cursor, "", "", ""); !errors.Is(err, submissions.ErrInvalid) {
 			t.Fatal("invalid cursor", err)
 		}
 	}
-	if _, err = f.intake.List(ctx, f.buyer, false, "", "paid", ""); !errors.Is(err, submissions.ErrInvalid) {
+	if _, err = f.intake.List(ctx, f.buyer, false, "", "paid", "", ""); !errors.Is(err, submissions.ErrInvalid) {
 		t.Fatal("unknown state", err)
+	}
+	for _, p := range []struct {
+		admin bool
+		stage string
+	}{{false, "paid"}, {true, "draft"}} {
+		principal := f.buyer
+		if p.admin {
+			principal = f.admin
+		}
+		if _, err = f.intake.List(ctx, principal, p.admin, "", "", "", p.stage); !errors.Is(err, submissions.ErrInvalid) {
+			t.Fatal("stage filter is known and for sellers only", p.stage, err)
+		}
 	}
 	events, err := f.intake.Events(ctx, f.buyer, v.Submission.ID, false, 1)
 	if err != nil || len(events) != 0 {

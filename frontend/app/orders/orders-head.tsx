@@ -11,9 +11,12 @@ import "./order-page.css";
 export function OrdersHead({
   title,
   lead,
+  action,
 }: {
   title: string;
   lead: ReactNode;
+  /** The page's one action, at the end of the header row. */
+  action?: ReactNode;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useOwnPageHeading(true, heading);
@@ -26,6 +29,7 @@ export function OrdersHead({
           </h1>
           <p className="op-lead">{lead}</p>
         </div>
+        {action && <div className="page-heading-actions">{action}</div>}
       </header>
       <OwnedHeaderNote />
     </>

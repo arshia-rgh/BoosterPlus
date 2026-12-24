@@ -63,7 +63,7 @@ func (s *Store) Create(ctx context.Context, p *identity.Principal, input CreateI
 			return e
 		}
 		now := s.now().UTC()
-		row, e := tx.AccountSubmission.Create().SetUserID(current.User.ID).SetGameID(release.GameID).SetGameName(release.Configuration.Name).SetSlug(release.Slug).SetTitle(input.Title).SetSnapshot(snapshot).SetAnswers(map[string]any{}).SetOwnershipNotes("").SetCurrentNote("Private draft; no commercial agreement has been offered.").SetRequestKey(input.RequestKey).SetRequestHash(digest).SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
+		row, e := tx.AccountSubmission.Create().SetUserID(current.User.ID).SetGameID(release.GameID).SetGameName(release.Configuration.Name).SetSlug(release.Slug).SetTitle(input.Title).SetSnapshot(snapshot).SetAnswers(map[string]any{}).SetOwnershipNotes("").SetOwnershipStatement(statementTransfer).SetCurrentNote("Private draft; no commercial agreement has been offered.").SetRequestKey(input.RequestKey).SetRequestHash(digest).SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
 		if e != nil {
 			return e
 		}
@@ -99,6 +99,15 @@ func (s *Store) Edit(ctx context.Context, p *identity.Principal, id string, inpu
 			return e
 		}
 		if row.Version != input.Version || !slices.Contains([]accountsubmission.State{accountsubmission.StateDraft, accountsubmission.StateNeedsInformation}, row.State) {
+			return ErrConflict
+		}
+		// A form opened before a release may show the other sentence; its tick must
+		// not be recorded as this one.
+		shown := input.OwnershipStatement
+		if shown == "" {
+			shown = statementAuthority
+		}
+		if input.OwnershipDeclared && shown != row.OwnershipStatement {
 			return ErrConflict
 		}
 		release, e := decode[catalog.Release](row.Snapshot)

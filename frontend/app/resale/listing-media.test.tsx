@@ -143,7 +143,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-it("orders pictures with Move up/Move down, keeps focus and removes without confirmation", async () => {
+it("orders pictures earlier and later, keeps focus and removes without confirmation", async () => {
   render(
     <Harness
       initial={{
@@ -158,43 +158,37 @@ it("orders pictures with Move up/Move down, keeps focus and removes without conf
     screen.getByText("Shown on the account page in this order."),
   ).toBeVisible();
   expect(
-    within(slot("Thumbnail")).getByAltText("Thumbnail preview"),
+    within(slot("Card picture")).getByAltText("Card picture preview"),
   ).toHaveAttribute("src", `/api/v1/admin/artwork/${uuid(1)}/card`);
   expect(
     within(slot("Picture 1")).getByAltText("Picture 1 preview"),
   ).toHaveAttribute("src", `/api/v1/admin/artwork/${uuid(2)}/wide`);
   expect(
-    screen.getByRole("button", { name: "Move picture 1 up" }),
+    screen.getByRole("button", { name: "Move picture 1 earlier" }),
   ).toBeDisabled();
   expect(
-    screen.getByRole("button", { name: "Move picture 3 down" }),
+    screen.getByRole("button", { name: "Move picture 3 later" }),
   ).toBeDisabled();
-  // R1-11: file actions (Replace, Remove) and order actions form two rows.
-  const rows = slot("Picture 2").querySelectorAll(".media-slot-actions");
-  expect(rows).toHaveLength(2);
-  expect(rows.item(0)).toHaveTextContent("ReplaceRemove");
-  expect(rows.item(1)).toHaveTextContent("Move upMove down");
   // R1-04: the video card is 16:9.
   expect(slot("Video")).toHaveAttribute("data-aspect", "16:9");
-  // Only one compact empty slot follows the ordered gallery.
-  expect(screen.getByLabelText("Picture 4: Add picture")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Move picture 1 down" }));
+  expect(screen.getByRole("button", { name: "Upload images" })).toBeEnabled();
+  fireEvent.click(screen.getByRole("button", { name: "Move picture 1 later" }));
   expect(latest.picture_ids).toEqual([uuid(3), uuid(2), uuid(4)]);
   await waitFor(() => {
     expect(
-      screen.getByRole("button", { name: "Move picture 2 down" }),
+      screen.getByRole("button", { name: "Move picture 2 later" }),
     ).toHaveFocus();
   });
-  fireEvent.click(
-    within(slot("Picture 3")).getByRole("button", { name: "Remove" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Remove picture 3" }));
   await waitFor(() => {
     expect(latest.picture_ids).toEqual([uuid(3), uuid(2)]);
   });
-  expect(screen.getByLabelText("Picture 3: Add picture")).toBeInTheDocument();
+  await waitFor(() => {
+    expect(screen.getByRole("button", { name: "Upload images" })).toHaveFocus();
+  });
 });
 
-it("binds an edited staff upload by artwork id and offers a fresh slot until four pictures", async () => {
+it("binds an uploaded picture by artwork id and takes no more than four", async () => {
   render(
     <Harness
       initial={{
@@ -204,10 +198,19 @@ it("binds an edited staff upload by artwork id and offers a fresh slot until fou
       }}
     />,
   );
-  await choose(screen.getByLabelText("Picture 4: Add picture"), png());
+  // Two files, one free place: the first is taken and the limit is named.
+  const chooser = document.querySelector<HTMLInputElement>(
+    'input[type="file"][multiple]',
+  );
+  if (!chooser) throw new Error("Missing the picture chooser");
+  await act(async () => {
+    fireEvent.change(chooser, { target: { files: [png(), png()] } });
+    await Promise.resolve();
+  });
   await waitFor(() => {
     expect(jobs.list).toHaveLength(1);
   });
+  expect(screen.getByText("Keep up to 4 pictures.")).toBeVisible();
   await act(async () => {
     jobs.list[0]?.emit({
       phase: "ready",
@@ -219,22 +222,25 @@ it("binds an edited staff upload by artwork id and offers a fresh slot until fou
   await waitFor(() => {
     expect(latest.picture_ids).toEqual([uuid(2), uuid(3), uuid(4), uuid(5)]);
   });
-  expect(screen.queryByLabelText(/: Add picture$/)).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Upload images" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
   expect(listingMediaIssues(latest)).toEqual([]);
 });
 
-it("requires a thumbnail when pictures are set and shows it on the Thumbnail slot", async () => {
+it("requires a card picture when pictures are set and shows it on its slot", async () => {
   render(<Harness initial={{ ...base, picture_ids: [uuid(2)] }} />);
   fireEvent.click(screen.getByRole("button", { name: "Check media" }));
   expect(
-    await within(slot("Thumbnail")).findByText("Add a thumbnail."),
+    await within(slot("Card picture")).findByText("Add a card picture."),
   ).toBeVisible();
-  expect(screen.getByLabelText("Thumbnail: Add picture")).toHaveAttribute(
+  expect(screen.getByLabelText("Card picture: Add picture")).toHaveAttribute(
     "aria-invalid",
     "true",
   );
   await waitFor(() => {
-    expect(screen.getByLabelText("Thumbnail: Add picture")).toHaveFocus();
+    expect(screen.getByLabelText("Card picture: Add picture")).toHaveFocus();
   });
 });
 
@@ -262,7 +268,7 @@ it("keeps earlier pictures with Remove only and replaces them once staff add lis
   );
   expect(latest.media_ids).toEqual([uuid(7), uuid(9)]);
   expect(latest.cover_media_id).toBe(uuid(7));
-  await choose(screen.getByLabelText("Thumbnail: Add picture"), png());
+  await choose(screen.getByLabelText("Card picture: Add picture"), png());
   // The preview is read before the upload job starts.
   await waitFor(() => {
     expect(jobs.list).toHaveLength(1);
@@ -330,14 +336,14 @@ it("shows seller originals for viewing and download only, with missing slots", a
   expect(within(panel).getAllByText("Not provided")).toHaveLength(2);
   // R1-08: the facts sit inside each card; read-only originals have no Ready chip.
   expect(
-    within(within(panel).getByRole("article", { name: "Profile" })).getByText(
-      "JPEG · 1.2 MB",
-    ),
+    within(
+      within(panel).getByRole("article", { name: "Profile screenshot" }),
+    ).getByText("JPEG · 1.2 MB"),
   ).toBeVisible();
   expect(within(panel).getByText("MP4 · 2:41")).toBeVisible();
   expect(within(panel).queryByText("Ready ✓")).toBeNull();
   expect(
-    within(panel).getByRole("button", { name: "Download Profile" }),
+    within(panel).getByRole("button", { name: "Download Profile screenshot" }),
   ).toBeVisible();
   // Replaced files: one closed, subordinate disclosure with compact rows.
   const replaced = within(panel)
@@ -350,7 +356,9 @@ it("shows seller originals for viewing and download only, with missing slots", a
   expect(within(panel).queryByText(/use/i)).toBeNull();
   await waitFor(() => {
     expect(
-      within(panel).getByAltText("Profile — seller picture"),
+      within(panel)
+        .getByRole("button", { name: "View Profile screenshot" })
+        .querySelector("img"),
     ).toHaveAttribute(
       "src",
       "/api/v1/admin/media/profile-1/content?signature=s",
@@ -363,9 +371,9 @@ it("shows seller originals for viewing and download only, with missing slots", a
   fireEvent.click(
     within(
       within(panel).getByRole("article", {
-        name: "Video of Elite and higher skins",
+        name: "Skins video",
       }),
-    ).getByRole("button", { name: "View Video of Elite and higher skins" }),
+    ).getByRole("button", { name: "View Skins video" }),
   );
   const viewer = await screen.findByRole("dialog", {
     name: "Seller originals",
@@ -373,7 +381,7 @@ it("shows seller originals for viewing and download only, with missing slots", a
   // Each View names its slot, like the submission panel.
   expect(
     within(panel).getByRole("button", {
-      name: "View Profile (replaced)",
+      name: "View Profile screenshot (replaced)",
       hidden: true,
     }),
   ).toBeInTheDocument();
@@ -421,8 +429,6 @@ it("warns when the listing video is not H.264", () => {
   );
   expect(screen.queryByText(/This video isn’t H\.264/)).not.toBeInTheDocument();
   expect(
-    screen.getByText(
-      /Plays in the account page viewer\. MP4 or MOV, up to 256 MB/,
-    ),
+    screen.getByText(/Plays on the account page\. MP4 or MOV, up to 256 MB/),
   ).toBeVisible();
 });

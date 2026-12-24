@@ -641,7 +641,6 @@
     "review": "Tinjau",
     "choose": "Pilih",
     "pay": "Bayar",
-    "goBack": "{{label}} (kembali)",
     "checkoutSteps": "Langkah checkout",
     "configureYourBoost": "Atur boost Anda"
   },

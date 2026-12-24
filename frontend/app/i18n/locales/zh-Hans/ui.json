@@ -257,7 +257,10 @@
     "administrator": "管理员",
     "owner": "所有者",
     "support": "客服",
-    "media": "媒体"
+    "media": "媒体",
+    "seller": "卖家",
+    "staff": "工作人员",
+    "system": "系统"
   },
   "unknown": "未知",
   "identityRef": {
@@ -318,5 +321,8 @@
     "reconnect": "重新连接",
     "trying": "正在尝试…",
     "dismiss": "隐藏"
+  },
+  "stepList": {
+    "goBack": "{{label}}（返回）"
   }
 }

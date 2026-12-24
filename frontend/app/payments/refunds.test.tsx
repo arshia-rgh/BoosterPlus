@@ -255,6 +255,35 @@ it("does not load staff refund tokens in the customer view", () => {
     screen.queryByRole("button", { name: "Credit customer wallet" }),
   ).not.toBeInTheDocument();
 });
+it("names a seller's own payout as its card does, and staff's as before", () => {
+  const record = {
+    ...transferRecord("wallet_credited"),
+    kind: "seller_payout",
+    currency: "USD",
+    network: "wallet",
+    amount: "180.00",
+  };
+  const show = (admin: boolean) =>
+    render(
+      <TransferRecord
+        record={record}
+        admin={admin}
+        owner={false}
+        reload={vi.fn()}
+        refreshing={false}
+      />,
+      { wrapper: MemoryRouter },
+    );
+  const own = show(false);
+  expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent(
+    "Seller proceeds · USD 180.00 · Your USD wallet",
+  );
+  own.unmount();
+  show(true);
+  expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent(
+    "Seller proceeds · 180.00 USD · PLAYORA wallet",
+  );
+});
 it("locks an uncertain refund proposal and retries its unchanged request", async () => {
   const reload = vi.fn();
   vi.mocked(useResource).mockReturnValue({

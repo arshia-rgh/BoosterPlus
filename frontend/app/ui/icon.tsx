@@ -59,6 +59,7 @@ export type IconName =
   | "tag"
   | "ticket"
   | "tray-arrow-down"
+  | "upload"
   | "user-circle"
   | "user-gear"
   | "user-square"

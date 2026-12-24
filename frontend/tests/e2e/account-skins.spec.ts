@@ -48,7 +48,6 @@ for (const width of [320, 390, 820, 1280, 1440])
       });
     });
     await page.goto(origin);
-    await page.getByText("Optional details", { exact: true }).click();
     await expect(
       page.getByRole("button", { name: "Add skin group" }),
     ).toBeVisible();
@@ -80,7 +79,7 @@ for (const width of [320, 390, 820, 1280, 1440])
     // The collection spans the form even before a group exists, so it does
     // not jump when the first group is added.
     const widths = await page
-      .locator(".seller-intake-fields")
+      .locator(".sell-fields")
       .filter({ has: page.locator(".cosmetic-collection") })
       .evaluate((grid) => {
         const field = grid.querySelector(".cosmetic-collection");

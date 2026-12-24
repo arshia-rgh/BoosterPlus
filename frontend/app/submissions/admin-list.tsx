@@ -1,24 +1,28 @@
 import { useI18n } from "../i18n/provider";
 import { useSearchParams } from "../portal-router";
-import { errorMessage } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { filterQuery } from "../ui/list-navigation";
-import { ListFilters } from "../ui/list-filters";
-import { ListPill, type ListTone } from "../ui/list-rows";
+import type { ListTone } from "../ui/list-rows";
+import { RegionError } from "../ui/feedback";
+import { Icon } from "../ui/icon";
+import { GameTag } from "../ui/primitives/surfaces";
+import { localDateTime } from "../ui/data-table";
 import {
-  DataTable,
-  SavedViews,
-  TablePagination,
-  localDateTime,
-  type Column,
-} from "../ui/data-table";
+  CardHead,
+  Pill,
+  StaffEmpty,
+  StaffFilters,
+  StaffPager,
+  ViewTabs,
+} from "../admin/staff-page";
+import { AccountCell, RefreshButton, useApprovedGames } from "./admin-rows";
 import { listingSchema, stateLabel, stateSchema } from "./model";
 
 type Row = ReturnType<typeof listingSchema.parse>["items"][number];
 /** Amber while PLAYORA staff must act (DESIGN §3.6). */
 export function submissionTone(state: Row["state"]): ListTone {
   if (state === "submitted") return "action";
-  if (state === "accepted") return "done";
+  if (state === "approved_pending_terms" || state === "accepted") return "done";
   if (state === "rejected" || state === "withdrawn") return "closed";
   return "working";
 }
@@ -29,7 +33,7 @@ const views = [
   { label: "All", state: "" },
 ] as const;
 
-/** Account sales queue, admin template A (04 §14.1). */
+/** Account sales queue (canvas AdmSubmissions). */
 export default function AdminSubmissionList() {
   const { t, locale } = useI18n("submissions");
   const [params, setParams] = useSearchParams();
@@ -48,169 +52,179 @@ export default function AdminSubmissionList() {
     `/admin/submissions?after=${encodeURIComponent(after)}&state=${encodeURIComponent(state)}${customer ? `&customer=${encodeURIComponent(customer)}` : ""}`,
     listingSchema,
   );
-  const listSearch = params.toString();
-  const record = (row: Row) =>
-    `/admin/submissions/${row.id}?section=${["draft", "needs_information"].includes(row.state) ? "details" : "overview"}`;
-  const columns: Column<Row>[] = [
-    {
-      key: "title",
-      header: t("adminList.account", { defaultValue: "Account" }),
-      cell: (row) => row.title,
-    },
-    {
-      key: "game",
-      header: t("adminList.game", { defaultValue: "Game" }),
-      cell: (row) => row.game,
-      sortValue: (row) => row.game,
-    },
-    {
-      key: "state",
-      header: t("adminList.status", { defaultValue: "Status" }),
-      cell: (row) => (
-        <ListPill tone={submissionTone(row.state)}>
-          {stateLabel(row.state, t)}
-        </ListPill>
-      ),
-      sortValue: (row) => stateLabel(row.state, t),
-    },
-    {
-      key: "updated",
-      header: t("adminList.updated", { defaultValue: "Updated" }),
-      cell: (row) => (
-        <time dateTime={row.updated_at}>
-          {localDateTime(row.updated_at, locale)}
-        </time>
-      ),
-      sortValue: (row) => row.updated_at,
-    },
+  const approved = useApprovedGames();
+  const returnState = { submissionListSearch: params.toString() };
+  const inState = (previous: URLSearchParams, next: string) => {
+    const query = filterQuery(previous, { state: next });
+    query.delete("offset");
+    query.delete("pages");
+    return query;
+  };
+  const heads = [
+    t("adminList.account", { defaultValue: "Account" }),
+    t("adminList.game", { defaultValue: "Game" }),
+    t("adminList.status", { defaultValue: "Status" }),
+    t("adminList.updated", { defaultValue: "Updated" }),
   ];
+  const widths = ["44", "18", "24", "14"];
+  const rows = resource.data?.items;
   return (
-    <section className="admin-submissions">
-      <h2>
-        {t("adminList.accountSalesQueue", {
-          defaultValue: "Account sales queue",
-        })}
-      </h2>
-      {/* ListFilters (§6.9): every status, beside the saved views;
-          submissions waiting for review are the default view. */}
-      <ListFilters
-        title={t("adminList.filterSubmissions", {
-          defaultValue: "Filter submissions",
-        })}
-        values={{ state }}
-        defaults={{ state: "submitted" }}
-        fields={[
-          {
-            key: "state",
-            label: t("adminList.submissionStatus", {
-              defaultValue: "Submission status",
+    <div className="staff-page">
+      <section
+        className="ui-card sales-queue"
+        data-wide-filter=""
+        aria-labelledby="account-sales-queue"
+      >
+        <CardHead
+          id="account-sales-queue"
+          title={t("adminList.accountSalesQueue", {
+            defaultValue: "Account sales queue",
+          })}
+        />
+        <ViewTabs
+          label={t("adminList.submissionViews", {
+            defaultValue: "Submission views",
+          })}
+          items={views.map((view) => ({
+            to: `/admin/submissions?${inState(params, view.state).toString()}`,
+            label: t(`adminList.view.${view.state || "all"}`, {
+              defaultValue: view.label,
             }),
-            options: [
-              [
-                "",
-                t("adminList.allStatuses", { defaultValue: "All statuses" }),
-              ],
-              ...stateSchema.options.map(
-                (value) => [value, stateLabel(value, t)] as const,
-              ),
-            ],
-          },
-        ]}
-        apply={(next) => {
-          setParams((previous) => {
-            const query = filterQuery(previous, { state: next.state ?? "" });
-            query.delete("offset");
-            query.delete("pages");
-            return query;
-          });
-        }}
-      />
-      <DataTable<Row>
-        id="admin-submissions"
-        label={t("adminList.accountSubmissions", {
-          defaultValue: "Account submissions",
-        })}
-        columns={columns}
-        rows={resource.data?.items ?? null}
-        loading={resource.loading}
-        error={resource.error ? errorMessage(resource.error, t, locale) : null}
-        onRetry={resource.reload}
-        rowKey={(row) => row.id}
-        rowName={(row) => row.title}
-        // R-091 (round 9, G4): below 1024 a card: the title link, the
-        // status pill, then the game and when it changed.
-        card={(row) => ({
-          badge: (
-            <ListPill tone={submissionTone(row.state)}>
-              {stateLabel(row.state, t)}
-            </ListPill>
-          ),
-          lines: [
-            <>
-              {row.game ? `${row.game} · ` : ""}
-              {t("adminList.updated", { defaultValue: "Updated" })}{" "}
-              <time dateTime={row.updated_at}>
-                {localDateTime(row.updated_at)}
-              </time>
-            </>,
-          ],
-        })}
-        rowLink={(row) => ({
-          to: record(row),
-          state: { submissionListSearch: listSearch },
-          label: row.title,
-        })}
-        toolbar={
-          <>
-            <SavedViews
-              label={t("adminList.submissionViews", {
-                defaultValue: "Submission views",
+            current: view.state === state,
+          }))}
+        />
+        <div className="sales-filters">
+          <div className="sales-filters-end">
+            <StaffFilters
+              label={t("adminList.filterSubmissions", {
+                defaultValue: "Filter submissions",
               })}
-              views={views.map((view) => {
-                const next = filterQuery(params, { state: view.state });
-                next.delete("offset");
-                next.delete("pages");
-                return {
-                  label: t(`adminList.view.${view.state || "all"}`, {
-                    defaultValue: view.label,
+              selects={[
+                {
+                  key: "state",
+                  label: t("adminList.submissionStatus", {
+                    defaultValue: "Submission status",
                   }),
-                  to: `/admin/submissions?${next.toString()}`,
-                  current: view.state === state,
-                };
-              })}
+                  value: state,
+                  options: [
+                    [
+                      "",
+                      t("adminList.allStatuses", {
+                        defaultValue: "All statuses",
+                      }),
+                    ],
+                    ...stateSchema.options.map(
+                      (value) => [value, stateLabel(value, t)] as const,
+                    ),
+                  ],
+                },
+              ]}
+              apply={(_, value) => {
+                setParams((previous) => inState(previous, value));
+              }}
             />
-            <button
-              type="button"
-              className="btn"
-              data-variant="secondary"
-              disabled={resource.loading}
-              onClick={resource.reload}
-            >
+            <RefreshButton loading={resource.loading} onClick={resource.reload}>
               {t("adminList.refreshSubmissions", {
                 defaultValue: "Refresh submissions",
               })}
-            </button>
+            </RefreshButton>
+          </div>
+        </div>
+        {resource.error ? (
+          <RegionError
+            error={resource.error}
+            message={t("adminList.couldNotLoad", {
+              defaultValue: "We couldn’t load the submissions.",
+            })}
+            retry={resource.reload}
+            busy={resource.loading}
+          />
+        ) : !rows ? (
+          <p className="staff-panel-line sales-loading" role="status">
+            <Icon name="hourglass-medium" />
+            <span>
+              {t("adminList.loadingSubmissions", {
+                defaultValue: "Loading submissions…",
+              })}
+            </span>
+          </p>
+        ) : (
+          <>
+            {!rows.length ? (
+              <StaffEmpty
+                icon="tag"
+                title={t("adminList.noSubmissionsInThisView", {
+                  defaultValue: "No submissions in this view",
+                })}
+              >
+                {t("adminList.chooseAnotherViewToSeeOtherAccount", {
+                  defaultValue:
+                    "Choose another view to see other account sales.",
+                })}
+              </StaffEmpty>
+            ) : (
+              <div className="staff-table-wrap">
+                <table className="staff-t">
+                  <caption>
+                    {t("adminList.accountSubmissions", {
+                      defaultValue: "Account submissions",
+                    })}
+                  </caption>
+                  <thead>
+                    <tr>
+                      {heads.map((head, index) => (
+                        <th key={head} scope="col" data-w={widths.at(index)}>
+                          {head}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((row) => (
+                      <tr key={row.id}>
+                        <td data-label={heads[0]}>
+                          <AccountCell
+                            slug={row.slug}
+                            approved={approved.has(row.slug)}
+                            title={row.title}
+                            reference={row.id}
+                            to={`/admin/submissions/${row.id}?section=${["draft", "needs_information"].includes(row.state) ? "details" : "overview"}`}
+                            state={returnState}
+                          />
+                        </td>
+                        <td data-label={heads[1]}>
+                          <GameTag game={row.slug}>{row.game}</GameTag>
+                        </td>
+                        <td data-label={heads[2]}>
+                          <Pill tone={submissionTone(row.state)}>
+                            {stateLabel(row.state, t)}
+                          </Pill>
+                        </td>
+                        <td data-label={heads[3]}>
+                          <time
+                            className="staff-small staff-subtle staff-num sales-updated"
+                            dateTime={row.updated_at}
+                          >
+                            {localDateTime(row.updated_at, locale)}
+                          </time>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <StaffPager
+              label={t("adminList.submissionPages", {
+                defaultValue: "Submission pages",
+              })}
+              count={rows.length}
+              next={resource.data?.next ?? ""}
+              nextLabel={t("ui:dataTable.next", { defaultValue: "Next" })}
+            />
           </>
-        }
-        empty={{
-          title: t("adminList.noSubmissionsInThisView", {
-            defaultValue: "No submissions in this view",
-          }),
-          description: t("adminList.chooseAnotherViewToSeeOtherAccount", {
-            defaultValue: "Choose another view to see other account sales.",
-          }),
-        }}
-      />
-      {resource.data && (
-        <TablePagination
-          count={resource.data.items.length}
-          next={resource.data.next}
-          noun={["submission", "submissions"]}
-          label={t("adminList.submissionPages", {
-            defaultValue: "Submission pages",
-          })}
-        />
-      )}
-    </section>
+        )}
+      </section>
+    </div>
   );
 }

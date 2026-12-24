@@ -12,18 +12,29 @@ import {
 } from "../discounts/discount-row";
 import {
   ListingReadiness,
+  publicationTodo,
+} from "../submissions/admin-readiness";
+import { consentMissing } from "../orders/consent-issue";
+import {
   useSellingProgress,
   type ReadinessResource,
 } from "../submissions/selling-progress";
 import { Loading } from "../ui/loading";
 import { AgreementTemplate } from "./agreement-template";
 import { BuyerPriceInput } from "./commission-fields";
-import { FieldValidation, ValidationSummary } from "../ui/form-validation";
+import { FieldValidation } from "../ui/form-validation";
 import { useActionValidation } from "../ui/action-validation";
 import { productIssues } from "./validation";
 import { listingSkinCollection } from "./account-summary";
 import SummaryFields from "./summary-fields";
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import {
   Link,
   useBlocker,
@@ -33,29 +44,48 @@ import {
   type Location,
 } from "../portal-router";
 import {
-  Action,
   Check,
   ErrorNotice,
+  Issues,
   NumberInput,
-  Select,
   Text,
 } from "../catalog/controls";
-import { relatedRecord } from "../payments/finance-context";
 import { AuthorizedIdentity } from "../identity/frame";
 import { sessionEventMatches } from "../identity/portal";
 import { denied } from "../support/chat-state";
-import { RecordShell } from "../ui/record-shell";
-import "../orders/admin-workspace.css";
-import { StatusBadge } from "../ui/primitives";
-import { DataTable, TablePagination, type Column } from "../ui/data-table";
+import "../catalog/form-rhythm.css";
+import { Note } from "../ui/note";
+import { Button } from "../ui/primitives";
+import { tabRow } from "../ui/primitives/tabs";
+import { sectionLocation } from "../ui/record-section";
+import { separator } from "../ui/separators";
+import { financeViewLabel, financeViewPath } from "../payments/finance-views";
+import { RegionError } from "../ui/feedback";
+import { Icon } from "../ui/icon";
+import type { ListTone } from "../ui/list-rows";
+import { SegmentedControl } from "../ui/primitives/segmented-control";
+import { GameThumbnail } from "../catalog/game-thumbnail";
+import { GameTag } from "../ui/primitives/surfaces";
+import {
+  CardHead,
+  PageActions,
+  Pill,
+  StaffFilters,
+  StaffPager,
+} from "../admin/staff-page";
+import {
+  AccountCell,
+  RefreshButton,
+  useApprovedGames,
+} from "../submissions/admin-rows";
 import {
   CreatePlayoraListing,
-  OwnershipChip,
-  OwnershipPanel,
+  ownershipLabel,
+  useEditable,
   saleOutcome,
   sourceLabel,
 } from "./ownership";
-import { errorMessage, post } from "../identity/api";
+import { post } from "../identity/api";
 import ListingPreview from "./listing-preview";
 import { useResource } from "../orders/resource";
 import { submissionSchema } from "../submissions/model";
@@ -63,7 +93,6 @@ import { z } from "../validation";
 import { slotMediaSchema } from "../media/video-model";
 import { useMediaActivity } from "../media/slot";
 import { ListingMediaEditor } from "./listing-media";
-import { tabRow } from "../ui/primitives/tabs";
 import {
   inventorySchema,
   listingSchema,
@@ -76,17 +105,18 @@ const sellerSubmissionSchema = submissionSchema.extend({
   media: z.array(slotMediaSchema).default([]),
 });
 type SellerSubmission = z.infer<typeof sellerSubmissionSchema>;
-const textFields = [
-  ["title", "Public account title"],
-  ["description", "Public account description"],
-  ["region", "Public region"],
-  ["rank", "Public rank"],
-  ["sale_terms", "Buyer sale terms"],
-  ["transfer_requirements", "Buyer transfer requirements"],
-  ["dispute_terms", "Buyer dispute terms"],
-  ["acknowledgement_terms", "Buyer acknowledgement terms"],
-] as const;
-function productText(product: Product, key: (typeof textFields)[number][0]) {
+const textFields = {
+  title: "Public account title",
+  description: "Public account description",
+  region: "Public region",
+  rank: "Public rank",
+  sale_terms: "Buyer sale terms",
+  transfer_requirements: "Buyer transfer requirements",
+  dispute_terms: "Buyer dispute terms",
+  acknowledgement_terms: "Buyer acknowledgement terms",
+};
+type TextField = keyof typeof textFields;
+function productText(product: Product, key: TextField) {
   switch (key) {
     case "title":
       return product.title;
@@ -109,7 +139,6 @@ function productText(product: Product, key: (typeof textFields)[number][0]) {
 type EditorProps = {
   row: Listing;
   changed: () => void;
-  back: string;
   loading: boolean;
   suspended: boolean;
 };
@@ -141,9 +170,8 @@ function PlayoraEditor(props: EditorProps) {
   return <Editor {...props} submission={null} progress={progress} />;
 }
 function Editor({
-  row,
+  row: read,
   changed,
-  back,
   loading,
   suspended,
   submission,
@@ -152,7 +180,12 @@ function Editor({
   submission: ReturnType<typeof useResource<SellerSubmission>> | null;
   progress: ReadinessResource;
 }) {
-  const { t } = useI18n("resale");
+  const { t, formatMinor } = useI18n("resale");
+  // This editor's own last answer, until the page has read it again.
+  const [answer, setAnswer] = useState<Listing | null>(null);
+  const row = answer && answer.version > read.version ? answer : read;
+  const approved = useApprovedGames();
+  const gameField = useId();
   const owned = row.origin === "playora",
     playoraOwned = row.ownership === "playora";
   const [product, setProduct] = useState(row.draft),
@@ -163,11 +196,16 @@ function Editor({
     [error, setError] = useState<unknown>(null),
     [busy, setBusy] = useState(false),
     [action, setAction] = useState(""),
-    [published, setPublished] = useState(false);
-  const publishedNotice = useRef<HTMLParagraphElement>(null);
+    // Publish was pressed with items still open.
+    [asked, setAsked] = useState(false);
+  const checklist = useRef<HTMLElement>(null);
+  const previewButton = useRef<HTMLButtonElement>(null);
+  // Publishing and pausing take their own buttons away: the result has focus.
+  const result = useRef<HTMLDivElement>(null);
+  const [done, setDone] = useState(0);
   useEffect(() => {
-    if (published) publishedNotice.current?.focus();
-  }, [published]);
+    if (done) result.current?.focus();
+  }, [done]);
   const [params, setParams] = useSearchParams();
   const location: Location<unknown> = useLocation();
   const validation = useActionValidation((target) => {
@@ -188,7 +226,17 @@ function Editor({
     }
   });
   const lock = useRef(false);
-  const leavePrompt = useRef<HTMLElement>(null);
+  // "Continue to …" goes to the next section's tab, back at the top.
+  const editor = useRef<HTMLElement>(null);
+  const continued = useRef(false);
+  useEffect(() => {
+    if (!continued.current) return;
+    continued.current = false;
+    editor.current
+      ?.querySelector<HTMLElement>('.staff-tab[aria-current="page"]')
+      ?.focus();
+  }, [params]);
+  const leavePrompt = useRef<HTMLDivElement>(null);
   // Listing media uploads keep running across sections; leaving stops them.
   const media = useMediaActivity({ guardUnload: true });
   const blocker = useBlocker(
@@ -219,6 +267,7 @@ function Editor({
     setDirty(false);
     setReviewed(false);
     setPreview(false);
+    setAsked(false);
     setError(null);
     validation.clear();
   }
@@ -273,7 +322,6 @@ function Editor({
     setBusy(true);
     setAction(action);
     setError(null);
-    const first = row.release_id === "";
     try {
       const saved = await post(
         `/admin/account-listings/${row.id}/${action}`,
@@ -284,8 +332,11 @@ function Editor({
         },
         listingSchema,
       );
-      reset(saved);
-      setPublished(action === "publish" && first);
+      setAnswer(saved);
+      // Pausing changes nothing in the draft: unsaved edits stay.
+      if (action === "withdraw") setBaseVersion(saved.version);
+      else reset(saved);
+      if (action !== "save") setDone((count) => count + 1);
       changed();
       progress.reload();
     } catch (cause) {
@@ -297,471 +348,453 @@ function Editor({
       setAction("");
     }
   }
+  const live = row.state === "published",
+    // Buyers already see exactly this draft.
+    settled = live && !dirty && !row.unpublished_changes;
+  const todo = publicationTodo({
+    blockers: progress.data?.blockers ?? [],
+    issues: productIssues(listingProduct, true, localizedText),
+    dirty,
+    preview,
+  });
+  function publish() {
+    if (todo.length) {
+      setAsked(true);
+      checklist.current?.focus();
+      return;
+    }
+    if (
+      !reviewed &&
+      !validation.check([
+        { path: "public_reviewed", message: consentMissing() },
+      ])
+    )
+      return;
+    void act("publish");
+  }
+  const text = (key: TextField, multiline = false) => (
+    <Text
+      name={`product.${key}`}
+      // eslint-disable-next-line security/detect-object-injection -- key is the closed TextField union.
+      label={t(`inventoryFields.${key}`, { defaultValue: textFields[key] })}
+      dir="auto"
+      value={productText(product, key)}
+      change={(value) => {
+        edit(key, value);
+      }}
+      multiline={multiline}
+    />
+  );
+  const locked = ["reserved", "sold"].includes(row.state);
+  const frozen = busy || loading || suspended || stale || locked;
+  const sections = [
+    {
+      id: "details",
+      label: t("inventory.listingDetails", { defaultValue: "Listing details" }),
+    },
+    {
+      id: "images",
+      label: t("inventory.listingMedia", { defaultValue: "Listing media" }),
+    },
+    {
+      id: "terms",
+      label: t("inventory.buyerTerms", { defaultValue: "Buyer terms" }),
+    },
+    {
+      id: "publication",
+      label: t("inventory.previewPublication", {
+        defaultValue: "Preview & publication",
+      }),
+    },
+  ];
+  const requested = params.get("section");
+  const section =
+    sections.find((item) => item.id === requested)?.id ?? "details";
   return (
     <FieldValidation value={validation.validation}>
-      <div className="admin-order-workspace ownership-record">
+      <div className="staff-page ownership-record">
+        <EditorActions
+          loading={loading}
+          refresh={changed}
+          saving={busy && action === "save"}
+          disabled={!dirty || (frozen && action !== "save")}
+          save={() => void act("save")}
+        />
         {blocker.state === "blocked" && (
-          <section
-            ref={leavePrompt}
-            tabIndex={-1}
-            role="alert"
-            aria-label={t("inventory.unsavedListingChanges", {
-              defaultValue: "Unsaved listing changes",
-            })}
-          >
-            <h2>
-              {t("inventory.keepYourListingDraft", {
+          <div ref={leavePrompt} tabIndex={-1}>
+            <Note
+              tone="warning"
+              urgent
+              title={t("inventory.keepYourListingDraft", {
                 defaultValue: "Keep your listing draft?",
               })}
-            </h2>
-            <p>
+              action={
+                <>
+                  <Button
+                    variant="secondary"
+                    data-size="sm"
+                    onClick={() => {
+                      blocker.reset();
+                    }}
+                  >
+                    {t("inventory.stayWithThisDraft", {
+                      defaultValue: "Stay with this draft",
+                    })}
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    data-size="sm"
+                    disabled={busy}
+                    onClick={() => {
+                      blocker.proceed();
+                    }}
+                  >
+                    {t("inventory.discardDraftAndLeave", {
+                      defaultValue: "Discard draft and leave",
+                    })}
+                  </Button>
+                </>
+              }
+            >
               {t("inventory.leavingThisAccountListingDiscardsUnsavedEdits", {
                 defaultValue:
                   "Leaving this account listing discards unsaved edits. Local listing sections preserve your draft.",
               })}
-            </p>
-            <Action
-              onClick={() => {
-                blocker.reset();
-              }}
-            >
-              {t("inventory.stayWithThisDraft", {
-                defaultValue: "Stay with this draft",
-              })}
-            </Action>
-            <Action
-              variant="destructive"
-              disabled={busy}
-              onClick={() => {
-                blocker.proceed();
-              }}
-            >
-              {t("inventory.discardDraftAndLeave", {
-                defaultValue: "Discard draft and leave",
-              })}
-            </Action>
-          </section>
+            </Note>
+          </div>
         )}
-        <RecordShell
-          id={row.id}
-          title={t("inventory.accountListing", {
-            defaultValue: "Account listing",
-          })}
-          compactReference
-          workspace="Admin workspace"
-          stickyStatus={statusLabel(row.state, t)}
-          back={{
-            to: back,
-            state: location.state,
-            label:
-              !owned && back.startsWith("/admin/submissions/")
-                ? t("inventory.accountSale", { defaultValue: "Account sale" })
-                : t("inventory.accountInventory", {
-                    defaultValue: "Account inventory",
-                  }),
-          }}
-          sections={[
-            {
-              id: "details",
-              label: t("inventory.listingDetails", {
-                defaultValue: "Listing details",
-              }),
-            },
-            {
-              id: "images",
-              label: t("inventory.listingMedia", {
-                defaultValue: "Listing media",
-              }),
-            },
-            {
-              id: "terms",
-              label: t("inventory.buyerTerms", { defaultValue: "Buyer terms" }),
-            },
-            {
-              id: "publication",
-              label: t("inventory.previewPublication", {
-                defaultValue: "Preview & publication",
-              }),
-            },
-          ]}
-          status={
-            <>
-              <strong>
-                {row.draft.title ||
-                  t("inventory.untitledAccount", {
-                    defaultValue: "Untitled account",
-                  })}
-              </strong>
-              <span>{row.game}</span>
-              <OwnershipChip row={row} />
-              <StatusBadge tone={statusTone(row.state)}>
-                {statusLabel(row.state, t)}
-              </StatusBadge>
-              <Action variant="secondary" disabled={loading} onClick={changed}>
-                {t("inventory.refreshInventoryItem", {
-                  defaultValue: "Refresh inventory item",
-                })}
-              </Action>
-            </>
-          }
-        >
-          {(section) => (
-            <>
-              <OwnershipPanel row={row} />
-              {!owned && (
-                <Link
-                  to={`/admin/submissions/${row.submission_id}?section=agreement`}
-                  state={{
-                    inventorySearch:
-                      typeof location.state === "object" &&
-                      location.state !== null &&
-                      "inventorySearch" in location.state &&
-                      typeof location.state.inventorySearch === "string"
-                        ? location.state.inventorySearch.slice(0, 2048)
-                        : undefined,
-                    inventoryID: row.id,
-                    inventorySection:
-                      new URLSearchParams(location.search).get("section") ??
-                      "details",
-                  }}
-                >
-                  {t("inventory.sellerAgreementAndSaleProgress", {
-                    defaultValue: "Seller agreement and sale progress",
-                  })}
-                </Link>
-              )}
-              <ErrorNotice error={error} hideIssues />
-              <ValidationSummary
-                issues={validation.validation.issues}
-                fields={validation.validation.fields}
-              />
-              {stale && dirty && (
-                <section role="alert">
-                  <p>
-                    {t("inventory.thisListingChangedYourDraftIsRetained", {
-                      defaultValue:
-                        "This listing changed. Your draft is retained, but you must load the current version before saving or publishing.",
-                    })}
-                  </p>
-                  <Action
-                    onClick={() => {
-                      reset(row);
-                    }}
-                  >
-                    {t("inventory.discardDraftAndLoadCurrentListing", {
-                      defaultValue: "Discard draft and load current listing",
-                    })}
-                  </Action>
-                </section>
-              )}
-              <fieldset
-                className="account-listing-editor"
-                disabled={
-                  busy ||
-                  loading ||
-                  suspended ||
-                  stale ||
-                  ["reserved", "sold"].includes(row.state)
-                }
+        {locked && (
+          <Note tone="warning">
+            {t("inventory.reservedOrPaidInventoryIsLockedHandle", {
+              defaultValue:
+                "Reserved or paid inventory is locked. Handle payment or delivery issues through the buyer order and its service case.",
+            })}
+          </Note>
+        )}
+        <SaleFacts row={row} />
+        <ErrorNotice error={error} hideIssues />
+        <Issues
+          // The missing tick is named on its own box (DESIGN §6.9).
+          issues={validation.validation.issues.filter(
+            (issue) => issue.path !== "public_reviewed",
+          )}
+        />
+        {stale && dirty && (
+          <Note
+            tone="warning"
+            action={
+              <Button
+                variant="secondary"
+                data-size="sm"
+                onClick={() => {
+                  reset(row);
+                }}
               >
-                <legend>
-                  {t("inventory.accountListingEditor", {
-                    defaultValue: "Account listing editor",
+                {t("inventory.discardDraftAndLoadCurrentListing", {
+                  defaultValue: "Discard draft and load current listing",
+                })}
+              </Button>
+            }
+          >
+            {t("inventory.thisListingChangedYourDraftIsRetained", {
+              defaultValue:
+                "This listing changed. Your draft is retained, but you must load the current version before saving or publishing.",
+            })}
+          </Note>
+        )}
+        <section
+          ref={editor}
+          className="ui-card"
+          data-editor-region
+          aria-label={t("inventory.accountListingEditor", {
+            defaultValue: "Account listing editor",
+          })}
+        >
+          <nav
+            ref={tabRow}
+            className="staff-tabs"
+            aria-label={t("inventory.accountListingEditor", {
+              defaultValue: "Account listing editor",
+            })}
+          >
+            {sections.map((item) => (
+              <Link
+                key={item.id}
+                className="staff-tab"
+                to={sectionLocation(
+                  location.pathname,
+                  location.search,
+                  item.id,
+                )}
+                state={location.state}
+                preventScrollReset
+                aria-current={item.id === section ? "page" : undefined}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+          <fieldset
+            className="listing-form"
+            disabled={frozen}
+            // Hidden, not removed: uploads keep running across sections.
+            hidden={section === "publication"}
+          >
+            <div
+              hidden={section !== "details"}
+              className="listing-form"
+              data-editor-section="details"
+            >
+              <div className="listing-pair">
+                {text("title")}
+                <div className="catalog-label">
+                  <label htmlFor={gameField}>
+                    {t("inventory.game", { defaultValue: "Game" })}
+                  </label>
+                  <input id={gameField} type="text" value={row.game} disabled />
+                </div>
+              </div>
+              <div className="listing-pair">
+                {text("region")}
+                {text("rank")}
+              </div>
+              {text("description", true)}
+              <h3 className="staff-h4 listing-part">
+                {t("inventory.price", { defaultValue: "Price" })}
+              </h3>
+              {!product.commission && product.amount_minor !== "" && (
+                <p className="staff-small staff-muted">
+                  {t("inventory.thisSavedListingUsesItsEarlierPrice", {
+                    defaultValue:
+                      "This saved listing uses its earlier price. Enter an explicit base below to apply the new 5% buyer commission on its next release. Existing orders keep their agreed total.",
                   })}
-                </legend>
-                <div
-                  hidden={section !== "details"}
-                  data-editor-section="details"
-                >
-                  {!product.commission && product.amount_minor !== "" && (
-                    <p>
-                      {t("inventory.thisSavedListingUsesItsEarlierPrice", {
-                        defaultValue:
-                          "This saved listing uses its earlier price. Enter an explicit base below to apply the new 5% buyer commission on its next release. Existing orders keep their agreed total.",
-                      })}
-                    </p>
-                  )}
-                  <BuyerPriceInput
-                    key={baseVersion}
-                    consignment={row.origin === "consignment"}
-                    price={product.commission}
-                    change={(commission) => {
-                      setProduct((p) => ({
-                        ...p,
-                        commission,
-                        currency: "USD",
-                        amount_minor: commission.total_minor,
-                      }));
-                      setDirty(true);
-                      setReviewed(false);
-                      setPreview(false);
-                    }}
-                  />
-                  {playoraOwned ? (
-                    <DiscountRow
-                      kind="account_listing"
-                      itemRef={row.id}
-                      label={t("inventory.theListing", {
-                        defaultValue: "the listing",
-                      })}
-                    />
-                  ) : (
-                    <SellerRequestBanner listingId={row.id} />
-                  )}
-                </div>
-                {textFields.map(([key, label]) => (
-                  <div
-                    key={key}
-                    data-editor-section={
-                      [
-                        "title",
-                        "description",
-                        "region",
-                        "rank",
-                        "currency",
-                        "amount_minor",
-                      ].includes(key)
-                        ? "details"
-                        : "terms"
-                    }
-                    hidden={
-                      section !==
-                      ([
-                        "title",
-                        "description",
-                        "region",
-                        "rank",
-                        "currency",
-                        "amount_minor",
-                      ].includes(key)
-                        ? "details"
-                        : "terms")
-                    }
-                  >
-                    <Text
-                      name={`product.${key}`}
-                      label={t(`inventoryFields.${key}`, {
-                        defaultValue: label,
-                      })}
-                      value={productText(product, key)}
-                      change={(v) => {
-                        edit(key, v);
-                      }}
-                      multiline={[
-                        "description",
-                        "sale_terms",
-                        "transfer_requirements",
-                        "dispute_terms",
-                        "acknowledgement_terms",
-                      ].includes(key)}
-                    />
-                  </div>
-                ))}
-                <div
-                  hidden={section !== "details"}
-                  data-editor-section="details"
-                >
-                  <SummaryFields
-                    staff={owned}
-                    product={product}
-                    submission={submission?.data ?? undefined}
-                    change={(next) => {
-                      setProduct(next);
-                      setDirty(true);
-                      setReviewed(false);
-                      setPreview(false);
-                    }}
-                  />
-                </div>
-                <div hidden={section !== "terms"} data-editor-section="terms">
-                  <AgreementTemplate
-                    label={t("inventory.replaceWithApprovedBuyerTerms", {
-                      defaultValue: "Replace with approved buyer terms",
+                </p>
+              )}
+              <BuyerPriceInput
+                key={baseVersion}
+                consignment={row.origin === "consignment"}
+                price={product.commission}
+                change={(commission) => {
+                  setProduct((p) => ({
+                    ...p,
+                    commission,
+                    currency: "USD",
+                    amount_minor: commission.total_minor,
+                  }));
+                  setDirty(true);
+                  setReviewed(false);
+                  setPreview(false);
+                }}
+              />
+              {playoraOwned ? (
+                <DiscountRow
+                  kind="account_listing"
+                  itemRef={row.id}
+                  label={t("inventory.theListing", {
+                    defaultValue: "the listing",
+                  })}
+                />
+              ) : (
+                <SellerRequestBanner listingId={row.id} />
+              )}
+              <SummaryFields
+                product={product}
+                submission={submission?.data ?? undefined}
+                change={(next) => {
+                  setProduct(next);
+                  setReviewed(false);
+                  setPreview(false);
+                  setDirty(true);
+                }}
+              />
+              <Characteristics
+                items={product.attributes}
+                change={(items) => {
+                  edit("attributes", items);
+                }}
+              />
+            </div>
+            <div hidden={section !== "images"} data-editor-section="images">
+              <ListingMediaEditor
+                listingId={row.id}
+                product={product}
+                update={updateMedia}
+                video={row.video}
+                owned={owned}
+                visible={section === "images"}
+                report={media.report}
+                uploading={media.busy}
+                seller={
+                  submission
+                    ? {
+                        media: submission.data?.media ?? [],
+                        error: submission.error,
+                        reload: submission.reload,
+                      }
+                    : undefined
+                }
+              />
+            </div>
+            <div
+              hidden={section !== "terms"}
+              className="listing-form"
+              data-editor-section="terms"
+            >
+              <div className="listing-hours">
+                <NumberInput
+                  name="product.dispute_hours"
+                  label={t("inventory.initialBuyerInspectionHours", {
+                    defaultValue: "Initial buyer inspection hours",
+                  })}
+                  value={product.dispute_hours}
+                  change={(v) => {
+                    edit("dispute_hours", v);
+                  }}
+                />
+                <NumberInput
+                  name="product.delivery_min_hours"
+                  label={t("inventory.earliestDeliveryHours", {
+                    defaultValue: "Earliest delivery hours",
+                  })}
+                  value={product.delivery_min_hours}
+                  change={(v) => {
+                    edit("delivery_min_hours", v);
+                  }}
+                />
+                <NumberInput
+                  name="product.delivery_max_hours"
+                  label={t("inventory.latestDeliveryHours", {
+                    defaultValue: "Latest delivery hours",
+                  })}
+                  value={product.delivery_max_hours}
+                  change={(v) => {
+                    edit("delivery_max_hours", v);
+                  }}
+                />
+              </div>
+              <AgreementTemplate
+                label={t("inventory.replaceWithApprovedBuyerTerms", {
+                  defaultValue: "Replace with approved buyer terms",
+                })}
+                apply={(defaults) => {
+                  setProduct((p) => ({
+                    ...p,
+                    sale_terms: defaults.buyer.sale_terms,
+                    transfer_requirements: defaults.buyer.transfer_requirements,
+                    dispute_terms: defaults.buyer.dispute_terms,
+                    acknowledgement_terms: defaults.buyer.acknowledgement_terms,
+                    dispute_hours: 168,
+                  }));
+                  setDirty(true);
+                  setReviewed(false);
+                  setPreview(false);
+                }}
+              />
+              {text("sale_terms", true)}
+              {text("transfer_requirements", true)}
+              {text("dispute_terms", true)}
+              {text("acknowledgement_terms", true)}
+            </div>
+            {dirty && (
+              <p role="status" className="staff-small staff-muted">
+                {t("inventory.youHaveUnsavedChangesSaveThemBefore", {
+                  defaultValue:
+                    "You have unsaved changes. Save them before publication.",
+                })}
+              </p>
+            )}
+            <Link
+              className="btn"
+              data-variant="primary"
+              to={sectionLocation(
+                location.pathname,
+                location.search,
+                section === "details"
+                  ? "images"
+                  : section === "images"
+                    ? "terms"
+                    : "publication",
+              )}
+              state={location.state}
+              preventScrollReset
+              onClick={() => {
+                continued.current = true;
+              }}
+            >
+              {section === "details"
+                ? t("inventory.continueMedia", {
+                    defaultValue: "Continue to listing media",
+                  })
+                : section === "images"
+                  ? t("inventory.continueTerms", {
+                      defaultValue: "Continue to buyer terms",
+                    })
+                  : t("inventory.continuePublication", {
+                      defaultValue: "Continue to preview & publication",
                     })}
-                    apply={(defaults) => {
-                      setProduct((p) => ({
-                        ...p,
-                        sale_terms: defaults.buyer.sale_terms,
-                        transfer_requirements:
-                          defaults.buyer.transfer_requirements,
-                        dispute_terms: defaults.buyer.dispute_terms,
-                        acknowledgement_terms:
-                          defaults.buyer.acknowledgement_terms,
-                        dispute_hours: 168,
-                      }));
-                      setDirty(true);
-                      setReviewed(false);
-                      setPreview(false);
-                    }}
-                  />
-                  <NumberInput
-                    name="product.dispute_hours"
-                    label={t("inventory.initialBuyerInspectionHours", {
-                      defaultValue: "Initial buyer inspection hours",
-                    })}
-                    value={product.dispute_hours}
-                    change={(v) => {
-                      edit("dispute_hours", v);
-                    }}
-                  />
-                  <NumberInput
-                    name="product.delivery_min_hours"
-                    label={t("inventory.earliestDeliveryHours", {
-                      defaultValue: "Earliest delivery hours",
-                    })}
-                    value={product.delivery_min_hours}
-                    change={(v) => {
-                      edit("delivery_min_hours", v);
-                    }}
-                  />
-                  <NumberInput
-                    name="product.delivery_max_hours"
-                    label={t("inventory.latestDeliveryHours", {
-                      defaultValue: "Latest delivery hours",
-                    })}
-                    value={product.delivery_max_hours}
-                    change={(v) => {
-                      edit("delivery_max_hours", v);
-                    }}
-                  />
-                </div>
-                <div
-                  hidden={section !== "details"}
-                  data-editor-section="details"
-                >
-                  <h2 className="section-heading">
-                    {t("inventory.publicAccountCharacteristics", {
-                      defaultValue: "Public account characteristics",
-                    })}
-                  </h2>
-                  {product.attributes.map((item, index) => (
-                    <fieldset key={index}>
-                      <legend>
-                        {t("inventory.characteristic", {
-                          defaultValue: "Characteristic {{value}}",
-                          value: index + 1,
-                        })}
-                      </legend>
-                      <Text
-                        name={`product.attributes.${String(index)}.label`}
-                        label={t("inventory.characteristicName", {
-                          defaultValue: "Characteristic {{value}} name",
-                          value: String(index + 1),
-                        })}
-                        value={item.label}
-                        change={(v) => {
-                          edit(
-                            "attributes",
-                            product.attributes.map((a, i) =>
-                              i === index ? { ...a, label: v } : a,
-                            ),
-                          );
-                        }}
-                      />
-                      <Text
-                        name={`product.attributes.${String(index)}.value`}
-                        label={t("inventory.characteristicValue", {
-                          defaultValue: "Characteristic {{value}} value",
-                          value: String(index + 1),
-                        })}
-                        value={item.value}
-                        change={(v) => {
-                          edit(
-                            "attributes",
-                            product.attributes.map((a, i) =>
-                              i === index ? { ...a, value: v } : a,
-                            ),
-                          );
-                        }}
-                      />
-                      <Action
-                        // Round 14 (S3): removing is not a primary; a row
-                        // removal is a quiet secondary (#695).
-                        variant="secondary"
-                        onClick={() => {
-                          edit(
-                            "attributes",
-                            product.attributes.filter((_, i) => i !== index),
-                          );
-                        }}
-                      >
-                        {t("inventory.removeCharacteristic", {
-                          defaultValue: "Remove characteristic {{value}}",
-                          value: index + 1,
-                        })}
-                      </Action>
-                    </fieldset>
-                  ))}
-                  <Action
-                    variant="secondary"
-                    disabled={product.attributes.length >= 30}
-                    onClick={() => {
-                      edit("attributes", [
-                        ...product.attributes,
-                        { label: "", value: "" },
-                      ]);
-                    }}
-                  >
-                    {t("inventory.addAccountCharacteristic", {
-                      defaultValue: "Add account characteristic",
-                    })}
-                  </Action>
-                </div>
-                <div hidden={section !== "images"} data-editor-section="images">
-                  <ListingMediaEditor
-                    listingId={row.id}
-                    product={product}
-                    update={updateMedia}
-                    video={row.video}
-                    owned={owned}
-                    visible={section === "images"}
-                    report={media.report}
-                    seller={
-                      submission
-                        ? {
-                            media: submission.data?.media ?? [],
-                            error: submission.error,
-                            reload: submission.reload,
-                          }
-                        : undefined
-                    }
-                  />
-                </div>
-                <div hidden={section !== "publication"}>
-                  <h2 className="section-heading">
-                    {t("inventory.previewPublication", {
-                      defaultValue: "Preview & publication",
-                    })}
-                  </h2>
-                  <ListingReadiness
-                    owned={owned}
-                    resource={progress}
-                    submissionID={row.submission_id}
-                    dirty={dirty}
-                    reviewed={reviewed}
-                    preview={preview}
-                  />
-                  {progress.data?.listing_state === "published" &&
-                    !published && (
-                      <p role="status">
-                        {t(
-                          "inventory.thisAccountIsLivePublishingAgainReplaces",
-                          {
-                            defaultValue:
-                              "This account is live. Publishing again replaces its public version; existing orders keep their accepted terms.",
-                          },
-                        )}
-                      </p>
-                    )}
-                  {progress.data?.listing_state === "withdrawn" && (
-                    <p role="status">
+              <Icon name="arrow-right" directional />
+            </Link>
+          </fieldset>
+          {section === "publication" && (
+            <div className="listing-form">
+              {settled || row.state === "withdrawn" ? (
+                <div ref={result} tabIndex={-1} className="listing-result">
+                  {row.state === "withdrawn" ? (
+                    <Note>
                       {t("inventory.thisListingIsPausedCompleteTheSteps", {
                         defaultValue:
                           "This listing is paused. Complete the steps below to publish it again.",
                       })}
-                    </p>
+                    </Note>
+                  ) : progress.data?.blockers.includes("game_unavailable") ? (
+                    <Note
+                      tone="warning"
+                      action={
+                        <Link
+                          className="btn"
+                          data-variant="secondary"
+                          data-size="sm"
+                          to="/admin/catalog"
+                        >
+                          {t(
+                            "submissions:sellingProgress.enableAccountSalesForThisGame",
+                            {
+                              defaultValue:
+                                "Enable account sales for this game",
+                            },
+                          )}
+                        </Link>
+                      }
+                    >
+                      {t("inventory.publishedButSalesAreOff", {
+                        defaultValue:
+                          "Published, but buyers can’t see this account while {{game}} account sales are off.",
+                        game: row.game,
+                      })}
+                    </Note>
+                  ) : (
+                    <Note>
+                      {t("inventory.publishedBuyersCanNowFindThisAccount", {
+                        defaultValue:
+                          "Published. Buyers can now find this account on the {{game}} Accounts page.",
+                        game: row.game,
+                      })}
+                    </Note>
                   )}
-                  <p>
+                </div>
+              ) : (
+                live && (
+                  <Note>
+                    {t("inventory.thisAccountIsLivePublishingAgainReplaces", {
+                      defaultValue:
+                        "This account is live. Publishing again replaces its public version; existing orders keep their accepted terms.",
+                    })}
+                  </Note>
+                )
+              )}
+              {!settled && !locked && (
+                <>
+                  <p className="staff-small staff-muted">
                     {t(
                       "inventory.previewTheSavedListingBeforePublishingDraft",
                       {
@@ -770,122 +803,64 @@ function Editor({
                       },
                     )}
                   </p>
-                  {published && (
-                    <p
-                      role="status"
-                      tabIndex={-1}
-                      ref={publishedNotice}
-                      className="ownership-success"
-                    >
-                      {t("inventory.publishedBuyersCanNowFindThisAccount", {
-                        defaultValue:
-                          "Published. Buyers can now find this account on the {{game}} Accounts page.",
-                        game: row.game,
-                      })}
-                    </p>
-                  )}
-                  <Check
-                    label={
-                      playoraOwned
-                        ? t("inventory.confirmOwned", {
-                            defaultValue:
-                              "I confirm PLAYORA owns this account, and I reviewed every public field and image and removed private information.",
-                          })
-                        : t("inventory.confirmSeller", {
-                            defaultValue:
-                              "I reviewed every public field and selected image, with permission to publish, and removed private information",
-                          })
-                    }
-                    value={reviewed}
-                    change={setReviewed}
-                  />
-                  <Action
-                    onClick={() => {
-                      setPreview((v) => !v);
+                  <ListingReadiness
+                    resource={progress}
+                    submissionID={row.submission_id}
+                    todo={todo}
+                    asked={asked}
+                    panel={checklist}
+                    showPreview={() => {
+                      setPreview(true);
+                      previewButton.current?.focus();
                     }}
-                  >
-                    {t("inventory.listingPreview", {
-                      defaultValue: "{{value}} listing preview",
-                      value: preview
-                        ? t("inventory.hide", { defaultValue: "Hide" })
-                        : t("inventory.show", { defaultValue: "Show" }),
-                    })}
-                  </Action>
-                  <Action
-                    // A clean form's next step is publishing (#636).
-                    variant={dirty ? "secondary" : "primary"}
-                    disabled={
-                      !reviewed ||
-                      dirty ||
-                      !preview ||
-                      progress.loading ||
-                      !!progress.error ||
-                      !progress.data ||
-                      progress.data.blockers.some((code) =>
-                        ["seller_payment", "game_unavailable"].includes(code),
-                      )
-                    }
-                    onClick={() => void act("publish")}
-                  >
-                    {busy && action === "publish"
-                      ? t("inventory.publishing", {
-                          defaultValue: "Publishing…",
-                        })
-                      : t("inventory.publishAccountListing", {
-                          defaultValue: "Publish account listing",
+                  />
+                </>
+              )}
+              <div className="listing-row">
+                <span className="sales-thumb" aria-hidden="true">
+                  <GameThumbnail
+                    slug={row.slug}
+                    approved={approved.has(row.slug)}
+                    className="sales-thumb-art"
+                  />
+                </span>
+                <div className="listing-row-main">
+                  <strong>
+                    <bdi>
+                      {product.title ||
+                        t("inventory.untitledAccount", {
+                          defaultValue: "Untitled account",
                         })}
-                  </Action>
-                  {row.state === "published" && (
-                    <Action onClick={() => void act("withdraw")}>
-                      {t("inventory.pausePublicListing", {
-                        defaultValue: "Pause public listing",
-                      })}
-                    </Action>
-                  )}
+                    </bdi>
+                  </strong>
+                  <GameTag game={row.slug}>{row.game}</GameTag>
                 </div>
-                {section !== "publication" && (
-                  <Link
-                    className="button secondary compact"
-                    to={`?section=${section === "details" ? "images" : section === "images" ? "terms" : "publication"}`}
-                    state={location.state}
-                    preventScrollReset
-                  >
-                    {section === "details"
-                      ? t("inventory.continueMedia", {
-                          defaultValue: "Continue to listing media",
-                        })
-                      : section === "images"
-                        ? t("inventory.continueTerms", {
-                            defaultValue: "Continue to buyer terms",
-                          })
-                        : t("inventory.continuePublication", {
-                            defaultValue: "Continue to preview & publication",
-                          })}
-                  </Link>
+                {/^[1-9][0-9]{0,11}$/.test(product.amount_minor) && (
+                  <span className="listing-row-price">
+                    <span className="staff-small staff-subtle">
+                      {t("inventory.buyerPays", { defaultValue: "Buyer pays" })}
+                    </span>
+                    <span className="staff-money">
+                      {product.currency} {formatMinor(product.amount_minor)}
+                    </span>
+                  </span>
                 )}
-                <Action
-                  variant={
-                    section === "publication" && !dirty
-                      ? "secondary"
-                      : "primary"
-                  }
-                  disabled={!dirty}
-                  onClick={() => void act("save")}
-                >
-                  {t("inventory.saveAccountListing", {
-                    defaultValue: "Save account listing",
-                  })}
-                </Action>
-                {dirty && (
-                  <p role="status">
-                    {t("inventory.youHaveUnsavedChangesSaveThemBefore", {
-                      defaultValue:
-                        "You have unsaved changes. Save them before publication.",
-                    })}
-                  </p>
-                )}
-              </fieldset>
-              {section === "publication" && preview && (
+              </div>
+              <button
+                ref={previewButton}
+                type="button"
+                className="btn"
+                data-variant="secondary"
+                aria-expanded={preview}
+                onClick={() => {
+                  setPreview((shown) => !shown);
+                }}
+              >
+                {t("inventory.previewSavedListing", {
+                  defaultValue: "Preview saved listing",
+                })}
+              </button>
+              {preview && (
                 <ListingPreview
                   key={JSON.stringify([
                     product.media_ids,
@@ -906,30 +881,302 @@ function Editor({
                     game: row.game,
                     slug: row.slug,
                     state: row.state,
-                    product: listingProduct,
+                    product: {
+                      ...listingProduct,
+                      title:
+                        listingProduct.title ||
+                        t("inventory.untitledAccount", {
+                          defaultValue: "Untitled account",
+                        }),
+                    },
                     images: [],
                   }}
                 />
               )}
-              {["reserved", "sold"].includes(row.state) && (
-                <p>
-                  {t("inventory.reservedOrPaidInventoryIsLockedHandle", {
-                    defaultValue:
-                      "Reserved or paid inventory is locked. Handle payment or delivery issues through the buyer order and its service case.",
-                  })}
-                </p>
+              {!locked && (
+                <fieldset className="listing-form" disabled={frozen}>
+                  {!settled && (
+                    <Check
+                      name="public_reviewed"
+                      label={
+                        playoraOwned
+                          ? t("inventory.confirmOwned", {
+                              defaultValue:
+                                "I confirm PLAYORA owns this account, and I reviewed every public field and image and removed private information.",
+                            })
+                          : t("inventory.confirmSeller", {
+                              defaultValue:
+                                "I reviewed every public field and selected image, with permission to publish, and removed private information",
+                            })
+                      }
+                      value={reviewed}
+                      change={setReviewed}
+                    />
+                  )}
+                  <div className="listing-actions">
+                    {!settled && (
+                      <Button
+                        variant="primary"
+                        busy={busy && action === "publish"}
+                        busyLabel={t("inventory.publishing", {
+                          defaultValue: "Publishing…",
+                        })}
+                        disabled={!progress.data || !!progress.error}
+                        onClick={publish}
+                      >
+                        {t("inventory.publishAccountListing", {
+                          defaultValue: "Publish account listing",
+                        })}
+                      </Button>
+                    )}
+                    {live && (
+                      <Button
+                        variant="secondary"
+                        busy={busy && action === "withdraw"}
+                        onClick={() => void act("withdraw")}
+                      >
+                        {t("inventory.pausePublicListing", {
+                          defaultValue: "Pause public listing",
+                        })}
+                      </Button>
+                    )}
+                  </div>
+                </fieldset>
               )}
-            </>
+            </div>
           )}
-        </RecordShell>
+        </section>
       </div>
     </FieldValidation>
+  );
+}
+/** Public account characteristics: one row each, name beside value. */
+function Characteristics({
+  items,
+  change,
+}: {
+  items: Product["attributes"];
+  change: (items: Product["attributes"]) => void;
+}) {
+  const { t, formatNumber } = useI18n("resale");
+  const add = useId();
+  const edit = (
+    index: number,
+    next: Partial<Product["attributes"][number]>,
+  ) => {
+    change(items.map((item, i) => (i === index ? { ...item, ...next } : item)));
+  };
+  return (
+    <section className="listing-form">
+      <h3 className="staff-h4">
+        {t("inventory.publicAccountCharacteristics", {
+          defaultValue: "Public account characteristics",
+        })}
+      </h3>
+      {items.map((item, index) => {
+        const value = formatNumber(index + 1);
+        return (
+          <div key={index} className="listing-characteristic">
+            <Text
+              name={`product.attributes.${String(index)}.label`}
+              label={t("inventory.characteristicName", {
+                defaultValue: "Characteristic {{value}} name",
+                value,
+              })}
+              value={item.label}
+              change={(label) => {
+                edit(index, { label });
+              }}
+            />
+            <Text
+              name={`product.attributes.${String(index)}.value`}
+              label={t("inventory.characteristicValue", {
+                defaultValue: "Characteristic {{value}} value",
+                value,
+              })}
+              value={item.value}
+              change={(next) => {
+                edit(index, { value: next });
+              }}
+            />
+            <button
+              type="button"
+              className="btn"
+              data-variant="quiet"
+              data-size="sm"
+              aria-label={t("inventory.removeCharacteristic", {
+                defaultValue: "Remove characteristic {{value}}",
+                value,
+              })}
+              onClick={() => {
+                change(items.filter((_, i) => i !== index));
+                requestAnimationFrame(() =>
+                  document.getElementById(add)?.focus(),
+                );
+              }}
+            >
+              {t("listingMedia.remove", { defaultValue: "Remove" })}
+            </button>
+          </div>
+        );
+      })}
+      <Button
+        id={add}
+        variant="secondary"
+        data-size="sm"
+        disabled={items.length >= 30}
+        onClick={() => {
+          change([...items, { label: "", value: "" }]);
+        }}
+      >
+        <Icon name="plus" size="sm" />
+        {t("inventory.addAccountCharacteristic", {
+          defaultValue: "Add account characteristic",
+        })}
+      </Button>
+    </section>
+  );
+}
+/** Whose account this is, its agreement and its status (canvas AdmAccount). */
+function SaleFacts({ row }: { row: Listing }) {
+  const { t } = useI18n("resale");
+  const location: Location<unknown> = useLocation();
+  const heading = useId();
+  const seller = row.origin !== "playora";
+  return (
+    <section className="ui-card" aria-labelledby={heading}>
+      <CardHead
+        id={heading}
+        title={t("inventory.sellerAgreementAndSaleProgress", {
+          defaultValue: "Seller agreement and sale progress",
+        })}
+        note={
+          <>
+            <bdi>
+              {row.draft.title ||
+                t("inventory.untitledAccount", {
+                  defaultValue: "Untitled account",
+                })}
+            </bdi>
+            {separator}
+            {row.game}
+          </>
+        }
+      />
+      <dl className="staff-facts ownership-facts">
+        <div>
+          <dt>{t("ownership.ownership", { defaultValue: "Ownership" })}</dt>
+          <dd>{ownershipLabel(row.ownership, t)}</dd>
+          <dd className="staff-small staff-subtle">
+            {sourceLabel(row.origin, t)}
+          </dd>
+        </div>
+        {seller && (
+          <div>
+            <dt>
+              {t("inventory.sellerAgreement", {
+                defaultValue: "Seller agreement",
+              })}
+            </dt>
+            <dd>
+              <Link
+                to={`/admin/submissions/${row.submission_id}?section=agreement`}
+                state={{
+                  inventorySearch:
+                    typeof location.state === "object" &&
+                    location.state !== null &&
+                    "inventorySearch" in location.state &&
+                    typeof location.state.inventorySearch === "string"
+                      ? location.state.inventorySearch.slice(0, 2048)
+                      : undefined,
+                  inventoryID: row.id,
+                  inventorySection:
+                    new URLSearchParams(location.search).get("section") ??
+                    "details",
+                }}
+              >
+                <span className="staff-mono">
+                  {row.submission_id.slice(0, 8)}
+                </span>
+              </Link>
+            </dd>
+          </div>
+        )}
+        <div>
+          <dt>
+            {t("inventory.sellerProceeds", { defaultValue: "Seller proceeds" })}
+          </dt>
+          {seller && (
+            <dd>
+              <Link to={financeViewPath("payouts")}>
+                {financeViewLabel("payouts", t)}
+              </Link>
+            </dd>
+          )}
+          <dd className={seller ? "staff-small staff-subtle" : undefined}>
+            {saleOutcome(row.origin, t)}
+            {row.origin === "buy_first" &&
+              row.seller_payout_confirmed === false &&
+              t("ownership.unconfirmedPayout", {
+                defaultValue:
+                  " The seller payout is not confirmed yet, so this account can’t be published.",
+              })}
+          </dd>
+        </div>
+        <div>
+          <dt>{t("inventory.status", { defaultValue: "Status" })}</dt>
+          <dd>
+            <Pill tone={listingTone(row.state)}>
+              {statusLabel(row.state, t)}
+            </Pill>
+          </dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+/** Also shown while the account loads, so the page doesn't move when it arrives. */
+function EditorActions({
+  loading,
+  refresh,
+  saving = false,
+  disabled = true,
+  save,
+}: {
+  loading: boolean;
+  refresh: () => void;
+  saving?: boolean;
+  disabled?: boolean;
+  save?: () => void;
+}) {
+  const { t } = useI18n("resale");
+  return (
+    <PageActions>
+      <Button variant="secondary" busy={loading} onClick={refresh}>
+        <Icon name="refresh" size="sm" />
+        {t("inventory.refreshInventoryItem", {
+          defaultValue: "Refresh inventory item",
+        })}
+      </Button>
+      <span data-edit-entry>
+        <Button
+          variant="primary"
+          busy={saving}
+          busyLabel={t("inventory.saving", { defaultValue: "Saving…" })}
+          disabled={disabled}
+          onClick={save}
+        >
+          {t("inventory.saveAccountListing", {
+            defaultValue: "Save account listing",
+          })}
+        </Button>
+      </span>
+    </PageActions>
   );
 }
 function InventorySession() {
   const { t } = useI18n("resale");
   const { id = "" } = useParams();
-  const location: Location<unknown> = useLocation();
   const identity = useContext(AuthorizedIdentity);
   const resource = useResource(
     `/admin/account-listings/${encodeURIComponent(id)}`,
@@ -963,16 +1210,6 @@ function InventorySession() {
       window.removeEventListener("boosterplus:session-changed", change);
     };
   }, []);
-  const back =
-    relatedRecord(location.state, "submissionID") ??
-    "/admin/accounts" +
-      (typeof location.state === "object" &&
-      location.state !== null &&
-      "inventorySearch" in location.state &&
-      typeof location.state.inventorySearch === "string" &&
-      location.state.inventorySearch.length < 2048
-        ? "?" + new URLSearchParams(location.state.inventorySearch).toString()
-        : "");
   if (checking && resource.loading)
     return (
       <Loading
@@ -985,62 +1222,89 @@ function InventorySession() {
   if (checking && !resource.loading) setChecking(false);
   if (lost)
     return (
-      <section role="alert">
-        <p>
+      <div className="staff-page">
+        <Note
+          tone="danger"
+          urgent
+          action={
+            <>
+              <Link
+                className="btn"
+                data-variant="secondary"
+                data-size="sm"
+                to="/admin/login"
+              >
+                {t("inventory.adminSignIn", { defaultValue: "Admin sign-in" })}
+              </Link>
+              <Button
+                variant="secondary"
+                data-size="sm"
+                busy={resource.loading}
+                onClick={reload}
+              >
+                {t("inventory.checkInventoryAccess", {
+                  defaultValue: "Check inventory access",
+                })}
+              </Button>
+            </>
+          }
+        >
           {t("inventory.inventoryAccessChangedPrivateDetailsAndUnsaved", {
             defaultValue:
               "Inventory access changed. Private details and unsaved drafts have been cleared.",
           })}
-        </p>
-        <Link to="/admin/login">
-          {t("inventory.adminSignIn", { defaultValue: "Admin sign-in" })}
-        </Link>
-        <Action disabled={resource.loading} onClick={reload}>
-          {t("inventory.checkInventoryAccess", {
-            defaultValue: "Check inventory access",
-          })}
-        </Action>
-      </section>
+        </Note>
+      </div>
     );
   const row = resource.data ?? saved;
   const suspended = !!resource.error;
   return (
     <>
-      <ErrorNotice error={resource.error} />
-      {resource.loading && (
-        <p role="status">
-          {t("inventory.checkingCurrentInventory", {
-            defaultValue: "Checking current inventory…",
-          })}
-        </p>
+      {!row && resource.loading && (
+        <>
+          <EditorActions loading refresh={reload} />
+          <p className="staff-panel-line" role="status">
+            {t("inventory.checkingCurrentInventory", {
+              defaultValue: "Checking current inventory…",
+            })}
+          </p>
+        </>
       )}
       {suspended && (
-        <section>
-          <p>
+        <div className="staff-page">
+          <Note
+            tone="danger"
+            urgent
+            action={
+              <Button
+                variant="secondary"
+                data-size="sm"
+                busy={resource.loading}
+                onClick={() => {
+                  retryConnection();
+                  reload();
+                }}
+              >
+                {t("inventory.retryInventory", {
+                  defaultValue: "Retry inventory",
+                })}
+              </Button>
+            }
+          >
             <OwnConnectionNotice>
               {t("inventory.theListingIsHiddenWhileTheConnection", {
                 defaultValue:
                   "The listing is hidden while the connection is unavailable. Ordinary drafts stay in this tab.",
               })}
             </OwnConnectionNotice>
-          </p>
-          <Action
-            disabled={resource.loading}
-            onClick={() => {
-              retryConnection();
-              reload();
-            }}
-          >
-            {t("inventory.retryInventory", { defaultValue: "Retry inventory" })}
-          </Action>
-        </section>
+          </Note>
+        </div>
       )}
       {row && (
         <div hidden={suspended}>
           <EditorFor
             row={row}
             changed={reload}
-            back={back}
             loading={resource.loading}
             suspended={suspended}
           />
@@ -1078,41 +1342,38 @@ const statusLabel = (state: string, t?: Translator) => {
     ? t(`resale:inventoryStates.${key}`, { defaultValue: label })
     : label;
 };
-const statusTone = (state: string) =>
+const listingTone = (state: string): ListTone =>
   state === "published"
-    ? "positive"
+    ? "done"
     : state === "reserved"
-      ? "warning"
+      ? "action"
       : state === "sold"
-        ? "info"
-        : "neutral";
+        ? "working"
+        : "closed";
 const owners = [
   ["", "All", "listings"],
   ["playora", "PLAYORA-owned", "PLAYORA-owned listings"],
   ["consignment", "Seller consignment", "seller consignment listings"],
 ] as const;
 /**
- * The page's primary action (04 §14.1): opens the create panel by URL so
- * the header and the list share one state. Disabled while it is open.
+ * The page's primary action (04 §14.1): opens the add dialog by URL so
+ * the header and the list share one state.
  */
 export function AddPlayoraAccountLink() {
   const { t } = useI18n("resale");
   const [params] = useSearchParams();
-  const open = params.get("new") === "1";
   const next = new URLSearchParams(params);
   next.set("new", "1");
   return (
     <Link
       id="account-inventory-add"
-      className="ui-button"
+      className="btn"
+      data-variant="primary"
       data-edit-entry
       to={{ pathname: "/admin/accounts", search: `?${next.toString()}` }}
-      aria-disabled={open || undefined}
       preventScrollReset
-      onClick={(event) => {
-        if (open) event.preventDefault();
-      }}
     >
+      <Icon name="plus" size="sm" />
       {t("inventory.addAPLAYORAAccount", {
         defaultValue: "Add a PLAYORA account",
       })}
@@ -1120,7 +1381,7 @@ export function AddPlayoraAccountLink() {
   );
 }
 export function AccountInventory() {
-  const { t, locale, formatMinor } = useI18n("resale");
+  const { t, locale, formatMinor, formatNumber } = useI18n("resale");
   const [params, setParams] = useSearchParams();
   const rawOwner = params.get("owner") ?? "",
     owner =
@@ -1130,6 +1391,7 @@ export function AccountInventory() {
       : "",
     after = params.get("after") ?? "";
   const creating = params.get("new") === "1";
+  const editable = useEditable();
   useEffect(() => {
     // Unknown ownership values fall back to All without adding history.
     if (rawOwner && !owner) {
@@ -1148,7 +1410,7 @@ export function AccountInventory() {
       if (value) next.set(key, value);
       else next.delete(key);
     }
-    // A new filter starts at page 1 (TablePagination's trail goes too).
+    // A new filter starts at page 1 (the pager's trail goes too).
     if (!next.has("after")) {
       next.delete("offset");
       next.delete("pages");
@@ -1177,7 +1439,7 @@ export function AccountInventory() {
           : counts.playora + counts.seller;
   const current = owners.find(([key]) => key === owner) ?? owners[0];
   const shown = count(owner);
-  // The record returns here without the open create panel.
+  // The record returns here without the open add dialog.
   const returnSearch = (() => {
     const next = new URLSearchParams(params);
     next.delete("new");
@@ -1211,277 +1473,279 @@ export function AccountInventory() {
           : t("inventory.noAccountListingsYet", {
               defaultValue: "No account listings yet.",
             });
-  const columns: Column<Listing>[] = [
-    {
-      key: "title",
-      header: t("inventory.account", { defaultValue: "Account" }),
-      cell: (row) =>
-        row.draft.title ||
-        t("inventory.untitledReviewedAccount", {
-          defaultValue: "Untitled reviewed account",
-        }),
-      sortValue: (row) => row.draft.title,
-    },
-    {
-      key: "state",
-      header: t("inventory.status", { defaultValue: "Status" }),
-      cell: (row) => (
-        <StatusBadge tone={statusTone(row.state)}>
-          {statusLabel(row.state, t)}
-        </StatusBadge>
-      ),
-      sortValue: (row) => row.state,
-    },
-    {
-      key: "game",
-      header: t("inventory.game", { defaultValue: "Game" }),
-      cell: (row) => row.game,
-      sortValue: (row) => row.game,
-    },
-    {
-      key: "ownership",
-      header: t("inventory.ownership", { defaultValue: "Ownership" }),
-      cell: (row) => (
-        <span className="account-inventory-meta">
-          <OwnershipChip row={row} />
-          <span>{sourceLabel(row.origin, t)}</span>
-        </span>
-      ),
-    },
-    {
-      key: "outcome",
-      header: t("inventory.onSale", { defaultValue: "On sale" }),
-      cell: (row) => (
-        <span className="account-inventory-outcome">
-          {t("inventory.onSale2", {
-            defaultValue: "On sale: {{value}}{{value1}}",
-            value:
-              locale === "en"
-                ? saleOutcome(row.origin, t).charAt(0).toLowerCase() +
-                  saleOutcome(row.origin, t).slice(1)
-                : saleOutcome(row.origin, t),
-            value1:
-              row.origin === "buy_first" &&
-              row.seller_payout_confirmed === false
-                ? t("inventory.sellerPayoutNotConfirmed", {
-                    defaultValue: " Seller payout not confirmed yet.",
-                  })
-                : "",
-          })}
-        </span>
-      ),
-    },
-    {
-      key: "price",
-      header: t("inventory.buyerPays", { defaultValue: "Buyer pays" }),
-      numeric: true,
-      cell: (row) =>
-        /^[1-9][0-9]{0,11}$/.test(row.draft.amount_minor) ? (
-          <span className="account-inventory-price">
-            {/* AB2 (D1): the label stays neutral. Round 29: from 1280 the
-                column header says it, so it is for screen readers only. */}
-            <span className="account-inventory-price-label">
-              {t("inventory.buyerPays", { defaultValue: "Buyer pays" })}{" "}
-            </span>
-            <span className="money">
-              {row.draft.currency} {formatMinor(row.draft.amount_minor)}
-            </span>
-          </span>
-        ) : (
-          <span className="data-table-quiet">
-            {t("inventory.priceNotSet", { defaultValue: "Price not set" })}
-          </span>
-        ),
-      sortValue: (row) =>
-        /^[1-9][0-9]{0,11}$/.test(row.draft.amount_minor)
-          ? Number(row.draft.amount_minor)
-          : 0,
-    },
-    {
-      key: "discount",
-      header: t("inventory.discount", { defaultValue: "Discount" }),
-      cell: (row) =>
-        row.ownership === "playora" ? (
-          <RowDiscountBadge
-            kind="account_listing"
-            itemRef={row.id}
-            enabled={row.state === "published"}
-          />
-        ) : (
-          <RowRequestBadge listingId={row.id} />
-        ),
-    },
+  const approved = useApprovedGames();
+  const heads = [
+    t("inventory.account", { defaultValue: "Account" }),
+    t("inventory.status", { defaultValue: "Status" }),
+    t("inventory.game", { defaultValue: "Game" }),
+    t("inventory.ownership", { defaultValue: "Ownership" }),
+    t("inventory.onSale", { defaultValue: "On sale" }),
+    t("inventory.buyerPays", { defaultValue: "Buyer pays" }),
+    t("inventory.discount", { defaultValue: "Discount" }),
   ];
+  const widths = ["28", "11", "15", "16", "8", "12", "10"];
+  const rows = resource.data?.items;
   return (
-    <section className="account-inventory">
-      <p className="account-inventory-intro">
-        {t("inventory.pLAYORAOwnedAccountsAreSoldForPLAYORASeller", {
-          defaultValue:
-            "PLAYORA-owned accounts are sold for PLAYORA. Seller consignment accounts are sold for their seller.",
-        })}
-      </p>
-      {/* Submissions is its own sidebar module (03 §2.5); no duplicate. */}
-      {creating && (
-        // R-088: no create panel on a phone, even from a ?new=1 link.
-        <div data-edit-entry>
-          <CreatePlayoraListing
-            search={returnSearch}
-            close={() => {
-              setParams((previous) => query({ new: "" }, previous), {
-                preventScrollReset: true,
+    <div className="staff-page">
+      {creating && editable && (
+        <CreatePlayoraListing
+          search={returnSearch}
+          close={() => {
+            setParams((previous) => query({ new: "" }, previous), {
+              preventScrollReset: true,
+            });
+          }}
+        />
+      )}
+      <section
+        className="ui-card sales-queue"
+        aria-labelledby="account-inventory-heading"
+      >
+        <CardHead
+          id="account-inventory-heading"
+          title={t("inventory.accountInventory", {
+            defaultValue: "Account inventory",
+          })}
+        >
+          <Link className="staff-card-link" to="/admin/submissions">
+            {t("inventory.reviewSellerSubmissions", {
+              defaultValue: "Review seller submissions",
+            })}
+          </Link>
+        </CardHead>
+        <div className="sales-filters">
+          <SegmentedControl
+            label={t("inventory.ownership", { defaultValue: "Ownership" })}
+            value={owner}
+            options={owners.map(([key, englishLabel]) => {
+              const total = count(key);
+              const label = t(`inventoryOwners.${key || "all"}`, {
+                defaultValue: englishLabel,
               });
-              requestAnimationFrame(() =>
-                document.getElementById("account-inventory-add")?.focus(),
+              return {
+                value: key,
+                label:
+                  total === undefined
+                    ? label
+                    : t("inventory.ownerCount", {
+                        defaultValue: "{{owner}} ({{countLabel}})",
+                        owner: label,
+                        countLabel: formatNumber(total),
+                      }),
+              };
+            })}
+            onChange={(value) => {
+              setParams(
+                (previous) => query({ owner: value, after: "" }, previous),
+                { preventScrollReset: true },
               );
             }}
           />
-        </div>
-      )}
-      <div className="account-inventory-filters">
-        {/* Ownership views are tabs (§6.5, 04 §14.2): an underline on the
-            current view, never a filled pill. */}
-        <div
-          ref={tabRow}
-          className="admin-view-nav ownership-filter"
-          role="group"
-          aria-label={t("inventory.ownership", { defaultValue: "Ownership" })}
-        >
-          {owners.map(([key, englishLabel]) => (
-            <Link
-              key={key}
-              to={`?${query({ owner: key, after: "" }).toString()}`}
-              aria-current={owner === key ? "true" : undefined}
-              preventScrollReset
-            >
-              {t(`inventoryOwners.${key || "all"}`, {
-                defaultValue: englishLabel,
+          <div className="sales-filters-end">
+            <StaffFilters
+              label={t("inventory.filterInventory", {
+                defaultValue: "Filter inventory",
               })}
-              {count(key) !== undefined && (
-                <span className="count">{count(key)}</span>
-              )}
-            </Link>
-          ))}
-        </div>
-        <div className="account-inventory-tools">
-          <div className="account-inventory-status">
-            <Select
-              label={t("inventory.status", { defaultValue: "Status" })}
-              value={state}
-              change={setState}
-              options={statusOptions.map(([key]) => [key, statusLabel(key, t)])}
+              selects={[
+                {
+                  key: "state",
+                  label: t("inventory.status", { defaultValue: "Status" }),
+                  value: state,
+                  options: statusOptions.map(([key]) => [
+                    key,
+                    statusLabel(key, t),
+                  ]),
+                },
+              ]}
+              apply={(_, value) => {
+                setState(value);
+              }}
             />
-          </div>
-          <Action variant="secondary" onClick={resource.reload}>
-            {t("inventory.refreshInventory", {
-              defaultValue: "Refresh inventory",
-            })}
-          </Action>
-        </div>
-      </div>
-      <p role="status" className="sr-only">
-        {resource.loading
-          ? ""
-          : shown !== undefined
-            ? t("inventory.showing", {
-                defaultValue: "Showing {{value}} {{value1}}.",
-                value: String(shown),
-                value1: shown === 1 ? current[2].replace(/s$/, "") : current[2],
-              })
-            : t("inventory.inventoryUpdated", {
-                defaultValue: "Inventory updated.",
+            <RefreshButton loading={resource.loading} onClick={resource.reload}>
+              {t("inventory.refreshInventory", {
+                defaultValue: "Refresh inventory",
               })}
-      </p>
-      <DiscountBadges category="accounts" requests>
-        <DataTable<Listing>
-          id="admin-account-inventory"
-          label={t("inventory.accountInventory", {
-            defaultValue: "Account inventory",
+            </RefreshButton>
+          </div>
+        </div>
+        <p className="staff-small staff-muted">
+          {t("inventory.pLAYORAOwnedAccountsAreSoldForPLAYORASeller", {
+            defaultValue:
+              "PLAYORA-owned accounts are sold for PLAYORA. Seller consignment accounts are sold for their seller.",
           })}
-          columns={columns}
-          rows={resource.data?.items ?? null}
-          loading={resource.loading}
-          error={
-            resource.error
-              ? t("inventory.yourFiltersAreKept", {
-                  defaultValue: "Your filters are kept. {{value}}",
-                  value: errorMessage(resource.error, t),
+        </p>
+        <p role="status" className="sr-only">
+          {resource.loading
+            ? ""
+            : shown !== undefined
+              ? t("inventory.showing", {
+                  defaultValue: "Showing {{value}} {{value1}}.",
+                  value: String(shown),
+                  value1:
+                    shown === 1 ? current[2].replace(/s$/, "") : current[2],
                 })
-              : null
-          }
-          onRetry={resource.reload}
-          rowKey={(row) => row.id}
-          rowName={(row) =>
-            row.draft.title ||
-            t("inventory.untitledReviewedAccount", {
-              defaultValue: "Untitled reviewed account",
-            })
-          }
-          rowData={(row) => ({ "data-listing": row.id })}
-          rowLink={(row) => ({
-            to: `/admin/accounts/${row.id}?section=details`,
-            state: { inventorySearch: returnSearch },
-            label:
-              row.draft.title ||
-              t("inventory.untitledReviewedAccount", {
-                defaultValue: "Untitled reviewed account",
-              }),
-          })}
-          rowActions={(row) => [
-            {
-              label: t("inventory.listingMedia", {
-                defaultValue: "Listing media",
-              }),
-              to: `/admin/accounts/${row.id}?section=images`,
-              state: { inventorySearch: returnSearch },
-            },
-            {
-              label: t("inventory.previewPublication", {
-                defaultValue: "Preview & publication",
-              }),
-              to: `/admin/accounts/${row.id}?section=publication`,
-              state: { inventorySearch: returnSearch },
-            },
-          ]}
-          empty={{
-            title: after
-              ? t("inventory.noMoreListings", {
-                  defaultValue: "No more listings",
-                })
-              : t("inventory.nothingInThisView", {
-                  defaultValue: "Nothing in this view",
-                }),
-            description: emptyMessage,
-            action:
-              !after && state ? (
-                <Action
-                  onClick={() => {
-                    setState("");
-                  }}
-                >
-                  {t("inventory.showAllStatuses", {
-                    defaultValue: "Show all statuses",
-                  })}
-                </Action>
-              ) : !after && !owner ? (
-                <Link to="/admin/submissions">
-                  {t("inventory.reviewSellerSubmissions", {
-                    defaultValue: "Review seller submissions",
-                  })}
-                </Link>
-              ) : undefined,
-          }}
-        />
-      </DiscountBadges>
-      {resource.data && (
-        <TablePagination
-          count={resource.data.items.length}
-          next={resource.data.next}
-          noun={["listing", "listings"]}
-          label={t("inventory.inventoryPages", {
-            defaultValue: "Inventory pages",
-          })}
-        />
-      )}
-    </section>
+              : t("inventory.inventoryUpdated", {
+                  defaultValue: "Inventory updated.",
+                })}
+        </p>
+        {resource.error ? (
+          <RegionError
+            error={resource.error}
+            message={t("inventory.couldNotLoad", {
+              defaultValue:
+                "We couldn’t load the accounts. Your filters are kept.",
+            })}
+            retry={resource.reload}
+            busy={resource.loading}
+          />
+        ) : !rows ? (
+          <p className="staff-panel-line sales-loading" role="status">
+            <Icon name="hourglass-medium" />
+            <span>
+              {t("inventory.loadingInventory", {
+                defaultValue: "Loading inventory…",
+              })}
+            </span>
+          </p>
+        ) : (
+          <>
+            {!rows.length ? (
+              <>
+                <p className="staff-panel-line">{emptyMessage}</p>
+                {!after && state && (
+                  <button
+                    type="button"
+                    className="btn sales-show-all"
+                    data-variant="secondary"
+                    data-size="sm"
+                    onClick={() => {
+                      setState("");
+                    }}
+                  >
+                    {t("inventory.showAllStatuses", {
+                      defaultValue: "Show all statuses",
+                    })}
+                  </button>
+                )}
+              </>
+            ) : (
+              <DiscountBadges category="accounts" requests>
+                <div className="staff-table-wrap">
+                  <table className="staff-t">
+                    <caption>
+                      {t("inventory.accountInventory", {
+                        defaultValue: "Account inventory",
+                      })}
+                    </caption>
+                    <thead>
+                      <tr>
+                        {heads.map((head, index) => (
+                          <th
+                            key={head}
+                            scope="col"
+                            data-w={widths.at(index)}
+                            data-end={index === 5 ? "" : undefined}
+                          >
+                            {head}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((row) => (
+                        <tr key={row.id} data-listing={row.id}>
+                          <td data-label={heads[0]}>
+                            <AccountCell
+                              slug={row.slug}
+                              approved={approved.has(row.slug)}
+                              title={
+                                row.draft.title ||
+                                t("inventory.untitledReviewedAccount", {
+                                  defaultValue: "Untitled reviewed account",
+                                })
+                              }
+                              reference={row.id}
+                              to={`/admin/accounts/${row.id}?section=details`}
+                              state={{ inventorySearch: returnSearch }}
+                            />
+                          </td>
+                          <td data-label={heads[1]}>
+                            <Pill tone={listingTone(row.state)}>
+                              {statusLabel(row.state, t)}
+                            </Pill>
+                          </td>
+                          <td data-label={heads[2]}>
+                            <GameTag game={row.slug}>{row.game}</GameTag>
+                          </td>
+                          <td data-label={heads[3]}>
+                            {ownershipLabel(row.ownership, t)}
+                          </td>
+                          <td data-label={heads[4]}>
+                            <span className="staff-cell">
+                              {/* As the board draws it, a reserved account
+                                  still counts as on sale. */}
+                              {["published", "reserved"].includes(row.state) &&
+                              !row.blockers?.includes("game_unavailable")
+                                ? t("inventory.yes", { defaultValue: "Yes" })
+                                : t("inventory.no", { defaultValue: "No" })}
+                              {row.origin === "buy_first" &&
+                                row.seller_payout_confirmed === false && (
+                                  <span className="staff-small staff-subtle">
+                                    {t("inventory.sellerPayoutNotConfirmed", {
+                                      defaultValue:
+                                        "Seller payout not confirmed yet.",
+                                    })}
+                                  </span>
+                                )}
+                            </span>
+                          </td>
+                          <td data-label={heads[5]} data-end="">
+                            {/^[1-9][0-9]{0,11}$/.test(
+                              row.draft.amount_minor,
+                            ) ? (
+                              <span className="staff-money">
+                                {row.draft.currency}{" "}
+                                {formatMinor(row.draft.amount_minor)}
+                              </span>
+                            ) : (
+                              <span className="staff-small staff-subtle">
+                                {t("inventory.priceNotSet", {
+                                  defaultValue: "Price not set",
+                                })}
+                              </span>
+                            )}
+                          </td>
+                          <td data-label={heads[6]}>
+                            <span className="sales-discount">
+                              {row.ownership === "playora" ? (
+                                <RowDiscountBadge
+                                  kind="account_listing"
+                                  itemRef={row.id}
+                                  enabled={row.state === "published"}
+                                />
+                              ) : (
+                                <RowRequestBadge listingId={row.id} />
+                              )}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </DiscountBadges>
+            )}
+            <StaffPager
+              label={t("inventory.inventoryPages", {
+                defaultValue: "Inventory pages",
+              })}
+              count={rows.length}
+              next={resource.data?.next ?? ""}
+              nextLabel={t("ui:dataTable.next", { defaultValue: "Next" })}
+            />
+          </>
+        )}
+      </section>
+    </div>
   );
 }

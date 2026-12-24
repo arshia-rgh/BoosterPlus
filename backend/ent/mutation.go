@@ -4343,30 +4343,31 @@ func (m *AccountReservationMutation) ResetEdge(name string) error {
 // AccountSubmissionMutation represents an operation that mutates the AccountSubmission nodes in the graph.
 type AccountSubmissionMutation struct {
 	config
-	op                 Op
-	typ                string
-	id                 *string
-	user_id            *string
-	game_id            *string
-	game_name          *string
-	slug               *string
-	version            *int
-	addversion         *int
-	state              *accountsubmission.State
-	title              *string
-	answers            *map[string]interface{}
-	snapshot           *map[string]interface{}
-	ownership_notes    *string
-	ownership_declared *bool
-	current_note       *string
-	request_key        *string
-	request_hash       *string
-	created_at         *time.Time
-	updated_at         *time.Time
-	clearedFields      map[string]struct{}
-	done               bool
-	oldValue           func(context.Context) (*AccountSubmission, error)
-	predicates         []predicate.AccountSubmission
+	op                  Op
+	typ                 string
+	id                  *string
+	user_id             *string
+	game_id             *string
+	game_name           *string
+	slug                *string
+	version             *int
+	addversion          *int
+	state               *accountsubmission.State
+	title               *string
+	answers             *map[string]interface{}
+	snapshot            *map[string]interface{}
+	ownership_notes     *string
+	ownership_declared  *bool
+	ownership_statement *string
+	current_note        *string
+	request_key         *string
+	request_hash        *string
+	created_at          *time.Time
+	updated_at          *time.Time
+	clearedFields       map[string]struct{}
+	done                bool
+	oldValue            func(context.Context) (*AccountSubmission, error)
+	predicates          []predicate.AccountSubmission
 }
 
 var _ ent.Mutation = (*AccountSubmissionMutation)(nil)
@@ -4889,6 +4890,42 @@ func (m *AccountSubmissionMutation) ResetOwnershipDeclared() {
 	m.ownership_declared = nil
 }
 
+// SetOwnershipStatement sets the "ownership_statement" field.
+func (m *AccountSubmissionMutation) SetOwnershipStatement(s string) {
+	m.ownership_statement = &s
+}
+
+// OwnershipStatement returns the value of the "ownership_statement" field in the mutation.
+func (m *AccountSubmissionMutation) OwnershipStatement() (r string, exists bool) {
+	v := m.ownership_statement
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOwnershipStatement returns the old "ownership_statement" field's value of the AccountSubmission entity.
+// If the AccountSubmission object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountSubmissionMutation) OldOwnershipStatement(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOwnershipStatement is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOwnershipStatement requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOwnershipStatement: %w", err)
+	}
+	return oldValue.OwnershipStatement, nil
+}
+
+// ResetOwnershipStatement resets all changes to the "ownership_statement" field.
+func (m *AccountSubmissionMutation) ResetOwnershipStatement() {
+	m.ownership_statement = nil
+}
+
 // SetCurrentNote sets the "current_note" field.
 func (m *AccountSubmissionMutation) SetCurrentNote(s string) {
 	m.current_note = &s
@@ -5103,7 +5140,7 @@ func (m *AccountSubmissionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AccountSubmissionMutation) Fields() []string {
-	fields := make([]string, 0, 16)
+	fields := make([]string, 0, 17)
 	if m.user_id != nil {
 		fields = append(fields, accountsubmission.FieldUserID)
 	}
@@ -5136,6 +5173,9 @@ func (m *AccountSubmissionMutation) Fields() []string {
 	}
 	if m.ownership_declared != nil {
 		fields = append(fields, accountsubmission.FieldOwnershipDeclared)
+	}
+	if m.ownership_statement != nil {
+		fields = append(fields, accountsubmission.FieldOwnershipStatement)
 	}
 	if m.current_note != nil {
 		fields = append(fields, accountsubmission.FieldCurrentNote)
@@ -5182,6 +5222,8 @@ func (m *AccountSubmissionMutation) Field(name string) (ent.Value, bool) {
 		return m.OwnershipNotes()
 	case accountsubmission.FieldOwnershipDeclared:
 		return m.OwnershipDeclared()
+	case accountsubmission.FieldOwnershipStatement:
+		return m.OwnershipStatement()
 	case accountsubmission.FieldCurrentNote:
 		return m.CurrentNote()
 	case accountsubmission.FieldRequestKey:
@@ -5223,6 +5265,8 @@ func (m *AccountSubmissionMutation) OldField(ctx context.Context, name string) (
 		return m.OldOwnershipNotes(ctx)
 	case accountsubmission.FieldOwnershipDeclared:
 		return m.OldOwnershipDeclared(ctx)
+	case accountsubmission.FieldOwnershipStatement:
+		return m.OldOwnershipStatement(ctx)
 	case accountsubmission.FieldCurrentNote:
 		return m.OldCurrentNote(ctx)
 	case accountsubmission.FieldRequestKey:
@@ -5318,6 +5362,13 @@ func (m *AccountSubmissionMutation) SetField(name string, value ent.Value) error
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetOwnershipDeclared(v)
+		return nil
+	case accountsubmission.FieldOwnershipStatement:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOwnershipStatement(v)
 		return nil
 	case accountsubmission.FieldCurrentNote:
 		v, ok := value.(string)
@@ -5450,6 +5501,9 @@ func (m *AccountSubmissionMutation) ResetField(name string) error {
 		return nil
 	case accountsubmission.FieldOwnershipDeclared:
 		m.ResetOwnershipDeclared()
+		return nil
+	case accountsubmission.FieldOwnershipStatement:
+		m.ResetOwnershipStatement()
 		return nil
 	case accountsubmission.FieldCurrentNote:
 		m.ResetCurrentNote()

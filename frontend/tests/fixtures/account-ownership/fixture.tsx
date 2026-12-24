@@ -7,7 +7,7 @@ import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Outlet, RouterProvider } from "react-router";
 import AdminShell from "../../../app/admin/shell";
 import AdminOrderList from "../../../app/orders/admin-list";
-import { PageHeader } from "../../../app/ui/page-header";
+import { PageHeader, PageTitleProvider } from "../../../app/ui/page-header";
 import { AuthorizedIdentity } from "../../../app/identity/frame";
 import type { Session } from "../../../app/identity/api";
 import {
@@ -278,6 +278,7 @@ const submission = (listing: Listing): Submission => ({
     version: 4,
     title: listing.draft.title || "Seller account",
     game: "Mobile Legends",
+    slug: "mobile-legends",
     state: "accepted",
     created_at: "2026-10-20T09:00:00Z",
     updated_at: "2026-10-21T09:00:00Z",
@@ -309,6 +310,7 @@ const submission = (listing: Listing): Submission => ({
     : {},
   ownership_notes: "",
   ownership_declared: true,
+  ownership_statement: "authority",
   note: "",
   conversation_id: uuid(500),
   media: [],
@@ -544,10 +546,13 @@ function Frame({ title, action }: { title: string; action?: ReactNode }) {
     <AuthorizedIdentity value={{ session, refresh: async () => {} }}>
       <AdminShell session={session} title={title}>
         <main id="main" className="page identity-page" data-portal="admin">
-          <PageHeader title={title} eyebrow="Admin workspace">
-            {action}
-          </PageHeader>
-          <Outlet />
+          <PageTitleProvider>
+            {/* A record's buttons sit in its header (account-listing-admin.tsx). */}
+            <PageHeader title={title} afterSlot={!action}>
+              {action}
+            </PageHeader>
+            <Outlet />
+          </PageTitleProvider>
         </main>
       </AdminShell>
     </AuthorizedIdentity>

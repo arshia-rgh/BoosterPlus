@@ -110,6 +110,20 @@ func (_c *AccountSubmissionCreate) SetNillableOwnershipDeclared(v *bool) *Accoun
 	return _c
 }
 
+// SetOwnershipStatement sets the "ownership_statement" field.
+func (_c *AccountSubmissionCreate) SetOwnershipStatement(v string) *AccountSubmissionCreate {
+	_c.mutation.SetOwnershipStatement(v)
+	return _c
+}
+
+// SetNillableOwnershipStatement sets the "ownership_statement" field if the given value is not nil.
+func (_c *AccountSubmissionCreate) SetNillableOwnershipStatement(v *string) *AccountSubmissionCreate {
+	if v != nil {
+		_c.SetOwnershipStatement(*v)
+	}
+	return _c
+}
+
 // SetCurrentNote sets the "current_note" field.
 func (_c *AccountSubmissionCreate) SetCurrentNote(v string) *AccountSubmissionCreate {
 	_c.mutation.SetCurrentNote(v)
@@ -217,6 +231,10 @@ func (_c *AccountSubmissionCreate) defaults() {
 		v := accountsubmission.DefaultOwnershipDeclared
 		_c.mutation.SetOwnershipDeclared(v)
 	}
+	if _, ok := _c.mutation.OwnershipStatement(); !ok {
+		v := accountsubmission.DefaultOwnershipStatement
+		_c.mutation.SetOwnershipStatement(v)
+	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		v := accountsubmission.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
@@ -295,6 +313,14 @@ func (_c *AccountSubmissionCreate) check() error {
 	}
 	if _, ok := _c.mutation.OwnershipDeclared(); !ok {
 		return &ValidationError{Name: "ownership_declared", err: errors.New(`ent: missing required field "AccountSubmission.ownership_declared"`)}
+	}
+	if _, ok := _c.mutation.OwnershipStatement(); !ok {
+		return &ValidationError{Name: "ownership_statement", err: errors.New(`ent: missing required field "AccountSubmission.ownership_statement"`)}
+	}
+	if v, ok := _c.mutation.OwnershipStatement(); ok {
+		if err := accountsubmission.OwnershipStatementValidator(v); err != nil {
+			return &ValidationError{Name: "ownership_statement", err: fmt.Errorf(`ent: validator failed for field "AccountSubmission.ownership_statement": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.CurrentNote(); !ok {
 		return &ValidationError{Name: "current_note", err: errors.New(`ent: missing required field "AccountSubmission.current_note"`)}
@@ -404,6 +430,10 @@ func (_c *AccountSubmissionCreate) createSpec() (*AccountSubmission, *sqlgraph.C
 	if value, ok := _c.mutation.OwnershipDeclared(); ok {
 		_spec.SetField(accountsubmission.FieldOwnershipDeclared, field.TypeBool, value)
 		_node.OwnershipDeclared = value
+	}
+	if value, ok := _c.mutation.OwnershipStatement(); ok {
+		_spec.SetField(accountsubmission.FieldOwnershipStatement, field.TypeString, value)
+		_node.OwnershipStatement = value
 	}
 	if value, ok := _c.mutation.CurrentNote(); ok {
 		_spec.SetField(accountsubmission.FieldCurrentNote, field.TypeString, value)

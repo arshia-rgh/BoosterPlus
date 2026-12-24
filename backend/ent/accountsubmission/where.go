@@ -104,6 +104,11 @@ func OwnershipDeclared(v bool) predicate.AccountSubmission {
 	return predicate.AccountSubmission(sql.FieldEQ(FieldOwnershipDeclared, v))
 }
 
+// OwnershipStatement applies equality check predicate on the "ownership_statement" field. It's identical to OwnershipStatementEQ.
+func OwnershipStatement(v string) predicate.AccountSubmission {
+	return predicate.AccountSubmission(sql.FieldEQ(FieldOwnershipStatement, v))
+}
+
 // CurrentNote applies equality check predicate on the "current_note" field. It's identical to CurrentNoteEQ.
 func CurrentNote(v string) predicate.AccountSubmission {
 	return predicate.AccountSubmission(sql.FieldEQ(FieldCurrentNote, v))
@@ -587,6 +592,71 @@ func OwnershipDeclaredEQ(v bool) predicate.AccountSubmission {
 // OwnershipDeclaredNEQ applies the NEQ predicate on the "ownership_declared" field.
 func OwnershipDeclaredNEQ(v bool) predicate.AccountSubmission {
 	return predicate.AccountSubmission(sql.FieldNEQ(FieldOwnershipDeclared, v))
+}
+
+// OwnershipStatementEQ applies the EQ predicate on the "ownership_statement" field.
+func OwnershipStatementEQ(v string) predicate.AccountSubmission {
+	return predicate.AccountSubmission(sql.FieldEQ(FieldOwnershipStatement, v))
+}
+
+// OwnershipStatementNEQ applies the NEQ predicate on the "ownership_statement" field.
+func OwnershipStatementNEQ(v string) predicate.AccountSubmission {
+	return predicate.AccountSubmission(sql.FieldNEQ(FieldOwnershipStatement, v))
+}
+
+// OwnershipStatementIn applies the In predicate on the "ownership_statement" field.
+func OwnershipStatementIn(vs ...string) predicate.AccountSubmission {
+	return predicate.AccountSubmission(sql.FieldIn(FieldOwnershipStatement, vs...))
+}
+
+// OwnershipStatementNotIn applies the NotIn predicate on the "ownership_statement" field.
+func OwnershipStatementNotIn(vs ...string) predicate.AccountSubmission {
+	return predicate.AccountSubmission(sql.FieldNotIn(FieldOwnershipStatement, vs...))
+}
+
+// OwnershipStatementGT applies the GT predicate on the "ownership_statement" field.
+func OwnershipStatementGT(v string) predicate.AccountSubmission {
+	return predicate.AccountSubmission(sql.FieldGT(FieldOwnershipStatement, v))
+}
+
+// OwnershipStatementGTE applies the GTE predicate on the "ownership_statement" field.
+func OwnershipStatementGTE(v string) predicate.AccountSubmission {
+	return predicate.AccountSubmission(sql.FieldGTE(FieldOwnershipStatement, v))
+}
+
+// OwnershipStatementLT applies the LT predicate on the "ownership_statement" field.
+func OwnershipStatementLT(v string) predicate.AccountSubmission {
+	return predicate.AccountSubmission(sql.FieldLT(FieldOwnershipStatement, v))
+}
+
+// OwnershipStatementLTE applies the LTE predicate on the "ownership_statement" field.
+func OwnershipStatementLTE(v string) predicate.AccountSubmission {
+	return predicate.AccountSubmission(sql.FieldLTE(FieldOwnershipStatement, v))
+}
+
+// OwnershipStatementContains applies the Contains predicate on the "ownership_statement" field.
+func OwnershipStatementContains(v string) predicate.AccountSubmission {
+	return predicate.AccountSubmission(sql.FieldContains(FieldOwnershipStatement, v))
+}
+
+// OwnershipStatementHasPrefix applies the HasPrefix predicate on the "ownership_statement" field.
+func OwnershipStatementHasPrefix(v string) predicate.AccountSubmission {
+	return predicate.AccountSubmission(sql.FieldHasPrefix(FieldOwnershipStatement, v))
+}
+
+// OwnershipStatementHasSuffix applies the HasSuffix predicate on the "ownership_statement" field.
+func OwnershipStatementHasSuffix(v string) predicate.AccountSubmission {
+	return predicate.AccountSubmission(sql.FieldHasSuffix(FieldOwnershipStatement, v))
+}
+
+// OwnershipStatementEqualFold applies the EqualFold predicate on the "ownership_statement" field.
+func OwnershipStatementEqualFold(v string) predicate.AccountSubmission {
+	return predicate.AccountSubmission(sql.FieldEqualFold(FieldOwnershipStatement, v))
+}
+
+// OwnershipStatementContainsFold applies the ContainsFold predicate on the "ownership_statement" field.
+func OwnershipStatementContainsFold(v string) predicate.AccountSubmission {
+	return predicate.AccountSubmission(sql.FieldContainsFold(FieldOwnershipStatement, v))
 }
 
 // CurrentNoteEQ applies the EQ predicate on the "current_note" field.

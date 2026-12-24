@@ -1,19 +1,15 @@
 import { useI18n } from "../i18n/provider";
 import type { Translator } from "../i18n/runtime";
-import type { Locale } from "../i18n/locale";
+import { localeDirection, type Locale } from "../i18n/locale";
 import { createFormatters } from "../i18n/format";
 import { useEffect, useId, useState } from "react";
 import { ErrorNotice } from "../catalog/controls";
 import { get } from "../identity/api";
 import { MediaGlyph } from "../media/glyph";
-import {
-  MediaDownload,
-  PrivateVideo,
-  imageGrant,
-  videoGrant,
-} from "../media/download";
+import { MediaDownload, imageGrant, videoGrant } from "../media/download";
 import { MediaViewer, useMediaViewer, type ViewerItem } from "../media/viewer";
 import {
+  PIC_MB,
   VID_MB,
   VID_MIN,
   formatDuration,
@@ -37,7 +33,7 @@ export const sellSlots: readonly {
 }[] = [
   {
     key: "profile",
-    title: "Profile",
+    title: "Profile screenshot",
     help: "Your in-game profile page.",
     kind: "image",
     required: true,
@@ -56,8 +52,8 @@ export const sellSlots: readonly {
   },
   {
     key: "video",
-    title: "Video of Elite and higher skins",
-    help: `MP4 or MOV, up to ${String(VID_MB)} MB and ${String(VID_MIN)} min.`,
+    title: "Skins video",
+    help: "Your Elite and higher skins.",
     kind: "video",
     required: true,
   },
@@ -74,15 +70,20 @@ export function localizedSellSlots(t: Translator, locale: Locale = "en") {
   return sellSlots.map((slot) => ({
     ...slot,
     title: slotTitle(slot.key, t),
-    help:
-      slot.key === "video"
-        ? t("submissions:sellMedia.videoHelp", {
-            defaultValue: "MP4 or MOV, up to {{size}} MB and {{minutes}} min.",
+    help: t(`submissions:sellMedia.slotHelp.${slot.key}`, {
+      defaultValue: slot.help,
+    }),
+    /** The accepted types and limits, on the upload panel's file line. */
+    formats:
+      slot.kind === "video"
+        ? t("submissions:sellMedia.videoFormats", {
+            defaultValue: "MP4 or MOV, up to {{size}} MB and {{minutes}} min",
             size: formatNumber(VID_MB),
             minutes: formatNumber(VID_MIN),
           })
-        : t(`submissions:sellMedia.slotHelp.${slot.key}`, {
-            defaultValue: slot.help,
+        : t("submissions:sellMedia.pictureFormats", {
+            defaultValue: "JPEG, PNG or WebP, up to {{size}} MB",
+            size: formatNumber(PIC_MB),
           }),
   }));
 }
@@ -151,6 +152,9 @@ const types: Record<string, string> = {
 /** "JPEG · 1.2 MB · 1080 × 2400" / "MP4 · 182 MB · 2:41". */
 export function mediaMeta(item: SlotMedia, locale: Locale = "en") {
   const { formatNumber } = createFormatters(locale);
+  // Right to left, a size would part from its unit without its own direction.
+  const part = (text: string) =>
+    localeDirection(locale) === "rtl" ? `\u2068${text}\u2069` : text;
   return [
     types[item.content_type] ?? "",
     item.size ? formatMB(item.size, locale) : "",
@@ -162,6 +166,7 @@ export function mediaMeta(item: SlotMedia, locale: Locale = "en") {
       : "",
   ]
     .filter(Boolean)
+    .map(part)
     .join(" · ");
 }
 
@@ -206,52 +211,46 @@ export function GrantedPicture({
   );
 }
 
-/** One read-only seller slot card (seller summary and admin review). */
-export function SellerMediaCard({
+/** What a slot says in place of its picture. */
+function slotStatus(item: SlotMedia | undefined, t: Translator) {
+  if (!item)
+    return t("sellMedia.notProvided", { defaultValue: "Not provided" });
+  if (item.state === "rejected")
+    return t("sellMedia.notAccepted", { defaultValue: "Not accepted" });
+  return item.state === "ready"
+    ? ""
+    : t("sellMedia.notReady", { defaultValue: "Not ready" });
+}
+
+/** One of the seller's own files on their sale. */
+function SellerMediaCard({
   title,
   kind,
   item,
-  admin,
-  onView,
 }: {
   title: string;
   kind: "image" | "video";
-  item: SlotMedia | undefined;
-  admin: boolean;
-  onView?: ((opener: HTMLElement) => void) | undefined;
+  item: SlotMedia;
 }) {
   const { t, locale } = useI18n("submissions");
   const titleId = useId();
-  const ready = item?.state === "ready";
-  const status = !item
-    ? t("sellMedia.notProvided", { defaultValue: "Not provided" })
-    : item.state === "rejected"
-      ? t("sellMedia.notAccepted", { defaultValue: "Not accepted" })
-      : ready
-        ? ""
-        : t("sellMedia.notReady", { defaultValue: "Not ready" });
-  const meta = item && ready ? mediaMeta(item, locale) : "";
-  let preview;
-  if (item && ready && item.kind === "video" && admin)
-    preview = (
-      <div className="media-slot-preview sell-media-video">
-        <PrivateVideo
-          id={item.id}
-          label={t("sellMedia.sellerVideo", {
-            defaultValue: "{{title}} — seller video",
-            title,
-          })}
-          durationMs={item.duration_ms}
-        />
-      </div>
-    );
-  else
-    preview = (
+  const ready = item.state === "ready";
+  const status = slotStatus(item, t);
+  const meta = ready ? mediaMeta(item, locale) : "";
+  return (
+    <article
+      className="media-slot sell-media-card"
+      data-phase={ready ? "ready" : item.state}
+      aria-labelledby={titleId}
+    >
+      <header className="media-slot-head">
+        <strong id={titleId}>{title}</strong>
+      </header>
       <div className="media-slot-preview">
-        {item && ready && item.kind === "image" ? (
+        {ready && item.kind === "image" ? (
           <GrantedPicture
             id={item.id}
-            admin={admin}
+            admin={false}
             alt={t("sellMedia.sellerPicture", {
               defaultValue: "{{title}} — seller picture",
               title,
@@ -259,10 +258,10 @@ export function SellerMediaCard({
           />
         ) : (
           <span className="media-slot-placeholder">
-            <MediaGlyph kind={item?.state === "rejected" ? "warning" : kind} />
+            <MediaGlyph kind={item.state === "rejected" ? "warning" : kind} />
           </span>
         )}
-        {item && ready && item.kind === "video" && (
+        {ready && item.kind === "video" && (
           <>
             <span className="media-slot-play" aria-hidden="true">
               <MediaGlyph kind="play" />
@@ -277,50 +276,78 @@ export function SellerMediaCard({
           </>
         )}
       </div>
-    );
-  return (
-    <article
-      className="media-slot sell-media-card"
-      data-phase={!item ? "empty" : ready ? "ready" : item.state}
-      aria-labelledby={titleId}
-    >
-      <header className="media-slot-head">
-        <strong id={titleId}>{title}</strong>
-      </header>
-      {preview}
       {(status || meta) && (
         <p className="media-slot-status">
           {status && <span className="media-slot-text">{status}</span>}
           {meta && <span className="media-slot-detail">{meta}</span>}
         </p>
       )}
-      {admin && item && ready && (
-        <div className="media-slot-actions">
-          {onView && (
-            <button
-              type="button"
-              className="media-slot-action"
-              aria-label={t("sellMedia.viewTitle", {
-                defaultValue: "View {{title}}",
-                title,
-              })}
-              aria-haspopup="dialog"
-              onClick={(event) => {
-                onView(event.currentTarget);
-              }}
-            >
-              {t("sellMedia.view", { defaultValue: "View" })}
-            </button>
+    </article>
+  );
+}
+
+/** One of the seller's files for staff: a small tile that opens the viewer,
+    its name and its download (boards AdmSubmission and AdmAccount). */
+function SellerTile({
+  title,
+  kind,
+  item,
+  view,
+}: {
+  title: string;
+  kind: "image" | "video";
+  item: SlotMedia | undefined;
+  view: (item: SlotMedia, opener: HTMLElement) => void;
+}) {
+  const { t, locale } = useI18n("submissions");
+  const titleId = useId();
+  const file = item?.state === "ready" ? item : undefined;
+  return (
+    <article className="seller-tile" aria-labelledby={titleId}>
+      {file ? (
+        <button
+          type="button"
+          className="seller-tile-art"
+          aria-label={t("sellMedia.viewTitle", {
+            defaultValue: "View {{title}}",
+            title,
+          })}
+          aria-haspopup="dialog"
+          onClick={(event) => {
+            view(file, event.currentTarget);
+          }}
+        >
+          {file.kind === "image" ? (
+            <GrantedPicture id={file.id} admin alt="" />
+          ) : (
+            <MediaGlyph kind="play" />
           )}
+        </button>
+      ) : (
+        <span className="seller-tile-art">
+          <MediaGlyph kind={item?.state === "rejected" ? "warning" : kind} />
+        </span>
+      )}
+      <div className="seller-tile-foot">
+        <p className="staff-cell">
+          <span id={titleId} className="staff-small">
+            {title}
+          </span>
+          <span className="seller-tile-meta">
+            {file ? mediaMeta(file, locale) : slotStatus(item, t)}
+          </span>
+        </p>
+        {file && (
           <MediaDownload
+            icon
             name={t("sellMedia.downloadTitle", {
               defaultValue: "Download {{title}}",
               title,
             })}
-            grant={() => sellerDownload(item)}
+            grant={() => sellerDownload(file)}
           />
-        </div>
-      )}
+        )}
+      </div>
     </article>
   );
 }
@@ -443,14 +470,11 @@ export function ReplacedFiles({
 export function SellerMediaSet({
   media,
   title,
-  layout = "grid",
   viewerLabel,
 }: {
   media: readonly SlotMedia[];
   /** Used in viewer names, e.g. the submission title. */
   title: string;
-  /** grid: 2 × 2 cards; column: a single column with compact empty slots. */
-  layout?: "grid" | "column";
   /** Viewer dialog name; defaults to "{title} seller media". */
   viewerLabel?: string | undefined;
 }) {
@@ -515,29 +539,18 @@ export function SellerMediaSet({
   return (
     <>
       <ErrorNotice error={error} />
-      <div
-        className={layout === "grid" ? "sell-media-grid" : "sell-media-column"}
-      >
-        {current.map(({ slot, item }) =>
-          !item && layout === "column" ? (
-            <EmptySlot key={slot.key} title={slot.title} />
-          ) : (
-            <SellerMediaCard
-              key={slot.key}
-              title={slot.title}
-              kind={slot.kind}
-              item={item}
-              admin
-              onView={
-                item
-                  ? (opener) => {
-                      void view(item, opener);
-                    }
-                  : undefined
-              }
-            />
-          ),
-        )}
+      <div className="seller-tiles">
+        {current.map(({ slot, item }) => (
+          <SellerTile
+            key={slot.key}
+            title={slot.title}
+            kind={slot.kind}
+            item={item}
+            view={(file, opener) => {
+              void view(file, opener);
+            }}
+          />
+        ))}
       </div>
       <ReplacedFiles
         items={replaced}
@@ -589,7 +602,9 @@ export function SellerMediaSummary({ value }: { value: Submission }) {
         defaultValue: "Photos & video",
       })}
     >
-      <h4>{t("sellMedia.photosVideo", { defaultValue: "Photos & video" })}</h4>
+      <h3 className="subsection-heading">
+        {t("sellMedia.photosVideo", { defaultValue: "Photos & video" })}
+      </h3>
       {legacy && (
         <p className="quiet">
           {t("sellMedia.earlierScreenshotsStayInMessages", {
@@ -607,7 +622,6 @@ export function SellerMediaSummary({ value }: { value: Submission }) {
               title={slot.title}
               kind={slot.kind}
               item={item}
-              admin={false}
             />
           ) : (
             <EmptySlot key={slot.key} title={slot.title} />
@@ -628,11 +642,11 @@ export function AdminSellerMedia({ value }: { value: Submission }) {
   if (draft) return null;
   return (
     <section className="sell-media-admin" aria-labelledby={headingId}>
-      <h2 id={headingId} className="section-heading">
+      <h3 id={headingId} className="staff-h4">
         {t("sellMedia.sellerMedia", { defaultValue: "Seller media" })}
-      </h2>
+      </h3>
       {legacy && (
-        <p className="quiet">
+        <p className="staff-small staff-subtle">
           {t("sellMedia.earlierScreenshotsAreInMessages", {
             defaultValue: "Earlier screenshots are in Messages.",
           })}

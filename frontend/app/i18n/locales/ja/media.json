@@ -76,7 +76,9 @@
     "progressNamed": "{{title}}のアップロード進捗",
     "checkProgressNamed": "{{title}}の確認進捗",
     "viewNamed": "{{title}}を表示",
-    "addNamed": "{{title}}：{{action}}"
+    "addNamed": "{{title}}：{{action}}",
+    "chooseFile": "ファイルを選択",
+    "tryAgain": "もう一度試す"
   },
   "viewer": {
     "zoom": "ズーム",

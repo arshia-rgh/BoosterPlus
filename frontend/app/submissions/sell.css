@@ -1,388 +1,14 @@
-/* MEDIA202 "Sell your account": game tiles, stepped dialog and seller media.
+/* MEDIA202 "Sell your account": the stepped form and seller media.
    Green surfaces with champagne only as an accent (UX §0). */
 
-/* stylelint-disable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/declaration-no-important, playora/selector-element-outside-base, playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
+/* stylelint-disable playora/declaration-no-important, playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
 @layer legacy {
-  /* Game tiles (/sell/new). */
-  .sell-games {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
-    gap: 0.85rem;
-    margin: 1rem 0;
-    padding: 0;
-    list-style: none;
-  }
-  .sell-game {
-    display: grid;
-    gap: 0.55rem;
-    width: 100%;
-    min-height: 44px;
-    margin: 0;
-    padding: 0.6rem;
-    border: 1px solid var(--line-control);
-    border-radius: var(--radius-md);
-    background: var(--surface, var(--surface-2));
-    color: var(--text, var(--text));
-    font: inherit;
-    font-weight: 600;
-    text-align: start;
-    cursor: pointer;
-  }
-  .sell-game:hover {
-    border-color: var(--accent, var(--action));
-    background: var(--surface-2);
-  }
-  .sell-game:focus-visible {
-    outline: 3px solid var(--accent, var(--action));
-    outline-offset: 2px;
-  }
-  .sell-game .loading-image-frame,
-  .sell-game-art {
-    display: block;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    overflow: hidden;
-    border-radius: var(--radius-md);
-    background: var(--surface-1);
-  }
-  .sell-game img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    object-fit: cover;
-  }
-
-  /* Dialog frame: 48 rem, full-screen sheet at 600 px and below. */
-  .chat-form-dialog.sell-dialog {
-    width: min(48rem, calc(100vw - 1.5rem));
-    max-width: none;
-    height: min(52rem, calc(100dvh - 2rem));
-    max-height: calc(100dvh - 2rem);
-  }
-  /* The shared `.chat-form-dialog > header` rule (chat forms' flex header) also
-   reaches this sticky grid header; its `justify-content: space-between`
-   turned the single grid column content-sized, so the title row was only as
-   wide as title + Close (Close sat beside the title, not top-right). Use one
-   full-width column instead. */
-  .chat-form-dialog.sell-dialog > .form-dialog-head {
-    grid-template-columns: minmax(0, 1fr);
-    justify-content: stretch;
-    align-items: stretch;
-  }
-  /* The global `nav` rule (site navigation: flex, 2 rem gap) must not shrink
-   the stepper to its content. */
-  .sell-dialog nav.sell-stepper {
-    display: block;
-  }
-  /* Title row: the title on the left, “Close ×” on the same row at the top
-   right (R1-02). The title may wrap; Close never drops to its own row. */
-  .sell-dialog .form-dialog-title {
-    flex-wrap: nowrap;
-    align-items: flex-start;
-    justify-content: space-between;
-  }
-  .sell-dialog .form-dialog-title > h2 {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-  .sell-dialog .form-dialog-title > .chat-text-button {
-    flex: none;
-    margin-block: -0.35rem 0;
-    margin-inline: auto -0.5rem;
-    white-space: nowrap;
-  }
-  @media (max-width: 600px) {
-    .chat-form-dialog.sell-dialog {
-      width: 100vw;
-      height: 100dvh;
-      max-height: 100dvh;
-      margin: 0;
-      border: 0;
-      border-radius: 0;
-    }
-    /* Header + footer stay within about 200 px at 320 × 800 (R1-02). */
-    .chat-form-dialog.sell-dialog > .form-dialog-head {
-      gap: 0.4rem;
-      padding: max(0.6rem, env(safe-area-inset-top)) 1rem 0.5rem;
-    }
-    .sell-dialog .form-dialog-title > h2 {
-      font-size: 1.05rem;
-      line-height: 1.25;
-    }
-    .chat-form-dialog.sell-dialog > .form-dialog-foot {
-      padding: 0.5rem 1rem max(0.5rem, env(safe-area-inset-bottom));
-    }
-  }
   /* Fieldsets keep the UA 2 px inline margin unless reset; that inset every
    step-1 field 2 px from the body (and footer) edge (R1-14). */
   .sell-dialog .sell-step-panel fieldset {
     margin: 0;
     min-inline-size: 0;
   }
-  .sell-dialog .sell-step-panel > :is(h2, h3) {
-    margin: 0 0 0.75rem;
-    font-size: 1.15rem;
-  }
-  .sell-dialog .sell-step-panel > :is(h2, h3):focus {
-    outline: none;
-  }
-  .sell-dialog .quiet {
-    color: var(--muted, var(--text-muted));
-    font-size: 0.9rem;
-  }
-
-  .sell-optional-details,
-  .sell-optional-media {
-    margin-top: 1rem;
-    border-top: 1px solid var(--line);
-  }
-  .sell-required-uploads .media-slot-grid-items {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  /* Required upload labels must fit enlarged text without clipping their glyphs. */
-  .sell-required-uploads
-    .media-slot-grid-items
-    > .media-slot
-    > .media-slot-drop {
-    aspect-ratio: auto;
-    min-height: 96px;
-    padding: 0.5rem 0.25rem;
-  }
-  @container (max-width: 33.99rem) {
-    /* Enlarged labels can be wider in system fallback fonts. Keep each word
-       inside its target while retaining the normal 96 px upload column. */
-    .sell-required-uploads .media-slot-grid-items > .media-slot {
-      grid-template-columns: minmax(96px, min-content) minmax(0, 1fr);
-    }
-  }
-  @container (min-width: 34rem) {
-    .sell-required-uploads
-      .media-slot-grid-items
-      > .media-slot
-      > .media-slot-drop {
-      min-height: 6.75rem;
-    }
-    .sell-required-uploads .media-slot {
-      grid-template-columns: 9rem minmax(0, 1fr);
-      align-content: start;
-    }
-    .sell-required-uploads
-      .media-slot
-      > :not(.media-slot-drop, .media-slot-preview, .media-slot-input) {
-      grid-column: 2;
-    }
-    .sell-required-uploads
-      .media-slot
-      > :is(.media-slot-drop, .media-slot-preview) {
-      grid-column: 1;
-      grid-row: 1 / span 6;
-      align-self: start;
-    }
-  }
-
-  /* Stepper: numbered steps; text form below 25 rem (also at 200 % text). */
-  .sell-dialog > .form-dialog-head {
-    container-type: inline-size;
-  }
-  .sell-stepper-list {
-    display: flex;
-    gap: 0.35rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .sell-stepper-list > li {
-    flex: 1 1 0;
-    min-width: 0;
-  }
-  .sell-step {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    width: 100%;
-    min-height: 44px;
-    margin: 0;
-    padding: 0.25rem 0.5rem;
-    border: 0;
-    border-bottom: 3px solid var(--line);
-    background: transparent;
-    color: var(--muted, var(--text-muted));
-    font: inherit;
-    font-size: 0.9rem;
-    font-weight: 600;
-    text-align: start;
-  }
-  button.sell-step {
-    cursor: pointer;
-    color: var(--accent, var(--action));
-  }
-  button.sell-step:hover {
-    color: var(--action-hover);
-  }
-  button.sell-step:focus-visible {
-    outline: 3px solid var(--accent, var(--action));
-    outline-offset: 2px;
-  }
-  .sell-stepper-list > li[aria-current="step"] .sell-step {
-    color: var(--text, var(--text));
-    border-bottom-color: var(--accent, var(--action));
-  }
-  .sell-stepper-list > li[data-done] .sell-step {
-    border-bottom-color: var(--line-control);
-  }
-  .sell-step-mark {
-    display: inline-grid;
-    flex: none;
-    place-items: center;
-    width: 1.6rem;
-    height: 1.6rem;
-    border: 1px solid var(--line-control);
-    border-radius: 50%;
-    font-size: 0.8rem;
-  }
-  .sell-stepper-list > li[aria-current="step"] .sell-step-mark {
-    border-color: var(--action);
-    color: var(--action);
-  }
-  .sell-stepper-list > li[data-done] .sell-step-mark {
-    border-color: var(--accent, var(--action));
-    background: var(--surface-3);
-    color: var(--accent, var(--action));
-  }
-  .sell-stepper-compact {
-    display: none;
-  }
-  .sell-stepper-compact p {
-    margin: 0 0 0.3rem;
-    font-size: 0.9rem;
-    font-weight: 600;
-    line-height: 1.3;
-  }
-  .sell-stepper-bar {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0.25rem;
-  }
-  .sell-stepper-bar > span {
-    height: 0.25rem;
-    border-radius: 999px;
-    background: var(--line);
-  }
-  .sell-stepper-bar > span[data-on] {
-    background: var(--accent, var(--action));
-  }
-  @container (max-width: 25rem) {
-    .sell-stepper-list {
-      display: none;
-    }
-    .sell-stepper-compact {
-      display: block;
-    }
-  }
-  /* The full-screen sheet always uses the one-line text form (R1-02), even if
-   the header is not a query container in some engine. */
-  @media (max-width: 600px) {
-    .sell-dialog .sell-stepper-list {
-      display: none;
-    }
-    .sell-dialog .sell-stepper-compact {
-      display: block;
-    }
-    .sell-dialog .sell-stepper-compact p {
-      font-size: 0.85rem;
-      line-height: 1.25;
-    }
-  }
-
-  /* Footer actions share a row while their labels fit. At narrow widths the
-   primary fills the available row, with save status on a small line above. */
-  .sell-footer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.35rem 1rem;
-  }
-  .sell-save-status {
-    margin: 0;
-    color: var(--muted, var(--text-muted));
-    font-size: 0.9rem;
-    line-height: 1.3;
-  }
-  .sell-save-status:empty {
-    display: none;
-  }
-  .sell-save-status .chat-text-button {
-    min-height: 44px;
-    padding-inline: 0.35rem;
-    text-decoration: underline;
-  }
-  .sell-dialog .form-actions.sell-actions {
-    flex-wrap: wrap;
-    align-items: stretch;
-    margin: 0;
-  }
-  /* Back and the primary share one size: the storefront secondary-button rule
-   (smaller font and padding) otherwise made Back 4 px shorter, off the
-   primary's baseline. */
-  .chat-form-dialog.sell-dialog .sell-actions > .button {
-    min-height: 44px;
-    padding: 0.625rem 1rem;
-    font-size: 0.9375rem;
-    line-height: 1.5;
-  }
-  @media (max-width: 600px) {
-    .sell-footer {
-      display: grid;
-      gap: 0.2rem;
-    }
-    .sell-save-status {
-      order: -1;
-      font-size: 0.8rem;
-      line-height: 1.2;
-    }
-    /* Keep the normal row compact; enlarged labels may use separate rows. */
-    .sell-dialog .form-actions.sell-actions {
-      display: flex;
-      flex-direction: row;
-      gap: 0.5rem;
-      width: 100%;
-    }
-    /* The primary's intrinsic label width decides when it moves below Back.
-     min-width: 0 retains overflow protection on the full-width row. */
-    .chat-form-dialog.sell-dialog .sell-actions > .button {
-      flex: 1 1 max-content;
-      min-width: 0;
-      padding-block: 0.5rem;
-    }
-    .chat-form-dialog.sell-dialog .sell-actions > .button.secondary {
-      flex: 0 0 auto;
-      min-width: 44px;
-      white-space: nowrap;
-    }
-  }
-  /* The dialog footer is a <footer>: the site-wide `footer` rule (flex with
-   space-between, a column at narrow widths, small muted text, page padding)
-   shrank the action row to its content, so the primary did not fill the row.
-   Reset it to a plain block. */
-  .chat-form-dialog.sell-dialog > .form-dialog-foot {
-    display: block;
-    color: inherit;
-    font-size: 1rem;
-  }
-  /* R2-05: while a close confirmation shows, its buttons are the only actions.
-   FormDialog marks the footer `hidden`/`inert`; the storefront `footer` rule
-   (display: flex) would otherwise keep it on screen. */
-  .chat-form-dialog.sell-dialog > .form-dialog-foot[hidden] {
-    display: none;
-  }
-  .sell-dialog .button.secondary {
-    background: transparent;
-    color: var(--action-hover);
-    border-color: var(--line-control);
-  }
-
   /* Requested changes: champagne-bordered callout. */
   .sell-requested {
     margin: 0 0 1rem;
@@ -391,7 +17,7 @@
     border-radius: var(--radius-md);
     background: var(--surface-3);
   }
-  .sell-requested :is(h4, .subsection-heading) {
+  .sell-requested h3 {
     margin: 0 0 0.35rem;
     color: var(--warning);
   }
@@ -424,105 +50,6 @@
     outline: 3px solid var(--accent, var(--action));
     outline-offset: 2px;
   }
-  .sell-review-block {
-    margin: 0 0 1rem;
-    padding: 0.85rem 1rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    background: var(--surface, var(--surface-2));
-  }
-  .sell-review-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-  .sell-review-head :is(h4, .subsection-heading) {
-    margin: 0;
-  }
-  .sell-review-block dl {
-    display: grid;
-    gap: 0.35rem;
-    margin: 0.5rem 0 0;
-  }
-  .sell-review-block dl > div {
-    display: grid;
-    grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
-    gap: 0.75rem;
-  }
-  .sell-review-block dt {
-    color: var(--muted, var(--text-muted));
-  }
-  .sell-review-block dd {
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
-  @media (max-width: 30rem) {
-    .sell-review-block dl > div {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0;
-    }
-  }
-  .sell-review-block {
-    container-type: inline-size;
-  }
-  /* R1-03: a 2 × 2 grid of compact thumbnails below 34 rem; four across wider. */
-  .sell-review-media {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.65rem;
-    margin: 0.65rem 0 0;
-    padding: 0;
-    list-style: none;
-  }
-  @container (min-width: 34rem) {
-    .sell-review-media {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-  }
-  .sell-review-media li {
-    display: grid;
-    gap: 0.25rem;
-    min-width: 0;
-    font-size: 0.85rem;
-  }
-  .sell-review-thumb {
-    display: grid;
-    place-items: center;
-    height: 4.5rem;
-    overflow: hidden;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    background: var(--surface-1);
-    color: var(--muted, var(--text-muted));
-  }
-  @container (min-width: 34rem) {
-    .sell-review-thumb {
-      height: auto;
-      aspect-ratio: 4 / 3;
-    }
-  }
-  .sell-review-thumb :is(img, video) {
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    object-fit: cover;
-  }
-  .sell-review-thumb .media-glyph {
-    width: 24px;
-    height: 24px;
-  }
-  .sell-review-label {
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-  .sell-review-state {
-    color: var(--muted, var(--text-muted));
-  }
-  .sell-review-media li[data-ready] .sell-review-state {
-    color: var(--text);
-  }
-
   /* Read-only seller media (seller summary and admin review). */
   .sell-media-summary,
   .sell-media-admin {
@@ -535,10 +62,6 @@
       minmax(min(100%, max(16rem, calc(50% - 0.5rem))), 1fr)
     );
     gap: 0.85rem;
-  }
-  .sell-media-column {
-    display: grid;
-    gap: 0.75rem;
   }
   .sell-media-card .media-slot-status {
     display: grid;
@@ -627,15 +150,6 @@
     flex-wrap: wrap;
     gap: 0 0.5rem;
   }
-  .sell-media-video {
-    aspect-ratio: auto;
-  }
-  .sell-media-video .private-video {
-    position: relative;
-  }
-  .sell-seller-actions {
-    margin-block: 1rem;
-  }
   @media (prefers-reduced-motion: reduce) {
     .sell-dialog *,
     .sell-games * {
@@ -646,21 +160,6 @@
   :where(html[data-motion="reduce"]) .sell-dialog *,
   :where(html[data-motion="reduce"]) .sell-games * {
     transition: none !important;
-  }
-
-  /* Confirmation on the sale overview after submitting. */
-  .sell-submitted {
-    margin: 0 0 1rem;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--line-control);
-    border-radius: var(--radius-md);
-    background: var(--surface-2);
-    font-weight: 600;
-  }
-  .sell-submitted:focus-visible,
-  .sell-submitted:focus {
-    outline: 3px solid var(--accent, var(--action));
-    outline-offset: 2px;
   }
 
   /* R2-07: access-changed recovery actions, stacked; Sign in first. */
@@ -710,9 +209,67 @@
     box-shadow: 0 0 0 1px var(--danger, var(--danger));
   }
 }
-/* stylelint-enable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/declaration-no-important, playora/selector-element-outside-base, playora/token-values, selector-max-specificity */
+/* stylelint-enable playora/declaration-no-important, playora/token-values, selector-max-specificity */
 
 @layer features {
+  /* The seller's files for staff: small tiles, read whole in the viewer. */
+  .seller-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3) var(--space-4);
+  }
+  .seller-tile {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .seller-tile-art {
+    display: grid;
+    place-items: center;
+    block-size: 96px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--text-subtle);
+  }
+  .seller-tile-art > img {
+    inline-size: 100%;
+    block-size: 96px;
+    object-fit: contain;
+  }
+  .seller-tile-art .media-glyph {
+    inline-size: 20px;
+    block-size: 20px;
+  }
+  .seller-tile-foot {
+    display: flex;
+    gap: var(--space-2);
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+  .seller-tile-foot > p {
+    margin: 0;
+    padding-block-start: var(--space-2);
+    overflow-wrap: anywhere;
+  }
+  .seller-tile-meta {
+    color: var(--text-subtle);
+    font-size: var(--fs-micro);
+  }
+  @media (hover: hover) {
+    .seller-tile-art[aria-haspopup]:hover {
+      box-shadow: inset 0 0 0 1px var(--line-hover);
+    }
+  }
+  @media (min-width: 768px) {
+    .seller-tiles {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
   .sell-help > .disclosure-panel > p {
     margin: var(--space-1) 0 0;
   }
@@ -732,42 +289,334 @@
   }
 }
 
-/* R-081: at /sell/new the sell form is the page itself (FormDialog page
-   mode): the stepper heads it, the actions follow the step, and counts are
-   short numeric inputs. */
+/* The sell form (card #571), from the canvas board SellNew: the page at
+   /sell/new (R-081). */
 @layer features {
-  .form-page {
+  :is(.sell-start, .sell-chooser, .form-page) {
     display: grid;
-    gap: var(--space-stack);
+    gap: var(--space-5);
     min-inline-size: 0;
   }
-  .form-page-foot {
-    padding-block-start: var(--space-2);
+  .sell-start .purchase-stepper {
+    margin: 0;
   }
-  /* D9 (R1-14): step 1's fieldset groups its fields for "disabled" only
-     (its legend is visually hidden); without a card around it the browser
-     drew a second frame and set the fields 14 px in from the heading, the
-     help and the actions. No frame, as inside cards (S-04), so the actions
-     start at the fields' edge on every step. */
-  .form-page .sell-step-panel > fieldset {
-    border: 0;
+  :is(.sell-card, .sell-step-panel:not([hidden])) {
+    gap: 18px;
+  }
+  .sell-step-panel:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sell-step-panel > * {
+    margin: 0;
+  }
+  .sell-step-panel > fieldset {
+    min-inline-size: 0;
     padding: 0;
+    border: 0;
   }
-  /* The intake controls come from the shared dynamic form. */
-  .sell-step-panel input[inputmode="numeric"] {
-    max-inline-size: 12ch;
+  .sell-card h2 {
+    margin: 0;
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    font-stretch: 100%;
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+  .sell-card h2:focus {
+    outline: none;
+  }
+  .sell-lead,
+  .sell-step-panel > .quiet {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+
+  /* The game step. */
+  .sell-games {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sell-game {
+    display: flex;
+    flex-direction: column;
+    inline-size: 100%;
+    block-size: 100%;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--text);
+    font: inherit;
+    text-align: start;
+  }
+  .sell-game-art {
+    display: block;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: var(--surface-sunken);
+  }
+  .sell-game-art :is(picture, img) {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  /* A closed game: the picture greys, as on Home; the words stay readable. */
+  .sell-game:disabled .sell-game-art {
+    filter: saturate(0.25) brightness(0.6);
+  }
+  .sell-game-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+    min-block-size: 52px;
+    padding: 14px;
+  }
+  .sell-game-foot strong {
+    font-weight: 600;
+  }
+  .sell-game:enabled {
+    cursor: pointer;
+    transition:
+      transform var(--dur-base) var(--ease-out),
+      box-shadow var(--dur-base) var(--ease-out);
+  }
+  .sell-game:disabled {
+    opacity: 1;
+    cursor: not-allowed;
+  }
+  .sell-game:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  @media (hover: hover) {
+    .sell-game:enabled:hover {
+      transform: translateY(-4px);
+      box-shadow: inset 0 0 0 1px var(--line-strong);
+    }
+  }
+
+  /* The two-column answers; the shared form grid drops to one below 768. */
+  .form-grid.sell-fields {
+    gap: var(--space-4);
+  }
+  .sell-fields .catalog-label {
+    margin: 0;
+  }
+  /* The note under a group says what is wrong; no ring on every option. */
+  .sell-fields :is([type="radio"], [type="checkbox"])[aria-invalid="true"] {
+    box-shadow: none;
+  }
+
+  /* The upload panels. */
+  .sell-uploads {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .sell-upload-total {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .sell-upload-total progress {
+    flex: 1;
+    min-inline-size: 0;
+    block-size: 8px;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--radius-pill);
+    appearance: none;
+    background: var(--surface-3);
+  }
+  .sell-upload-total progress::-webkit-progress-bar {
+    background: var(--surface-3);
+  }
+  .sell-upload-total progress::-webkit-progress-value {
+    border-radius: var(--radius-pill);
+    background: var(--action);
+  }
+  .sell-upload-total progress::-moz-progress-bar {
+    border-radius: var(--radius-pill);
+    background: var(--action);
+  }
+
+  /* The review table: label and value rows below 1280, like every table. */
+  .sell-review {
+    display: block;
+    inline-size: 100%;
+    overflow: hidden;
+    border-spacing: 0;
+    border-radius: var(--radius-md);
+    box-shadow: inset 0 0 0 1px var(--line);
+    font-size: var(--fs-control);
+  }
+  .sell-review thead {
+    display: none;
+  }
+  .sell-review tbody {
+    display: block;
+  }
+  .sell-review tbody tr {
+    display: block;
+    padding: 10px var(--space-4);
+  }
+  .sell-review tbody tr + tr {
+    border-block-start: 1px solid var(--line);
+  }
+  .sell-review tbody :is(th, td) {
+    display: block;
+    padding-block: 5px;
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
+  .sell-review tbody th {
+    font-weight: 600;
+  }
+
+  /* Save status first and quiet, then Back and the step's one action. */
+  .sell-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+  /* Enlarged text: the steps take a second line instead of being cut. */
+  :is(.sell-chooser, .sell-dialog) .purchase-steps {
+    flex-wrap: wrap;
+  }
+  .sell-save-status {
+    margin: 0;
+    color: var(--text-subtle);
+    font-size: var(--fs-micro);
+  }
+  .sell-save-status > button {
+    min-block-size: 44px;
+    margin: 0;
+    padding: 0 var(--space-1);
+    border: 0;
+    background: none;
+    color: var(--action);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .sell-save-status > button:disabled {
+    color: var(--text-subtle);
+    cursor: default;
+  }
+  .sell-save-status:empty {
+    display: none;
+  }
+  .sell-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+  /* Back and the step's action share one row on a 390 px phone. */
+  @media not (min-width: 480px) {
+    .sell-actions > [data-variant="quiet"] {
+      padding-inline: var(--space-3);
+    }
   }
   .sell-issue-count {
-    margin: 0 0 var(--space-2);
+    margin: 0;
     color: var(--danger);
     font-size: var(--fs-small);
     font-weight: 600;
   }
+
+  @media (min-width: 480px) {
+    .sell-games {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 768px) {
+    .sell-uploads {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .sell-games {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1280px) {
+    .sell-review {
+      display: table;
+    }
+    .sell-review thead {
+      display: table-header-group;
+    }
+    .sell-review tbody {
+      display: table-row-group;
+    }
+    .sell-review tbody tr {
+      display: table-row;
+    }
+    .sell-review :is(thead, tbody) :is(th, td) {
+      display: table-cell;
+      padding: 14px var(--space-4);
+      border-block-start: 1px solid var(--line);
+      font-weight: 400;
+      text-align: start;
+    }
+    .sell-review thead > tr > * {
+      inline-size: 60%;
+      padding-block: var(--space-3);
+      border: 0;
+      background: var(--surface-sunken);
+      color: var(--text-subtle);
+      font-size: var(--fs-micro);
+      font-weight: 500;
+    }
+    .sell-review thead > tr > :first-child {
+      inline-size: 40%;
+    }
+    .sell-review tbody tr + tr {
+      border: 0;
+    }
+  }
 }
+/* The open form is the page: the game step steps aside. */
 @layer features {
-  .sell-start:has(.form-page) > .sell-chooser,
+  .sell-start:has(.form-page, .sell-form-closing) > .sell-chooser,
   .sell-start:where(:not([data-picked])):has(.sell-form-loading)
     > .sell-chooser {
     display: none;
+  }
+}
+
+/* The page frame's older button rule (.identity-page button) drops the design
+   system's type on the selling pages. */
+@layer features {
+  /* The way back to Selling, as the boards draw it. */
+  .sale-back {
+    gap: 6px;
+    color: var(--action);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  @media (hover: hover) {
+    .sale-back:hover {
+      color: var(--action-hover);
+    }
+  }
+  .sale-page .ui-button {
+    font-size: var(--fs-control);
+    font-weight: 500;
+  }
+  .sale-page :is(.ui-button[data-size="sm"], .disclosure-summary) {
+    font-size: var(--fs-small);
   }
 }

@@ -260,7 +260,10 @@
     "administrator": "администратор",
     "owner": "владелец",
     "support": "поддержка",
-    "media": "медиа"
+    "media": "медиа",
+    "seller": "продавец",
+    "staff": "сотрудник",
+    "system": "система"
   },
   "unknown": "Неизвестно",
   "identityRef": {
@@ -321,5 +324,8 @@
     "reconnect": "Переподключиться",
     "trying": "Подключение…",
     "dismiss": "Скрыть"
+  },
+  "stepList": {
+    "goBack": "{{label}} (назад)"
   }
 }

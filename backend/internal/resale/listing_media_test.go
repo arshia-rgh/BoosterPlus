@@ -51,8 +51,8 @@ func TestListingMediaRejectsInvalidCombinations(t *testing.T) {
 		name, path, message string
 		product             Product
 	}{
-		{"pictures need a thumbnail", "product.thumbnail_id", "Add a thumbnail.", Product{PictureIDs: pictureFixtures(1)}},
-		{"video needs a thumbnail", "product.thumbnail_id", "Add a thumbnail.", Product{VideoID: videoFixture}},
+		{"pictures need a thumbnail", "product.thumbnail_id", "Add a card picture.", Product{PictureIDs: pictureFixtures(1)}},
+		{"video needs a thumbnail", "product.thumbnail_id", "Add a card picture.", Product{VideoID: videoFixture}},
 		{"fifth picture", "product.picture_ids", "Keep up to 4 pictures.", Product{ThumbnailID: thumbnailFixture, PictureIDs: pictureFixtures(5)}},
 		{"thumbnail repeated as picture", "product.picture_ids", "", Product{ThumbnailID: thumbnailFixture, PictureIDs: []string{thumbnailFixture}}},
 		{"repeated picture", "product.picture_ids", "", Product{ThumbnailID: thumbnailFixture, PictureIDs: append(pictureFixtures(1), pictureFixtures(1)...)}},

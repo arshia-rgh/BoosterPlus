@@ -31,7 +31,7 @@ function BackToStep({
 }) {
   const { t } = useI18n("orders");
   // The visible step name starts the accessible name (WCAG 2.5.3).
-  const name = t("purchaseSteps.goBack", {
+  const name = t("ui:stepList.goBack", {
     defaultValue: "{{label}} (go back)",
     label,
   });

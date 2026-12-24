@@ -9,20 +9,30 @@ export function Switch({
   onChange,
   label,
   disabled,
+  id,
+  describedBy,
+  invalid,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   /** The accessible name, usually the visible setting name beside it. */
   label: string;
   disabled?: boolean;
+  /** Text beside it that says why it is off or was refused. */
+  describedBy?: string | undefined;
+  id?: string;
+  invalid?: boolean;
 }) {
   return (
     <button
       type="button"
+      id={id}
       role="switch"
       className="switch"
       aria-checked={checked}
       aria-label={label}
+      aria-describedby={describedBy}
+      aria-invalid={invalid || undefined}
       disabled={disabled}
       onClick={() => {
         onChange(!checked);
