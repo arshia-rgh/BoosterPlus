@@ -49,7 +49,8 @@ function customerMessages(t: Translator, locale: Locale) {
       label: t("orders:clarity.leaveAReview", {
         defaultValue: "Leave a review",
       }),
-      section: isBoost(order) ? "progress" : "delivery",
+      // Card #572: the review has its own page; it opens an existing one.
+      href: `/reviews/new?order=${encodeURIComponent(order.id)}`,
     };
   }
 
@@ -73,6 +74,14 @@ function customerMessages(t: Translator, locale: Locale) {
       );
     switch (state) {
       case "completed":
+        if (!order.reviewed && order.reviewable === false)
+          return row(
+            "Finished",
+            t("orders:clarity.yourOrderIsFinished", {
+              defaultValue: "Your order is finished.",
+            }),
+            "",
+          );
         // J7: never ask for a review that already exists.
         return order.reviewed
           ? row(

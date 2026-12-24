@@ -103,6 +103,17 @@ export function portalReturn(
       channel
     )
       params.set("channel", channel);
+    // Card #572: a first review names its order.
+    const order = url.searchParams.get("order");
+    if (
+      portal === "customer" &&
+      path === "/reviews/new" &&
+      order &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
+        order,
+      )
+    )
+      params.set("order", order);
     const variant = url.searchParams.get("variant");
     if (
       /^\/games\/[^/]+\/(packages|shop)\/[^/]+$/.test(path) &&

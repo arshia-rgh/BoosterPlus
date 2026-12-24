@@ -49,7 +49,7 @@ vi.mock("../payments/cases", () => ({
 vi.mock("../resale/delivery", () => ({
   default: () => <p>Protected account handoff</p>,
 }));
-vi.mock("../reviews/form", () => ({
+vi.mock("../reviews/order-card", () => ({
   default: () => <p>Eligible purchase feedback</p>,
 }));
 vi.mock("../support/order-messages", () => ({
@@ -228,7 +228,8 @@ it("leads completed boosts with work and feedback while keeping cases and receip
   );
   // Sections besides Overview load when first opened (#344).
   expect(await screen.findByText("Work progress and proof")).toBeVisible();
-  expect(screen.getByText("Eligible purchase feedback")).toBeVisible();
+  // Card #572: the review is on Help, not under the work.
+  expect(screen.queryByText("Eligible purchase feedback")).toBeNull();
   expect(screen.queryByText("Formal service cases")).not.toBeInTheDocument();
   expect(
     screen.queryByText("Authoritative payment details"),
@@ -265,7 +266,8 @@ it("shows completed account handoff and preserves account-purchase feedback", as
   ).toHaveClass("money");
   fireEvent.click(screen.getByRole("link", { name: "Delivery" }));
   expect(await screen.findByText("Protected account handoff")).toBeVisible();
-  expect(screen.getByText("Eligible purchase feedback")).toBeVisible();
+  // Card #572: the review is on Help, not under the work.
+  expect(screen.queryByText("Eligible purchase feedback")).toBeNull();
   expect(screen.queryByText("Work progress and proof")).not.toBeInTheDocument();
   await waitFor(() => {
     expect(get).toHaveBeenCalled();
@@ -759,27 +761,12 @@ it("names the open accepted agreement as one region (rerun38g, landmark-unique)"
 });
 
 it.each([
-  [
-    "shop",
-    "/orders/owned-order/progress#purchase-review",
-    "/orders/owned-order/delivery",
-    "Delivery",
-  ],
-  [
-    "account",
-    "/orders/owned-order/progress#purchase-review",
-    "/orders/owned-order/delivery",
-    "Delivery",
-  ],
-  [
-    "custom",
-    "/orders/owned-order/delivery#purchase-review",
-    "/orders/owned-order/progress",
-    "Progress & sessions",
-  ],
+  ["shop", "/orders/owned-order#purchase-review"],
+  ["account", "/orders/owned-order/progress#purchase-review"],
+  ["custom", "/orders/owned-order/delivery#purchase-review"],
 ] as const)(
-  "opens a %s order's purchase review where that kind shows it, keeping the anchor (round 38)",
-  async (kind, at, pathname, tab) => {
+  "opens a %s order's purchase review on Help from any section, keeping the anchor",
+  async (kind, at) => {
     resources();
     const router = createMemoryRouter(
       [
@@ -799,14 +786,14 @@ it.each([
     );
     render(<RouterProvider router={router} />);
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe(pathname);
+      expect(router.state.location.pathname).toBe("/orders/owned-order/help");
     });
     expect(router.state.location.hash).toBe("#purchase-review");
     expect(
       screen
         .getByRole("navigation", { name: /sections$/ })
         .querySelector('[aria-current="page"]'),
-    ).toHaveTextContent(tab);
+    ).toHaveTextContent("Help");
   },
 );
 

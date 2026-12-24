@@ -25,7 +25,7 @@ vi.mock("../support/order-messages", () => ({ default: () => null }));
 vi.mock("../support/thread", () => ({ default: () => null }));
 vi.mock("../payments/checkout", () => ({ default: () => null }));
 vi.mock("../payments/cases", () => ({ default: () => null }));
-vi.mock("../reviews/form", () => ({ default: () => null }));
+vi.mock("../reviews/order-card", () => ({ default: () => null }));
 afterEach(() => vi.resetAllMocks());
 
 const forbidden = /fulfil+ment|handoff|coordination|readiness/i;

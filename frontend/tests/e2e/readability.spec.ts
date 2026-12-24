@@ -242,13 +242,16 @@ test("forms keep guidance and focus during validation and protected editing", as
     page.getByLabel("Conversation subject", { exact: true }),
   ).toBeFocused();
   await page.getByRole("button", { name: "Submit review" }).click();
-  const rating = page.getByLabel("Purchase rating", { exact: true });
-  await expect(rating).toBeFocused();
-  const reviewWidth = await page.locator("#purchase-review").boundingBox();
-  const ratingWidth = await rating.boundingBox();
-  expect((ratingWidth?.width ?? 0) / (reviewWidth?.width ?? 1)).toBeGreaterThan(
-    0.8,
-  );
+  // The five stars (ReviewDetail board): the first takes focus, each is a
+  // full touch target.
+  const star = page.getByRole("radio", { name: "1 star", exact: true });
+  await expect(star).toBeFocused();
+  const target = await page
+    .locator(".review-rating > label")
+    .first()
+    .boundingBox();
+  expect(target?.width).toBeGreaterThanOrEqual(44);
+  expect(target?.height).toBeGreaterThanOrEqual(44);
   await page.getByRole("button", { name: "Complete form" }).click();
   await page.getByRole("button", { name: "Send response" }).click();
   const edit = page.getByRole("button", { name: "Edit Access notes" });

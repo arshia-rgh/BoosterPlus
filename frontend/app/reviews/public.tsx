@@ -1,17 +1,23 @@
 import { OwnedTerm } from "../i18n/owned-term";
 import { useI18n } from "../i18n/provider";
+import type { Translator } from "../i18n/runtime";
 import { ReviewStars } from "./stars";
-import { Link, useLoaderData, useSearchParams } from "../portal-router";
-import type { Feed } from "./model";
-import { answerText } from "../catalog/model";
+import {
+  Link,
+  useLoaderData,
+  useNavigation,
+  useSearchParams,
+} from "../portal-router";
+import { ratingFilters, reviewAnswer, type Feed } from "./model";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { Chip } from "../ui/primitives/surfaces";
+import { PanelState } from "../ui/feedback";
 import { Icon } from "../ui/icon";
-import { Trans } from "react-i18next";
 import "./public.css";
 
-const statusNote: Partial<
-  Record<Feed["items"][number]["purchase_status"], string>
-> = {
+type Item = Feed["items"][number];
+
+const statusNote: Partial<Record<Item["purchase_status"], string>> = {
   purchase_status_updated:
     "The purchase status changed after this review was written. The review stays visible.",
   fulfillment_status_updated:
@@ -22,26 +28,169 @@ const statusNote: Partial<
     "A service case is open for this purchase. The review stays visible.",
 };
 
-/** "4.6" with one decimal; the visible words say "out of 5" (04 §8.3). */
+/** What sort of purchase the review is about; the server never names the item. */
+function Purchase({ item, t }: { item: Item; t: Translator }) {
+  if (item.purchase_kind === "account")
+    return t("public.accountPurchase", { defaultValue: "Account purchase" });
+  if (item.purchase_name === "Diamonds")
+    return t("public.diamondsPurchase", { defaultValue: "Diamonds top-up" });
+  if (item.purchase_name === "Passes")
+    return t("public.passPurchase", { defaultValue: "Pass purchase" });
+  if (item.purchase_name === "Bundles")
+    return t("public.bundlePurchase", { defaultValue: "Bundle purchase" });
+  return <OwnedTerm value={item.purchase_name} />;
+}
+
+function ReviewCard({ item }: { item: Item }) {
+  const { t, locale, formatDate } = useI18n("reviews");
+  return (
+    <article className="ui-card review-card" id={`review-${item.id}`}>
+      <p className="review-card-head">
+        <ReviewStars rating={item.rating} />
+        <time dateTime={item.published_at}>
+          {formatDate(item.published_at)}
+        </time>
+      </p>
+      <p className="review-quote preserve-lines" dir="auto">
+        {item.body}
+      </p>
+      {item.feedback.length > 0 && (
+        <dl className="review-feedback">
+          {item.feedback.map((field, index) => (
+            <div key={index}>
+              <dt dir="auto">{field.label}</dt>
+              <dd dir="auto">{reviewAnswer(field.value, t, locale)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {statusNote[item.purchase_status] && (
+        <p className="review-status">
+          {t(`purchaseStatus.${item.purchase_status}`, {
+            defaultValue: statusNote[item.purchase_status],
+          })}
+        </p>
+      )}
+      <p className="review-meta">
+        <span>
+          {t("public.verifiedBuyer", { defaultValue: "Verified buyer" })}
+        </span>
+        {(item.purchase_kind === "account" || item.purchase_name) && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span>
+              <Purchase item={item} t={t} />
+            </span>
+          </>
+        )}
+      </p>
+      {item.response && (
+        <div className="ui-panel review-response">
+          <strong>
+            {t("public.pLAYORAResponse", { defaultValue: "PLAYORA response" })}
+          </strong>
+          <p className="preserve-lines" dir="auto">
+            {item.response}
+          </p>
+        </div>
+      )}
+    </article>
+  );
+}
+
+function Summary({ feed }: { feed: Feed }) {
+  const { t, formatNumber } = useI18n("reviews");
+  const count = (rating: number) =>
+    feed.histogram.find((bucket) => bucket.rating === rating)?.count ?? 0;
+  return (
+    <>
+      <h2>{t("public.ratingSummary", { defaultValue: "Rating summary" })}</h2>
+      <p className="reviews-average">
+        <span className="reviews-average-number">
+          {formatNumber(feed.rating_sum / feed.count, {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          })}
+        </span>{" "}
+        <span>
+          {t("public.outOfFive", {
+            count: feed.count,
+            countLabel: formatNumber(feed.count),
+            defaultValue_one: "out of 5 · {{countLabel}} review",
+            defaultValue_other: "out of 5 · {{countLabel}} reviews",
+          })}
+        </span>
+      </p>
+      <ul
+        className="reviews-histogram"
+        aria-label={t("public.reviewsByRating", {
+          defaultValue: "Reviews by rating",
+        })}
+      >
+        {[5, 4, 3, 2, 1].map((rating) => (
+          <li key={rating}>
+            <span className="reviews-histogram-label">
+              {t("public.stars", {
+                count: rating,
+                defaultValue_one: "{{count, number}} star",
+                defaultValue_other: "{{count, number}} stars",
+              })}
+            </span>
+            <progress
+              aria-label={t("public.ratingReviews", {
+                defaultValue: "{{rating}} star reviews",
+                rating: formatNumber(rating),
+              })}
+              value={count(rating)}
+              max={feed.count}
+            />
+            <span className="reviews-histogram-value">
+              {formatNumber(count(rating))}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <hr />
+    </>
+  );
+}
 
 /**
- * Reviews (04 §8.3, DESIGN §6.7 ReviewCard). The game shell supplies the h1
- * ("Mobile Legends reviews"); this page adds the summary, a five-row bar
- * list with text values, then one card per review with no heading.
+ * A game's published reviews (canvas board GameReviews, card #572): the
+ * rating summary beside the filtered list. The game shell supplies the band
+ * with the h1.
  */
 export default function PublicReviews() {
-  const { t, i18n, locale, formatDate, formatNumber } = useI18n("reviews");
-  const feed = useLoaderData<Feed>(),
-    [params] = useSearchParams(),
-    next = new URLSearchParams(params),
-    first = new URLSearchParams(params);
-  next.set("after", feed.next);
-  first.delete("after");
-  const histogram = [5, 4, 3, 2, 1].map((rating) => ({
-    rating,
-    count:
-      feed.histogram.find((bucket) => bucket.rating === rating)?.count ?? 0,
-  }));
+  const { t, formatNumber } = useI18n("reviews");
+  const feed = useLoaderData<Feed>();
+  const [params, setParams] = useSearchParams();
+  const pending = useNavigation().state === "loading";
+  const rating = params.get("rating") ?? "";
+  const narrowed = params.has("service") || params.has("package");
+  const page = (after: string) => {
+    const next = new URLSearchParams(params);
+    if (after) next.set("after", after);
+    else next.delete("after");
+    return `?${next.toString()}`;
+  };
+  const everything = `/games/${feed.game.slug}/reviews`;
+  const chip = (value: (typeof ratingFilters)[number] | "") => {
+    if (!value) return t("public.allRatings", { defaultValue: "All" });
+    if (value === "1-2")
+      return t("public.oneToTwoStars", {
+        defaultValue: "{{from}}–{{to}} stars",
+        from: formatNumber(1),
+        to: formatNumber(2),
+      });
+    return t("public.stars", {
+      count: Number(value),
+      defaultValue_one: "{{count, number}} star",
+      defaultValue_other: "{{count, number}} stars",
+    });
+  };
+  const policy = feed.game.configuration.review_policy;
+  // Without a rating summary above it, this is the card's first heading.
+  const How = feed.count > 0 ? "h3" : "h2";
   return (
     <section
       className="reviews-page"
@@ -49,207 +198,152 @@ export default function PublicReviews() {
         defaultValue: "Customer reviews",
       })}
     >
-      <p className="reviews-intro">
-        {t("public.writtenByCustomersAfterACompletedPaid", {
-          defaultValue:
-            "Written by customers after a completed, paid purchase. PLAYORA moderates what is published and may reply.",
-        })}
-      </p>
-      {feed.game.paused && (
-        <p className="reviews-notice" role="status">
-          {t("public.salesArePausedPublishedReviewsStayAvailable", {
-            defaultValue: "Sales are paused. Published reviews stay available.",
+      <aside className="ui-card reviews-summary">
+        {feed.count > 0 && <Summary feed={feed} />}
+        <How className="reviews-how-title">
+          {t("public.howReviewsArePublished", {
+            defaultValue: "How reviews are published",
+          })}
+        </How>
+        <p className="reviews-how">
+          {t("public.onlyBuyersCanReview", {
+            defaultValue:
+              "Only buyers of completed, paid orders can review. Staff check each review against the policy before it is published.",
           })}
         </p>
-      )}
-      {feed.count > 0 ? (
-        <section
-          className="reviews-summary"
-          aria-label={t("public.ratingSummary", {
-            defaultValue: "Rating summary",
-          })}
-        >
-          <p className="reviews-average">
-            <Trans
-              i18n={i18n}
-              t={t}
-              i18nKey="public.average"
-              defaults="<average/><star/><scale>out of 5</scale>"
-              components={{
-                average: (
-                  <span className="reviews-average-number">
-                    {formatNumber(feed.rating_sum / feed.count, {
-                      minimumFractionDigits: 1,
-                      maximumFractionDigits: 1,
-                    })}
-                  </span>
-                ),
-                star: <Icon name="star" size="lg" />,
-                scale: <span />,
-              }}
-            />
-          </p>
-          <p className="reviews-count">
-            {t("public.publishedCount", {
-              count: feed.count,
-              countLabel: formatNumber(feed.count),
-              defaultValue_one: "{{countLabel}} published review",
-              defaultValue_other: "{{countLabel}} published reviews",
-            })}
-          </p>
-          <ul
-            className="reviews-histogram"
-            aria-label={t("public.reviewsByRating", {
-              defaultValue: "Reviews by rating",
+        {policy && (
+          <Disclosure
+            className="reviews-policy"
+            summary={t("public.readTheFullPolicy", {
+              defaultValue: "Read the full policy",
             })}
           >
-            {histogram.map((bucket) => (
-              <li key={bucket.rating}>
-                <span className="reviews-histogram-label">
-                  {t("public.stars", {
-                    count: bucket.rating,
-                    countLabel: formatNumber(bucket.rating),
-                    defaultValue_one: "{{countLabel}} star",
-                    defaultValue_other: "{{countLabel}} stars",
-                  })}
-                </span>
-                <progress
-                  aria-label={t("public.ratingReviews", {
-                    defaultValue: "{{rating}} star reviews",
-                    rating: formatNumber(bucket.rating),
-                  })}
-                  value={bucket.count}
-                  max={feed.count}
-                />
-                <span className="reviews-histogram-value">
-                  {formatNumber(bucket.count)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : (
-        <p className="reviews-empty">
-          {t("public.noReviewsYet", { defaultValue: "No reviews yet" })}
-        </p>
-      )}
-      {(params.has("service") || params.has("package")) && (
-        <p>
-          <Link
-            className="reviews-link"
-            preventScrollReset
-            to={`/games/${feed.game.slug}/reviews`}
-          >
+            <p className="preserve-lines" dir="auto">
+              <OwnedTerm value={policy.content} />
+            </p>
+          </Disclosure>
+        )}
+      </aside>
+      <div className="reviews-main" aria-busy={pending || undefined}>
+        {narrowed && (
+          <Link className="ui-link" preventScrollReset to={everything}>
             {t("public.showAllReviewsForThisGame", {
               defaultValue: "Show all reviews for this game",
             })}
           </Link>
-        </p>
-      )}
-      {feed.items.length > 0 && (
-        <div className="reviews-list">
-          {feed.items.map((item) => (
-            <article
-              className="review-card"
-              id={`review-${item.id}`}
-              key={item.id}
-            >
-              <ReviewStars rating={item.rating} />
-              <p className="review-quote preserve-lines" dir="auto">
-                {item.body}
-              </p>
-              {item.feedback.length > 0 && (
-                <dl className="review-feedback">
-                  {item.feedback.map((field, index) => (
-                    <div key={index}>
-                      <dt>{field.label}</dt>
-                      <dd>{answerText(field.value, t, locale)}</dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
-              {statusNote[item.purchase_status] && (
-                <p className="review-status">
-                  {t(`purchaseStatus.${item.purchase_status}`, {
-                    defaultValue: statusNote[item.purchase_status],
-                  })}
-                </p>
-              )}
-              <p className="review-meta">
-                <span>
-                  <Icon name="check-circle" size="sm" />
-                  {t("public.verifiedBuyer", {
-                    defaultValue: "Verified buyer",
-                  })}
-                </span>
-                <time dateTime={item.published_at}>
-                  {formatDate(item.published_at)}
-                </time>
-              </p>
-              {item.response && (
-                <Disclosure
-                  className="review-disclosure"
-                  summary={t("public.pLAYORAResponse", {
-                    defaultValue: "PLAYORA response",
-                  })}
-                >
-                  <p className="preserve-lines" dir="auto">
-                    {item.response}
-                  </p>
-                </Disclosure>
-              )}
-              <Disclosure
-                className="review-disclosure"
-                summary={t("public.publicationPolicyForThisReview", {
-                  defaultValue: "Publication policy for this review",
-                })}
+        )}
+        {feed.count > 0 && (
+          <div
+            className="reviews-filters"
+            role="group"
+            aria-label={t("public.filterByRating", {
+              defaultValue: "Filter by rating",
+            })}
+          >
+            {(["", ...ratingFilters] as const).map((value) => (
+              <Chip
+                key={value}
+                pressed={rating === value}
+                onClick={() => {
+                  setParams(
+                    (previous) => {
+                      const next = new URLSearchParams(previous);
+                      next.delete("after");
+                      if (value) next.set("rating", value);
+                      else next.delete("rating");
+                      return next;
+                    },
+                    { preventScrollReset: true },
+                  );
+                }}
               >
-                <p className="preserve-lines" dir="auto">
-                  {item.policy_content}
-                </p>
-              </Disclosure>
-            </article>
+                {chip(value)}
+              </Chip>
+            ))}
+          </div>
+        )}
+        {feed.items.map((item) => (
+          <ReviewCard key={item.id} item={item} />
+        ))}
+        {feed.items.length === 0 &&
+          (feed.count > 0 ? (
+            <PanelState
+              kind="empty"
+              icon="star"
+              title={
+                params.has("after")
+                  ? t("pages.noMoreReviews", {
+                      defaultValue: "No more reviews",
+                    })
+                  : t("public.noReviewsWithThisRating", {
+                      defaultValue: "No reviews with this rating",
+                    })
+              }
+              description={
+                params.has("after")
+                  ? t("pages.thisPageIsPastTheLastReviewIn", {
+                      defaultValue:
+                        "This page is past the last review in this view.",
+                    })
+                  : t("public.chooseAnotherRating", {
+                      defaultValue:
+                        "Choose another rating or show all reviews.",
+                    })
+              }
+            >
+              <Link
+                className="btn"
+                data-variant="secondary"
+                preventScrollReset
+                to={everything}
+              >
+                {t("public.showAllReviews", {
+                  defaultValue: "Show all reviews",
+                })}
+              </Link>
+            </PanelState>
+          ) : (
+            <PanelState
+              kind="empty"
+              icon="star"
+              title={t("public.noReviewsYet", {
+                defaultValue: "No reviews yet",
+              })}
+              description={t("public.reviewsAppearHere", {
+                defaultValue:
+                  "Reviews appear here after a buyer’s completed, paid order.",
+              })}
+            />
           ))}
-        </div>
-      )}
-      {(feed.next || params.has("after")) && (
-        <nav
-          className="reviews-pages"
-          aria-label={t("public.moreReviews", { defaultValue: "More reviews" })}
-        >
-          {feed.next && (
-            <Link
-              preventScrollReset
-              className="btn"
-              data-variant="secondary"
-              to={`?${next.toString()}`}
-            >
-              {t("public.olderReviews", { defaultValue: "Older reviews" })}
-            </Link>
-          )}
-          {params.has("after") && (
-            <Link
-              preventScrollReset
-              className="reviews-link"
-              to={`?${first.toString()}`}
-            >
-              {t("public.newestReviews", { defaultValue: "Newest reviews" })}
-            </Link>
-          )}
-        </nav>
-      )}
-      {feed.game.configuration.review_policy && (
-        <Disclosure
-          className="review-disclosure reviews-policy"
-          summary={t("public.howReviewsArePublished", {
-            defaultValue: "How reviews are published",
-          })}
-        >
-          <p className="preserve-lines" dir="auto">
-            <OwnedTerm value={feed.game.configuration.review_policy.content} />
-          </p>
-        </Disclosure>
-      )}
+        {(feed.next || params.has("after")) && (
+          <nav
+            className="reviews-pages"
+            aria-label={t("public.moreReviews", {
+              defaultValue: "More reviews",
+            })}
+          >
+            {params.has("after") ? (
+              <Link className="btn" data-variant="quiet" to={page("")}>
+                <Icon name="arrow-left" size="sm" directional />
+                {t("public.newestReviews", { defaultValue: "Newest reviews" })}
+              </Link>
+            ) : (
+              <span />
+            )}
+            {feed.next && (
+              <Link
+                className="btn"
+                data-variant="secondary"
+                rel="next"
+                to={page(feed.next)}
+              >
+                {t("public.olderReviews", { defaultValue: "Older reviews" })}
+                <Icon name="arrow-right" size="sm" directional />
+              </Link>
+            )}
+          </nav>
+        )}
+      </div>
     </section>
   );
 }

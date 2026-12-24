@@ -49,6 +49,7 @@ export type IconName =
   | "pulse"
   | "question"
   | "receipt"
+  | "refresh"
   | "shield-check"
   | "sidebar-simple"
   | "sign-in"

@@ -82,9 +82,9 @@ it("keeps a disabled button's edge, and dims a disabled ghost once", () => {
     ).body,
   ).toContain("box-shadow: none;");
   // Danger-text buttons share the disabled look instead of staying red.
-  block(
-    readFileSync("app/reviews/form.css", "utf8"),
-    ".btn.review-withdraw:not(:disabled)",
+  // Withdrawing a review is the shared destructive button (card #572).
+  expect(readFileSync("app/reviews/form.tsx", "utf8")).toMatch(
+    /variant="destructive"[\s\S]{0,300}Withdraw my review/,
   );
   block(
     readFileSync("app/ui/leave-prompt.css", "utf8"),

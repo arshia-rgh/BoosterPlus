@@ -39,6 +39,11 @@ it.each([
     "/games/game/shop/product",
   ],
   [
+    "/games/game/reviews",
+    "?rating=5&after=next",
+    "/games/game/reviews?rating=5&after=next",
+  ],
+  [
     "/games/game/accounts",
     "?slug=other&sort=newest",
     "/games/game/accounts?sort=newest",

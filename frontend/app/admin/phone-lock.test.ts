@@ -51,7 +51,7 @@ it("marks every phone-hidden entry point named in round 9 (G1)", () => {
 it("covers the round-10 entries too: create links, create panels, moderation, privacy, calendar and row menus (H1)", () => {
   const shop = readFileSync("app/shop/list.tsx", "utf8");
   const discounts = readFileSync("app/discounts/admin-list.tsx", "utf8");
-  const reviews = readFileSync("app/reviews/pages.tsx", "utf8");
+  const reviews = readFileSync("app/reviews/admin.tsx", "utf8");
   const privacy = readFileSync("app/privacy/pages.tsx", "utf8");
   const calendar = readFileSync("app/fulfillment/calendar.tsx", "utf8");
   const table = readFileSync("app/ui/data-table.tsx", "utf8");
@@ -62,7 +62,7 @@ it("covers the round-10 entries too: create links, create panels, moderation, pr
   expect(discounts).toMatch(/<Link\s+data-edit-entry[\s\S]{0,400}New discount/);
   expect(reviews).toMatch(
     // The heading text may be a localized t() call with its English default.
-    /catalog-section" data-edit-entry>\s*<h2 className="section-heading">[\s\S]{0,120}Publication decision/,
+    /<PhoneEditNote \/>\s*<section\s+className="review-decision"\s+data-edit-entry[\s\S]{0,240}Publication decision/,
   );
   // Card #564: the form and its recent-check hint, with the phone note.
   expect(privacy).toMatch(

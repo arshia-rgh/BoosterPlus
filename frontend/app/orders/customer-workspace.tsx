@@ -7,10 +7,11 @@ import {
 } from "../catalog/delivery-hours";
 import type { Location } from "../portal-router";
 import RequestConfirmation from "./request-confirmation";
-import { Link, useLocation } from "../portal-router";
+import { Link, useLocation, useNavigate } from "../portal-router";
 import {
   lazy,
   Suspense,
+  useEffect,
   useState,
   type ComponentType,
   type ReactNode,
@@ -65,7 +66,7 @@ const Checkout = onDemand(() => import("../payments/checkout"));
 const Cases = onDemand(() => import("../payments/cases"));
 const ShopDeliveryPanel = onDemand(() => import("../shop/delivery"));
 const AccountDelivery = onDemand(() => import("../resale/delivery"));
-const PurchaseReview = onDemand(() => import("../reviews/form"));
+const OrderReviewCard = onDemand(() => import("../reviews/order-card"));
 
 function QuoteComparison({ detail }: { detail: Detail }) {
   const { t, formatMoney, formatNumber } = useI18n("orders");
@@ -374,6 +375,7 @@ export default function CustomerWorkspace({
       // J1: a failed first work read (not a 404) is unknown, not "no work".
       work_unavailable: !work && !workState.missing && !!workState.error,
       reviewed: review.reviewed,
+      reviewable: review.reviewable,
     },
     work,
     t,
@@ -396,6 +398,17 @@ export default function CustomerWorkspace({
   const [revealed, setRevealed] = useState(false);
   if (firstReady && !revealed) setRevealed(true);
   const settling = !revealed;
+  // Card #572: the review is on Help; a notification or an old bookmark names
+  // it on whichever section it was.
+  const navigate = useNavigate();
+  const { pathname, search, hash } = location;
+  useEffect(() => {
+    if (hash === "#purchase-review" && readSection(pathname, search) !== "help")
+      void navigate(
+        { ...sectionLocation(pathname, search, "help"), hash },
+        { replace: true, preventScrollReset: true },
+      );
+  }, [pathname, search, hash, navigate]);
   // On the section the note's action leads to, that section's own control
   // is the one action, so the note's way in steps aside.
   const shown = readSection(location.pathname, location.search);
@@ -543,8 +556,7 @@ export default function CustomerWorkspace({
           status={null}
           back={undefined}
           sections={sections}
-          // Round 38: a link to the other kind's work section (an old review
-          // link, #purchase-review) shows this order's.
+          // Round 38: a link to the other kind's work section shows this order's.
           aliases={
             account || shop
               ? { progress: "delivery" }
@@ -959,9 +971,6 @@ export default function CustomerWorkspace({
                       progress={false}
                     />
                   )}
-                  {state === "completed" && (
-                    <PurchaseReview orderID={detail.order.id} completed />
-                  )}
                 </>
               )}
               {section === "delivery" && (
@@ -991,9 +1000,6 @@ export default function CustomerWorkspace({
                       }
                       changed={reload}
                     />
-                  )}
-                  {state === "completed" && (
-                    <PurchaseReview orderID={detail.order.id} completed />
                   )}
                 </>
               )}
@@ -1067,10 +1073,11 @@ export default function CustomerWorkspace({
                       </p>
                     </section>
                   )}
-                  {contract && state !== "completed" && (
-                    <PurchaseReview
+                  {contract && (
+                    <OrderReviewCard
                       orderID={detail.order.id}
-                      completed={false}
+                      state={state}
+                      anchored={!settling}
                     />
                   )}
                 </div>

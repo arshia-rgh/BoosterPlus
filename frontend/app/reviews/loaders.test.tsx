@@ -29,13 +29,14 @@ it("keeps feedback fetches on the configured authority and forwards only support
     await loadReviews(
       "game",
       new Request(
-        "https://evil.test/games/game/reviews?service=boost&after=a%26user_id%3Dprivate&user_id=private",
+        "https://evil.test/games/game/reviews?service=boost&rating=1-2&after=a%26user_id%3Dprivate&user_id=private",
       ),
     ),
   ).toEqual(feed);
   const url = fetcher.mock.calls[0]?.[0] as URL;
   expect(url.origin).toBe("http://api.example.test:8080");
   expect(url.searchParams.get("after")).toBe("a&user_id=private");
+  expect(url.searchParams.get("rating")).toBe("1-2");
   expect(url.searchParams.has("user_id")).toBe(false);
   expect(fetcher.mock.calls[0]?.[1]).toMatchObject({
     redirect: "error",

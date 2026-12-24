@@ -9,23 +9,28 @@ export async function reviewJourney(
   slug: string,
   device: string,
 ) {
-  await buyer.goto(`/orders/${orderID}?section=progress`);
-  await expect(buyer.getByLabel("Purchase rating")).toHaveValue("");
-  await buyer.getByLabel("Purchase rating").selectOption("1");
+  // Card #572: the order's card opens the review page with an empty form.
+  await buyer.goto(`/orders/${orderID}?section=help`);
   await buyer
-    .getByLabel("Purchase feedback", { exact: true })
+    .getByRole("link", { name: "Write a review", exact: true })
+    .click();
+  await expect(
+    buyer.getByRole("heading", { level: 1, name: "Review this purchase" }),
+  ).toBeVisible();
+  await expect(buyer.getByRole("radio", { checked: true })).toHaveCount(0);
+  await buyer.getByRole("radio", { name: "1 star", exact: true }).check();
+  await buyer
+    .getByRole("textbox", { name: "Your review", exact: true })
     .fill("Communication needs improvement. This is my honest experience.");
-  await buyer.getByLabel("I accept this review publication policy").check();
+  await buyer.getByLabel("My review follows the review policy.").check();
   await buyer
     .getByRole("button", { name: "Submit review", exact: true })
     .click();
   await expect(
-    buyer.getByText("Pending moderation · 1/5", { exact: true }),
+    buyer.getByText("Sent. We check it before it is published."),
   ).toBeVisible();
-  const reviewHref = await buyer
-    .getByRole("link", { name: "Review revision history", exact: true })
-    .getAttribute("href");
-  expect(reviewHref).toBeTruthy();
+  await expect(buyer).toHaveURL(/\/reviews\/[0-9a-f-]{36}$/);
+  const reviewHref = new URL(buyer.url()).pathname;
   await buyer.goto(`/games/${slug}/reviews`);
   await expect(
     buyer.getByText(
@@ -35,7 +40,10 @@ export async function reviewJourney(
   ).toHaveCount(0);
   await admin.goto("/admin/reviews");
   await admin
-    .getByRole("link", { name: /Fulfillment journey game · 1\/5/ })
+    .getByRole("link", {
+      name: "Fulfillment journey game · 1/5",
+      exact: true,
+    })
     .click();
   await admin
     .getByLabel("Internal moderation explanation")
@@ -93,10 +101,6 @@ export async function reviewJourney(
       { exact: true },
     ),
   ).toBeVisible();
-  // Staff responses sit in a disclosure on the review card (04 §8.3).
-  await buyer
-    .getByRole("button", { name: "PLAYORA response", exact: true })
-    .click();
   await expect(
     buyer.getByText(
       "Thank you for the feedback. We will improve communication.",
@@ -117,32 +121,36 @@ export async function reviewJourney(
   });
   await buyer.goto("/reviews");
   await buyer
-    .getByRole("link", { name: /Fulfillment journey game · 1\/5/ })
+    .getByRole("link", { name: /^Open review of/ })
+    .first()
     .click();
+  await expect(
+    buyer.getByRole("heading", { level: 1, name: "Purchase review history" }),
+  ).toBeVisible();
   expect((await new AxeBuilder({ page: buyer }).analyze()).violations).toEqual(
     [],
   );
   await everySectionAxe(buyer);
   await expect(buyer.getByText(/Private review note:/)).toHaveCount(0);
-  await buyer.goto(`/orders/${orderID}?section=progress`);
+  // Card #572: the order names its review and opens the same page.
+  await buyer.goto(`/orders/${orderID}?section=help`);
+  await buyer.getByRole("link", { name: "Open review", exact: true }).click();
+  await expect(buyer).toHaveURL(new RegExp(`${reviewHref}$`));
+  await buyer
+    .getByRole("textbox", { name: "Your review", exact: true })
+    .fill("Updated honest feedback after the response.");
+  await buyer.getByLabel("My review follows the review policy.").check();
   await buyer
     .getByRole("button", { name: "Edit and resubmit my review", exact: true })
     .click();
-  await buyer
-    .getByLabel("Purchase feedback", { exact: true })
-    .fill("Updated honest feedback after the response.");
-  await buyer.getByLabel("I accept this review publication policy").check();
-  await buyer
-    .getByRole("button", { name: "Submit review", exact: true })
-    .click();
   await expect(
-    buyer.getByText("Pending moderation · 1/5", { exact: true }),
+    buyer.getByText("Sent. We check it before it is published."),
   ).toBeVisible();
   await buyer
     .getByRole("button", { name: "Withdraw my review", exact: true })
     .click();
   // J7 (round 11): withdrawing asks first, in an alert dialog whose heading
-  // takes focus; "Keep my review" is the primary.
+  // takes focus.
   const confirmWithdraw = buyer.getByRole("alertdialog", {
     name: "Withdraw your review?",
   });
@@ -152,9 +160,9 @@ export async function reviewJourney(
     .click();
   await expect(confirmWithdraw).toHaveCount(0);
   await expect(
-    buyer.getByText("Withdrawn · 1/5", { exact: true }),
+    buyer.getByText(/^You withdrew this review on .+ You can edit it/),
   ).toBeVisible();
-  await admin.goto(`/admin${reviewHref ?? "/reviews"}`);
+  await admin.goto(`/admin${reviewHref}`);
   await expect(
     admin.getByText(
       "The customer withdrew this review. Staff cannot republish it.",

@@ -90,7 +90,7 @@ func TestReviewsHTTPBoundariesAndContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	published := f.publish(t, detail)
-	feed, err := f.reviews.Public(ctx, f.game.Slug, "", "", "")
+	feed, err := f.reviews.Public(ctx, f.game.Slug, "", "", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}

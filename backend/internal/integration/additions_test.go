@@ -183,8 +183,11 @@ func TestAccountReviewRequiresReceiptHandoffAndPreservesDisputedFeedback(t *test
 	if _, err = f.store.OpenCase(ctx, f.base.buyer, d.Order.ID, false, payments.CaseInput{RequestKey: uuid.NewString(), Kind: "dispute", Note: "Synthetic ownership issue for review."}); err != nil {
 		t.Fatal(err)
 	}
-	feed, err := feedback.Public(ctx, game.Slug, "account_sale", "", "")
-	if err != nil || feed.Count != 1 || feed.RatingSum != 1 || feed.Items[0].PurchaseStatus != "dispute_in_progress" {
+	feed, err := feedback.Public(ctx, game.Slug, "account_sale", "", "", "")
+	if err != nil || feed.Items[0].PurchaseKind != "account" || feed.Items[0].PurchaseName != "" {
+		t.Fatal("account sale must not name its listing", err)
+	}
+	if feed.Count != 1 || feed.RatingSum != 1 || feed.Items[0].PurchaseStatus != "dispute_in_progress" {
 		t.Fatal("dispute erased or mislabeled low review", err)
 	}
 }
@@ -218,7 +221,7 @@ func TestPublishedReviewLabelsConfirmedRefundWithoutErasingRating(t *testing.T) 
 	if _, err = f.auth.client.MoneyTransfer.Create().SetKind("refund").SetRequestHash(f.auth.service.RequestDigest("fixture", []byte(d.Order.ID))).SetCaseID(uuid.NewString()).SetReceiptID(uuid.NewString()).SetOrderID(d.Order.ID).SetUserID(f.buyer.User.ID).SetAccount("fixture").SetCurrency("usdt").SetNetwork("tron").SetAmount("1").SetTerms("Synthetic verified refund evidence.").SetRecipient(map[string]any{}).SetState("confirmed").SetCreatedAt(now).SetUpdatedAt(now).Save(ctx); err != nil {
 		t.Fatal(err)
 	}
-	feed, err := f.reviews.Public(ctx, f.game.Slug, "", "", "")
+	feed, err := f.reviews.Public(ctx, f.game.Slug, "", "", "", "")
 	if err != nil || feed.Count != 1 || feed.RatingSum != 1 || feed.Items[0].PurchaseStatus != "refund_recorded" {
 		t.Fatal("refund feedback projection", err)
 	}

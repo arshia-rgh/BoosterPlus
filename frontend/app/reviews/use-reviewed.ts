@@ -15,6 +15,7 @@ export function useOrderReviewed(orderID: string, enabled: boolean) {
   const [state, setState] = useState<{
     id: string;
     reviewed: boolean | undefined;
+    eligible?: boolean;
   } | null>(null);
   const [revision, setRevision] = useState(0);
   useEffect(() => {
@@ -30,6 +31,7 @@ export function useOrderReviewed(orderID: string, enabled: boolean) {
         setState({
           id: orderID,
           reviewed: !!review && review.state !== "withdrawn",
+          eligible: value.eligible,
         });
       },
       () => {
@@ -53,6 +55,8 @@ export function useOrderReviewed(orderID: string, enabled: boolean) {
   const current = state?.id === orderID ? state : null;
   return {
     reviewed: enabled ? current?.reviewed : undefined,
+    /** False when the purchase takes no review (or none any more). */
+    reviewable: enabled ? current?.eligible : undefined,
     settled: !enabled || current !== null,
   };
 }

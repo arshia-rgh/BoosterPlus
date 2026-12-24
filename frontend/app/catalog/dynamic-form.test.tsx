@@ -121,8 +121,9 @@ it("keeps grouped fields, attachment disclosure and focus mounted when language 
   });
   const player = screen.getByLabelText("Player ID");
   const optionalMarker = screen
-    .getByText("Player ID", { selector: "label" })
-    .querySelector("[data-optional-marker]");
+    .getByText("Player ID")
+    .closest("label")
+    ?.querySelector("[data-optional-marker]");
   expect(optionalMarker).toHaveAttribute(
     "data-optional-marker",
     "(facultatif)",

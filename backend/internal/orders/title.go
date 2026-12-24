@@ -38,6 +38,20 @@ func orderTitle(row *ent.Order) string {
 // booster assignment and earnings views.
 func Title(row *ent.Order) string { return orderTitle(row) }
 
+// PublicPurchase names only the sort of purchase behind published feedback: the
+// boost service or the shop category. An account sale has no name of its own,
+// because its listing title could identify the account that was sold.
+func PublicPurchase(row *ent.Order) (kind, name string) {
+	switch row.Kind {
+	case order.KindAccount:
+		return "account", ""
+	case order.KindShop:
+		return "shop", joinTitle(path(row.ShopSnapshot, "product", "category"))
+	case order.KindPackage, order.KindCustom:
+	}
+	return "boost", serviceTitle(row)
+}
+
 func serviceTitle(row *ent.Order) string {
 	return joinTitle(path(findByKey(path(row.Snapshot, "configuration", "services"), row.Service, ""), "name"))
 }

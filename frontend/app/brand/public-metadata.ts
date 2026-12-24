@@ -44,7 +44,7 @@ export function canonicalPath(pathname: string, search = "") {
     keys = ["q", "region", "category", "method", "sort", "after"];
   else if (/^\/games\/[^/]+\/news$/.test(path)) keys = ["q", "kind", "after"];
   else if (/^\/games\/[^/]+\/reviews$/.test(path))
-    keys = ["service", "package", "after"];
+    keys = ["service", "package", "rating", "after"];
   if (path === "/accounts") keys.push("slug");
   for (const key of keys) {
     const value = input.get(key);

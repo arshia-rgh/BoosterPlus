@@ -11,6 +11,7 @@ import (
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/user"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 )
@@ -142,10 +143,14 @@ type Summary struct {
 	Rating    int       `json:"rating"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
+	// Title names the purchase in the buyer's own list, from the order's snapshot.
+	Title string `json:"title,omitempty"`
+	// Closed marks a buyer's unpublished review whose purchase no longer takes an edit.
+	Closed bool `json:"closed,omitempty"`
 }
 
 func summary(row *ent.Review) Summary {
-	return Summary{row.ID, row.OrderID, row.Version, row.GameName, row.Slug, string(row.State), int(row.Rating), row.CreatedAt, row.UpdatedAt}
+	return Summary{ID: row.ID, OrderID: row.OrderID, Version: row.Version, Game: row.GameName, Slug: row.Slug, State: string(row.State), Rating: int(row.Rating), CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt}
 }
 
 // View is visible only to its buyer or an administrator; internal notes are administrator-only.
@@ -157,6 +162,24 @@ type View struct {
 	Response       string          `json:"response"`
 	ReasonCode     string          `json:"reason_code,omitempty"`
 	InternalReason string          `json:"internal_reason,omitempty"`
+	// CustomerName is the buyer's display name, for administrators only.
+	CustomerName string `json:"customer_name,omitempty"`
+	// PublishedAt dates the publish decision, for administrators only: a response moves UpdatedAt.
+	PublishedAt *time.Time `json:"published_at,omitempty"`
+}
+
+// staffView adds the buyer's display name: no email, role or account state.
+func staffView(ctx context.Context, c *ent.Client, row *ent.Review) (View, error) {
+	v, e := view(row, true)
+	if e != nil {
+		return View{}, e
+	}
+	buyer, e := c.User.Query().Where(user.IDEQ(row.UserID)).Select(user.FieldDisplayName).Only(ctx)
+	if e != nil {
+		return View{}, e
+	}
+	v.CustomerName = strings.Join(strings.Fields(buyer.DisplayName), " ")
+	return v, nil
 }
 
 func view(row *ent.Review, admin bool) (View, error) {
@@ -172,6 +195,7 @@ func view(row *ent.Review, admin bool) (View, error) {
 	if admin {
 		v.ReasonCode = row.ReasonCode
 		v.InternalReason = row.InternalReason
+		v.PublishedAt = row.PublishedAt
 	}
 	return v, nil
 }
@@ -179,6 +203,8 @@ func view(row *ent.Review, admin bool) (View, error) {
 // OrderReview includes live write eligibility and the policy offered for a new revision.
 type OrderReview struct {
 	OrderID  string  `json:"order_id"`
+	Game     string  `json:"game"`
+	Title    string  `json:"title"`
 	Eligible bool    `json:"eligible"`
 	Policy   *Policy `json:"policy"`
 	Review   *View   `json:"review"`

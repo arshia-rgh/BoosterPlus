@@ -4,7 +4,7 @@ export async function loadReviews(slug: string | undefined, request: Request) {
   if (!slug || !/^[a-z][a-z0-9-]{0,79}$/.test(slug)) return failure(404);
   const supplied = new URL(request.url).searchParams,
     params = new URLSearchParams();
-  for (const key of ["service", "package", "after"]) {
+  for (const key of ["service", "package", "rating", "after"]) {
     const value = supplied.get(key);
     if (value) params.set(key, value);
   }

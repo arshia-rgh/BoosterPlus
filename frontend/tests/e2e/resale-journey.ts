@@ -485,12 +485,15 @@ export async function resaleJourney(
     await expect(
       buyer.getByText("Receipt confirmed", { exact: true }),
     ).toBeVisible();
-    await buyer.reload();
-    await buyer.getByLabel("Purchase rating").selectOption("1");
+    await buyer.goto(`/orders/${order}?section=help`);
     await buyer
-      .getByLabel("Purchase feedback")
+      .getByRole("link", { name: "Write a review", exact: true })
+      .click();
+    await buyer.getByRole("radio", { name: "1 star", exact: true }).check();
+    await buyer
+      .getByRole("textbox", { name: "Your review", exact: true })
       .fill("Synthetic account delivery could be clearer.");
-    await buyer.getByLabel("I accept this review publication policy").check();
+    await buyer.getByLabel("My review follows the review policy.").check();
     await buyer
       .getByRole("button", {
         name: "Submit review",
@@ -498,7 +501,7 @@ export async function resaleJourney(
       })
       .click();
     await expect(
-      buyer.getByText("Pending moderation · 1/5", { exact: true }),
+      buyer.getByText("Sent. We check it before it is published."),
     ).toBeVisible();
     await accessible(buyer);
     await seller.goto(`/accounts/${item.id}`);

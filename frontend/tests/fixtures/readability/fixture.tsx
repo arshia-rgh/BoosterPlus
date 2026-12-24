@@ -21,7 +21,7 @@ import { publicListingSchema } from "../../../app/resale/model";
 import { DirectoryFilters } from "../../../app/admin/directory-filters";
 import NewSupport from "../../../app/support/new";
 import Privacy from "../../../app/privacy/pages";
-import PurchaseReview from "../../../app/reviews/form";
+import { FirstReview } from "../../../app/reviews/mine";
 import { ChatFormCard } from "../../../app/support/forms/card";
 import AccountAlerts from "../../../app/availability/accounts";
 import MarketFilters from "../../../app/resale/market-filters";
@@ -193,6 +193,8 @@ window.fetch = async (input, init) => {
   if (url.pathname.endsWith("/review"))
     return send({
       order_id: "synthetic-order",
+      game: "Synthetic game",
+      title: "Synthetic purchase",
       eligible: true,
       review: null,
       policy: {
@@ -253,7 +255,7 @@ function Forms() {
           changed={() => {}}
         />
       </section>
-      <PurchaseReview orderID="synthetic-order" completed />
+      <FirstReview orderID="synthetic-order" />
       <Form title="Profile" label="Save profile" submit={async () => {}}>
         <EditableText
           name="display_name"

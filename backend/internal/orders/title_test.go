@@ -74,6 +74,22 @@ func TestOrderTitleNamesWhatWasBoughtFromImmutableSnapshots(t *testing.T) {
 	}
 }
 
+func TestPublicPurchaseNamesOnlyTheSortOfPurchase(t *testing.T) {
+	for _, test := range []struct {
+		row        *ent.Order
+		kind, name string
+	}{
+		{&ent.Order{Kind: order.KindPackage, Service: "rank_boost", PackageKey: "legend_to_mythic", Snapshot: release(t)}, "boost", "Custom rank boost"},
+		{&ent.Order{Kind: order.KindCustom, Service: "other", Snapshot: release(t)}, "boost", "Classic wins"},
+		{&ent.Order{Kind: order.KindShop, ShopSnapshot: map[string]any{"product": map[string]any{"title": "Private title", "category": " Diamonds "}}}, "shop", "Diamonds"},
+		{&ent.Order{Kind: order.KindAccount, AccountSnapshot: map[string]any{"product": map[string]any{"title": "Listing that names the account"}}}, "account", ""},
+	} {
+		if kind, name := orders.PublicPurchase(test.row); kind != test.kind || name != test.name {
+			t.Fatal("public purchase", kind, name)
+		}
+	}
+}
+
 func TestOrderTitleIsBounded(t *testing.T) {
 	t.Parallel()
 	row := ent.Order{Kind: order.KindAccount, AccountSnapshot: map[string]any{"product": map[string]any{"title": strings.Repeat("é", 300)}}}

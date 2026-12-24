@@ -10,7 +10,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, it, vi } from "vitest";
 import { useResource } from "../orders/resource";
 import { post } from "../identity/api";
-import { ReviewDetail } from "./pages";
+import { AdminReviewRecord } from "./admin";
 vi.mock("../orders/resource", () => ({ useResource: vi.fn() }));
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
@@ -55,7 +55,7 @@ it("rejects a customer review only after its confirm, by keyboard (Y6)", async (
     review: { ...review, state: "rejected" },
   });
   const router = createMemoryRouter(
-    [{ path: "/admin/reviews/:id", element: <ReviewDetail admin /> }],
+    [{ path: "/admin/reviews/:id", element: <AdminReviewRecord /> }],
     { initialEntries: ["/admin/reviews/review-one"] },
   );
   render(<RouterProvider router={router} />);
@@ -68,9 +68,7 @@ it("rejects a customer review only after its confirm, by keyboard (Y6)", async (
   // confirm does not open.
   fireEvent.click(reject);
   await waitFor(() => {
-    expect(
-      screen.getByLabelText("Internal moderation explanation"),
-    ).toHaveFocus();
+    expect(screen.getByLabelText("Content-policy violation")).toHaveFocus();
   });
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   expect(post).not.toHaveBeenCalled();
@@ -80,6 +78,17 @@ it("rejects a customer review only after its confirm, by keyboard (Y6)", async (
   fireEvent.change(screen.getByLabelText("Content-policy violation"), {
     target: { value: "privacy" },
   });
+  // Every decision also needs the policy tick, which is never pre-ticked.
+  fireEvent.click(reject);
+  const tick = screen.getByRole("checkbox", {
+    name: "I checked this content against its accepted publication policy",
+  });
+  await waitFor(() => {
+    expect(tick).toHaveFocus();
+  });
+  expect(screen.getByText("Tick this box to continue.")).toBeVisible();
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  fireEvent.click(tick);
   reject.focus();
   fireEvent.click(reject);
   const confirm = await screen.findByRole("alertdialog", {
@@ -107,5 +116,6 @@ it("rejects a customer review only after its confirm, by keyboard (Y6)", async (
   });
   expect(JSON.stringify(vi.mocked(post).mock.calls[0])).toContain("reject");
   // The returned review renders: the record shows its new state.
-  expect(await screen.findByText(/· Rejected/)).toBeInTheDocument();
+  expect(await screen.findByText("Rejected")).toBeInTheDocument();
+  expect(screen.getByText("Review rejected")).toBeInTheDocument();
 });

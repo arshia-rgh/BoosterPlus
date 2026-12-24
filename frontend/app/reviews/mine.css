@@ -1,0 +1,93 @@
+/* MyReviews and ReviewDetail (card #572), on the wallet pages' header,
+   card head and table. */
+@layer features {
+  .review-filter {
+    max-inline-size: 280px;
+  }
+  .review-filter .catalog-label {
+    margin: 0;
+  }
+  .review-table-card {
+    padding: var(--space-2) var(--space-3);
+  }
+  /* A long status wraps in a card; the table keeps one line (DESIGN §6.6). */
+  @media not (min-width: 1280px) {
+    .review-table-card .data-table .list-pill {
+      white-space: normal;
+    }
+  }
+  .review-table-card .wl-ref {
+    text-decoration: underline;
+  }
+  .review-list-page .list-pager {
+    justify-content: space-between;
+    margin-block-start: 0;
+  }
+  .review-list-page > .ui-panel-state {
+    margin-block: 0;
+  }
+  .review-list-page > .ui-panel-state h2 {
+    font-stretch: 100%;
+    letter-spacing: 0;
+  }
+  .review-feedback-card .preserve-lines {
+    margin: 0;
+  }
+  .review-overview {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-inline-size: 0;
+  }
+  .review-overview[hidden] {
+    display: none;
+  }
+  .review-response-card {
+    gap: 14px;
+  }
+  .review-feedback-card h2,
+  .review-response-card h2 {
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    font-stretch: 100%;
+    letter-spacing: 0;
+    line-height: 1.3;
+  }
+  /* The pill keeps its corner while the title's longest word fits beside it. */
+  .review-feedback-card > .wl-card-head > h2 {
+    flex: 1 1 0;
+    min-inline-size: min-content;
+    overflow-wrap: break-word;
+  }
+  .review-history-row > :last-child > td {
+    font-weight: 400;
+  }
+  /* Opened text ends clear of the next revision's line. */
+  .review-history-row .disclosure-trigger[aria-expanded="true"] + * {
+    margin-block-end: var(--space-2);
+  }
+  /* Each revision is its own row group, so the line between two is drawn here. */
+  :where(.review-history-row:not(:last-child)) > :last-child > td {
+    border-block-end: 1px solid var(--line);
+  }
+  @media (min-width: 1280px) {
+    .wl-table th[data-w="9"] {
+      inline-size: 9%;
+    }
+    .wl-table th[data-w="12"] {
+      inline-size: 12%;
+    }
+    .wl-table th[data-w="13"] {
+      inline-size: 13%;
+    }
+    .wl-table th[data-w="15"] {
+      inline-size: 15%;
+    }
+    .wl-table th[data-w="24"] {
+      inline-size: 24%;
+    }
+    .wl-table th[data-w="27"] {
+      inline-size: 27%;
+    }
+  }
+}

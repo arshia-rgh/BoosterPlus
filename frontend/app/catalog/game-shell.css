@@ -14,10 +14,9 @@
   .game-paused-note {
     padding-block-start: var(--space-6);
   }
-  /* Reviews opens with plain text, so it takes the space the other list
-     pages' first blocks bring under the band (card #560). */
+  /* The GameReviews board's space under the band (card #572). */
   .game-shell .reviews-page {
-    padding-block-start: var(--space-6);
+    padding-block-start: var(--space-10);
   }
   .game-panel {
     margin-block: var(--space-6);

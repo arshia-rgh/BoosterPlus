@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -108,7 +109,7 @@ func TestReviewsEligibilityOwnershipAndPublication(t *testing.T) {
 	if _, err = f.reviews.Save(ctx, f.buyer, paid.Order.ID, changed); !errors.Is(err, reviews.ErrConflict) {
 		t.Fatal("retry payload changed", err)
 	}
-	feed, err := f.reviews.Public(ctx, f.game.Slug, "", "", "")
+	feed, err := f.reviews.Public(ctx, f.game.Slug, "", "", "", "")
 	if err != nil || feed.Count != 0 || len(feed.Items) != 0 {
 		t.Fatal("pending review published or snapshot failed", err)
 	}
@@ -122,9 +123,12 @@ func TestReviewsEligibilityOwnershipAndPublication(t *testing.T) {
 		t.Fatal("unchecked publication", err)
 	}
 	v = f.publish(t, v)
-	feed, err = f.reviews.Public(ctx, f.game.Slug, "boost", "pack", "")
+	feed, err = f.reviews.Public(ctx, f.game.Slug, "boost", "pack", "", "")
 	if err != nil || feed.Count != 1 || feed.RatingSum != 1 || len(feed.Items) != 1 || feed.Histogram[0].Count != 1 || feed.Items[0].PurchaseStatus != "verified_purchase" {
 		t.Fatal("public aggregate", err)
+	}
+	if feed.Items[0].PurchaseKind != "boost" || feed.Items[0].PurchaseName == "" {
+		t.Fatal("published feedback does not say what sort of purchase it is about", feed.Items[0])
 	}
 	raw, err := json.Marshal(feed)
 	if err != nil {
@@ -140,8 +144,15 @@ func TestReviewsEligibilityOwnershipAndPublication(t *testing.T) {
 		t.Fatal(err)
 	}
 	own, err := f.reviews.Get(ctx, f.buyer, v.Review.ID, false)
-	if err != nil || own.InternalReason != "" || own.ReasonCode != "" || own.Response == "" {
+	if err != nil || own.CustomerName != "" || own.InternalReason != "" || own.ReasonCode != "" || own.Response == "" {
 		t.Fatal("private moderator note leaked or response lost", err)
+	}
+	if _, err = f.auth.client.User.UpdateOneID(f.buyer.User.ID).SetDisplayName("Review  Buyer").Save(ctx); err != nil {
+		t.Fatal(err)
+	}
+	staff, err := f.reviews.Get(ctx, f.admin, v.Review.ID, true)
+	if err != nil || staff.CustomerName != "Review Buyer" {
+		t.Fatal("staff review does not name its customer", staff.CustomerName, err)
 	}
 	if _, err = f.reviews.Get(ctx, f.other, v.Review.ID, false); !ent.IsNotFound(err) {
 		t.Fatal("foreign private review", err)
@@ -162,7 +173,7 @@ func TestReviewsEligibilityOwnershipAndPublication(t *testing.T) {
 	if _, err = f.auth.client.OrderContract.UpdateOneID(paid.Contract.ID).SetPaymentState(ordercontract.PaymentStateFundsDetected).Save(ctx); err != nil {
 		t.Fatal(err)
 	}
-	feed, err = f.reviews.Public(ctx, f.game.Slug, "", "", "")
+	feed, err = f.reviews.Public(ctx, f.game.Slug, "", "", "", "")
 	if err != nil || feed.Count != 1 || feed.RatingSum != 1 || feed.Items[0].PurchaseStatus != "purchase_status_updated" {
 		t.Fatal("financial reversal erased feedback", err)
 	}
@@ -172,7 +183,7 @@ func TestReviewsEligibilityOwnershipAndPublication(t *testing.T) {
 	if _, err = f.catalog.Mutate(ctx, f.admin, f.game.ID, "archive", catalog.Change{Revision: f.game.Revision}); err != nil {
 		t.Fatal(err)
 	}
-	feed, err = f.reviews.Public(ctx, f.game.Slug, "", "", "")
+	feed, err = f.reviews.Public(ctx, f.game.Slug, "", "", "", "")
 	if err != nil || feed.Count != 1 || !feed.Game.Paused {
 		t.Fatal("retiring sales erased feedback", err)
 	}
@@ -232,7 +243,7 @@ func TestReviewsEditsModerationRacesAndWithdrawal(t *testing.T) {
 	if err != nil || v.Response != "" || v.Review.State != "pending" || v.Review.Rating != 3 {
 		t.Fatal("edit did not require moderation", err)
 	}
-	feed, err := f.reviews.Public(ctx, f.game.Slug, "", "", "")
+	feed, err := f.reviews.Public(ctx, f.game.Slug, "", "", "", "")
 	if err != nil || feed.Count != 0 {
 		t.Fatal("unmoderated revision visible", err)
 	}
@@ -430,7 +441,7 @@ func TestReviewsSnapshotCountsDuringModeration(t *testing.T) {
 		}
 	})
 	for range 30 {
-		feed, e := f.reviews.Public(ctx, f.game.Slug, "", "", "")
+		feed, e := f.reviews.Public(ctx, f.game.Slug, "", "", "", "")
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -513,7 +524,7 @@ func TestReviewsPaginationFiltersAndRequestKeyScope(t *testing.T) {
 	cursor := ""
 	total := 0
 	for {
-		feed, e := f.reviews.Public(ctx, f.game.Slug, "boost", "pack", cursor)
+		feed, e := f.reviews.Public(ctx, f.game.Slug, "boost", "pack", "", cursor)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -538,20 +549,41 @@ func TestReviewsPaginationFiltersAndRequestKeyScope(t *testing.T) {
 	if total != 22 {
 		t.Fatal("cursor lost results", total)
 	}
-	filtered, err := f.reviews.Public(ctx, f.game.Slug, "missing", "", "")
+	filtered, err := f.reviews.Public(ctx, f.game.Slug, "missing", "", "", "")
 	if err != nil || filtered.Count != 0 || len(filtered.Items) != 0 {
 		t.Fatal("service filter ignored", err)
 	}
+	// Ratings: the first is 1, then i%5+1 for i in 1..21, so 5, 5, 4, 4, 4 from one to five stars.
+	for rating, want := range map[string]int{"5": 4, "4": 4, "3": 4, "1-2": 10} {
+		feed, e := f.reviews.Public(ctx, f.game.Slug, "boost", "pack", rating, "")
+		if e != nil || len(feed.Items) != want || feed.Next != "" || feed.Count != 22 {
+			t.Fatal("rating filter", rating, len(feed.Items), feed.Count, e)
+		}
+		for _, row := range feed.Items {
+			if !strings.Contains(rating, strconv.Itoa(row.Rating)) {
+				t.Fatal("wrong rating in filter", rating, row.Rating)
+			}
+		}
+	}
+	for _, bad := range []string{"0", "2", "6", "1-3"} {
+		if _, err = f.reviews.Public(ctx, f.game.Slug, "", "", bad, ""); !errors.Is(err, reviews.ErrInvalid) {
+			t.Fatal("invalid rating filter", bad, err)
+		}
+	}
 	own, err := f.reviews.List(ctx, f.buyer, false, "", "published")
-	if err != nil || len(own.Items) != 22 {
+	if err != nil || len(own.Items) != 22 || own.Items[0].Title == "" {
 		t.Fatal("own listing", err)
+	}
+	queue, err := f.reviews.List(ctx, f.admin, true, "", "published")
+	if err != nil || len(queue.Items) != 22 || queue.Items[0].Title != "" {
+		t.Fatal("staff listing", err)
 	}
 	foreign, err := f.reviews.List(ctx, f.other, false, "", "")
 	if err != nil || len(foreign.Items) != 0 {
 		t.Fatal("foreign reviews listed", err)
 	}
 	for _, bad := range []string{"invalid!", strings.Repeat("x", 161)} {
-		if _, err = f.reviews.Public(ctx, f.game.Slug, "", "", bad); !errors.Is(err, reviews.ErrInvalid) {
+		if _, err = f.reviews.Public(ctx, f.game.Slug, "", "", "", bad); !errors.Is(err, reviews.ErrInvalid) {
 			t.Fatal("invalid public cursor", err)
 		}
 		if _, err = f.reviews.List(ctx, f.buyer, false, bad, ""); !errors.Is(err, reviews.ErrInvalid) {
@@ -591,4 +623,60 @@ func TestReviewsMigratedUnverifiedCustomerStillConflictsWithStaff(t *testing.T) 
 	if _, err = f.reviews.Moderate(ctx, f.admin, view.Review.ID, "publish", action); !errors.Is(err, identity.ErrForbidden) {
 		t.Fatal("original staff moderated its unverified migrated customer's review", err)
 	}
+}
+
+// The buyer sees one "changes requested" status for hidden and rejected reviews, whether the
+// purchase still takes an edit, and never the staff note or reason (card #572, Q1).
+func TestReviewsBuyerSeesUnpublishedWithoutStaffReason(t *testing.T) {
+	f := reviewDB(t)
+	ctx := t.Context()
+	paid := f.completed(t)
+	v, err := f.reviews.Save(ctx, f.buyer, paid.Order.ID, f.feedback())
+	if err != nil {
+		t.Fatal(err)
+	}
+	v = f.publish(t, v)
+	const note = "Synthetic private staff note"
+	seen := func(closed bool) {
+		t.Helper()
+		list, e := f.reviews.List(ctx, f.buyer, false, "", "changes_requested")
+		if e != nil || len(list.Items) != 1 || list.Items[0].Closed != closed || list.Items[0].Title == "" {
+			t.Fatal("unpublished review missing from the buyer's filter", list, e)
+		}
+		own, e := f.reviews.Get(ctx, f.buyer, v.Review.ID, false)
+		if e != nil || own.Review.Closed != closed {
+			t.Fatal("record disagrees with the list", e)
+		}
+		purchase, e := f.reviews.ForOrder(ctx, f.buyer, paid.Order.ID)
+		if e != nil || purchase.Eligible == closed || purchase.Review.Review.Closed != closed || purchase.Title == "" || purchase.Game == "" {
+			t.Fatal("order disagrees with the list", e)
+		}
+		history, e := f.reviews.History(ctx, f.buyer, v.Review.ID, false, 0)
+		if e != nil {
+			t.Fatal(e)
+		}
+		raw, e := json.Marshal([]any{list, own, purchase, history})
+		if e != nil {
+			t.Fatal(e)
+		}
+		for _, private := range []string{note, "privacy", "reason_code", "internal_reason", "customer_name", f.admin.User.ID} {
+			if strings.Contains(string(raw), private) {
+				t.Fatal("staff reason reached the buyer:", private)
+			}
+		}
+	}
+	for _, action := range []string{"hide", "reject"} {
+		v, err = f.reviews.Moderate(ctx, f.admin, v.Review.ID, action, reviews.Action{Version: v.Review.Version, PolicyChecked: true, ReasonCode: "privacy", Note: note})
+		if err != nil {
+			t.Fatal(err)
+		}
+		seen(false)
+	}
+	if _, err = f.reviews.List(ctx, f.admin, true, "", "changes_requested"); !errors.Is(err, reviews.ErrInvalid) {
+		t.Fatal("staff keep their own two states", err)
+	}
+	if _, err = f.auth.client.OrderContract.UpdateOneID(paid.Contract.ID).SetPaymentState(ordercontract.PaymentStateFundsDetected).Save(ctx); err != nil {
+		t.Fatal(err)
+	}
+	seen(true)
 }

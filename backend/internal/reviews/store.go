@@ -225,7 +225,7 @@ func (s *Store) Moderate(ctx context.Context, p *identity.Principal, id, action 
 		if err = s.record(ctx, tx, current, row, action, now); err != nil {
 			return err
 		}
-		result, err = view(row, true)
+		result, err = staffView(ctx, tx.Client(), row)
 		return err
 	})
 	return result, err

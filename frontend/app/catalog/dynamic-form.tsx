@@ -285,7 +285,8 @@ export function Input({
   // "required" stays in the accessible name without being drawn.
   const labelContent = (
     <>
-      {fieldLabel}
+      {/* A question in another language keeps its own direction. */}
+      <bdi>{fieldLabel}</bdi>
       {range ? ` (${range})` : ""}
       {required ? (
         <span className="field-flag" data-flag="required">

@@ -102,7 +102,7 @@ export function RecordShell({
   const navigate = useNavigate();
   // A section this record does not have (an account order has Delivery, not
   // Progress) is replaced by the one shown, so the address stays honest.
-  // Round 38: the hash stays (#purchase-review on an aliased section).
+  // Round 38: the hash stays.
   useEffect(() => {
     if (asked && asked !== active)
       void navigate(

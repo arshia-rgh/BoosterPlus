@@ -57,7 +57,7 @@ it("treats a held Enter as one press on a button that saves", () => {
   expect(enter("Move up", true)).toBe(true);
 });
 
-/** Pages that batch 4 rebuilds (#562, #563, #571, #572): fixed there. Shrink only. */
+/** Pages that batch 4 rebuilds (#562, #563, #571): fixed there. Shrink only. */
 const rebuilt = [
   "resale/agreement-template.tsx",
   "resale/inventory.tsx",
@@ -66,7 +66,6 @@ const rebuilt = [
   "resale/ownership.tsx",
   "resale/seller-settlement.tsx",
   "resale/wanted-admin.tsx",
-  "reviews/pages.tsx",
 ];
 
 /**

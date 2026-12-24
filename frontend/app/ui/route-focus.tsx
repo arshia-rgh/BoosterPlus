@@ -30,7 +30,7 @@ export function focusHeading() {
  * loads on the client, so the browser's own fragment scroll found nothing):
  * waits up to arriveMs for it, scrolls it to the top (its scroll-margin
  * applies) and focuses it, or the page h1 when it can't take focus. A page
- * that handles its own target first (#purchase-review focuses its heading
+ * that handles its own target first (focusing its heading
  * before its id appears) wins. A client navigation whose target never
  * appears falls back to the h1; a first load keeps the browser's focus.
  */

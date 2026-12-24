@@ -66,6 +66,18 @@ it("resumes a sell draft and step, and the open editor, after sign-in", () => {
     portalReturn(`/sell/${draft}?section=overview&edit=1`, "customer"),
   ).toBe(`/sell/${draft}?section=overview`);
 });
+it("keeps the order a first review is about, and nothing else", () => {
+  const order = "a7000099-0000-4000-8000-000000000099";
+  expect(
+    portalReturn(`/reviews/new?order=${order}&token=private`, "customer"),
+  ).toBe(`/reviews/new?order=${order}`);
+  expect(portalReturn("/reviews/new?order=private", "customer")).toBe(
+    "/reviews/new",
+  );
+  expect(portalReturn(`/reviews/one?order=${order}`, "customer")).toBe(
+    "/reviews/one",
+  );
+});
 it("rejects cross-portal routes, normalized traversal and secret query data", () => {
   for (const path of [
     "//evil.test",
