@@ -77,6 +77,7 @@
     "nextBoost": "下一步：PLAYORA 分配代练。请在订单中跟进。",
     "nextDelivery": "下一步：开始交付。请在订单中跟进。",
     "iAgreeToThePaymentTermsAnd": "我同意付款条款，并以此方式支付 {{total}}。",
+    "iAgreeToPayRich": "我同意付款条款，并以此方式支付 <money>{{total}}</money>。",
     "cashAndCredit": "{{cash}} 现金和 {{credit}} 消费额度",
     "cashOnly": "{{cash}} 现金",
     "creditFirst": "优先使用消费额度。退款将退回原现金和消费额度来源。",

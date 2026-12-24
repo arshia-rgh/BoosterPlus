@@ -466,9 +466,10 @@ it("leads needs-you rows with the action and lists messages and sales (board)", 
     "data-tone",
     "action",
   );
-  // Messages sit in the work column, after the work.
+  // Messages sit in the work column, after the work. Card #1045: the subject
+  // is isolated, so an English subject never pulls the date apart in Arabic.
   const reply = screen
-    .getByText(/Rank check/, { selector: "small" })
+    .getByText("Rank check", { selector: "small > bdi" })
     .closest("a");
   expect(reply).toHaveAttribute("href", "/support/thread-1");
   expect(reply).toHaveTextContent("PLAYORA support");
