@@ -18,6 +18,7 @@ import {
 import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { APIError, get, post } from "../identity/api";
+import { notifySession } from "../identity/portal";
 import { useResource } from "../orders/resource";
 import { AccountProduct } from "./account-product";
 import type { PublicListing } from "./model";
@@ -940,4 +941,36 @@ it("doesn’t say that another buyer holds an account the person may have reserv
       "This account is reserved right now. It returns to the list if it isn’t paid for.",
     ),
   ).toBeVisible();
+});
+
+it("a question being written doesn't block the page while it looks for a saved request (#981)", async () => {
+  mount("?request=" + reference);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Ask about this account" }),
+  );
+  const message = await screen.findByRole("textbox");
+  fireEvent.change(message, { target: { value: "Is the email included?" } });
+  const question = message.closest("dialog");
+  expect(question).toHaveAttribute("open");
+  vi.mocked(get).mockImplementation((path) =>
+    path === "/auth/session"
+      ? Promise.resolve(session)
+      : Promise.reject(Object.assign(new APIError("down"), { status: 503 })),
+  );
+  act(() => {
+    notifySession("customer");
+  });
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "We couldn’t check whether your request was saved",
+  );
+  // Hidden but modal, it would make "Check saved request" unusable.
+  expect(question).not.toHaveAttribute("open");
+  vi.mocked(get).mockImplementation((path) =>
+    Promise.resolve(path === "/auth/session" ? session : { order_id: "" }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Check saved request" }));
+  await waitFor(() => {
+    expect(question).toHaveAttribute("open");
+  });
+  expect(message).toHaveValue("Is the email included?");
 });

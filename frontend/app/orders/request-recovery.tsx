@@ -10,6 +10,7 @@ import { Link, useLocation, useSearchParams } from "../portal-router";
 import { get, sessionSchema } from "../identity/api";
 import { ErrorNotice } from "../catalog/controls";
 import { z } from "../validation";
+import { DialogsSuspended } from "../ui/primitives/dialog";
 import { clearConfigurationDraft } from "../catalog/configuration-draft";
 import { personChanged, sessionEventMatches } from "../identity/portal";
 
@@ -229,13 +230,15 @@ export default function RequestJourney({ children }: { children: ReactNode }) {
         </section>
       )}
       <div ref={formArea} hidden={checkingRecovery} key={newRequest}>
-        <RequestReference value={reference}>
-          <RequestLost
-            value={{ lost: !!reference && lost === reference, setLost }}
-          >
-            {children}
-          </RequestLost>
-        </RequestReference>
+        <DialogsSuspended value={checkingRecovery}>
+          <RequestReference value={reference}>
+            <RequestLost
+              value={{ lost: !!reference && lost === reference, setLost }}
+            >
+              {children}
+            </RequestLost>
+          </RequestReference>
+        </DialogsSuspended>
       </div>
     </RequestSubmission>
   );

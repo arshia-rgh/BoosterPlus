@@ -14,6 +14,7 @@ import {
 } from "../support/forms/dialog";
 import "../support/forms/forms.css";
 import { PriceLines, type PriceLine } from "../ui/price";
+import { DialogsSuspended } from "../ui/primitives/dialog";
 import "./purchase-review-dialog.css";
 
 export type ReviewFact = {
@@ -265,8 +266,9 @@ export function PurchaseReviewDialog({
       ?.previousElementSibling?.querySelector<HTMLElement>("[tabindex='-1']")
       ?.focus();
   }, [originHidden]);
+  // It follows the hidden form itself, above, with its own order of focus.
   return (
-    <>
+    <DialogsSuspended value={false}>
       <span ref={anchor} hidden />
       {originHidden !== null && (
         <FormDialog
@@ -364,6 +366,6 @@ export function PurchaseReviewDialog({
           )}
         </FormDialog>
       )}
-    </>
+    </DialogsSuspended>
   );
 }
