@@ -28,7 +28,12 @@ export function FoundationHead({ locale = "en" }: { locale?: string }) {
  * (I-4, P-7: the setting only ever reduces), and changes to either apply
  * live.
  */
-export function MotionRoot() {
+export function MotionRoot({
+  scenesOff,
+}: {
+  /** The storefront's saved "Animated scenes: Off"; staff sites have none. */
+  scenesOff?: () => boolean;
+}) {
   useEffect(() => {
     const root = document.documentElement;
     // Hydration gate for progressive enhancements (e.g. footer disclosures
@@ -39,7 +44,9 @@ export function MotionRoot() {
       else delete root.dataset.motion;
     };
     apply();
+    // For CSS: the loading sweep rests with it too (#963).
+    if (scenesOff?.()) root.dataset.scenes = "off";
     return onMotionReduced(apply);
-  }, []);
+  }, [scenesOff]);
   return null;
 }

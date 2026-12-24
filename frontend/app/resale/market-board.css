@@ -125,10 +125,6 @@
       ),
       var(--surface-sunken);
   }
-  /* A loading card has no art yet, so no game glow (DESIGN §3.5). */
-  .market-card[aria-hidden="true"] > .market-card-media {
-    background: var(--surface-2);
-  }
   .market-card-media .loading-image-frame {
     position: absolute;
     inset: 0;
@@ -262,22 +258,31 @@
     outline-offset: -4px;
   }
 
-  .market-sk {
-    display: block;
-    block-size: 14px;
-    /* With the bar, one 24 px line of the real card. */
-    margin-block: 5px;
-    border-radius: var(--radius-xs);
-    background: var(--surface-2);
+  /* A loading card (#963): bars as wide as their usual words, which stay
+     hidden and only hold the place. */
+  .market-card-skeleton .skeleton {
+    inline-size: fit-content;
   }
-  .market-sk[data-w="70"] {
-    inline-size: 70%;
+  .market-card-skeleton .skeleton > span {
+    visibility: hidden;
   }
-  .market-sk[data-w="50"] {
+  .market-card-skeleton .skeleton[data-w="50"] {
     inline-size: 50%;
   }
-  .market-sk[data-w="30"] {
-    inline-size: 30%;
+  .market-card-skeleton .skeleton[data-w="region"] {
+    inline-size: 6ch;
+  }
+  .market-card-skeleton .skeleton[data-w="price"] {
+    inline-size: 9ch;
+  }
+  /* Lines of facts have no gap: this keeps wrapped bars apart. */
+  .market-card-skeleton .market-card-facts > .skeleton {
+    clip-path: inset(1px 0 round var(--radius-sm));
+  }
+  .market-card-skeleton .market-card-media > .skeleton {
+    inline-size: 100%;
+    block-size: 100%;
+    border-radius: 0;
   }
   .market-empty {
     display: flex;

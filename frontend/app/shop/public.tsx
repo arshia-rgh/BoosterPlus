@@ -471,11 +471,42 @@ function ShopGridSkeleton() {
           key={index}
           aria-hidden="true"
         >
-          <div className="shop-tile-media" />
+          <div className="shop-tile-media">
+            <span className="skeleton" />
+          </div>
+          {/* The real rows, so each bar is as high as its text. */}
           <div className="shop-tile-body">
-            <span className="shop-sk" data-w="70" />
-            <span className="shop-sk" data-w="50" />
-            <span className="shop-sk" data-w="30" />
+            <div className="shop-tile-title">
+              <span className="skeleton" data-w="50">
+                {"\u00a0"}
+              </span>
+            </div>
+            <p className="game-subtle">
+              <span className="skeleton">
+                <span>
+                  {t("public.deliveryMethodLine", {
+                    defaultValue: "Delivery: {{method}}",
+                    method: instantDeliveryLabel("id", t),
+                  })}
+                </span>
+              </span>
+            </p>
+            <div className="shop-tile-foot">
+              <div className="game-money ui-price-range">
+                <strong>
+                  <span className="skeleton" data-w="price">
+                    {"\u00a0"}
+                  </span>
+                </strong>
+              </div>
+              <span className="shop-tile-cta">
+                <span className="skeleton">
+                  <span>
+                    {t("public.viewDetails", { defaultValue: "View details" })}
+                  </span>
+                </span>
+              </span>
+            </div>
           </div>
         </div>
       ))}

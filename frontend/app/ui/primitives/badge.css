@@ -55,7 +55,8 @@
       animation: none;
     }
   }
-  :where(html[data-motion="reduce"]) .skeleton {
+  :where(html[data-motion="reduce"]) .skeleton,
+  :where(html[data-scenes="off"]) .skeleton {
     animation: none;
   }
 }

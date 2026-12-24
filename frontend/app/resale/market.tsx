@@ -262,7 +262,7 @@ function MarketResults({
       )}
       {resource.loading ? (
         <ul className="market-cards">
-          <MarketSkeleton />
+          <MarketSkeleton globalMarket={!gameSlug} />
         </ul>
       ) : ready && items.length ? (
         <ul className="market-cards">
