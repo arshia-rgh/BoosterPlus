@@ -53,13 +53,27 @@
     letter-spacing: 0;
   }
 
-  /* Field labels and group legends (§6.3). */
-  .experience
-    :is(.catalog-label, .catalog-input, .ui-field, .win-rate-preference)
-    > :is(label, legend),
+  /* Group legends, and the choices inside a field. */
   .experience :is(.catalog-label, .catalog-input) label,
   .experience fieldset > legend:not(.sr-only) {
     font-size: var(--fs-body);
+    font-weight: 500;
+  }
+  /* Field labels (§6.3), also where a legend names the field; a checkbox's
+     own words stay with the choices. */
+  .experience
+    fieldset:is(.win-rate-preference, .catalog-choice-control)
+    > legend,
+  .experience
+    :is(
+      .catalog-label,
+      .catalog-input,
+      .ui-field,
+      .win-rate-preference,
+      .catalog-choice-control
+    )
+    > label:where(:not(.check, .catalog-check)) {
+    font-size: var(--fs-small);
     font-weight: 500;
   }
   .experience .field-flag {

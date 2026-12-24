@@ -188,25 +188,35 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    color: var(--text-muted);
-  }
-  .admin-breadcrumbs li + li::before {
-    content: "›" / "";
-    margin-inline-end: var(--space-2);
     color: var(--text-subtle);
   }
-  .admin-breadcrumbs li[aria-current="page"] {
-    color: var(--text);
+  .admin-breadcrumbs li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .admin-breadcrumbs li + li::before {
+    content: "/" / "";
+  }
+  .admin-breadcrumbs li > a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 24px;
   }
   .admin-breadcrumbs a {
-    color: var(--action);
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+  @media (hover: hover) {
+    .admin-breadcrumbs a:hover {
+      color: var(--action-hover);
+    }
   }
   .admin-breadcrumb-parent {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
     min-block-size: var(--control-h-md);
-    color: var(--action);
   }
   .admin-body > .admin-breadcrumbs ~ .page {
     padding-block-start: var(--space-4);
@@ -616,6 +626,11 @@
 @layer overrides {
   @media (width < 768px) {
     .admin-body [data-edit-entry] {
+      display: none;
+    }
+    /* An empty state's line that only offers a draft leaves no gap (#930):
+       its entry must wrap all of the line's text. */
+    :where(.admin-body .staff-empty) > p:has(> [data-edit-entry]:only-child) {
       display: none;
     }
   }

@@ -596,13 +596,21 @@ function ArticleTable({
               </button>
             }
           >
-            {t(
-              "news:copy.noArticlesMatchTheseFiltersClearTheFiltersOrCreateAPrivateDraft",
-              {
-                defaultValue:
-                  "No articles match these filters. Clear the filters or create a private draft.",
-              },
-            )}
+            {/* A phone can't make a draft (#930). */}
+            <span data-edit-entry>
+              {t(
+                "news:copy.noArticlesMatchTheseFiltersClearTheFiltersOrCreateAPrivateDraft",
+                {
+                  defaultValue:
+                    "No articles match these filters. Clear the filters or create a private draft.",
+                },
+              )}
+            </span>
+            <span data-phone-only>
+              {t("news:copy.noArticlesMatchTheseFilters", {
+                defaultValue: "No articles match these filters.",
+              })}
+            </span>
           </StaffEmpty>
         ) : (
           <StaffEmpty

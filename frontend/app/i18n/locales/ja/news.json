@@ -217,6 +217,7 @@
     "allTypes": "すべての種類",
     "noArticlesFound": "記事が見つかりません",
     "noArticlesMatchTheseFiltersClearTheFiltersOrCreateAPrivateDraft": "この絞り込み条件に一致する記事はありません。条件を解除するか、非公開の下書きを作成してください。",
+    "noArticlesMatchTheseFilters": "この絞り込み条件に一致する記事はありません。",
     "searchArticles": "記事を検索",
     "readingType": "記事の種類",
     "allArticles": "すべての記事",
