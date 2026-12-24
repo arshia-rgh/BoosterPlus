@@ -6,12 +6,16 @@ import {
 } from "../identity/portal";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { APIError, get } from "../identity/api";
+import { whenReleased } from "../ui/connection-notice-store";
 import { conversationSchema, messagesSchema, type Conversation } from "./model";
 import { denied, mergeMessages, type Message } from "./chat-state";
 
 function sameThread(a: Conversation | null, b: Conversation) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
+
+/** What the person's own "Reconnect" is doing; the newest read decides it. */
+const noTry = { trying: false, failed: false };
 
 export function useChat(
   base: string,
@@ -30,6 +34,7 @@ export function useChat(
   const [error, setError] = useState<unknown>(null);
   const [live, setLive] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(noTry);
   const [earlier, setEarlier] = useState(0);
   const [olderBusy, setOlderBusy] = useState(false);
   const [catchingUp, setCatchingUp] = useState(false);
@@ -59,6 +64,7 @@ export function useChat(
         setThread(null);
         setMessages([]);
         setEarlier(0);
+        setAttempt(noTry);
       }
     },
     [beforeFailure],
@@ -135,9 +141,22 @@ export function useChat(
         known.current = true;
         setThread((old) => (sameThread(old, detail) ? old : detail));
         setError(null);
+        // As the page's own notice: not while a key or pointer is down, and
+        // not for a try that this press has just begun.
+        whenReleased(() => {
+          if (current()) setAttempt(noTry);
+        });
         return true;
       } catch (cause) {
-        if (current()) fail(cause);
+        if (current()) {
+          fail(cause);
+          whenReleased(() => {
+            if (current())
+              setAttempt((old) =>
+                old.trying ? { trying: false, failed: true } : old,
+              );
+          });
+        }
         return false;
       } finally {
         if (latestRequest()) {
@@ -244,6 +263,10 @@ export function useChat(
       clearTimeout(timer);
     };
   }, [troubled, enabled, refresh]);
+  const reconnect = useCallback(() => {
+    setAttempt({ trying: true, failed: false });
+    void refresh(true);
+  }, [refresh]);
   /** Shows the server's copy of a message just sent, ahead of the next poll. */
   const add = useCallback((message: Message) => {
     setMessages((current) => mergeMessages(current, [message]));
@@ -281,6 +304,8 @@ export function useChat(
     catchingUp,
     firstUnread,
     refresh,
+    attempt,
+    reconnect,
     loadEarlier,
     fail,
     add,

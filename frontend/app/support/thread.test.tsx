@@ -1041,6 +1041,331 @@ describe("with fake timers", () => {
     expect(document.querySelector(".chat-history")).toHaveFocus();
   });
 
+  /** Reads wait until the test answers them, as on a slow connection. */
+  function slowReads() {
+    const answers = vi.mocked(get).getMockImplementation();
+    const waiting: (() => void)[] = [];
+    vi.mocked(get).mockImplementation((...request) =>
+      new Promise<void>((resolve) => waiting.push(resolve)).then(
+        () => answers?.(...request) as never,
+      ),
+    );
+    return async () => {
+      await act(async () => {
+        for (const go of waiting.splice(0)) go();
+        await vi.advanceTimersByTimeAsync(0);
+      });
+    };
+  }
+  const draftSafe = "Connection lost. Your draft is safe.";
+  /** What the page says again to a screen reader, beside the notice itself. */
+  const saidAgain = async () => {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60);
+    });
+    return [...document.querySelectorAll(".ui-visually-hidden[role=status]")]
+      .map((region) => region.textContent)
+      .join("");
+  };
+  const pageLost = {
+    phase: "lost" as const,
+    trying: false,
+    tries: 0,
+    closesAt: null as number | null,
+    entry: false,
+    retry: vi.fn(),
+    dismiss: vi.fn(),
+  };
+  it.each([
+    ["customer", <Thread key="customer" />, null, draftSafe],
+    [
+      "booster",
+      <Thread key="booster" booster />,
+      Date.parse("2026-12-24T12:30:00Z"),
+      /^Connection lost\. Reconnect by /,
+    ],
+    [
+      "staff",
+      <Thread key="staff" admin />,
+      Date.parse("2026-12-24T12:30:00Z"),
+      /^Connection lost\. Reconnect by /,
+    ],
+  ])(
+    "keeps a %s chat's button on Trying… until the chat itself is back",
+    async (_, chat, closesAt, words) => {
+      serve([
+        row(1, { mine: true, sender_kind: "customer", sender_label: "Sam" }),
+      ]);
+      const lost = { ...pageLost, closesAt };
+      render(<MemoryRouter>{chat}</MemoryRouter>);
+      await screen.findByText("Body 1");
+      act(() => {
+        setConnection(lost);
+      });
+      const said = screen.getByText(words).textContent;
+      const answer = slowReads();
+      screen.getByRole("button", { name: "Reconnect" }).focus();
+      fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
+      act(() => {
+        setConnection({ ...lost, trying: true });
+      });
+      expect(screen.getByRole("button", { name: "Trying…" })).toBeVisible();
+      // The sign-in check is back first; the chat needs two answers more.
+      act(() => {
+        setConnection({ ...lost, phase: "back" as const });
+      });
+      for (let step = 0; step < 2; step++) {
+        expect(screen.getByRole("button", { name: "Trying…" })).toBeVisible();
+        expect(screen.getByText(said)).toBeVisible();
+        await answer();
+      }
+      expect(screen.queryByText(/Connection lost/)).not.toBeInTheDocument();
+      expect(document.querySelector(".chat-history")).toHaveFocus();
+      act(() => {
+        setConnection(null);
+      });
+    },
+  );
+
+  it.each([
+    ["customer", <Thread key="customer" />],
+    ["booster", <Thread key="booster" booster />],
+    ["staff", <Thread key="staff" admin />],
+  ])(
+    "gives a %s chat its button back when only the chat keeps failing",
+    async (_, chat) => {
+      serve([
+        row(1, { mine: true, sender_kind: "customer", sender_label: "Sam" }),
+      ]);
+      render(<MemoryRouter>{chat}</MemoryRouter>);
+      await screen.findByText("Body 1");
+      failReads();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10100);
+      });
+      await waitPastTroubleDelay();
+      const answer = slowReads();
+      for (let round = 0; round < 2; round++) {
+        fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
+        expect(screen.getByRole("button", { name: "Trying…" })).toBeVisible();
+        expect(await saidAgain()).toBe("");
+        await answer();
+        expect(screen.getByRole("button", { name: "Reconnect" })).toBeVisible();
+        expect(await saidAgain()).toBe(draftSafe);
+      }
+    },
+  );
+
+  it("waits for the slower sign-in check too, and says a failed try once", async () => {
+    serve([
+      row(1, { mine: true, sender_kind: "customer", sender_label: "Sam" }),
+    ]);
+    const lost = { ...pageLost, closesAt: Date.parse("2026-12-24T12:30:00Z") };
+    render(
+      <MemoryRouter>
+        <Thread admin />
+      </MemoryRouter>,
+    );
+    await screen.findByText("Body 1");
+    act(() => {
+      setConnection(lost);
+    });
+    const words = screen.getByText(/Reconnect by /).textContent;
+    // The chat fails first, then the sign-in check: one failed try.
+    failReads();
+    const answer = slowReads();
+    fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
+    act(() => {
+      setConnection({ ...lost, trying: true });
+    });
+    await answer();
+    expect(screen.getByRole("button", { name: "Trying…" })).toBeVisible();
+    expect(await saidAgain()).toBe("");
+    act(() => {
+      setConnection({ ...lost, phase: "failed" as const, tries: 1 });
+    });
+    expect(screen.getByRole("button", { name: "Reconnect" })).toBeVisible();
+    expect(await saidAgain()).toBe(words);
+    // The page is back by itself: the notice says its new words, nothing else.
+    act(() => {
+      setConnection(null);
+    });
+    expect(screen.getByText(draftSafe)).toBeVisible();
+    expect(await saidAgain()).toBe("");
+    // The words of that failed try return by themselves: no second time either.
+    act(() => {
+      setConnection({ ...lost, phase: "failed" as const, tries: 1 });
+    });
+    expect(screen.getByText(words)).toBeVisible();
+    expect(await saidAgain()).toBe("");
+  });
+
+  it.each([
+    ["is back", true],
+    ["still fails", false],
+  ])(
+    "ends a try pressed with Enter only when the key is up: the chat %s",
+    async (_, works) => {
+      serve([
+        row(1, { mine: true, sender_kind: "customer", sender_label: "Sam" }),
+      ]);
+      render(
+        <MemoryRouter>
+          <Thread embedded />
+        </MemoryRouter>,
+      );
+      await screen.findByText("Body 1");
+      act(() => {
+        setConnection(pageLost);
+      });
+      if (!works) failReads();
+      const button = screen.getByRole("button", { name: "Reconnect" });
+      fireEvent.keyDown(button, { key: "Enter" });
+      fireEvent.click(button);
+      // The page's answers wait for the key as well, so none is here yet.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(screen.getByRole("button", { name: "Trying…" })).toBeVisible();
+      expect(await saidAgain()).toBe("");
+      act(() => {
+        setConnection(null);
+      });
+      fireEvent.keyUp(button, { key: "Enter" });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(await saidAgain()).toBe(works ? "" : draftSafe);
+      expect(screen.queryAllByText(draftSafe)).toHaveLength(works ? 0 : 2);
+    },
+  );
+
+  it("doesn't end a try with a read that failed while the button went down", async () => {
+    serve([
+      row(1, { mine: true, sender_kind: "customer", sender_label: "Sam" }),
+    ]);
+    render(
+      <MemoryRouter>
+        <Thread embedded />
+      </MemoryRouter>,
+    );
+    await screen.findByText("Body 1");
+    act(() => {
+      setConnection(pageLost);
+    });
+    failReads();
+    const button = screen.getByRole("button", { name: "Reconnect" });
+    fireEvent.pointerDown(button);
+    await refreshConversation();
+    const answer = slowReads();
+    fireEvent.pointerUp(button);
+    fireEvent.click(button);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    act(() => {
+      setConnection(null);
+    });
+    expect(screen.getByRole("button", { name: "Trying…" })).toBeVisible();
+    await answer();
+    expect(screen.getByRole("button", { name: "Reconnect" })).toBeVisible();
+  });
+
+  it("forgets a try that lost access, so the chat returns without a notice", async () => {
+    const rows = [
+      row(1, { mine: true, sender_kind: "customer", sender_label: "Sam" }),
+    ];
+    serve(rows);
+    render(
+      <MemoryRouter>
+        <Thread embedded />
+      </MemoryRouter>,
+    );
+    await screen.findByText("Body 1");
+    act(() => {
+      setConnection(pageLost);
+    });
+    vi.mocked(get).mockRejectedValue(
+      Object.assign(new APIError("Access ended"), { status: 403 }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
+    act(() => {
+      setConnection(null);
+    });
+    const again = await screen.findByRole("button", {
+      name: "Retry conversation access",
+    });
+    serve(rows);
+    fireEvent.keyDown(again, { key: "Enter" });
+    fireEvent.click(again);
+    await screen.findByText("Body 1");
+    expect(screen.queryByText(/Connection lost/)).not.toBeInTheDocument();
+    fireEvent.keyUp(document.body, { key: "Enter" });
+  });
+
+  it.each(["another read takes over", "the section is hidden for a while"])(
+    "keeps the notice of a chat that still fails when %s",
+    async (what) => {
+      serve([
+        row(1, { mine: true, sender_kind: "customer", sender_label: "Sam" }),
+      ]);
+      const chat = (visible: boolean) => (
+        <MemoryRouter>
+          <Thread embedded visible={visible} />
+        </MemoryRouter>
+      );
+      const view = render(chat(true));
+      await screen.findByText("Body 1");
+      act(() => {
+        setConnection(pageLost);
+      });
+      // Only the messages fail; the conversation itself answers.
+      const working = vi.mocked(get).getMockImplementation();
+      vi.mocked(get).mockImplementation((...request) =>
+        request[0].includes("/messages")
+          ? Promise.reject(unavailable())
+          : (working?.(...request) as never),
+      );
+      const answer = slowReads();
+      fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
+      act(() => {
+        setConnection(null);
+      });
+      if (what.startsWith("another")) await refreshConversation();
+      else {
+        view.rerender(chat(false));
+        await answer();
+        view.rerender(chat(true));
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(0);
+        });
+      }
+      expect(screen.getByRole("button", { name: "Trying…" })).toBeVisible();
+      await answer();
+      await answer();
+      expect(screen.getByRole("button", { name: "Reconnect" })).toBeVisible();
+      expect(screen.getByText(draftSafe)).toBeVisible();
+    },
+  );
+
+  it("shows no connection notice when Details refreshes a working chat", async () => {
+    serve([
+      row(1, { mine: true, sender_kind: "customer", sender_label: "Sam" }),
+    ]);
+    render(
+      <MemoryRouter>
+        <Thread embedded />
+      </MemoryRouter>,
+    );
+    await screen.findByText("Body 1");
+    const answer = slowReads();
+    refreshFromDetails();
+    expect(screen.queryByText(/Connection lost/)).not.toBeInTheDocument();
+    await answer();
+    await answer();
+    expect(screen.queryByText(/Connection lost/)).not.toBeInTheDocument();
+  });
+
   it("clears a single failed poll quietly with one quick retry", async () => {
     serve([
       row(1, { mine: true, sender_kind: "customer", sender_label: "Sam" }),

@@ -555,11 +555,14 @@ function ThreadSession({
   const page = useOwnConnectionNotice(visible && !!chat.thread);
   const lost = page && page.phase !== "back" ? page : null;
   const words = useConnectionWords(lost);
+  /** The notice's words when its button was pressed; they stay for that try. */
+  const [pressed, setPressed] = useState("");
+  const kept = chat.attempt.trying ? pressed : "";
+  const trying = !!kept || !!lost?.trying;
   function retry() {
+    setPressed(connection ? sentence : "");
     lost?.retry();
-    void refresh(true).then((ok) => {
-      if (!ok) setShowTrouble(true);
-    });
+    chat.reconnect();
   }
   useEffect(() => {
     const visible = () => {
@@ -690,19 +693,23 @@ function ThreadSession({
       ? t("support:copy.mediaDirectory", { defaultValue: "Media directory" })
       : t("support:copy.inbox", { defaultValue: "Inbox" });
   // A staff page closes with its draft, so it says when.
-  const sentence = lost?.closesAt
-    ? words.lost
-    : t("thread.connectionLostYourDraftIsSafe", {
-        defaultValue: "Connection lost. Your draft is safe.",
-      });
-  const connection = (lost || (troubled && showTrouble)) && (
+  const sentence =
+    kept ||
+    (lost?.closesAt
+      ? words.lost
+      : t("thread.connectionLostYourDraftIsSafe", {
+          defaultValue: "Connection lost. Your draft is safe.",
+        }));
+  const connection = (kept ||
+    lost ||
+    (troubled && (showTrouble || chat.attempt.failed))) && (
     <Note
       tone="warning"
       action={
         <Button
           variant="secondary"
           data-size="sm"
-          busy={!!lost?.trying}
+          busy={trying}
           busyLabel={t("ui:connection.trying", { defaultValue: "Trying…" })}
           onClick={retry}
         >
@@ -713,12 +720,21 @@ function ThreadSession({
       {sentence}
     </Note>
   );
-  // The notice announces itself; a try that fails says it again.
+  // The notice announces itself and any change of its words. A try that fails
+  // with the same words says them again, once, after both checks have ended.
+  const [tried, setTried] = useState({ during: "", said: "", count: 0 });
+  const during = trying ? sentence : "";
+  if (
+    during !== tried.during ||
+    (tried.said && (!connection || tried.said !== sentence))
+  )
+    setTried(
+      !during && connection && tried.during === sentence
+        ? { during, said: sentence, count: tried.count + 1 }
+        : { ...tried, during, said: "" },
+    );
   const announced = (
-    <ConnectionStatus
-      words={lost?.tries ? sentence : null}
-      tries={lost?.tries}
-    />
+    <ConnectionStatus words={tried.said || null} tries={tried.count} />
   );
   // Its button goes with the notice: a keyboard stays in the conversation.
   useRecoverFocus(!!connection, () => history.current);
