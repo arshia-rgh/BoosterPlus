@@ -327,9 +327,13 @@ requires a pull request and blocks force-pushes and deletion.
 - Never discard remote work or another person's work. Files you did not create
   (prototypes, cameo, proposals, brand sources, load-test edits) stay untouched
   and out of your commits.
-- The commit gate picks its scope from the staged paths: documentation runs the
-  repository checks, storefront/admin/booster UI runs the frontend checks, and
-  everything else runs `make deploy-check`. The complete suite
+- The commit gate picks its checks from the staged paths, by the same areas as
+  CI (card #1032). The repository checks always run. A backend, frontend or
+  production path adds that area's checks. A few paths also count for another
+  area (the lists are `AREA_INPUTS` in `scripts/commit_gate.py`; for example
+  `docs/catalog` and `docs/legal` are backend inputs). Other documentation adds
+  none. A path the gate does not know (root build files, workflows, hooks,
+  scripts) runs every area, which is `make deploy-check`. The complete suite
   (`make full-gate`) runs only when the owner asks for it (14 October 2026).
   Never report a focused run as a full pass.
 - Add or update a regression test with every behaviour change, and run the
