@@ -6,7 +6,19 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-from test_services import scanner_ready
+from test_services import environment, scanner_ready
+
+
+class ServiceEnvironmentTest(unittest.TestCase):
+    def test_go_runs_share_the_makefiles_build_flag(self):
+        # Go applies the last copy of a repeated flag, so every other flag keeps its place.
+        for given, expected in [(None, "-trimpath"), ("-mod=mod", "-mod=mod -trimpath"), ("-trimpath -mod=mod", "-mod=mod -trimpath"),
+                                ("-mod=readonly -mod=mod -mod=readonly", "-mod=readonly -mod=mod -mod=readonly -trimpath")]:
+            settings = {"TEST_MEDIA_S3_SECRET_KEY": "x" * 20, **({"GOFLAGS": given} if given else {})}
+            with self.subTest(given=given), patch.dict("os.environ", settings, clear=True):
+                result = environment(Path("/isolated/fixture"))
+                self.assertEqual(result["GOFLAGS"], expected)
+                self.assertEqual(result["GOSUMDB"], "sum.golang.org")
 
 
 class ScannerPreflightTest(unittest.TestCase):

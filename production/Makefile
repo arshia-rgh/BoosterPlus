@@ -3,6 +3,9 @@ SHELL := /bin/sh
 export GOSUMDB := sum.golang.org
 .DEFAULT_GOAL := help
 GOVULNCHECK_DATABASE ?= https://vuln.go.dev
+# Without -trimpath Go keys its build cache on the source directory, so every
+# card worktree would compile and store these packages again (card #1035).
+export GOFLAGS := $(strip $(filter-out -trimpath,$(GOFLAGS)) -trimpath)
 .PHONY: help host-check validate preflight config-check pull up status logs smoke migrate-status migrate-plan migrate-up release rollback backup backup-verify restore-drill restore-point-drill pre-commit staging-test docker-build
 .PHONY: data-prepare artifact-sign artifact-verify release-resume rollback-resume backup-init backup-recover
 .PHONY: monitor monitor-notify monitor-status dashboard mail-prepare data-tls-renew mail-tls-reload data-tls-rehearsal
