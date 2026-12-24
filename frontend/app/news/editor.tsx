@@ -229,7 +229,7 @@ function BackToArticles() {
   return (
     <PageActions>
       <Link
-        className="btn"
+        className="btn news-editor-back"
         data-variant="quiet"
         to={`/admin/news${origin ? `?${origin}` : ""}`}
       >

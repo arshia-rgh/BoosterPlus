@@ -6,10 +6,12 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { readFileSync } from "node:fs";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
-import { APIError, post } from "../identity/api";
+import { APIError, post, sessionSchema } from "../identity/api";
 import { useResource } from "../orders/resource";
+import AdminShell from "../admin/shell";
 import { ArticleEditor } from "./editor";
 import { emptyDefinition, type Draft } from "./model";
 vi.mock("../identity/api", async (original) => ({
@@ -21,6 +23,27 @@ vi.mock("../orders/resource", () => ({ useResource: vi.fn() }));
 const { PageHeader, PageTitleProvider } = await import("../ui/page-header");
 const id = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
   reload = vi.fn();
+const staff = sessionSchema.parse({
+  user: {
+    id: "synthetic",
+    portal: "admin",
+    email: "staff@example.test",
+    display_name: "Test staff",
+    staff_alias: "Guide",
+    role: "administrator",
+    suspended: false,
+    mfa_enabled: true,
+    notify_updates: true,
+  },
+  portal: "admin",
+  csrf_token: "a".repeat(64),
+  google_enabled: false,
+  google_linked: false,
+  mfa_required: false,
+  capabilities: ["admin"],
+  terms_version: "test",
+  terms_url: "/terms",
+});
 let previewFindings: { path: string; message: string }[] = [];
 let row: Draft,
   error: unknown = null;
@@ -71,12 +94,16 @@ beforeEach(() => {
   }));
 });
 afterEach(() => vi.clearAllMocks());
-function mount(section = "editor") {
+function mount(section = "editor", shell = false) {
   const router = createMemoryRouter(
     [
       {
         path: "/admin/news/:id",
-        element: (
+        element: shell ? (
+          <AdminShell session={staff} title="Article editor">
+            <ArticleEditor />
+          </AdminShell>
+        ) : (
           <PageTitleProvider>
             <PageHeader title="Article editor" afterSlot />
             <ArticleEditor />
@@ -129,6 +156,38 @@ it("retains article drafts across sections and returns to the filtered list only
   fireEvent.click(screen.getByRole("button", { name: "Discard and leave" }));
   await screen.findByText("Article list destination");
   expect(router.state.location.search).toBe("?state=draft&q=fixture");
+});
+
+it('leaves through the phone\'s "News" with the same question and filters (#962)', async () => {
+  const { router } = mount("editor", true);
+  fireEvent.change(screen.getByLabelText("Title"), {
+    target: { value: "Private edits" },
+  });
+  const news = document.querySelector<HTMLElement>(".admin-breadcrumb-parent");
+  expect(news).toHaveTextContent("News");
+  fireEvent.click(news as HTMLElement);
+  await screen.findByRole("heading", { name: "Leave this article?" });
+  fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+  expect(await screen.findByLabelText("Title")).toHaveValue("Private edits");
+  fireEvent.click(news as HTMLElement);
+  await screen.findByRole("heading", { name: "Leave this article?" });
+  fireEvent.click(screen.getByRole("button", { name: "Discard and leave" }));
+  await screen.findByText("Article list destination");
+  expect(router.state.location.search).toBe("?state=draft&q=fixture");
+});
+
+it("shows one way back at every width (#962)", () => {
+  mount();
+  const back = screen.getByRole("link", { name: "Back to articles" });
+  expect(back).toHaveClass("news-editor-back");
+  // jsdom has no layout: this keeps the two rules at the same width.
+  const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+  expect(strip(readFileSync("app/news/news-editor.css", "utf8"))).toMatch(
+    /@media \(width < 768px\) \{\s*\.page-heading-actions:has\(\.news-editor-back\) \{\s*display: none;/,
+  );
+  expect(strip(readFileSync("app/admin/shell.css", "utf8"))).toMatch(
+    /@media \(min-width: 768px\) \{\s*\.admin-small-screen,\s*\.admin-breadcrumb-parent \{\s*display: none;/,
+  );
 });
 
 it("allows preview and history after a draft error, then returns to its field on a new save attempt", async () => {
