@@ -12,6 +12,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/accountsubmission"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/conversation"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/selleroffer"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/media"
@@ -228,6 +229,9 @@ func (s *Store) Transition(ctx context.Context, p *identity.Principal, id string
 		if e != nil {
 			return e
 		}
+		if e = s.closeOffer(ctx, tx, current, row, now); e != nil {
+			return e
+		}
 		if e = s.event(ctx, tx, current, row, action, note, now); e != nil {
 			return e
 		}
@@ -235,6 +239,42 @@ func (s *Store) Transition(ctx context.Context, p *identity.Principal, id string
 		return e
 	})
 	return result, err
+}
+
+// closeOffer ends a proposal the seller has not answered: its submission has moved
+// on, so nobody may accept it later (owner, 24 December 2026, #934). An accepted
+// agreement is never touched.
+func (s *Store) closeOffer(ctx context.Context, tx *ent.Tx, p *identity.Principal, row *ent.AccountSubmission, now time.Time) error {
+	offer, err := tx.SellerOffer.Query().Where(selleroffer.ActiveSubmissionIDEQ(row.ID), selleroffer.StateEQ("offered")).Only(ctx)
+	if ent.IsNotFound(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	state, action := "withdrawn", "offer_closed"
+	if !offer.ExpiresAt.After(now) {
+		state, action = "expired", "offer_expired" // Time ended it first.
+	}
+	offer, err = tx.SellerOffer.UpdateOneID(offer.ID).SetState(state).ClearActiveSubmissionID().AddVersion(1).SetUpdatedAt(now).Save(ctx)
+	if err != nil {
+		return err
+	}
+	if _, err = tx.AuthAudit.Create().SetID(uuid.NewString()).SetActorID(p.User.ID).SetAction("resale_" + action).SetTargetID(offer.ID).SetMetadata(map[string]string{}).SetCreatedAt(now).Save(ctx); err != nil || state == "expired" {
+		return err
+	}
+	role := "staff"
+	if p.User.ID == row.UserID {
+		role = "seller"
+	}
+	reason := "PLAYORA asked for more information, so this offer closed."
+	if row.State == accountsubmission.StateRejected {
+		reason = "PLAYORA rejected the submission, so this offer closed."
+	}
+	if row.State == accountsubmission.StateWithdrawn {
+		reason = "The seller withdrew the submission, so this offer closed."
+	}
+	return tx.SellerOfferEvent.Create().SetOfferID(offer.ID).SetVersion(offer.Version).SetAction(action).SetActorID(p.User.ID).SetActorRole(role).SetNote(reason).SetCreatedAt(now).Exec(ctx)
 }
 
 // BindMedia binds, replaces or clears one fixed seller media slot. It holds the

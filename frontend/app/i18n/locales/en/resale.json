@@ -718,9 +718,13 @@
     "offer_accept": "Offer accepted",
     "offer_decline": "Offer declined",
     "offer_withdraw": "Offer withdrawn",
+    "offer_closed": "Offer closed",
     "seller": "Seller",
     "staff": "Staff",
-    "proposalNote": "Review and explicitly accept or decline these exact commercial terms."
+    "proposalNote": "Review and explicitly accept or decline these exact commercial terms.",
+    "closedInformation": "PLAYORA asked for more information, so this offer closed.",
+    "closedRejected": "PLAYORA rejected the submission, so this offer closed.",
+    "closedWithdrawn": "The seller withdrew the submission, so this offer closed."
   },
   "marketCard": {
     "heroesText": "Heroes: {{value}}",
@@ -778,9 +782,7 @@
     "wording": "Agreement wording",
     "wordingExplained": "These texts are part of what the seller accepts.",
     "earlier": "Earlier proposals",
-    "onHold": "On hold",
     "agreedAmount": "Agreed amount",
-    "closed": "Closed",
-    "withdrawHeldExplained": "The seller can no longer accept it. You can send a new one after you approve the review."
+    "closed": "Closed"
   }
 }

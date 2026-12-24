@@ -429,9 +429,7 @@
     "reviewInSellerEarnings": "Review in Seller earnings",
     "cancelled": "Cancelled",
     "due": "Due",
-    "payoutUnavailable": "We couldn’t load this payout.",
-    "approvingReopensTheProposal": "The seller can accept the proposal on hold as soon as you approve.",
-    "approvingReopensAskTheOwner": "The seller can accept the proposal on hold as soon as you approve. If the terms should change, ask the owner to withdraw the proposal first."
+    "payoutUnavailable": "We couldn’t load this payout."
   },
   "sellerRecord": {
     "stepSubmitted": "Submitted",

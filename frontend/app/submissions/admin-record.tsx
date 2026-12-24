@@ -19,11 +19,7 @@ import { useResource } from "../orders/resource";
 import { financeReturn } from "../payments/finance-context";
 import { financeViewPath } from "../payments/finance-views";
 import { EarlierList, useProposals } from "../resale/agreement-parts";
-import {
-  ProposeAgreement,
-  StaffAgreement,
-  WithdrawProposal,
-} from "./admin-agreement";
+import { ProposeAgreement, StaffAgreement } from "./admin-agreement";
 import Thread from "../support/thread";
 import { ActionFields, requireText } from "../ui/action-fields";
 import { PhoneEditNote } from "../ui/editor-lock";
@@ -194,7 +190,7 @@ export function AdminSubmissionRecord({
     reloadHistory();
   }, [row.version, reloadHistory]);
   const visible = !loading && !suspended;
-  const { stage, open, held, agreed, earlier } = useProposals(
+  const { stage, open, agreed, earlier } = useProposals(
     row.state,
     progress.data,
     offers.data?.offers,
@@ -445,30 +441,7 @@ export function AdminSubmissionRecord({
                 defaultValue: "Earlier proposals",
               })}
             >
-              <EarlierList
-                offers={earlier}
-                admin
-                submission={row}
-                heldAction={
-                  held &&
-                  role === "owner" && (
-                    <WithdrawProposal
-                      key={`${held.id}:${String(held.version)}`}
-                      offer={held}
-                      held
-                      withdrawn={() => {
-                        say(
-                          t("event.proposalWithdrawn", {
-                            defaultValue: "PLAYORA withdrew the proposal",
-                          }),
-                          row.state,
-                        );
-                        refresh();
-                      }}
-                    />
-                  )
-                }
-              />
+              <EarlierList offers={earlier} admin submission={row} />
             </Card>
           )}
         </div>
@@ -486,11 +459,7 @@ export function AdminSubmissionRecord({
             />
           ) : null}
           {row.state === "submitted" ? (
-            <ReviewDecision
-              value={value}
-              decided={decided}
-              held={held && (role === "owner" ? "owner" : "administrator")}
-            />
+            <ReviewDecision value={value} decided={decided} />
           ) : stage && progress.data ? (
             <StaffNextStep
               value={value}
@@ -647,14 +616,11 @@ export function ReviewDecision({
   value,
   decided,
   embedded = false,
-  held,
 }: {
   value: Submission;
   decided: (action: Decision) => void;
   /** Inside the next step, where a decision can still be changed. */
   embedded?: boolean;
-  /** Who reads that approving reopens the proposal on hold. */
-  held?: "owner" | "administrator" | undefined;
 }) {
   const { t } = useI18n("submissions");
   const row = value.submission;
@@ -688,10 +654,8 @@ export function ReviewDecision({
     variant: "primary" | "secondary" | "destructive",
     label: string,
     press: () => void,
-    describedBy?: string,
   ) => (
     <Button
-      aria-describedby={describedBy}
       variant={variant}
       busy={busy === decision}
       busyLabel={saving}
@@ -720,21 +684,6 @@ export function ReviewDecision({
             change={setNote}
             multiline
           />
-          {held && (
-            <div id={`${heading}-held`}>
-              <Note tone="warning">
-                {held === "owner"
-                  ? t("adminRecord.approvingReopensTheProposal", {
-                      defaultValue:
-                        "The seller can accept the proposal on hold as soon as you approve.",
-                    })
-                  : t("adminRecord.approvingReopensAskTheOwner", {
-                      defaultValue:
-                        "The seller can accept the proposal on hold as soon as you approve. If the terms should change, ask the owner to withdraw the proposal first.",
-                    })}
-              </Note>
-            </div>
-          )}
           <div
             role="group"
             className="submission-actions"
@@ -762,7 +711,6 @@ export function ReviewDecision({
                   defaultValue: "Approve review pending terms",
                 }),
                 () => void change("approve_review"),
-                held && `${heading}-held`,
               )}
             {action(
               "reject",

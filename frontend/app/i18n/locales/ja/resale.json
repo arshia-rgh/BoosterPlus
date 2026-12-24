@@ -718,9 +718,13 @@
     "offer_accept": "オファーを承諾",
     "offer_decline": "オファーを辞退",
     "offer_withdraw": "オファーを撤回",
+    "offer_closed": "オファーを終了",
     "seller": "出品者",
     "staff": "スタッフ",
-    "proposalNote": "提示された取引条件の内容を確認し、承諾するか辞退するかを明示してください。"
+    "proposalNote": "提示された取引条件の内容を確認し、承諾するか辞退するかを明示してください。",
+    "closedInformation": "PLAYORAが追加情報を依頼したため、このオファーは終了しました。",
+    "closedRejected": "PLAYORAが申請を却下したため、このオファーは終了しました。",
+    "closedWithdrawn": "出品者が申請を取り下げたため、このオファーは終了しました。"
   },
   "marketCard": {
     "heroesText": "ヒーロー：{{value}}",
@@ -778,9 +782,7 @@
     "wording": "契約の文言",
     "wordingExplained": "これらの文言は、出品者が承諾する内容の一部です。",
     "earlier": "以前の提案",
-    "onHold": "保留中",
     "agreedAmount": "合意した金額",
-    "closed": "終了済み",
-    "withdrawHeldExplained": "出品者は承諾できなくなります。審査を承認した後に、新しい提案を送信できます。"
+    "closed": "終了済み"
   }
 }

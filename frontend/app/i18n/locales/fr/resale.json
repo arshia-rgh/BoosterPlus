@@ -724,9 +724,13 @@
     "offer_accept": "Offre acceptée",
     "offer_decline": "Offre refusée",
     "offer_withdraw": "Offre retirée",
+    "offer_closed": "Offre clôturée",
     "seller": "Vendeur",
     "staff": "Équipe",
-    "proposalNote": "Vérifiez ces conditions commerciales précises et acceptez-les ou refusez-les explicitement."
+    "proposalNote": "Vérifiez ces conditions commerciales précises et acceptez-les ou refusez-les explicitement.",
+    "closedInformation": "PLAYORA a demandé des informations supplémentaires, cette offre a donc été clôturée.",
+    "closedRejected": "PLAYORA a refusé la demande, cette offre a donc été clôturée.",
+    "closedWithdrawn": "Le vendeur a retiré la demande, cette offre a donc été clôturée."
   },
   "marketCard": {
     "heroesText": "Héros : {{value}}",
@@ -785,9 +789,7 @@
     "wording": "Texte de l’accord",
     "wordingExplained": "Ces textes font partie de ce que le vendeur accepte.",
     "earlier": "Propositions précédentes",
-    "onHold": "En pause",
     "agreedAmount": "Montant convenu",
-    "closed": "Clôturée",
-    "withdrawHeldExplained": "Le vendeur ne pourra plus l’accepter. Vous pourrez en envoyer une nouvelle après avoir approuvé la vérification."
+    "closed": "Clôturée"
   }
 }

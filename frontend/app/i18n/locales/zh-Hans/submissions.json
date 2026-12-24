@@ -426,9 +426,7 @@
     "reviewInSellerEarnings": "在卖家收益中查看",
     "cancelled": "已取消",
     "due": "到期时间",
-    "payoutUnavailable": "无法加载此付款。",
-    "approvingReopensTheProposal": "您一批准，卖家即可接受已暂停的提案。",
-    "approvingReopensAskTheOwner": "您一批准，卖家即可接受已暂停的提案。如需更改条款，请先让所有者撤回该提案。"
+    "payoutUnavailable": "无法加载此付款。"
   },
   "sellerRecord": {
     "stepSubmitted": "已提交",

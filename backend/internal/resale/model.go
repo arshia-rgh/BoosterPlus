@@ -153,21 +153,26 @@ func offerView(row *ent.SellerOffer) (OfferView, error) {
 	return OfferView{ID: row.ID, SubmissionID: row.SubmissionID, Version: row.Version, Terms: terms, State: row.State, ExpiresAt: row.ExpiresAt, AcceptedAt: row.AcceptedAt, ControlVerifiedAt: row.ControlVerifiedAt, CreatedAt: row.CreatedAt}, err
 }
 
-// offerEnd finds the decision that ended a proposal. A seller's decline and a
-// staff withdrawal share the stored state "withdrawn"; the event tells them apart.
+// offerEnd finds the decision that ended a proposal. A seller's decline, a staff
+// withdrawal and a submission that moved on share the stored state "withdrawn";
+// the event tells them apart.
 func offerEnd(ctx context.Context, tx *ent.Tx, row *ent.SellerOffer) (string, *ent.SellerOfferEvent, error) {
 	if row.State != "withdrawn" {
 		return row.State, nil, nil
 	}
-	event, err := tx.SellerOfferEvent.Query().Where(sellerofferevent.OfferIDEQ(row.ID), sellerofferevent.ActionIn("offer_decline", "offer_withdraw")).Order(ent.Desc(sellerofferevent.FieldVersion)).First(ctx)
+	event, err := tx.SellerOfferEvent.Query().Where(sellerofferevent.OfferIDEQ(row.ID), sellerofferevent.ActionIn("offer_decline", "offer_withdraw", "offer_closed")).Order(ent.Desc(sellerofferevent.FieldVersion)).First(ctx)
 	if ent.IsNotFound(err) {
 		return row.State, nil, nil
 	}
 	if err != nil {
 		return "", nil, err
 	}
-	if event.Action == "offer_decline" {
+	switch event.Action {
+	case "offer_decline":
 		return "declined", event, nil
+	case "offer_closed":
+		// Its submission moved on; nobody decided on the proposal itself.
+		return "closed", nil, nil
 	}
 	return row.State, event, nil
 }

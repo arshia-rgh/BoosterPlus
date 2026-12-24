@@ -718,9 +718,13 @@
     "offer_accept": "已接受报价",
     "offer_decline": "已拒绝报价",
     "offer_withdraw": "已撤回报价",
-    "seller": "卖方",
+    "offer_closed": "报价已关闭",
+    "seller": "卖家",
     "staff": "工作人员",
-    "proposalNote": "请审核这些具体交易条款，并明确选择接受或拒绝。"
+    "proposalNote": "请审核这些具体交易条款，并明确选择接受或拒绝。",
+    "closedInformation": "PLAYORA 要求补充信息，因此该报价已关闭。",
+    "closedRejected": "PLAYORA 拒绝了申请，因此该报价已关闭。",
+    "closedWithdrawn": "卖家撤回了申请，因此该报价已关闭。"
   },
   "marketCard": {
     "heroesText": "英雄：{{value}}",
@@ -778,9 +782,7 @@
     "wording": "协议措辞",
     "wordingExplained": "这些文本是卖家所接受内容的一部分。",
     "earlier": "以往提案",
-    "onHold": "已暂停",
     "agreedAmount": "约定金额",
-    "closed": "已关闭",
-    "withdrawHeldExplained": "卖家将无法再接受此提案。批准审核后，您可以发送新的提案。"
+    "closed": "已关闭"
   }
 }

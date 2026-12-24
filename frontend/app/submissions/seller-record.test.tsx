@@ -445,8 +445,90 @@ it("lists earlier proposals with how each one ended", async () => {
   expect(screen.getByText("The amount is too low.").tagName).toBe("BDI");
 });
 
+it.each([
+  "needs_information",
+  "submitted",
+  "rejected",
+  "withdrawn",
+  "approved_pending_terms",
+] as const)(
+  "says a proposal closed with its submission's next step, now %s",
+  async (state) => {
+    progress = { offer_state: "closed" };
+    offers = [offer("closed")];
+    open(record(state));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Earlier proposals (1)" }),
+    );
+    const row = screen.getByText(/· Closed/).closest("li");
+    // Only the day it was sent: no end date, and nobody "withdrew" it.
+    expect(row).toHaveTextContent(/Sent 2 Dec[^·]*Read full terms/);
+    expect(
+      screen.queryByRole("button", { name: "Accept proposal" }),
+    ).toBeNull();
+  },
+);
+
+it("tells in the history that a proposal closed, and why, in the reader's language", async () => {
+  progress = { offer_state: "closed" };
+  offers = [offer("closed")];
+  const closing = (version: number, role: string, note: string) => ({
+    version,
+    action: "offer_closed",
+    role,
+    note,
+    created_at: "2026-12-04T00:00:00Z",
+  });
+  const written = [
+    [
+      "staff",
+      "PLAYORA asked for more information, so this offer closed.",
+      "closedInformation",
+    ],
+    [
+      "staff",
+      "PLAYORA rejected the submission, so this offer closed.",
+      "closedRejected",
+    ],
+    [
+      "seller",
+      "The seller withdrew the submission, so this offer closed.",
+      "closedWithdrawn",
+    ],
+  ] as const;
+  events = written.map(([role, note], at) => closing(at + 2, role, note));
+  const read = async (list: string, terms: string) => {
+    fireEvent.click(await screen.findByRole("button", { name: list }));
+    fireEvent.click(screen.getByRole("button", { name: terms }));
+  };
+  open(record("needs_information"));
+  await read("Earlier proposals (1)", "Read full terms");
+  expect(await screen.findAllByText(/^Offer closed · Staff ·/)).toHaveLength(2);
+  expect(screen.getByText(/^Offer closed · Seller ·/)).toBeVisible();
+  for (const [, note] of written) expect(screen.getByText(note)).toBeVisible();
+  cleanup();
+  const resources = await loadResources("ar", ["resale", "submissions"]);
+  const { offerHistory } = resources["ar"]?.["resale"] as {
+    offerHistory: Record<string, string>;
+  };
+  const arabic = new Map(Object.entries(offerHistory));
+  open(record("needs_information"), "", (page) => (
+    <I18nProvider locale="ar" resources={resources}>
+      {page}
+    </I18nProvider>
+  ));
+  const buttons = await screen.findAllByRole("button", { expanded: false });
+  for (const button of buttons) fireEvent.click(button);
+  for (const button of screen.getAllByRole("button", { expanded: false }))
+    fireEvent.click(button);
+  for (const [, note, key] of written) {
+    expect(await screen.findByText(arabic.get(key) ?? "missing")).toBeVisible();
+    expect(screen.queryByText(note)).toBeNull();
+  }
+});
+
 it.each(["needs_information", "submitted"] as const)(
-  "keeps an open proposal on hold while the submission is %s",
+  "never says on hold for one an earlier release left open (%s)",
   async (state) => {
     progress = { offer_state: "offered" };
     offers = [offer("offered")];
@@ -454,30 +536,16 @@ it.each(["needs_information", "submitted"] as const)(
     fireEvent.click(
       await screen.findByRole("button", { name: "Earlier proposals (1)" }),
     );
-    const row = screen.getByText(/On hold/).closest("li");
-    expect(row).toHaveTextContent(/Sent 2 Dec.* · Expires .*2099/);
-    expect(row).not.toHaveTextContent(/Expired/);
-    expect(screen.getByText("No agreement yet.")).toBeVisible();
-    expect(
-      screen.queryByRole("button", { name: "Accept proposal" }),
-    ).toBeNull();
+    expect(screen.getByText(/· Closed/).closest("li")).not.toHaveTextContent(
+      /Expire/,
+    );
     cleanup();
-    // Its time runs on while it waits.
     offers = [offer("offered", { expires_at: "2026-12-05T00:00:00Z" })];
     open(record(state));
     fireEvent.click(
       await screen.findByRole("button", { name: "Earlier proposals (1)" }),
     );
     expect(screen.getAllByText(/Expired/)[0]).toBeVisible();
-    expect(screen.queryByText(/On hold/)).toBeNull();
-    cleanup();
-    // Approved again, it can be accepted.
-    offers = [offer("offered")];
-    open(record("approved_pending_terms"));
-    expect(
-      await screen.findByRole("button", { name: "Accept proposal" }),
-    ).toBeVisible();
-    expect(screen.queryByText(/On hold/)).toBeNull();
   },
 );
 
@@ -499,7 +567,6 @@ it.each(["rejected", "withdrawn"] as const)(
     const row = screen.getByText(/· Closed/).closest("li");
     expect(row).not.toHaveTextContent(/Expire/);
     expect(row?.nextElementSibling).toHaveTextContent(/· Expired/);
-    expect(screen.queryByText(/On hold/)).toBeNull();
     expect(screen.queryByText("No agreement yet.")).toBeNull();
   },
 );
