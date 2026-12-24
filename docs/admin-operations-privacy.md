@@ -56,6 +56,8 @@ Deletion is disabled until the owner publishes and enables a retention policy in
 
 Preserved records include financial agreements, receipts, refund/payout routing/evidence, cases and audit history. Proof messages and messages/images explicitly cited by case events remain private evidence. Uncited customer-authored ordinary support is redacted; staff notes and accepted financial free-text are not indiscriminately rewritten. Published anonymous reviews and immutable commercial snapshots remain. Owner review must place a hold where additional records need investigation or legally required preservation.
 
+On sale proposals, erasure removes every note: the seller's own on declining or accepting, and the reasons staff gave. The accepted terms, the decisions, who made them and when stay (#927).
+
 “Completed” confirms the defined live application cleanup, not destruction of every historical financial/evidence record or every backup copy. Backup expiry, restore-time reapplication of erasure and storage-replica verification must follow the owner-entered policy and the deferred R10 production operations work. Publishing a notice does not itself implement or qualify a backup retention process. Do not enable deletion until those operational promises can be honored.
 
 ## Qualification and delivery boundary
