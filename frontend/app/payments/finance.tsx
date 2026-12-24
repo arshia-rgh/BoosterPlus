@@ -28,11 +28,25 @@ import {
 import { useResource } from "../orders/resource";
 import { financeSchema } from "./model";
 import { PaymentsView } from "./finance-payments";
-import { PageLead } from "../admin/staff-page";
+import { StaffLead } from "../admin/staff-page";
 import Reconciliation from "./reconciliation";
 import PaymentPolicyWorkspace from "./policy-workspace";
 import { Deposits, FinanceWalletActivity } from "../wallet/staff-history";
 import { StaffEarningsList } from "../earnings/staff-list";
+
+/** The board's lead line, under the one h1 "Finance" on every view. */
+export function FinanceLead() {
+  const { t } = useI18n("payments");
+  return (
+    <StaffLead wide>
+      {t("finance.reviewReceivedFundsPaymentExceptionsAndCheckout", {
+        defaultValue:
+          "Review received funds, payment exceptions and checkout policy. Order prices and crypto receipts remain separate.",
+      })}
+    </StaffLead>
+  );
+}
+
 export default function Finance() {
   const { t } = useI18n("payments");
   return (
@@ -125,13 +139,6 @@ function FinanceWorkspace() {
   }).toString();
   return (
     <div className="staff-page finance-page">
-      {/* The board's lead line, under the one h1 "Finance" on every view. */}
-      <PageLead wide>
-        {t("finance.reviewReceivedFundsPaymentExceptionsAndCheckout", {
-          defaultValue:
-            "Review received funds, payment exceptions and checkout policy. Order prices and crypto receipts remain separate.",
-        })}
-      </PageLead>
       <nav
         ref={tabRow}
         className="admin-view-nav finance-tabs"

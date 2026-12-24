@@ -13,6 +13,7 @@ vi.mock("../identity/identity", () => ({
 }));
 vi.mock("../reports/pages", () => ({
   default: () => <p>Operational reports</p>,
+  ReportsLead: () => null,
 }));
 it("protects report navigation with the administrator capability", () => {
   render(<Page />);

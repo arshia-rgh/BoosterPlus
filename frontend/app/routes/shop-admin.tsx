@@ -2,7 +2,7 @@ import { useI18n } from "../i18n/provider";
 import { metadataTranslator } from "../brand/public-metadata";
 import type { PublicMetaArgs } from "../brand/public-metadata";
 import Identity from "../identity/identity";
-import { NewProductLink, ShopProducts } from "../shop/list";
+import { NewProductLink, ShopProducts, ShopProductsLead } from "../shop/list";
 export function meta(args: PublicMetaArgs = {}) {
   return [
     {
@@ -20,6 +20,7 @@ export default function Page() {
       capability="admin"
       action={<NewProductLink />}
       afterSlot
+      lead={<ShopProductsLead />}
     >
       <ShopProducts />
     </Identity>

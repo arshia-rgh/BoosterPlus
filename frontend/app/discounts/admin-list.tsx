@@ -12,7 +12,7 @@ import { Note } from "../ui/note";
 import { SegmentedControl } from "../ui/primitives/segmented-control";
 import { Select } from "../catalog/controls";
 import {
-  PageLead,
+  StaffLead,
   Pill,
   StaffEmpty,
   StaffPager,
@@ -283,6 +283,17 @@ function Rules({
   );
 }
 
+export function DiscountsLead() {
+  const { t } = useI18n("discounts");
+  return (
+    <StaffLead>
+      {t("adminList.automaticOffersAndSellerRequests", {
+        defaultValue: "Automatic offers and seller requests.",
+      })}
+    </StaffLead>
+  );
+}
+
 export function DiscountsList() {
   const { t, formatNumber } = useI18n("discounts");
   const [params, setParams] = useSearchParams();
@@ -315,11 +326,6 @@ export function DiscountsList() {
   });
   return (
     <div className="staff-page discount-list">
-      <PageLead>
-        {t("adminList.automaticOffersAndSellerRequests", {
-          defaultValue: "Automatic offers and seller requests.",
-        })}
-      </PageLead>
       <ViewTabs
         label={t("adminList.discountViews", {
           defaultValue: "Discount views",

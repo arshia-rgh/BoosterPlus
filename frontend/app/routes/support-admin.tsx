@@ -2,7 +2,7 @@ import { useI18n } from "../i18n/provider";
 import { metadataTranslator } from "../brand/public-metadata";
 import type { PublicMetaArgs } from "../brand/public-metadata";
 import Identity from "../identity/identity";
-import AdminInbox from "../support/admin-inbox";
+import AdminInbox, { InboxLead } from "../support/admin-inbox";
 export function meta(args: PublicMetaArgs = {}) {
   return [
     {
@@ -17,6 +17,7 @@ export default function Page() {
   return (
     <Identity
       afterSlot
+      lead={<InboxLead />}
       title={t("supportAdmin.messages", { defaultValue: "Messages" })}
       capability="admin"
     >

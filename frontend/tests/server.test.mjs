@@ -1050,6 +1050,45 @@ for (const application of ["storefront", "admin", "both"]) {
           assert.match(asset.headers.get("cache-control"), /immutable/);
         }
       }
+      if (hasAdmin)
+        for (const [route, lead] of [
+          // #939: the fixed line comes with the title, whoever asks.
+          ["content", /Drafts stay private\./],
+          ["customers", /Find customer wallets/],
+          ["team/boosters", /Find booster work/],
+          ["team/staff", /Manage staff authority/],
+          ["finance", /Review received funds/],
+          ["reports", /Preview and download/],
+          ["news", /Create game updates/],
+          ["discounts", /Automatic offers/],
+          ["support", /Customer, seller and order/],
+          ["shop", /Manage supplier deliveries/],
+          ["shop/orders", /Delivery starts after/],
+          ["shop/suppliers", /Browse supplier offers/],
+          // The article's own state is not fixed text: its place stays empty.
+          ["news/test-id", /^$/],
+        ]) {
+          const answers = [];
+          for (const headers of [
+            {},
+            { Cookie: "bp-admin-session=synthetic-cookie" },
+          ]) {
+            const html = await (
+              await fetch(`${origin}/admin/${route}`, { headers })
+            ).text();
+            answers.push(
+              /<div class="page-heading-after">(.*?)<\/div>/s.exec(html)?.[1],
+            );
+          }
+          assert.match(answers[0], lead, route);
+          // One paragraph of plain text and nothing after it.
+          assert.match(
+            answers[0],
+            /^(?:<p class="staff-lead"[^>]*>[^<]*<\/p>)?$/,
+            route,
+          );
+          assert.equal(answers[1], answers[0], route);
+        }
       assert.equal(
         (await fetch(origin + "/admin.data")).status,
         hasAdmin ? 200 : 404,

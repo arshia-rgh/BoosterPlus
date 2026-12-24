@@ -22,6 +22,7 @@ vi.mock("../identity/identity", () => ({
 }));
 vi.mock("../shop/list", () => ({
   ShopProducts: () => <p>Private shop catalog</p>,
+  ShopProductsLead: () => null,
   NewProductLink: () => <a href="/admin/shop?new=1">New product draft</a>,
 }));
 vi.mock("../shop/editor", () => ({
@@ -29,6 +30,7 @@ vi.mock("../shop/editor", () => ({
 }));
 vi.mock("../suppliers/library", () => ({
   SupplierLibrary: () => <p>Private supplier library</p>,
+  SuppliersLead: () => null,
 }));
 it("protects shop authoring routes with separate administrator identity", () => {
   expect(listMeta()[0]?.title).toContain("PLAYORA");

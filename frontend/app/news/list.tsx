@@ -17,7 +17,7 @@ import { listingSchema } from "../catalog/model";
 import { post } from "../identity/api";
 import {
   CardHead,
-  PageLead,
+  StaffLead,
   Pill,
   StaffEmpty,
   StaffFilters,
@@ -331,6 +331,18 @@ function CreateForm({
 const stateTone = (state: string) =>
   state === "published" ? "done" : state === "scheduled" ? "working" : "closed";
 
+export function ArticlesLead() {
+  const { t } = useI18n("news");
+  return (
+    <StaffLead wide>
+      {t("list.createGameUpdatesPatchNotesAndGuides", {
+        defaultValue:
+          "Create game updates, patch notes and guides. Drafts stay private until you publish.",
+      })}
+    </StaffLead>
+  );
+}
+
 export function Articles() {
   const { t } = useI18n("news");
   const [params, setParams] = useSearchParams();
@@ -353,12 +365,6 @@ export function Articles() {
   if (lang) returnQuery.set("lang", lang);
   return (
     <div className="staff-page">
-      <PageLead wide>
-        {t("list.createGameUpdatesPatchNotesAndGuides", {
-          defaultValue:
-            "Create game updates, patch notes and guides. Drafts stay private until you publish.",
-        })}
-      </PageLead>
       <PhoneEditNote />
       {params.get("new") === "1" && (
         <CreateForm

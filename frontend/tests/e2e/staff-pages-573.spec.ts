@@ -848,6 +848,44 @@ test("alerts filter a customer's subscription and staff suppress it", async ({
   }
 });
 
+test("the line under a phone's Finance title stays put when the page opens (#939)", async ({
+  browser,
+}, info) => {
+  const { context, page } = await signedIn(browser, info, "staffowner");
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/admin/finance");
+    const lead = page.locator(".staff-lead");
+    const settledTop = async () => (await lead.boundingBox())?.y;
+    await expect(page.locator(".finance-page")).toBeVisible();
+    const open = await settledTop();
+    const read = page.waitForResponse("**/api/v1/auth/portals/admin/session");
+    await page.locator("a.header-bell").click();
+    await expect(page).toHaveURL(/\/admin\/notifications$/);
+    // Its own session read is over, or Finance would share it.
+    await (await read).finished();
+    // Back inside the app: the signed-in frame stays, only the page waits.
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    await page.route("**/api/v1/auth/portals/admin/session", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goBack();
+    await expect(page.locator(".finance-page")).toHaveCount(0);
+    await expect(lead).toBeVisible();
+    expect(await settledTop()).toBe(open);
+    await expect(page.locator(".finance-page")).toHaveCount(0); // still waiting
+    answer();
+    await expect(page.locator(".finance-page")).toBeVisible();
+    expect(await settledTop()).toBe(open);
+  } finally {
+    await context.close();
+  }
+});
+
 /** Every page of the card, with the profile's sections. */
 function staffPages(customer: string) {
   return [

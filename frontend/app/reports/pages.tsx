@@ -10,7 +10,7 @@ import {
 import { Note } from "../ui/note";
 import { useRecoverFocus } from "../ui/recover-focus";
 import { Icon } from "../ui/icon";
-import { CardHead, PageLead, Pill } from "../admin/staff-page";
+import { CardHead, StaffLead, Pill } from "../admin/staff-page";
 import { GameTag } from "../ui/primitives/surfaces";
 import { TableRegion, Button } from "../ui/primitives";
 import { formatDate } from "../ui/format";
@@ -99,6 +99,18 @@ const kinds = [
   "staff",
   "audits",
 ] as const;
+
+export function ReportsLead() {
+  const { t } = useI18n("reports");
+  return (
+    <StaffLead>
+      {t("pages.previewAndDownloadUpTo100Records", {
+        defaultValue: "Preview and download up to 100 records per page.",
+      })}
+    </StaffLead>
+  );
+}
+
 export default function Reports() {
   const { t, locale, formatNumber } = useI18n("reports");
   const [kind, setKind] = useState<Query["kind"]>("orders"),
@@ -256,11 +268,6 @@ export default function Reports() {
   return (
     <ActionFields error={error} busy={busy !== ""}>
       <div className="staff-page" ref={page}>
-        <PageLead>
-          {t("pages.previewAndDownloadUpTo100Records", {
-            defaultValue: "Preview and download up to 100 records per page.",
-          })}
-        </PageLead>
         <Disclosure
           summary={t("reports:copy.howReportTotalsWork", {
             defaultValue: "How report totals work",

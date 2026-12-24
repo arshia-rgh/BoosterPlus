@@ -13,6 +13,7 @@ vi.mock("../identity/identity", () => ({
 }));
 vi.mock("../payments/finance", () => ({
   default: () => <p>Payment reconciliation</p>,
+  FinanceLead: () => null,
 }));
 it("requires administrator authority for payment finance", () => {
   expect(meta()[0]?.title).toContain("PLAYORA");

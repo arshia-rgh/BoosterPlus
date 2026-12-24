@@ -427,6 +427,12 @@ type IdentityProps = {
   /** A reserved line under the h1 that the page fills (usePageHeaderAfter). */
   afterSlot?: boolean;
   /**
+   * With `afterSlot`: a fixed line there from the first paint, on the server
+   * too. It is sent to signed-out visitors as well, so it never holds data or
+   * anything about the person or their role (#939).
+   */
+  lead?: ReactNode;
+  /**
    * Round 12 (L3): a record page whose record names itself (RecordShell's
    * h1). Its route heading stays in the accessibility tree but out of the
    * layout from the first paint, so the record arriving never pulls the
@@ -506,6 +512,7 @@ function PortalIdentity({
   title,
   before,
   afterSlot,
+  lead,
   record = false,
   capability = "account",
   children,
@@ -834,6 +841,10 @@ function PortalIdentity({
         )}`
       : null;
   const shown = redirect ? null : session;
+  const permitted =
+    !!shown?.user &&
+    !shown.mfa_required &&
+    shown.capabilities.includes(capability);
   const switched = useShownUser(
     portal,
     entry ? null : shown?.user?.id,
@@ -909,14 +920,7 @@ function PortalIdentity({
         data-portal={portal}
         data-register={entry ? "world" : "ledger"}
       >
-        <SignInReturn
-          ready={
-            !!shown?.user &&
-            !shown.mfa_required &&
-            shown.capabilities.includes(capability) &&
-            codes.length === 0
-          }
-        />
+        <SignInReturn ready={permitted && codes.length === 0} />
         {/* Kept through a failed session read (sign-out has already dropped
             them), but never shown before the authenticator step. */}
         {codes.length > 0 && !session?.mfa_required && (
@@ -950,18 +954,14 @@ function PortalIdentity({
               title={title}
               before={entry ? undefined : before}
               afterSlot={!entry && !!afterSlot}
+              // Until the session answers, then only with the page itself.
+              lead={!failure && (!shown || permitted) && lead}
               concealed={!entry && record}
               // 04 §1.2–1.3: the page header is the h1 (and a primary action);
               // the shell header already names the workspace.
               eyebrow=""
             >
-              {!entry &&
-                !failure &&
-                !!children &&
-                !!shown?.user &&
-                !shown.mfa_required &&
-                shown.capabilities.includes(capability) &&
-                action}
+              {!entry && !failure && !!children && permitted && action}
             </PageHeader>
             {entry && portal !== "customer" && (
               // The staff portal label (R-010): which workspace, and that the

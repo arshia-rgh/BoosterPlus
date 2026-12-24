@@ -11,7 +11,7 @@ import { Dialog } from "../ui/primitives/dialog";
 import { Note } from "../ui/note";
 import {
   PageActions,
-  PageLead,
+  StaffLead,
   Pill,
   StaffEmpty,
   StaffFilters,
@@ -42,6 +42,17 @@ function filters(params: URLSearchParams): Query {
 function status(set: Query) {
   if (Object.keys(set).length === 0) return "open";
   return set.state === "all" ? "" : (set.state ?? "");
+}
+
+export function InboxLead() {
+  const { t } = useI18n("support");
+  return (
+    <StaffLead>
+      {t("support:inbox.staffLead", {
+        defaultValue: "Customer, seller and order conversations.",
+      })}
+    </StaffLead>
+  );
 }
 
 /**
@@ -147,11 +158,6 @@ export default function AdminInbox() {
   });
   return (
     <section className="staff-page msgs-staff" ref={region}>
-      <PageLead>
-        {t("support:inbox.staffLead", {
-          defaultValue: "Customer, seller and order conversations.",
-        })}
-      </PageLead>
       <PageActions>
         <button
           type="button"

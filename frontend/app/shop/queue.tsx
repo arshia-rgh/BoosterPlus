@@ -16,7 +16,7 @@ import { GameTag } from "../ui/primitives/surfaces";
 import {
   CardHead,
   PageActions,
-  PageLead,
+  StaffLead,
   Pill,
   StaffEmpty,
   StaffFilters,
@@ -52,6 +52,18 @@ function deliveryTone(row: Order): ListTone {
   if (["cancelled", "rejected", "expired"].includes(row.state)) return "closed";
   if (row.state === "queued" && !row.staff?.assigned_id) return "action";
   return "working";
+}
+
+export function ShopQueueLead() {
+  const { t } = useI18n("shop");
+  return (
+    <StaffLead>
+      {t("queue.deliveryStartsAfterVerifiedPaymentStaffClaim", {
+        defaultValue:
+          "Delivery starts after verified payment. Staff claim manual products; supplier products update automatically.",
+      })}
+    </StaffLead>
+  );
 }
 
 /**
@@ -118,12 +130,6 @@ export default function ShopQueue() {
   const rows = resource.data?.orders;
   return (
     <div className="staff-page shop-delivery-queue">
-      <PageLead>
-        {t("queue.deliveryStartsAfterVerifiedPaymentStaffClaim", {
-          defaultValue:
-            "Delivery starts after verified payment. Staff claim manual products; supplier products update automatically.",
-        })}
-      </PageLead>
       <PageActions>
         <button
           type="button"

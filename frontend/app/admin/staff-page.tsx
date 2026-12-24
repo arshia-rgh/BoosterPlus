@@ -17,27 +17,32 @@ import "../ui/list-rows.css";
 import "../ui/primitives/surfaces.css";
 import "./staff-page.css";
 
-/**
- * The page's lead line under its h1 (canvas staff boards): rendered into the
- * header slot the route reserves with `afterSlot`, so it sits in the header.
- */
-export function PageLead({
-  children,
-  wide = false,
-}: {
+type LeadProps = {
   children: ReactNode;
   /** No 62ch measure: the line runs the page width (finance boards). */
   wide?: boolean;
-}) {
+};
+
+/**
+ * The page's lead line under its h1 (canvas staff boards), for a route's
+ * `lead`: it shows with the title, before anyone is known to be signed in
+ * (#939). So only fixed text: no data, and nothing about the person or role.
+ */
+export function StaffLead({ children, wide = false }: LeadProps) {
+  return (
+    <p className="staff-lead" data-wide={wide || undefined}>
+      {children}
+    </p>
+  );
+}
+
+/**
+ * The same line where it shows the page's own state: it waits for the page,
+ * which fills the header slot the route reserves with `afterSlot`.
+ */
+export function PageLead(props: LeadProps) {
   const slot = usePageHeaderAfter();
-  return slot
-    ? createPortal(
-        <p className="staff-lead" data-wide={wide || undefined}>
-          {children}
-        </p>,
-        slot,
-      )
-    : null;
+  return slot ? createPortal(<StaffLead {...props} />, slot) : null;
 }
 
 /** Header actions beside the h1 that need the page's state (route `afterSlot`). */

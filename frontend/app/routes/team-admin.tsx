@@ -1,6 +1,6 @@
 import { useI18n } from "../i18n/provider";
 import Identity from "../identity/identity";
-import Directory from "../admin/directory";
+import Directory, { DirectoryLead } from "../admin/directory";
 import { useLocation } from "../portal-router";
 export default function Page() {
   const { t } = useI18n("ui");
@@ -14,6 +14,7 @@ export default function Page() {
       }
       capability="admin"
       afterSlot
+      lead={<DirectoryLead audience={booster ? "booster" : "admin"} />}
     >
       <Directory audience={booster ? "booster" : "admin"} />
     </Identity>

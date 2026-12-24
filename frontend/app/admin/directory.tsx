@@ -27,7 +27,7 @@ import { useRecordParam } from "./record-dialog";
 import AddStaffDialog from "./staff-invitation";
 import {
   PageActions,
-  PageLead,
+  StaffLead,
   Pill,
   StaffEmpty,
   StaffFilters,
@@ -43,6 +43,52 @@ const pageSchema = z.object({
   next: z.string(),
 });
 type Audience = "customer" | "booster" | "admin";
+
+/**
+ * Old links into the customer directory (`?portal_filter=` or `?role=`)
+ * still open the matching people list.
+ */
+function useAudience(audience: Audience): Audience {
+  const [params] = useSearchParams();
+  const legacy = params.get("portal_filter");
+  const legacyRole = params.get("role");
+  return legacy === "admin" || legacy === "booster"
+    ? legacy
+    : audience === "customer" &&
+        (legacyRole === "administrator" || legacyRole === "owner")
+      ? "admin"
+      : audience === "customer" && legacyRole === "booster"
+        ? "booster"
+        : audience;
+}
+
+export function DirectoryLead(props: { audience: Audience }) {
+  const { t } = useI18n("admin");
+  const audience = useAudience(props.audience);
+  return (
+    <StaffLead>
+      {audience === "customer"
+        ? t("admin:copy.findCustomerWalletsOrdersAndSupportHistory", {
+            defaultValue: "Find customer wallets, orders and support history.",
+          })
+        : audience === "booster"
+          ? t(
+              "admin:copy.findBoosterWorkEarningsAgreementsAndSeparateWallets",
+              {
+                defaultValue:
+                  "Find booster work, earnings agreements and separate wallets.",
+              },
+            )
+          : t(
+              "admin:copy.manageStaffAuthorityAndAccountSecurityStaffAccessIdentitiesDoNotHaveWallets",
+              {
+                defaultValue:
+                  "Manage staff authority and account security. Staff access identities do not have wallets.",
+              },
+            )}
+    </StaffLead>
+  );
+}
 
 function DirectoryView({
   identity,
@@ -208,28 +254,6 @@ function DirectoryView({
   const roleUser = selected(roleRecord.id);
   return (
     <div className="staff-page">
-      <PageLead>
-        {audience === "customer"
-          ? t("admin:copy.findCustomerWalletsOrdersAndSupportHistory", {
-              defaultValue:
-                "Find customer wallets, orders and support history.",
-            })
-          : audience === "booster"
-            ? t(
-                "admin:copy.findBoosterWorkEarningsAgreementsAndSeparateWallets",
-                {
-                  defaultValue:
-                    "Find booster work, earnings agreements and separate wallets.",
-                },
-              )
-            : t(
-                "admin:copy.manageStaffAuthorityAndAccountSecurityStaffAccessIdentitiesDoNotHaveWallets",
-                {
-                  defaultValue:
-                    "Manage staff authority and account security. Staff access identities do not have wallets.",
-                },
-              )}
-      </PageLead>
       <PageActions>
         <div className="staff-row-buttons">
           <button
@@ -734,20 +758,7 @@ export default function Directory({
   audience?: Audience;
 }) {
   const identity = useContext(AuthorizedIdentity);
-  const [params] = useSearchParams();
-  // Old links into the customer directory (`?portal_filter=` or `?role=`)
-  // still open the matching people list.
-  const legacy = params.get("portal_filter");
-  const legacyRole = params.get("role");
-  const selected: Audience =
-    legacy === "admin" || legacy === "booster"
-      ? legacy
-      : audience === "customer" &&
-          (legacyRole === "administrator" || legacyRole === "owner")
-        ? "admin"
-        : audience === "customer" && legacyRole === "booster"
-          ? "booster"
-          : audience;
+  const selected = useAudience(audience);
   return identity ? (
     <DirectoryView key={selected} identity={identity} audience={selected} />
   ) : null;
