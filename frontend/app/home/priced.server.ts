@@ -96,6 +96,7 @@ export async function firstShopPage(
   // Only the slug: the home's own query (`?game=`) is not a shop filter.
   const page = await loadShopPage(
     new Request(new URL("/", request.url), {
+      headers: request.headers,
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(1500)]),
     }),
     slug,

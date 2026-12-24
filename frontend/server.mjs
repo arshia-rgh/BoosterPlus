@@ -151,6 +151,9 @@ app.use((req, res, next) => {
   // The SSR routing context is internal. A client cannot choose a portal through
   // this header, and forwarded host headers never select the application.
   delete req.headers["x-playora-frontend-portal"];
+  // The visitor's address for the API's limits on SSR reads (card #317), the
+  // same value /api forwards. It always replaces what the client sent.
+  req.headers["x-playora-frontend-client-ip"] = req.ip ?? "";
   if (req.path === "/healthz" && ["GET", "HEAD"].includes(req.method))
     return res.status(200).type("text/plain").send("OK");
   if (!origins) return next();

@@ -57,11 +57,13 @@ export function meta({
 export async function loader({
   params,
   context,
+  request,
 }: {
   context?: Readonly<RouterContextProvider> | undefined;
   params: Record<string, string | undefined>;
+  request?: Request;
 }) {
-  const release = await loadGame(params.slug, context);
+  const release = await loadGame(params.slug, request, context);
   if (boostingOff(capabilitiesFor(release)))
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- React Router consumes thrown Responses to set the document HTTP status; this is its loader contract.
     throw new Response("Not found", { status: 404 });

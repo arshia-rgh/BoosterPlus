@@ -180,7 +180,9 @@ func (s *Service) handleWith(next endpoint, bodyLimit int64, publicRead, mintBro
 	}
 }
 
-// Forwarded client addresses are accepted only from the configured authenticated proxy.
+// Forwarded client addresses are accepted only from the configured authenticated
+// proxy. When it names no address the request counts as "unknown", never under
+// the proxy's own address, which would stand for every visitor (card #317).
 func clientIP(r *http.Request, key string) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
@@ -191,6 +193,7 @@ func clientIP(r *http.Request, key string) string {
 		if ip := net.ParseIP(r.Header.Get("X-Booster-Client-Ip")); ip != nil {
 			return ip.String()
 		}
+		return "unknown"
 	}
 	if ip := net.ParseIP(host); ip != nil {
 		return ip.String()

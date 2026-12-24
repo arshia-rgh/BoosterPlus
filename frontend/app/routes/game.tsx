@@ -37,7 +37,7 @@ export async function loader({
       ? firstShopPage(request, params.slug).catch(() => [])
       : null;
   const [release, initialDiscovery] = await Promise.all([
-    loadGame(params.slug, context),
+    loadGame(params.slug, request, context),
     hub ? loadDiscoverySeed(request, params.slug) : null,
   ]);
   // D8: the boosting views moved from query strings to paths (301).

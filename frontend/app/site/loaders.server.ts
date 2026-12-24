@@ -7,7 +7,7 @@ import {
   type PolicySection,
 } from "./model";
 import { readablePolicyText } from "./policy-layout.server";
-export async function loadContent(kind: string) {
+export async function loadContent(request: Request | undefined, kind: string) {
   try {
     const response = await fetch(
       new URL(
@@ -16,7 +16,7 @@ export async function loadContent(kind: string) {
       ),
       {
         cache: "no-store",
-        headers: publicAPIHeaders(),
+        headers: publicAPIHeaders(request),
         redirect: "error",
         signal: AbortSignal.timeout(8000),
       },
@@ -29,9 +29,9 @@ export async function loadContent(kind: string) {
     return unavailable(503);
   }
 }
-export async function loadHome() {
+export async function loadHome(request: Request | undefined) {
   try {
-    const content = await loadContent("home");
+    const content = await loadContent(request, "home");
     return content.release_id ? homeSchema.parse(content.data) : defaultHome;
   } catch {
     return defaultHome;
@@ -39,12 +39,16 @@ export async function loadHome() {
 }
 const previewText =
   "This environment is for testing PLAYORA accounts. Do not provide real game credentials or payment information. Public launch requires operator-approved account terms and privacy information.";
-export async function loadTerms(versionLabel = "") {
+export async function loadTerms(
+  request: Request | undefined,
+  versionLabel = "",
+) {
   if (versionLabel && !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(versionLabel))
     return unavailable(404);
   if (versionLabel && versionLabel === process.env.TERMS_VERSION)
     return bootstrapTerms();
   const content = await loadContent(
+    request,
     versionLabel
       ? "legal/versions/" + encodeURIComponent(versionLabel)
       : "legal",

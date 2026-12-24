@@ -26,7 +26,7 @@ export async function loadPublicSeed<T>(
         process.env.API_ORIGIN ?? "http://127.0.0.1:8080",
       ),
       {
-        headers: publicAPIHeaders(),
+        headers: publicAPIHeaders(request),
         cache: "no-store",
         redirect: "error",
         signal: AbortSignal.any([request.signal, AbortSignal.timeout(1500)]),

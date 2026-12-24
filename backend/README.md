@@ -121,8 +121,10 @@ Register these exact Google redirect URLs for the production OAuth client:
 The server-side proxy overwrites `X-Playora-Request-Origin` with the configured
 origin for the validated incoming host and authenticates that value with
 `X-Booster-Proxy-Key`. Send both headers for server-side bootstrap/SSR requests
-as well. The backend checks the selected portal before reading or issuing
-cookies; mutation Origin/CSRF validation remains separate. Only explicitly public
+as well, and the visitor's address in `X-Booster-Client-Ip`: public limits count
+per address. Proxied requests without one share a single bucket of their own,
+never the proxy's address. The backend checks the selected portal before
+reading or issuing cookies; mutation Origin/CSRF validation remains separate. Only explicitly public
 read handlers may accept another configured portal host. Secure cookies remain
 host-only (`__Host-`, no Domain attribute), and staff MFA is unchanged. A host
 move requires a new staff sign-in; it never transfers customer or old-host

@@ -33,7 +33,7 @@ export async function loader({
   params: Record<string, string | undefined>;
   request?: Request;
 }) {
-  const release = await loadGame(params.slug, context);
+  const release = await loadGame(params.slug, request, context);
   const services = release.configuration.services;
   const query = request ? new URL(request.url).searchParams : null;
   if (params.service === "boosting" || params.service === "boost")

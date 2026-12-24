@@ -11,10 +11,12 @@ afterEach(() => {
 it("returns 404 for malformed and missing policy versions", async () => {
   const fetcher = vi.fn<typeof fetch>();
   vi.stubGlobal("fetch", fetcher);
-  await expect(loadTerms("../missing")).rejects.toMatchObject({ status: 404 });
+  await expect(loadTerms(undefined, "../missing")).rejects.toMatchObject({
+    status: 404,
+  });
   expect(fetcher).not.toHaveBeenCalled();
   fetcher.mockResolvedValue(new Response(null, { status: 404 }));
-  await expect(loadTerms("missing-version")).rejects.toMatchObject({
+  await expect(loadTerms(undefined, "missing-version")).rejects.toMatchObject({
     status: 404,
   });
 });
@@ -45,7 +47,7 @@ it.each([500, 503])(
       "fetch",
       vi.fn().mockResolvedValue(new Response(null, { status })),
     );
-    await expect(loadTerms()).rejects.toMatchObject({ status: 503 });
+    await expect(loadTerms(undefined)).rejects.toMatchObject({ status: 503 });
     await expect(
       loadCatalog(new Request("https://playora.example/games")),
     ).rejects.toMatchObject({ status: 503 });

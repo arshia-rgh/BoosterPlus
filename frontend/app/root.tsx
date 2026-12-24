@@ -68,7 +68,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
     routing,
     mediaOrigin: configuredMediaOrigin(),
     // Storefront header and footer destinations (DESIGN §7.2); optional.
-    navigation: routing?.portal === "booster" ? null : await loadNavigation(),
+    navigation:
+      routing?.portal === "booster" ? null : await loadNavigation(request),
     // A customer session cookie is present (never read or validated here):
     // the header holds the signed-in chips' place until the session answers,
     // so it doesn't grow when they arrive (R-007 on public pages).

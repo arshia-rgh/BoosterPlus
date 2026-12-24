@@ -30,7 +30,7 @@ export async function loader({
       pathname,
     );
   const [release, initialDiscovery] = await Promise.all([
-    loadGame(params.slug, context),
+    loadGame(params.slug, request, context),
     seeded ? loadDiscoverySeed(request, params.slug) : null,
   ]);
   return { ...release, initialDiscovery };

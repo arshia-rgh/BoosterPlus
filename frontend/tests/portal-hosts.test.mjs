@@ -4,6 +4,7 @@ import { createServer, request } from "node:http";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { randomBytes } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import {
   portalOrigins,
   portalForHost,
@@ -160,7 +161,7 @@ async function send(port, host, path, { method = "GET", headers = {} } = {}) {
     req.end();
   });
 }
-async function start(t, application, apiPort, secret) {
+async function start(t, application, apiPort, secret, trusted = "") {
   const reservation = createServer();
   const port = await listen(reservation);
   await new Promise((resolve) => reservation.close(resolve));
@@ -175,7 +176,7 @@ async function start(t, application, apiPort, secret) {
       PROXY_SHARED_KEY: secret,
       TERMS_VERSION: "retained-v1",
       ACCOUNT_TERMS_TEXT: "Retained fixture terms",
-      TRUST_PROXY_CIDRS: "",
+      TRUST_PROXY_CIDRS: trusted,
     },
     stdio: "ignore",
   });
@@ -410,3 +411,127 @@ test("the media host is an exact origin distinct from every portal (MEDIA211)", 
   ])
     assert.equal(mediaHostPath.test(path), false, path);
 });
+
+test(
+  "every API read on the server names the visitor, whatever the browser claims (#317)",
+  { timeout: 60000 },
+  async (t) => {
+    const { configuration } = JSON.parse(
+      await readFile(
+        new URL(
+          "./fixtures/mlbb-catalog/configuration167.json",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    );
+    const capabilities = configuration.discovery.capabilities;
+    for (const item of capabilities) item.state = "active";
+    const secret = randomBytes(32).toString("hex");
+    let reads = [];
+    const backend = createServer((req, res) => {
+      const { pathname } = new URL(req.url, "http://api.example");
+      if (req.headers["x-booster-proxy-key"] === secret)
+        reads.push([pathname, req.headers["x-booster-client-ip"]]);
+      res.setHeader("Content-Type", "application/json");
+      if (pathname === "/api/v1/catalog/games")
+        return res.end(
+          JSON.stringify({
+            games: [
+              {
+                id: "fixture-game",
+                slug: "example",
+                name: "Example",
+                description: "",
+                asset: "",
+                asset_alt: "",
+                paused: false,
+                published: true,
+                archived: false,
+                revision: 1,
+                capabilities,
+              },
+            ],
+            next: "",
+          }),
+        );
+      if (pathname === "/api/v1/catalog/games/example")
+        return res.end(
+          JSON.stringify({
+            id: "fixture-release",
+            game_id: "fixture-game",
+            slug: "example",
+            version: 1,
+            paused: false,
+            created_at: "2026-12-24T00:00:00Z",
+            configuration,
+          }),
+        );
+      if (pathname.endsWith("/session"))
+        return res.end(JSON.stringify({ terms_version: "retained-v1" }));
+      res.writeHead(404).end("{}");
+    });
+    const apiPort = await listen(backend);
+    t.after(() => new Promise((resolve) => backend.close(resolve)));
+    const id = "00000000-0000-4000-8000-00000000000a";
+    // Each page with the API reads that its loaders must make.
+    const pages = {
+      "/": ["site/home", "catalog/games", "catalog/games/example"],
+      "/games": ["catalog/games", "catalog/games/example/figures"],
+      "/games/example": [
+        "catalog/games/example/discovery",
+        "games/example/shop",
+      ],
+      "/games/example/boosting": ["catalog/games/example"],
+      "/games/example/boosting/custom": ["catalog/games/example"],
+      "/games/example/packages/none": ["catalog/games/example"],
+      "/games/example/services/boosting": ["catalog/games/example"],
+      "/games/example/shop": ["games/example/shop"],
+      [`/games/example/shop/${id}`]: [`games/example/shop/${id}`],
+      "/games/example/accounts": ["accounts"],
+      [`/games/example/accounts/${id}`]: [`accounts/${id}`],
+      "/games/example/reviews": ["public/reviews/example"],
+      "/games/example/news": ["games/example/news"],
+      "/games/example/news/article": ["games/example/news/article"],
+      "/games/example/news/sitemap.xml": ["games/example/news-sitemap"],
+      "/accounts": ["accounts"],
+      [`/accounts/${id}`]: [`accounts/${id}`],
+      "/contact": ["site/home"],
+      "/how-it-works": ["site/home", "catalog/games"],
+      "/terms": ["site/legal"],
+      "/policies/privacy": ["site/legal"],
+      "/sitemap.xml": ["catalog/games"],
+      "/sitemap-pages.xml": ["catalog/games"],
+      "/ru/games.data": ["catalog/games"],
+    };
+    const forged = {
+      "X-Playora-Frontend-Client-Ip": ["192.0.2.66", "192.0.2.67"],
+      x_playora_frontend_client_ip: "192.0.2.66",
+      "X-Booster-Client-Ip": "192.0.2.66",
+    };
+    const visit = async (port, path, forwarded, address) => {
+      reads = [];
+      await send(port, "playora.example", path, {
+        headers: { ...forged, "X-Forwarded-For": forwarded },
+      });
+      for (const read of pages[path])
+        assert.ok(
+          reads.some(([name]) => name === "/api/v1/" + read),
+          `${path} reads ${read}: ${JSON.stringify(reads)}`,
+        );
+      assert.deepEqual(
+        reads.filter(([, ip]) => ip !== address),
+        [],
+        path,
+      );
+    };
+    // Behind the gateway: the address it adds counts, not what stood before.
+    const port = await start(t, "storefront", apiPort, secret, "127.0.0.1");
+    for (const path of Object.keys(pages))
+      for (const address of ["198.51.100.7", "2001:db8::9"])
+        await visit(port, path, `192.0.2.66, ${address}`, address);
+    // Without a trusted gateway only the connection itself counts.
+    const direct = await start(t, "storefront", apiPort, secret);
+    await visit(direct, "/games", "198.51.100.7", "127.0.0.1");
+  },
+);

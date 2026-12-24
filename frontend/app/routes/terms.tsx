@@ -4,7 +4,7 @@ import PolicyDocument from "../site/policy-document";
 export async function loader({ request }: { request: Request }) {
   const requestedVersion =
     new URL(request.url).searchParams.get("version") ?? "";
-  return { ...(await loadTerms(requestedVersion)), requestedVersion };
+  return { ...(await loadTerms(request, requestedVersion)), requestedVersion };
 }
 export default function Terms({
   loaderData,

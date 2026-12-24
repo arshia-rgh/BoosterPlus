@@ -61,6 +61,7 @@ it("cuts the lead game's rank families and its order on the server (card #559)",
   // No `?game=`: the lead game's read is not counted (card #466).
   expect(reads.loadGame).toHaveBeenCalledWith(
     "mobile-legends",
+    expect.any(Request),
     undefined,
     false,
   );
@@ -141,7 +142,12 @@ it("selects the game named by ?game=, else the lead game, and reads its release 
   // One release read per switch (FINAL-r2 §2.1).
   expect(reads.loadGame).toHaveBeenCalledTimes(1);
   // A valid `?game=` marks the read for the server's count (card #466).
-  expect(reads.loadGame).toHaveBeenCalledWith("dota-2", undefined, true);
+  expect(reads.loadGame).toHaveBeenCalledWith(
+    "dota-2",
+    expect.any(Request),
+    undefined,
+    true,
+  );
   expect(picked.homeGame).toEqual({ slug: "dota-2", services: [] });
   // Boosting is off: ranks to look at, nothing to order.
   expect(picked.ladder?.order).toBeUndefined();
@@ -154,6 +160,7 @@ it("selects the game named by ?game=, else the lead game, and reads its release 
   // An unknown `?game=` selects the lead game uncounted (card #466).
   expect(reads.loadGame).toHaveBeenCalledWith(
     "mobile-legends",
+    expect.any(Request),
     undefined,
     false,
   );

@@ -138,7 +138,7 @@ it("reads every page of the catalog for the home page", async () => {
     ),
   );
   vi.stubGlobal("fetch", fetcher);
-  const listing = await loadAllGames();
+  const listing = await loadAllGames(new Request("https://playora.example/"));
   expect(listing.games.map((g) => g.slug)).toEqual(["a", "b", "c"]);
   expect(fetcher).toHaveBeenCalledTimes(3);
   expect(gameGroups(listing).open[0]?.slug).toBe("c");
@@ -388,7 +388,7 @@ it("keeps the pages already read when a later page fails", async () => {
     ),
   );
   vi.stubGlobal("fetch", fetcher);
-  const listing = await loadAllGames();
+  const listing = await loadAllGames(new Request("https://playora.example/"));
   expect(listing.games.map((g) => g.slug)).toEqual(["a"]);
 });
 

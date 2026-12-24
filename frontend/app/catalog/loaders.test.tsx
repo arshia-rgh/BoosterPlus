@@ -26,14 +26,20 @@ it("loads only the configured API authority and validates public responses", asy
 it("returns 404 for unknown offerings and 503 for outages or malformed responses", async () => {
   const fetcher = vi.fn();
   vi.stubGlobal("fetch", fetcher);
-  expect(() => loadGame("../secret")).toThrow(Response);
+  expect(() => loadGame("../secret", undefined)).toThrow(Response);
   expect(fetcher).not.toHaveBeenCalled();
   fetcher.mockResolvedValueOnce(new Response("missing", { status: 404 }));
-  await expect(loadGame("missing")).rejects.toMatchObject({ status: 404 });
+  await expect(loadGame("missing", undefined)).rejects.toMatchObject({
+    status: 404,
+  });
   fetcher.mockResolvedValueOnce(new Response("{}"));
-  await expect(loadGame("game")).rejects.toMatchObject({ status: 503 });
+  await expect(loadGame("game", undefined)).rejects.toMatchObject({
+    status: 503,
+  });
   fetcher.mockRejectedValueOnce(new Error("network failure"));
-  await expect(loadGame("game")).rejects.toMatchObject({ status: 503 });
+  await expect(loadGame("game", undefined)).rejects.toMatchObject({
+    status: 503,
+  });
   const release = {
     id: "r",
     game_id: "g",
@@ -45,7 +51,7 @@ it("returns 404 for unknown offerings and 503 for outages or malformed responses
   };
   fetcher.mockResolvedValueOnce(new Response(JSON.stringify(release)));
   await expect(
-    loadOffering("game", "missing", "package"),
+    loadOffering("game", "missing", "package", undefined),
   ).rejects.toMatchObject({ status: 404 });
 });
 
@@ -108,9 +114,9 @@ it("marks only the home stage read with a fixed flag and no visitor data (card #
     .mockResolvedValue(new Response("missing", { status: 404 }));
   vi.stubGlobal("fetch", fetcher);
   await expect(
-    loadGame("mobile-legends", undefined, true),
+    loadGame("mobile-legends", undefined, undefined, true),
   ).rejects.toMatchObject({ status: 404 });
-  await expect(loadGame("mobile-legends")).rejects.toMatchObject({
+  await expect(loadGame("mobile-legends", undefined)).rejects.toMatchObject({
     status: 404,
   });
   const [counted, plain] = fetcher.mock.calls.map((call) => String(call[0]));

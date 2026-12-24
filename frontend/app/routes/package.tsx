@@ -19,11 +19,13 @@ export function meta(args: PublicMetaArgs = {}) {
 export function loader({
   params,
   context,
+  request,
 }: {
   context?: Readonly<RouterContextProvider>;
   params: Record<string, string | undefined>;
+  request?: Request;
 }) {
-  return loadOffering(params.slug, params.pack, "package", context);
+  return loadOffering(params.slug, params.pack, "package", request, context);
 }
 export default PackagePage;
 

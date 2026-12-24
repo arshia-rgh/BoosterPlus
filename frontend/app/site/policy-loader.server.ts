@@ -5,7 +5,7 @@ export async function loadPolicy(request: Request, kind: string | undefined) {
   if (!valid.success) return missingPolicy();
   const requestedVersion =
     new URL(request.url).searchParams.get("version") ?? "";
-  const data = await loadTerms(requestedVersion);
+  const data = await loadTerms(request, requestedVersion);
   if (!data.sections.some((section) => section.kind === valid.data))
     return missingPolicy();
   return { data, kind: valid.data, requestedVersion };
