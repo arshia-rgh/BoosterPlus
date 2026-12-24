@@ -51,7 +51,6 @@ for (const width of [320, 390, 768, 1440]) {
     await page.goto(`${storefront}/games/mobile-legends/accounts`);
     const section = page.getByRole("region", { name: "Wanted accounts" });
     await expect(section).toBeVisible();
-    await expect(section.getByText("Sell to PLAYORA")).toBeVisible();
     // Inside a game the shell's h1 names the page, so this section is an h2
     // and each wanted item an h3 (DESIGN.md §2.3, 04 §7.1).
     await expect(section.getByRole("heading", { level: 3 })).toHaveCount(3);
@@ -59,66 +58,22 @@ for (const width of [320, 390, 768, 1440]) {
       section.getByRole("link", { name: "Sell your account" }),
     ).toHaveAttribute("href", "/sell/new?slug=mobile-legends");
     // Staff text keeps its line breaks and never becomes markup.
-    const description = section.locator(".wanted-list p").first();
+    const description = section.locator(".market-wanted p").first();
     await expect(description).toHaveCSS("white-space", "pre-line");
     await expect(
       section.locator("b, strong, script, a:not(.button)"),
     ).toHaveCount(0);
     // The section follows every listing, after the marketplace controls.
-    const cards = await page.locator(".account-card-grid").boundingBox();
+    const cards = await page.locator(".market-cards").boundingBox();
     const panel = await section.boundingBox();
     expect((panel?.y ?? 0) > (cards?.y ?? 0) + (cards?.height ?? 0)).toBe(true);
-    const title = await section.locator("h3").first().boundingBox();
-    const body = await description.boundingBox();
-    if (width >= 768)
-      expect(Math.abs((title?.y ?? 0) - (body?.y ?? 0))).toBeLessThan(4);
-    else expect((body?.y ?? 0) > (title?.y ?? 0)).toBe(true);
-    const links = page.locator(".market-sell-links a");
-    await expect(links).toHaveText(["Sell an account →", "Wanted accounts ↓"]);
-    const boxes = () =>
-      Promise.all([links.nth(0).boundingBox(), links.nth(1).boundingBox()]);
-    // PLAYORA ships no web font, so the row's width is whatever this machine
-    // has. A wide fallback (DejaVu Sans on the test server) may wrap it, and
-    // then it must wrap flush left without overlapping or overflowing.
-    let [sell, teaser] = await boxes();
-    if (Math.abs((sell?.y ?? 0) - (teaser?.y ?? 0)) >= 2) {
-      expect(Math.abs((sell?.x ?? 0) - (teaser?.x ?? 0))).toBeLessThan(2);
-      expect((teaser?.y ?? 0) >= (sell?.y ?? 0) + (sell?.height ?? 0)).toBe(
-        true,
-      );
-    }
     expect(await noOverflow(page)).toBe(true);
-    // WANTED173 D4: one line at every width, down to 320 px, in device-sized
-    // text. Arial metrics (Liberation Sans on Linux) make this repeatable; SF,
-    // the widest common phone font, needs 6 px more and still fits 320 px.
-    await page.addStyleTag({
-      content:
-        'body, body * { font-family: "Liberation Sans", Arial, sans-serif !important; }',
-    });
-    [sell, teaser] = await boxes();
-    expect(Math.abs((sell?.y ?? 0) - (teaser?.y ?? 0))).toBeLessThan(2);
-    expect(await noOverflow(page)).toBe(true);
+    const results = await new AxeBuilder({ page })
+      .include("#wanted-accounts")
+      .analyze();
+    expect(results.violations).toEqual([]);
   });
 }
-
-test("teaser moves focus to the section without changing the address", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 800 });
-  await page.goto(`${storefront}/games/mobile-legends/accounts?search=mythic`);
-  const before = page.url();
-  await page.getByRole("link", { name: "Wanted accounts ↓" }).click();
-  const section = page.getByRole("region", { name: "Wanted accounts" });
-  await expect(section).toBeFocused();
-  expect(page.url()).toBe(before);
-  await expect(
-    section.getByRole("heading", { name: "Wanted accounts" }),
-  ).toBeInViewport();
-  const results = await new AxeBuilder({ page })
-    .include(".wanted-accounts")
-    .analyze();
-  expect(results.violations).toEqual([]);
-});
 
 for (const scenario of ["none", "error"]) {
   test(`${scenario} wanted accounts leave the marketplace unchanged`, async ({
@@ -128,91 +83,57 @@ for (const scenario of ["none", "error"]) {
       `${storefront}/games/mobile-legends/accounts?wanted=${scenario}`,
     );
     await expect(page.getByText("3 accounts in this view")).toBeVisible();
-    await expect(page.locator(".wanted-accounts")).toHaveCount(0);
+    await expect(page.locator("#wanted-accounts")).toHaveCount(0);
     await expect(
-      page.getByRole("link", { name: "Wanted accounts ↓" }),
-    ).toHaveCount(0);
-    await expect(
-      page.getByRole("link", { name: "Sell an account →" }),
+      page.getByRole("link", { name: "Sell an account" }),
     ).toBeVisible();
     await expect(page.locator("[role=alert]")).toHaveCount(0);
     // WANTED174: buyers can still ask for an account without a wanted list.
-    const request = page.getByRole("region", {
-      name: "Looking for a specific account?",
-    });
-    await expect(request).toBeVisible();
     // A section heading under the game shell's h1 (DESIGN.md §2.3).
-    await expect(request.getByRole("heading", { level: 2 })).toHaveText(
-      "Looking for a specific account?",
-    );
     await expect(
-      request.getByRole("link", { name: "Request an account" }),
+      page.getByRole("heading", {
+        level: 2,
+        name: "Looking for a specific account?",
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Request an account" }),
     ).toHaveAttribute("href", "/support?account_request=mobile-legends");
   });
 }
 
 for (const width of [320, 390, 768, 1440]) {
-  test(`account request row follows the sell action at ${String(width)}px`, async ({
+  test(`the alert and the request stand under the list at ${String(width)}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto(`${storefront}/games/mobile-legends/accounts?wanted=one`);
-    const section = page.getByRole("region", { name: "Wanted accounts" });
-    const sell = section.getByRole("link", { name: "Sell your account" });
-    const request = section.getByRole("link", { name: "Request an account" });
-    await expect(request).toHaveAttribute(
-      "href",
-      "/support?account_request=mobile-legends",
+    await page.goto(
+      `${storefront}/games/mobile-legends/accounts?wanted=one&delay=wanted`,
     );
-    await sell.focus();
-    await page.keyboard.press("Tab");
-    await expect(request).toBeFocused();
-    const lead = section.locator(".account-request-row p");
-    await expect(lead).toHaveText(
-      "Looking for a different account? Message our team with what you want to buy.",
-    );
-    const [text, link, primary] = await Promise.all([
-      lead.boundingBox(),
+    const alert = page.getByRole("button", { name: "Save account alert" });
+    const request = page.getByRole("link", { name: "Request an account" });
+    // They don't wait for the wanted list.
+    await expect(request).toBeVisible();
+    await expect(page.locator("#wanted-accounts")).toHaveCount(0);
+    const [list, bell, ask] = await Promise.all([
+      page.locator(".market-cards").boundingBox(),
+      alert.boundingBox(),
       request.boundingBox(),
-      sell.boundingBox(),
     ]);
-    if (width >= 768) expect((link?.x ?? 0) > (text?.x ?? 0)).toBe(true);
-    else expect(Math.abs((link?.x ?? 0) - (text?.x ?? 0))).toBeLessThan(2);
-    expect((link?.height ?? 0) >= 44).toBe(true);
-    expect((link?.y ?? 0) > (primary?.y ?? 0)).toBe(true);
-    expect(
-      await request.evaluate(
-        (element) => getComputedStyle(element).backgroundColor,
-      ),
-    ).not.toBe(
-      await sell.evaluate(
-        (element) => getComputedStyle(element).backgroundColor,
-      ),
-    );
-    await expect(
-      page.getByRole("region", { name: "Looking for a specific account?" }),
-    ).toHaveCount(0);
+    const end = (list?.y ?? 0) + (list?.height ?? 0);
+    expect((bell?.y ?? 0) > end).toBe(true);
+    if (width >= 768) {
+      expect(Math.abs((bell?.y ?? 0) - (ask?.y ?? 0))).toBeLessThan(2);
+      expect((ask?.x ?? 0) > (bell?.x ?? 0)).toBe(true);
+    } else expect((ask?.y ?? 0) > (bell?.y ?? 0)).toBe(true);
+    for (const box of [bell, ask]) expect((box?.height ?? 0) >= 44).toBe(true);
     expect(await noOverflow(page)).toBe(true);
+    await expect(
+      page.getByRole("region", { name: "Wanted accounts" }),
+    ).toBeVisible({ timeout: 8000 });
+    await expect(request).toHaveCount(1);
   });
 }
-
-test("neither request variant renders while the wanted read is loading", async ({
-  page,
-}) => {
-  await page.goto(
-    `${storefront}/games/mobile-legends/accounts?wanted=many&delay=wanted`,
-  );
-  await expect(page.getByText("3 accounts in this view")).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Request an account" }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("region", { name: "Wanted accounts" }),
-  ).toBeVisible({ timeout: 8000 });
-  await expect(
-    page.getByRole("region", { name: "Looking for a specific account?" }),
-  ).toHaveCount(0);
-});
 
 for (const width of [390, 1440]) {
   test(`request link opens a prefilled support start at ${String(width)}px`, async ({

@@ -7,6 +7,7 @@ import "../../../app/ui/controls.css";
 import "../../../app/ui/site-chrome.css";
 import { AccountMarket } from "../../../app/resale/market";
 import { NewsIndex } from "../../../app/news/public";
+import { ListFilters } from "../../../app/ui/list-filters";
 import {
   BoostingPage,
   GamePage,
@@ -113,7 +114,9 @@ window.fetch = async (input, init) => {
     });
   if (url.pathname === "/api/v1/accounts")
     return reply({
-      items: [{ ...account, images: ["/catalog-assets/game-mlbb-640.jpg"] }],
+      items: url.searchParams.get("search")
+        ? []
+        : [{ ...account, images: ["/catalog-assets/game-mlbb-640.jpg"] }],
       next: "",
     });
   if (url.pathname.endsWith("/auth/session"))
@@ -216,6 +219,28 @@ createRoot(root).render(
           path: "/games",
           loader: () => ({ games: [], next: "" }),
           element: <GameCatalog />,
+        },
+        {
+          // The filter window the staff lists share.
+          path: "/list-filters",
+          element: (
+            <main className="page">
+              <h1>Reviews</h1>
+              <ListFilters
+                title="Filter reviews"
+                values={{ status: "", sort: "" }}
+                fields={["status", "sort"].map((key) => ({
+                  key,
+                  label: key === "status" ? "Review status" : "Sort reviews",
+                  options: [
+                    ["", "All"],
+                    ["pending", "Pending"],
+                  ],
+                }))}
+                apply={() => undefined}
+              />
+            </main>
+          ),
         },
         {
           path: "/games/example/news",

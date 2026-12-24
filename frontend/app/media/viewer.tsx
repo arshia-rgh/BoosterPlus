@@ -11,6 +11,7 @@ import {
   type PointerEvent,
 } from "react";
 import { Dialog } from "../ui/primitives/dialog";
+import { Icon } from "../ui/icon";
 import { MediaGlyph } from "./glyph";
 import { formatDuration } from "./video-model";
 import "./viewer.css";
@@ -44,6 +45,9 @@ export type MediaViewerProps = {
   autoplay?: boolean;
   /** Dialog name, e.g. "{listing title} media". */
   label?: string;
+  /** A dialog of its own with a title and the position, without zoom buttons
+   * or thumbnails (AccountDetail board). Clicking the picture still zooms. */
+  framed?: boolean;
   /** Control that opened the viewer; focus returns there on close. */
   returnFocus?: HTMLElement | null | undefined;
 };
@@ -109,6 +113,7 @@ export function MediaViewer({
   onClose,
   autoplay = false,
   label,
+  framed = false,
   returnFocus,
 }: MediaViewerProps) {
   const { t, locale, formatNumber } = useI18n("media");
@@ -467,9 +472,10 @@ export function MediaViewer({
     }
     // Backdrop area around the media closes the viewer.
     if (
-      event.target === event.currentTarget ||
-      (event.target instanceof HTMLElement &&
-        event.target.classList.contains("media-viewer-item"))
+      !framed &&
+      (event.target === event.currentTarget ||
+        (event.target instanceof HTMLElement &&
+          event.target.classList.contains("media-viewer-item")))
     )
       onClose();
   }
@@ -570,14 +576,46 @@ export function MediaViewer({
         : item.src
       : "";
 
+  const name =
+    label ?? t("media:viewer.mediaViewer", { defaultValue: "Media viewer" });
+  const step = (direction: "previous" | "next") => {
+    const back = direction === "previous";
+    return (
+      <button
+        type="button"
+        className={
+          framed
+            ? "button secondary media-viewer-step"
+            : "media-viewer-button media-viewer-nav"
+        }
+        data-direction={direction}
+        aria-label={
+          back
+            ? t("viewer.previous", { defaultValue: "Previous" })
+            : t("viewer.next", { defaultValue: "Next" })
+        }
+        disabled={back ? current === 0 : current >= count - 1}
+        onClick={() => {
+          go(current + (back ? -1 : 1));
+        }}
+      >
+        {framed ? (
+          <Icon name={back ? "arrow-left" : "arrow-right"} directional />
+        ) : (
+          <span aria-hidden="true">{back ? "‹" : "›"}</span>
+        )}
+      </button>
+    );
+  };
+
   return (
     <Dialog
       ref={dialogRef}
       open={open}
-      className="media-viewer"
-      aria-label={
-        label ?? t("media:viewer.mediaViewer", { defaultValue: "Media viewer" })
-      }
+      className={framed ? "media-viewer-framed" : "media-viewer"}
+      title={framed ? name : undefined}
+      closeLabel={t("viewer.close", { defaultValue: "Close" })}
+      aria-label={framed ? undefined : name}
       onClose={() => {
         videoRef.current?.pause();
         onClose();
@@ -587,74 +625,78 @@ export function MediaViewer({
       }}
       onKeyDown={keyDown}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (!framed && event.target === event.currentTarget) onClose();
       }}
     >
       {open && item && (
         <>
-          <div className="media-viewer-top">
-            {count > 1 && (
-              <span className="media-viewer-counter" aria-hidden="true">
-                {formatNumber(current + 1)} / {formatNumber(count)}
-              </span>
-            )}
-            {item.kind === "image" && (
-              <div
-                className="media-viewer-zoom"
-                role="group"
-                aria-label={t("viewer.zoom", { defaultValue: "Zoom" })}
+          {!framed && (
+            <div className="media-viewer-top">
+              {count > 1 && (
+                <span className="media-viewer-counter" aria-hidden="true">
+                  {formatNumber(current + 1)} / {formatNumber(count)}
+                </span>
+              )}
+              {item.kind === "image" && (
+                <div
+                  className="media-viewer-zoom"
+                  role="group"
+                  aria-label={t("viewer.zoom", { defaultValue: "Zoom" })}
+                >
+                  <button
+                    type="button"
+                    className="media-viewer-button"
+                    aria-label={t("viewer.zoomOut", {
+                      defaultValue: "Zoom out",
+                    })}
+                    disabled={scale <= MIN}
+                    onClick={() => {
+                      zoomTo(scale - STEP);
+                    }}
+                  >
+                    −
+                  </button>
+                  <button
+                    type="button"
+                    className="media-viewer-button media-viewer-fit"
+                    aria-label={t("viewer.fitToScreen", {
+                      defaultValue: "Fit to screen",
+                    })}
+                    disabled={scale === 1}
+                    onClick={() => {
+                      zoomTo(1);
+                    }}
+                  >
+                    {t("viewer.fit", { defaultValue: "Fit" })}
+                  </button>
+                  <button
+                    type="button"
+                    className="media-viewer-button"
+                    aria-label={t("viewer.zoomIn", { defaultValue: "Zoom in" })}
+                    disabled={scale >= MAX}
+                    onClick={() => {
+                      zoomTo(scale + STEP);
+                    }}
+                  >
+                    +
+                  </button>
+                </div>
+              )}
+              <button
+                type="button"
+                className="media-viewer-button media-viewer-close"
+                aria-label={t("viewer.closeViewer", {
+                  defaultValue: "Close viewer",
+                })}
+                onClick={onClose}
               >
-                <button
-                  type="button"
-                  className="media-viewer-button"
-                  aria-label={t("viewer.zoomOut", { defaultValue: "Zoom out" })}
-                  disabled={scale <= MIN}
-                  onClick={() => {
-                    zoomTo(scale - STEP);
-                  }}
-                >
-                  −
-                </button>
-                <button
-                  type="button"
-                  className="media-viewer-button media-viewer-fit"
-                  aria-label={t("viewer.fitToScreen", {
-                    defaultValue: "Fit to screen",
-                  })}
-                  disabled={scale === 1}
-                  onClick={() => {
-                    zoomTo(1);
-                  }}
-                >
-                  {t("viewer.fit", { defaultValue: "Fit" })}
-                </button>
-                <button
-                  type="button"
-                  className="media-viewer-button"
-                  aria-label={t("viewer.zoomIn", { defaultValue: "Zoom in" })}
-                  disabled={scale >= MAX}
-                  onClick={() => {
-                    zoomTo(scale + STEP);
-                  }}
-                >
-                  +
-                </button>
-              </div>
-            )}
-            <button
-              type="button"
-              className="media-viewer-button media-viewer-close"
-              aria-label={t("viewer.closeViewer", {
-                defaultValue: "Close viewer",
-              })}
-              onClick={onClose}
-            >
-              <span className="media-viewer-close-text">
-                {t("viewer.close", { defaultValue: "Close" })}
-              </span>{" "}
-              <span aria-hidden="true">×</span>
-            </button>
-          </div>
+                <span className="media-viewer-close-text">
+                  {t("viewer.close", { defaultValue: "Close" })}
+                </span>{" "}
+                <span aria-hidden="true">×</span>
+              </button>
+            </div>
+          )}
           {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- Pointer zoom, pan and backdrop close; the keyboard uses +/-/0, arrows and the buttons. */}
           <div
             ref={stageRef}
@@ -757,20 +799,23 @@ export function MediaViewer({
               {item.caption}
             </p>
           )}
-          {count > 1 && (
+          {framed && count > 1 && (
+            <div className="media-viewer-steps">
+              {step("previous")}
+              <span aria-hidden="true">
+                {item.kind === "video"
+                  ? t("media:viewer.videoStep", {
+                      defaultValue: "Video · {{position}}",
+                      position,
+                    })
+                  : position}
+              </span>
+              {step("next")}
+            </div>
+          )}
+          {!framed && count > 1 && (
             <div className="media-viewer-bottom">
-              <button
-                type="button"
-                className="media-viewer-button media-viewer-nav"
-                data-direction="previous"
-                aria-label={t("viewer.previous", { defaultValue: "Previous" })}
-                disabled={current === 0}
-                onClick={() => {
-                  go(current - 1);
-                }}
-              >
-                <span aria-hidden="true">‹</span>
-              </button>
+              {step("previous")}
               <div
                 ref={stripRef}
                 className="media-viewer-strip"
@@ -829,18 +874,7 @@ export function MediaViewer({
                   </button>
                 ))}
               </div>
-              <button
-                type="button"
-                className="media-viewer-button media-viewer-nav"
-                data-direction="next"
-                aria-label={t("viewer.next", { defaultValue: "Next" })}
-                disabled={current >= count - 1}
-                onClick={() => {
-                  go(current + 1);
-                }}
-              >
-                <span aria-hidden="true">›</span>
-              </button>
+              {step("next")}
             </div>
           )}
           <p className="media-viewer-live" role="status">

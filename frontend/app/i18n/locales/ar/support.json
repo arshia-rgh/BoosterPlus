@@ -98,7 +98,12 @@
     "messagePlaceholder": "أخبرنا بالمزيد",
     "messageNotConfirmed": "محادثتك مفتوحة، لكننا لم نتمكن من التأكد من إرسال رسالتك. أعد المحاولة للتحقق؛ لن تُرسل مرتين.",
     "openWithoutMessage": "فتح المحادثة",
-    "retrySend": "إعادة محاولة الإرسال"
+    "retrySend": "إعادة محاولة الإرسال",
+    "yourQuestion": "سؤالك",
+    "questionPlaceholder": "ماذا تريد أن تعرف؟",
+    "sendQuestion": "إرسال السؤال",
+    "writeYourQuestion": "اكتب سؤالك.",
+    "questionNotConfirmed": "تعذّر علينا التأكد مما إذا كان سؤالك قد أُرسل. راجع الرسائل قبل إرساله مرة أخرى."
   },
   "composer": {
     "messageAudience": "مستلمو الرسالة",

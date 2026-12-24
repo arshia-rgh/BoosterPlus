@@ -1,5 +1,5 @@
 import "../../../tests/dialog";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { expect, it, vi } from "vitest";
 import { FormDialog, useFormGuard } from "./dialog";
@@ -112,6 +112,35 @@ it("uses the sticky layout with per-reason prompts, including a running action",
   ).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
   expect(close).toHaveBeenCalledOnce();
+});
+
+it("goes back to the footer's button when the fields are locked", async () => {
+  render(
+    <FormDialog
+      title="Reserve"
+      close={vi.fn()}
+      footer={<button type="button">Retry</button>}
+    >
+      <fieldset disabled>
+        <Guarded uncertain />
+      </fieldset>
+    </FormDialog>,
+  );
+  const retry = screen.getByRole("button", { name: "Retry" });
+  const leave = screen.getByRole("button", { name: "Close form" });
+  for (const from of [retry, leave]) {
+    from.focus();
+    fireEvent.click(leave);
+    expect(retry).not.toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Return to form" }));
+    await waitFor(() => {
+      expect(retry).toHaveFocus();
+    });
+    // Enter still held from the way back doesn't press it.
+    expect(fireEvent.keyDown(retry, { key: "Enter", repeat: true })).toBe(
+      false,
+    );
+  }
 });
 
 it("focuses the title only after showModal when asked, and never by default", () => {

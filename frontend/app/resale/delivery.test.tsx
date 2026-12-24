@@ -25,7 +25,9 @@ vi.mock("./secret", () => ({
   SecretUpload: () => <p>Protected upload field</p>,
   SecretReveal: () => <p>Protected reveal control</p>,
 }));
-vi.mock("./market", () => ({ ProductTerms: () => <p>Accepted terms</p> }));
+vi.mock("./account-presentation", () => ({
+  ProductTerms: () => <p>Accepted terms</p>,
+}));
 afterEach(() => vi.clearAllMocks());
 it.each([false, true])(
   "explains an active case without suggesting access is ready (admin=%s)",

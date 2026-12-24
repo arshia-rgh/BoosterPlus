@@ -6,9 +6,11 @@ import (
 	"errors"
 	"log/slog"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/accountlistingrelease"
 	delivery "github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitydelivery"
 	sub "github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitysubscription"
 	target "github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitytarget"
@@ -38,10 +40,30 @@ func (s *Store) refresh(ctx context.Context, tx *ent.Tx, t *ent.AvailabilityTarg
 		return nil, e
 	}
 	update := tx.AvailabilityTarget.UpdateOne(t).SetAvailable(offer.available).SetCheckedAt(s.now())
-	opened := offer.available && (!t.Available || t.Criteria != nil && offer.marker > t.StockMarker)
-	if offer.marker > t.StockMarker {
-		update.SetStockMarker(offer.marker)
+	seen := t.StockMarker
+	rematched := t.Criteria != nil && !strings.HasPrefix(seen, matchRule)
+	if rematched {
+		seen = matchRule + seen
 	}
+	opened := offer.available && (!t.Available || t.Criteria != nil && offer.marker > seen)
+	if opened && rematched {
+		// The wider match also finds accounts that were on sale all along: note
+		// them without an email. It opens if the exact match would have, or if
+		// the newest account was first published since the last check.
+		exact, readErr := readCriteria(ctx, tx.Client(), t, true)
+		if readErr != nil {
+			return nil, readErr
+		}
+		opened = exact.available && (!t.Available || exact.marker > seen)
+		if !opened {
+			before, readErr := tx.AccountListingRelease.Query().Where(accountlistingrelease.ListingIDEQ(offer.listingID), accountlistingrelease.CreatedAtLT(t.CheckedAt)).Exist(ctx)
+			if readErr != nil {
+				return nil, readErr
+			}
+			opened = !before
+		}
+	}
+	update.SetStockMarker(max(seen, offer.marker))
 	if opened {
 		if t.Cycle >= maxVersion {
 			return nil, ErrConflict

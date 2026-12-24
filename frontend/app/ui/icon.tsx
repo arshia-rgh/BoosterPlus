@@ -73,6 +73,7 @@ export type IconName =
   | "list-checks"
   | "coins"
   | "heart"
+  | "heart-fill"
   | "star-fill"
   | "info"
   | "warning";

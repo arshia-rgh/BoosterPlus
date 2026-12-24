@@ -236,7 +236,8 @@
     "originalPrice": "Исходная цена",
     "remaining": "Осталось: {{amount}}",
     "serviceHighlights": "Рекомендуемое: {{service}}",
-    "updatingPrice": "Обновление цены…"
+    "updatingPrice": "Обновление цены…",
+    "accountHighlights": "Рекомендуемые аккаунты"
   },
   "gameShell": {
     "backToGameServices": "Вернуться к услугам игры",
@@ -516,7 +517,10 @@
     "currentlyUnavailable": "Сейчас недоступно",
     "tapSaveOnAnyOffer": "Нажмите «Сохранить» на любом предложении, чтобы оно появилось здесь.",
     "savedItemPages": "Страницы сохранённого",
-    "weCouldnTRemoveThatItem": "Не удалось удалить этот элемент."
+    "weCouldnTRemoveThatItem": "Не удалось удалить этот элемент.",
+    "saveThisAccount": "Сохранить этот аккаунт: {{title}}",
+    "save": "Сохранить",
+    "saved": "Сохранено"
   },
   "serviceRows": {
     "line": {

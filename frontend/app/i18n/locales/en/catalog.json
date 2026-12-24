@@ -214,7 +214,8 @@
     "originalPrice": "Original price",
     "remaining": "{{amount}} remaining",
     "serviceHighlights": "{{service}} highlights",
-    "updatingPrice": "Updating price…"
+    "updatingPrice": "Updating price…",
+    "accountHighlights": "Account highlights"
   },
   "gameShell": {
     "backToGameServices": "Back to game services",
@@ -486,7 +487,10 @@
     "currentlyUnavailable": "Currently unavailable",
     "tapSaveOnAnyOffer": "Tap Save on any offer to keep it here.",
     "savedItemPages": "Saved item pages",
-    "weCouldnTRemoveThatItem": "We couldn’t remove that item."
+    "weCouldnTRemoveThatItem": "We couldn’t remove that item.",
+    "saveThisAccount": "Save this account: {{title}}",
+    "save": "Save",
+    "saved": "Saved"
   },
   "serviceRows": {
     "line": {

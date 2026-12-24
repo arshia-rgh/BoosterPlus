@@ -258,7 +258,8 @@
     "originalPrice": "السعر الأصلي",
     "remaining": "متبقٍ {{amount}}",
     "serviceHighlights": "أبرز {{service}}",
-    "updatingPrice": "جارٍ تحديث السعر…"
+    "updatingPrice": "جارٍ تحديث السعر…",
+    "accountHighlights": "حسابات مميزة"
   },
   "gameShell": {
     "backToGameServices": "العودة إلى خدمات اللعبة",
@@ -546,7 +547,10 @@
     "currentlyUnavailable": "غير متاح حاليًا",
     "tapSaveOnAnyOffer": "اضغط «حفظ» على أي عرض لتحتفظ به هنا.",
     "savedItemPages": "صفحات العناصر المحفوظة",
-    "weCouldnTRemoveThatItem": "تعذّر علينا إزالة هذا العنصر."
+    "weCouldnTRemoveThatItem": "تعذّر علينا إزالة هذا العنصر.",
+    "saveThisAccount": "حفظ هذا الحساب: {{title}}",
+    "save": "حفظ",
+    "saved": "محفوظ"
   },
   "serviceRows": {
     "line": {

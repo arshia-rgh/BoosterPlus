@@ -16,6 +16,7 @@ import {
   useRecordDraft,
   useRecordNavigationBlocked,
 } from "../../ui/record-drafts";
+import { ignoreHeldEnter } from "../../ui/primitives";
 import { Dialog, DialogClose } from "../../ui/primitives/dialog";
 import { usePageTitle } from "../../ui/page-header";
 const Guard = createContext<
@@ -159,6 +160,7 @@ export function FormDialog({
     [confirm, setConfirm] = useState<Reason | null>(null);
   const confirmHeading = useRef<HTMLHeadingElement>(null);
   const content = useRef<HTMLDivElement>(null),
+    foot = useRef<HTMLElement>(null),
     returnFocus = useRef<HTMLElement | null>(null);
   const sticky = header !== undefined || footer !== undefined;
   const busyPrompts = !!copy?.busy;
@@ -184,12 +186,18 @@ export function FormDialog({
       return;
     }
     const active = document.activeElement;
+    const parts = [content.current, foot.current];
     returnFocus.current =
-      active instanceof HTMLElement && content.current?.contains(active)
+      active instanceof HTMLElement &&
+      parts.some((part) => part?.contains(active))
         ? active
-        : (content.current?.querySelector<HTMLElement>(
-            "input:not([type=hidden]),textarea,select,button,h3[tabindex]",
-          ) ?? null);
+        : (parts
+            .map((part) =>
+              part?.querySelector<HTMLElement>(
+                ":is(input:not([type=hidden]),textarea,select,button):enabled,h3[tabindex]",
+              ),
+            )
+            .find(Boolean) ?? null);
     setConfirm(reason);
   };
   const override =
@@ -262,6 +270,7 @@ export function FormDialog({
           </div>
           {footer !== undefined && (
             <footer
+              ref={foot}
               className="form-page-foot"
               hidden={!!confirm}
               inert={!!confirm}
@@ -288,6 +297,15 @@ export function FormDialog({
           .join(" ")}
         aria-labelledby={label}
         onCancel={requestClose}
+        onKeyDown={(event) => {
+          // The way back from the warning may focus a bottom button: an Enter
+          // still held must not press it.
+          if (
+            event.target instanceof Node &&
+            foot.current?.contains(event.target)
+          )
+            ignoreHeldEnter(event);
+        }}
       >
         {/* Polite announcements while this modal makes the page inert. */}
         <p
@@ -323,6 +341,7 @@ export function FormDialog({
             </div>
             {footer !== undefined && (
               <footer
+                ref={foot}
                 className="form-dialog-foot"
                 hidden={!!confirm}
                 inert={!!confirm}

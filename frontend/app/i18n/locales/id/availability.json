@@ -1,19 +1,20 @@
 {
   "accounts": {
     "accountAvailabilityAlerts": "Notifikasi ketersediaan akun",
-    "getAnEmailWhenAMatchingAccount": "Terima email saat akun yang cocok terdaftar. Notifikasi tidak memesan akun atau menjamin harga.",
     "followAccountAvailability": "Ikuti ketersediaan akun",
     "saveAccountAlert": "Simpan notifikasi akun",
     "selectAGame": "Pilih game",
-    "regionOptional": "Wilayah (opsional)",
-    "rankOptional": "Rank (opsional)",
-    "currencyOptional": "Mata uang (opsional)",
-    "eGUSD": "misalnya USD",
-    "maxPriceOptional": "Harga maksimum (opsional)",
-    "needsACurrency": "Memerlukan mata uang.",
-    "emailMeAboutMatchingAccountAvailabilityI": "Kirim email saat akun yang cocok tersedia. Saya dapat berhenti berlangganan kapan saja.",
     "saved": "Notifikasi akun disimpan. <manage>Kelola notifikasi Anda</manage>",
-    "game": "Game"
+    "game": "Game",
+    "cancel": "Batal",
+    "emailMeAboutThisAccount": "Kirimi saya email tentang akun ini. Saya dapat berhenti berlangganan kapan saja.",
+    "emailMeWhenAnAccountMatches": "Kirimi saya email saat ada akun yang cocok. Saya dapat berhenti berlangganan kapan saja.",
+    "maximumPriceUSD": "Harga maksimum (USD)",
+    "upToTwoDecimalPlaces": "Maksimal dua angka desimal.",
+    "selectAGameError": "Pilih game.",
+    "weEmailYouWhenAMatchingAccount": "Kami mengirim email saat akun yang cocok dijual.",
+    "weEmailYouIfThisAccountComesBack": "Kami mengirim email jika akun ini dijual lagi. Notifikasi tidak memesan akun atau menahan harganya.",
+    "weEmailYouUpTo50": "Kami mengirim email saat akun yang cocok dengan filter ini dijual. Maksimal 50 notifikasi. Notifikasi tidak memesan akun atau menahan harga."
   },
   "pages": {
     "packageAvailabilityEmails": "Email ketersediaan paket",

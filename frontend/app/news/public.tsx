@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { get } from "../identity/api";
 import { Button, ButtonLabels } from "../ui/primitives";
 import {
-  useHref,
   useLocation,
   useNavigation,
   useRouteLoaderData,
@@ -138,8 +137,6 @@ export function NewsIndex() {
   const { page, slug } = useLoaderData<typeof loadNews>();
   const [params, setParams] = useSearchParams();
   const navigation = useNavigation();
-  // With the language prefix, as the pending location has it.
-  const here = useHref(`/games/${slug}/news`);
   const lang = params.get("lang");
   return (
     <div className="news-index">
@@ -149,7 +146,7 @@ export function NewsIndex() {
         {t("public.articles", { defaultValue: "Articles" })}
       </h2>
       {navigation.state === "loading" &&
-      navigation.location.pathname === here ? (
+      navigation.location.pathname === `/games/${slug}/news` ? (
         <NewsSkeleton />
       ) : (
         // A new search or filter starts a fresh list (keyed on the query).

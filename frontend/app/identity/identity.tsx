@@ -24,9 +24,11 @@ import {
 } from "./portal";
 import { Button, ButtonLabels } from "../ui/primitives";
 import { Icon } from "../ui/icon";
+import { Note } from "../ui/note";
 import {
   FieldValidation,
   nativeFieldIssues,
+  issueField,
   ValidationSummary,
   useFormValidation,
   type FieldIssue,
@@ -138,6 +140,8 @@ export function Form({
   footer,
   busyLabel,
   failureField,
+  check,
+  cancel,
   revealField,
   actions,
   icon,
@@ -157,6 +161,11 @@ export function Form({
   footer?: ReactNode;
   busyLabel?: string;
   failureField?: string;
+  /** Problems the browser's own field checks can't see, shown with them. */
+  check?: (data: FormData) => FieldIssue[];
+  /** A window's Cancel, beside the submit. Its fields say their own problems,
+      and any other failure is a note above the buttons. */
+  cancel?: ReactNode;
   revealField?: (target: HTMLElement) => void;
   /** Beside the submit, in one row under the fields and the result (staff editors). */
   actions?: ReactNode;
@@ -209,6 +218,9 @@ export function Form({
   const singleField = fields.length <= 1;
   const inlineFailure =
     (singleField && issues.length > 0) ||
+    (!!cancel &&
+      issues.length > 0 &&
+      issues.every((issue) => issueField(issue.path, fields))) ||
     Boolean(
       failureField &&
       issues.length > 0 &&
@@ -228,7 +240,10 @@ export function Form({
   async function send(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (lock.current || cooling || disabled) return;
-    const invalid = nativeFieldIssues(event.currentTarget, t, true);
+    const invalid = [
+      ...nativeFieldIssues(event.currentTarget, t, true),
+      ...(check?.(new FormData(event.currentTarget)) ?? []),
+    ];
     if (invalid.length) {
       setIssues(invalid);
       setMessage(
@@ -311,6 +326,48 @@ export function Form({
         : label}
     </Button>
   );
+  const words = inlineFailure
+    ? ""
+    : problem
+      ? errorMessage(problem, t, locale)
+      : resolveLocalizedText(message, t, locale);
+  const messages = (
+    <>
+      {cooling && (
+        <p role="timer" aria-live="off">
+          {t("identity.tryAgainIn", {
+            defaultValue: "Try again in {{time}}.",
+            time: countdownLabel(retrySeconds, locale),
+          })}
+        </p>
+      )}
+      {!cancel ? (
+        <Feedback feedbackRef={feedback} kind={failed ? "error" : "status"}>
+          {/* A form with its own row of actions is a staff notice (§6.6). */}
+          {actions && failed && !inlineFailure && (
+            <Icon name="warning-circle" size="sm" />
+          )}
+          {words}
+        </Feedback>
+      ) : (
+        failed &&
+        words && (
+          <div ref={feedback} tabIndex={-1}>
+            <Note tone="danger">{words}</Note>
+          </div>
+        )
+      )}
+      {!inlineFailure && (
+        <ValidationSummary
+          issues={issues}
+          fields={fields}
+          focus={revealField ? validation.focus : undefined}
+          autoFocusUnknown
+        />
+      )}
+      <VerificationLink error={problem} />
+    </>
+  );
   return (
     <FieldValidation value={validation}>
       <form
@@ -343,37 +400,12 @@ export function Form({
           >
             {children}
           </fieldset>
+          {cancel && <div className="form-messages">{messages}</div>}
+          {cancel}
           {!actions && submitButton}
         </fieldset>
         {footer}
-        {cooling && (
-          <p role="timer" aria-live="off">
-            {t("identity.tryAgainIn", {
-              defaultValue: "Try again in {{time}}.",
-              time: countdownLabel(retrySeconds, locale),
-            })}
-          </p>
-        )}
-        <Feedback feedbackRef={feedback} kind={failed ? "error" : "status"}>
-          {/* A form with its own row of actions is a staff notice (§6.6). */}
-          {actions && failed && !inlineFailure && (
-            <Icon name="warning-circle" size="sm" />
-          )}
-          {inlineFailure
-            ? ""
-            : problem
-              ? errorMessage(problem, t, locale)
-              : resolveLocalizedText(message, t, locale)}
-        </Feedback>
-        {!inlineFailure && (
-          <ValidationSummary
-            issues={issues}
-            fields={fields}
-            focus={revealField ? validation.focus : undefined}
-            autoFocusUnknown
-          />
-        )}
-        <VerificationLink error={problem} />
+        {!cancel && messages}
         {actions && (
           <div className="submit-row">
             <fieldset disabled={disabled}>{submitButton}</fieldset>

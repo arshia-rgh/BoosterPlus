@@ -1,19 +1,20 @@
 {
   "accounts": {
     "accountAvailabilityAlerts": "Alertes de disponibilité de comptes",
-    "getAnEmailWhenAMatchingAccount": "Recevez un e-mail lorsqu'un compte correspondant est proposé. Les alertes ne réservent ni compte ni prix.",
     "followAccountAvailability": "Suivre la disponibilité de comptes",
     "saveAccountAlert": "Enregistrer l'alerte de compte",
     "selectAGame": "Choisir un jeu",
-    "regionOptional": "Région (facultatif)",
-    "rankOptional": "Rang (facultatif)",
-    "currencyOptional": "Devise (facultatif)",
-    "eGUSD": "p. ex. USD",
-    "maxPriceOptional": "Prix maximal (facultatif)",
-    "needsACurrency": "Nécessite une devise.",
-    "emailMeAboutMatchingAccountAvailabilityI": "Envoyez-moi un e-mail lorsqu'un compte correspondant est disponible. Je peux me désabonner à tout moment.",
     "saved": "Alerte de compte enregistrée. <manage>Gérer vos alertes</manage>",
-    "game": "Jeu"
+    "game": "Jeu",
+    "cancel": "Annuler",
+    "emailMeAboutThisAccount": "Envoyez-moi un e-mail au sujet de ce compte. Je peux me désabonner à tout moment.",
+    "emailMeWhenAnAccountMatches": "Envoyez-moi un e-mail lorsqu’un compte correspond. Je peux me désabonner à tout moment.",
+    "maximumPriceUSD": "Prix maximum (USD)",
+    "upToTwoDecimalPlaces": "Deux décimales au maximum.",
+    "selectAGameError": "Sélectionnez un jeu.",
+    "weEmailYouWhenAMatchingAccount": "Nous vous envoyons un e-mail dès qu’un compte correspondant est mis en vente.",
+    "weEmailYouIfThisAccountComesBack": "Nous vous envoyons un e-mail si ce compte est remis en vente. Les alertes ne le réservent pas et ne bloquent pas son prix.",
+    "weEmailYouUpTo50": "Nous vous envoyons un e-mail dès qu’un compte correspondant à ces filtres est mis en vente. 50 alertes au maximum. Les alertes ne réservent ni les comptes ni les prix."
   },
   "pages": {
     "packageAvailabilityEmails": "E-mails de disponibilité de forfaits",

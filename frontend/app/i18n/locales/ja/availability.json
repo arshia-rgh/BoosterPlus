@@ -1,19 +1,20 @@
 {
   "accounts": {
     "accountAvailabilityAlerts": "アカウントの在庫通知",
-    "getAnEmailWhenAMatchingAccount": "条件に合うアカウントが出品されたらメールでお知らせします。アカウントや価格を確保するものではありません。",
     "followAccountAvailability": "アカウントの在庫を通知",
     "saveAccountAlert": "アカウント通知を保存",
     "selectAGame": "ゲームを選択",
-    "regionOptional": "地域（任意）",
-    "rankOptional": "ランク（任意）",
-    "currencyOptional": "通貨（任意）",
-    "eGUSD": "例：USD",
-    "maxPriceOptional": "上限価格（任意）",
-    "needsACurrency": "通貨の指定が必要です。",
-    "emailMeAboutMatchingAccountAvailabilityI": "条件に合うアカウントが入荷したらメールで通知してください。いつでも配信を停止できます。",
     "saved": "アカウント通知を保存しました。<manage>通知を管理</manage>",
-    "game": "ゲーム"
+    "game": "ゲーム",
+    "cancel": "キャンセル",
+    "emailMeAboutThisAccount": "このアカウントについてメールで通知してください。いつでも配信を停止できます。",
+    "emailMeWhenAnAccountMatches": "条件に合うアカウントがあればメールで通知してください。いつでも配信を停止できます。",
+    "maximumPriceUSD": "上限価格（USD）",
+    "upToTwoDecimalPlaces": "小数点以下2桁まで。",
+    "selectAGameError": "ゲームを選択してください。",
+    "weEmailYouWhenAMatchingAccount": "条件に合うアカウントが出品されたら、メールでお知らせします。",
+    "weEmailYouIfThisAccountComesBack": "このアカウントが再び販売されたら、メールでお知らせします。通知を設定しても、アカウントやその価格は確保されません。",
+    "weEmailYouUpTo50": "この条件に合うアカウントが出品されたら、メールでお知らせします。通知は最大50件です。通知を設定しても、アカウントや価格は確保されません。"
   },
   "pages": {
     "packageAvailabilityEmails": "パッケージの受付再開メール",

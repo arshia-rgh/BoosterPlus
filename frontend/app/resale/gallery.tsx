@@ -29,9 +29,12 @@ export function AccountImage({
   src,
   title,
   onFail,
+  eager = false,
 }: {
   src: string;
   title: string;
+  /** In view when the page opens, so it must not wait for lazy loading. */
+  eager?: boolean | undefined;
   /**
    * Round 7 (R-070): a screenshot that fails is, for the visitor, a listing
    * without one. With `onFail` the owner replaces it (the typographic card,
@@ -62,7 +65,7 @@ export function AccountImage({
       alt={title}
       width={720}
       height={480}
-      loading="lazy"
+      loading={eager ? "eager" : "lazy"}
       onError={fail}
     />
   );
@@ -81,26 +84,19 @@ export function galleryPictures(images: readonly string[], thumbnail = false) {
   return thumbnail && images.length > 1 ? images.slice(1) : [...images];
 }
 
-export default function AccountGallery({
+/** What every account gallery shares: its pictures that load, and the viewer. */
+export function useAccountMedia({
   images,
   title,
   thumbnail = false,
   video,
-  fallback,
 }: {
-  images: string[];
+  images: readonly string[];
   title: string;
   thumbnail?: boolean | undefined;
   video?: GalleryVideo | undefined;
-  /**
-   * Round 7 (R-070): shown when no screenshot loads and there is no video,
-   * so a failed screenshot reads as a listing without one (the typographic
-   * card), never a "P" frame labelled "Reviewed screenshot".
-   */
-  fallback?: ReactNode;
 }) {
   const { t } = useI18n("resale");
-  const [index, setIndex] = useState(0);
   // A screenshot that fails (its picture or its thumbnail) leaves the
   // gallery: no frame, label, thumbnail or viewer item for it.
   const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set());
@@ -114,27 +110,6 @@ export default function AccountGallery({
   const pictures = galleryPictures(images, thumbnail).filter(
     (image) => !failed.has(image),
   );
-  const count = pictures.length + (video ? 1 : 0);
-  if (!count && fallback !== undefined) return <>{fallback}</>;
-  if (!count)
-    return (
-      <div className="account-gallery-empty">
-        <AccountImagePlaceholder
-          message={t("gallery.noScreenshotsProvided", {
-            defaultValue: "No screenshots provided",
-          })}
-        />
-        <p>
-          {t("gallery.useTheAccountDetailsBelowOrAsk", {
-            defaultValue:
-              "Use the account details below, or ask support for more information.",
-          })}
-        </p>
-      </div>
-    );
-  const activeIndex = Math.min(index, count - 1);
-  const src = pictures.at(activeIndex);
-  const duration = video?.duration_ms ? formatDuration(video.duration_ms) : "";
   const items: ViewerItem[] = [
     ...pictures.map((image, i): ViewerItem => ({
       kind: "image",
@@ -160,6 +135,56 @@ export default function AccountGallery({
         ]
       : []),
   ];
+  return { pictures, items, viewer, markFailed };
+}
+
+export default function AccountGallery({
+  images,
+  title,
+  thumbnail = false,
+  video,
+  fallback,
+}: {
+  images: string[];
+  title: string;
+  thumbnail?: boolean | undefined;
+  video?: GalleryVideo | undefined;
+  /**
+   * Round 7 (R-070): shown when no screenshot loads and there is no video,
+   * so a failed screenshot reads as a listing without one (the typographic
+   * card), never a "P" frame labelled "Reviewed screenshot".
+   */
+  fallback?: ReactNode;
+}) {
+  const { t } = useI18n("resale");
+  const [index, setIndex] = useState(0);
+  const { pictures, items, viewer, markFailed } = useAccountMedia({
+    images,
+    title,
+    thumbnail,
+    video,
+  });
+  const count = pictures.length + (video ? 1 : 0);
+  if (!count && fallback !== undefined) return <>{fallback}</>;
+  if (!count)
+    return (
+      <div className="account-gallery-empty">
+        <AccountImagePlaceholder
+          message={t("gallery.noScreenshotsProvided", {
+            defaultValue: "No screenshots provided",
+          })}
+        />
+        <p>
+          {t("gallery.useTheAccountDetailsBelowOrAsk", {
+            defaultValue:
+              "Use the account details below, or ask support for more information.",
+          })}
+        </p>
+      </div>
+    );
+  const activeIndex = Math.min(index, count - 1);
+  const src = pictures.at(activeIndex);
+  const duration = video?.duration_ms ? formatDuration(video.duration_ms) : "";
   return (
     <section
       className="account-gallery"

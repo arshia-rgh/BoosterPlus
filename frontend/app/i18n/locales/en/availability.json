@@ -1,19 +1,20 @@
 {
   "accounts": {
     "accountAvailabilityAlerts": "Account availability alerts",
-    "getAnEmailWhenAMatchingAccount": "Get an email when a matching account is listed. Alerts don’t reserve accounts or prices.",
     "followAccountAvailability": "Follow account availability",
     "saveAccountAlert": "Save account alert",
     "selectAGame": "Select a game",
-    "regionOptional": "Region (optional)",
-    "rankOptional": "Rank (optional)",
-    "currencyOptional": "Currency (optional)",
-    "eGUSD": "e.g. USD",
-    "maxPriceOptional": "Max price (optional)",
-    "needsACurrency": "Needs a currency.",
-    "emailMeAboutMatchingAccountAvailabilityI": "Email me about matching account availability. I can unsubscribe at any time.",
     "saved": "Account alert saved. <manage>Manage your alerts</manage>",
-    "game": "Game"
+    "game": "Game",
+    "cancel": "Cancel",
+    "emailMeAboutThisAccount": "Email me about this account. I can unsubscribe at any time.",
+    "emailMeWhenAnAccountMatches": "Email me when an account matches. I can unsubscribe at any time.",
+    "maximumPriceUSD": "Maximum price (USD)",
+    "upToTwoDecimalPlaces": "Up to two decimal places.",
+    "selectAGameError": "Select a game.",
+    "weEmailYouWhenAMatchingAccount": "We email you when a matching account is listed.",
+    "weEmailYouIfThisAccountComesBack": "We email you if this account comes back for sale. Alerts don’t reserve it or hold its price.",
+    "weEmailYouUpTo50": "We email you when an account matching these filters is listed. Up to 50 alerts. Alerts don’t reserve accounts or prices."
   },
   "pages": {
     "packageAvailabilityEmails": "Package availability emails",

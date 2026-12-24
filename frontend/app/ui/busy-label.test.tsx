@@ -62,7 +62,6 @@ const rebuilt = [
   "resale/agreement-template.tsx",
   "resale/inventory.tsx",
   "resale/listing-preview.tsx",
-  "resale/market.tsx",
   "resale/ownership.tsx",
   "resale/seller-settlement.tsx",
   "resale/wanted-admin.tsx",

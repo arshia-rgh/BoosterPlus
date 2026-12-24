@@ -24,21 +24,8 @@
     color: var(--money);
   }
   /* The fee breakdown is shown, not hidden in a disclosure (§6.8). */
-  .account-price-details {
-    padding-block: var(--space-3);
-    border-block: 1px solid var(--line);
-    color: var(--text-muted);
-    font-size: var(--fs-small);
-  }
   /* Inside the purchase card the card edge and the delivery note's own
      rule already frame the breakdown: no second hairline beside either. */
-  .account-purchase > .account-price-details:first-child {
-    padding-block-start: 0;
-    border-block-start: 0;
-  }
-  .account-price-details:has(+ .account-delivery-note) {
-    border-block-end: 0;
-  }
 }
 
 /* A failed or missing image shows the PLAYORA O at 30% and no visible
@@ -152,9 +139,6 @@
       align-self: start;
     }
   }
-  .account-offer.is-review .account-offer-grid {
-    display: block;
-  }
 
   /* The gallery: the cover in the card aperture, a thumbnail row and the
      viewer (§5.5, §6.9 MediaGallery). */
@@ -228,24 +212,6 @@
     inline-size: auto;
     padding-inline: var(--space-3);
     font-size: var(--fs-small);
-  }
-}
-
-/* Standalone links ("Sell an account →") carry no underline until hover
-   (§6.2). */
-@layer features {
-  .marketplace .market-sell-links a {
-    color: var(--action);
-    font-weight: 500;
-    text-decoration: none;
-  }
-  @media (hover: hover) {
-    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-    .marketplace .market-sell-links a:hover {
-      text-decoration: underline;
-      text-underline-offset: 0.2em;
-    }
-    /* stylelint-enable selector-max-specificity */
   }
 }
 

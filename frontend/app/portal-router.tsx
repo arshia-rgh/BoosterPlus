@@ -231,15 +231,21 @@ export function useLocation() {
   const routing = useContext(RoutingContext);
   return { ...location, pathname: canonicalPath(location.pathname, routing) };
 }
+/** Its path has no language prefix, like `useLocation`, so they compare. */
 export function useNavigation() {
   const navigation = useRouterNavigation();
   const routing = useContext(RoutingContext);
+  const { basename } = useContext(UNSAFE_NavigationContext);
   return navigation.location
     ? {
         ...navigation,
         location: {
           ...navigation.location,
-          pathname: canonicalPath(navigation.location.pathname, routing),
+          pathname: canonicalPath(
+            stripBasename(navigation.location.pathname, basename) ??
+              navigation.location.pathname,
+            routing,
+          ),
         },
       }
     : navigation;

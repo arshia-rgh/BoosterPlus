@@ -5,7 +5,7 @@ import GameCards from "./game-cards";
 import { GameDiscovery } from "./game-discovery";
 import { capabilitiesFor, selectedService } from "./public-discovery";
 import { emptyConfiguration, type Release, type Listing } from "./model";
-import { AccountProduct } from "../resale/market";
+import { AccountProduct } from "../resale/account-product";
 const state = vi.hoisted(
   (): {
     data: unknown;
@@ -172,13 +172,13 @@ it("does not render another game's account or its purchase controls inside a gam
     </MemoryRouter>,
   );
   expect(
-    screen.getByText(/This account is not available for this game/),
+    screen.getByRole("heading", { name: "This option is unavailable" }),
   ).toBeVisible();
   expect(screen.queryByText("Foreign account")).not.toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: /Reserve/ }),
   ).not.toBeInTheDocument();
   expect(
-    screen.getByRole("link", { name: "← Account marketplace" }),
-  ).toHaveAttribute("href", "/games/example/accounts");
+    screen.getByRole("link", { name: "Back to game services" }),
+  ).toHaveAttribute("href", "/games/example");
 });

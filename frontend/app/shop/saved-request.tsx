@@ -64,6 +64,7 @@ export function useSavedRequest({
   user,
   forget,
   startNew,
+  words: own,
 }: {
   /** The form still holds the request and can send exactly it again. */
   held: boolean;
@@ -75,6 +76,8 @@ export function useSavedRequest({
   forget: () => void;
   /** Clears the address and mounts an empty form. */
   startNew: () => void;
+  /** Said in place of the shop's words, for a form without its choices. */
+  words?: { missing: string; signedOut: string };
 }): {
   /** The reference every confirmation from this page reuses, or "". */
   reference: string;
@@ -210,7 +213,9 @@ export function useSavedRequest({
     if (open && state !== "pressed") heading.current?.focus();
     // The card went with the focus in it: the form in its place takes it.
     if (state === "other" && document.activeElement === document.body)
-      document.querySelector<HTMLElement>(".shop-order-form h2")?.focus();
+      document
+        .querySelector<HTMLElement>(".shop-order-form h2, #account-purchase h2")
+        ?.focus();
   }, [open, state]);
   const words =
     state === "saved"
@@ -219,15 +224,17 @@ export function useSavedRequest({
             "Your order keeps its original choices. Open it to see its status.",
         })
       : state === "missing"
-        ? t("savedRequest.notFound", {
+        ? (own?.missing ??
+          t("savedRequest.notFound", {
             defaultValue:
               "We haven’t found a saved order yet. If another tab is still sending it, check again first. Otherwise, choose your options again below.",
-          })
+          }))
         : state === "signedOut"
-          ? t("savedRequest.signedOut", {
+          ? (own?.signedOut ??
+            t("savedRequest.signedOut", {
               defaultValue:
                 "Sign in to recover a saved order. Delivery details and your acceptance were not saved.",
-            })
+            }))
           : t("orders:requestRecovery.checkingWhetherYourRequestWasSaved", {
               defaultValue: "Checking whether your request was saved…",
             });

@@ -98,7 +98,12 @@
     "messagePlaceholder": "Tell us more",
     "messageNotConfirmed": "Your conversation is open, but we couldn’t confirm your message was sent. Retry to check; it won’t be sent twice.",
     "openWithoutMessage": "Open conversation",
-    "retrySend": "Retry sending"
+    "retrySend": "Retry sending",
+    "yourQuestion": "Your question",
+    "questionPlaceholder": "What would you like to know?",
+    "sendQuestion": "Send question",
+    "writeYourQuestion": "Write your question.",
+    "questionNotConfirmed": "We couldn’t confirm whether your question was sent. Check Messages before you send it again."
   },
   "composer": {
     "messageAudience": "Message audience",

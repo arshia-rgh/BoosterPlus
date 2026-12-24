@@ -44,8 +44,7 @@
       .account-offer-info,
       .account-offer-gallery,
       .account-conditions,
-      .package-contents,
-      .account-request
+      .package-contents
     )
     :is(h2, h3) {
     font-size: var(--fs-h3);
@@ -73,10 +72,8 @@
       .rank-card-name,
       .disclosure-summary,
       .price-label-long,
-      .market-result-count,
       .payment-policy,
       .account-rights-note,
-      .account-purchase-note,
       .configuration-price-note,
       .selection-guidance,
       .selection-progress,

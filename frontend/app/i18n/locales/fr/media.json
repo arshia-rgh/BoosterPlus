@@ -96,7 +96,8 @@
     "position": "{{current}} sur {{total}}",
     "videoPosition": "Vidéo, {{position}}",
     "picturePosition": "Image {{position}}",
-    "pictureNumber": "Image {{number}}"
+    "pictureNumber": "Image {{number}}",
+    "videoStep": "Vidéo · {{position}}"
   },
   "copy": {
     "chooseImage": "Choisir une image",

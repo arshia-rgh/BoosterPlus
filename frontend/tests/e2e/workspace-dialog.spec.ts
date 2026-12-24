@@ -97,3 +97,28 @@ for (const kind of ["delivery", "settings"]) {
     ).toBeEnabled();
   });
 }
+
+test("a second Escape can't close a form that asks before it closes", async ({
+  page,
+}) => {
+  await page.goto(origin);
+  await page.getByRole("link", { name: "Open settings workspace" }).click();
+  await page.getByRole("button", { name: "Open review" }).click();
+  const note = page.getByLabel("Decision note");
+  await note.fill("Keep this unsent decision.");
+  const dialog = page.getByRole("dialog", { name: "Private settings" });
+  for (let press = 0; press < 3; press++) {
+    await page.keyboard.press("Escape");
+    // Long enough for a close by the browser to land.
+    await page.waitForTimeout(150);
+    await expect(dialog).toBeVisible();
+    await expect(
+      dialog.getByRole("heading", { name: "Discard this draft?" }),
+    ).toBeFocused();
+  }
+  await dialog.getByRole("button", { name: "Return to form" }).click();
+  await expect(note).toHaveValue("Keep this unsent decision.");
+  await page.keyboard.press("Escape");
+  await dialog.getByRole("button", { name: "Discard draft" }).click();
+  await expect(dialog).toHaveCount(0);
+});

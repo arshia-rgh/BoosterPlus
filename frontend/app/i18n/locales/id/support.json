@@ -98,7 +98,12 @@
     "messagePlaceholder": "Ceritakan lebih lanjut",
     "messageNotConfirmed": "Percakapan Anda sudah dibuka, tetapi kami tidak dapat memastikan pesan Anda terkirim. Coba lagi untuk memeriksa; pesan tidak akan terkirim dua kali.",
     "openWithoutMessage": "Buka percakapan",
-    "retrySend": "Coba kirim lagi"
+    "retrySend": "Coba kirim lagi",
+    "yourQuestion": "Pertanyaan Anda",
+    "questionPlaceholder": "Apa yang ingin Anda ketahui?",
+    "sendQuestion": "Kirim pertanyaan",
+    "writeYourQuestion": "Tulis pertanyaan Anda.",
+    "questionNotConfirmed": "Kami tidak dapat memastikan apakah pertanyaan Anda terkirim. Periksa Pesan sebelum mengirimnya lagi."
   },
   "composer": {
     "messageAudience": "Penerima pesan",

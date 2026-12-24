@@ -119,9 +119,11 @@ export function Dialog({
   const titleId = useId();
   const opener = useRef<Element | null>(null);
   const resume = useRef<HTMLElement | null>(null);
-  const options = useRef({ initialFocus, returnFocus, fallbackFocus });
+  const focused = useRef<Element | null>(null);
+  const shown = open && !suspended;
+  const options = useRef({ initialFocus, returnFocus, fallbackFocus, shown });
   useLayoutEffect(() => {
-    options.current = { initialFocus, returnFocus, fallbackFocus };
+    options.current = { initialFocus, returnFocus, fallbackFocus, shown };
   });
   useEffect(() => {
     const element = dialog.current;
@@ -156,6 +158,24 @@ export function Dialog({
       else if (fallback?.current?.isConnected) fallback.current.focus();
     };
   }, [open, suspended, dialog]);
+  /**
+   * Browsers let a page refuse Escape once; the next one in a row closes the
+   * dialog whatever the page says. If its owner still has it open, it comes
+   * back before the next frame, with the focus where it was.
+   */
+  const comeBack = (element: HTMLDialogElement) => {
+    const closed = new MutationObserver(() => {
+      closed.disconnect();
+      if (!options.current.shown || !element.isConnected || element.open)
+        return;
+      // showModal() moves the focus itself.
+      const target = focused.current;
+      element.showModal();
+      if (canReceiveFocus(target)) target.focus();
+      else focusInitial(element, options.current.initialFocus);
+    });
+    closed.observe(element, { attributeFilter: ["open"] });
+  };
   const labelled =
     title !== undefined &&
     props["aria-label"] === undefined &&
@@ -167,13 +187,25 @@ export function Dialog({
       data-size={size}
       data-money-dialog={money || undefined}
       aria-labelledby={labelled ? titleId : props["aria-labelledby"]}
+      onFocus={(event) => {
+        props.onFocus?.(event);
+        focused.current = event.target;
+      }}
       onCancel={(event) => {
         if (!onCancel) return;
         event.preventDefault();
         onCancel();
+        const element = event.currentTarget;
+        // A file field inside sends its own cancel, which closes nothing.
+        if (!event.cancelable && event.target === element && element.open)
+          comeBack(element);
+      }}
+      onClose={(event) => {
+        // It came back: for its owner it never closed.
+        if (!event.currentTarget.open) props.onClose?.(event);
       }}
     >
-      <DialogOpen value={open && !suspended}>
+      <DialogOpen value={shown}>
         {title !== undefined && (
           <>
             <header className="dialog-header">

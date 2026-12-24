@@ -1,3 +1,4 @@
+import { BackToServices, MissingContent } from "./missing-content";
 import { useI18n } from "../i18n/provider";
 import type { TFunction } from "i18next";
 import type { ResourceSeed } from "../orders/resource";
@@ -214,8 +215,10 @@ export function GameShell({
               </GameDiscovery>
             )}
           </div>
-          {/* The canvas Shop board ends with the game's FAQ (card #561). */}
-          {section === "shop" && <GameFaq release={release} />}
+          {/* The Shop and GameAccounts boards end with the game's FAQ. */}
+          {(section === "shop" || section === "accounts") && (
+            <GameFaq release={release} />
+          )}
         </>
       )}
     </main>
@@ -251,7 +254,8 @@ export function GameContentError() {
   const Title = pack || service || id ? "h1" : "h2";
   const retry = useRevalidator();
   const requestFocus = useContext(RetryFocus);
-  const missing = isRouteErrorResponse(error) && error.status === 404;
+  if (isRouteErrorResponse(error) && error.status === 404)
+    return <MissingContent slug={slug} title={Title} />;
   return (
     <section
       className="wrap game-content-error"
@@ -259,51 +263,32 @@ export function GameContentError() {
     >
       <meta name="robots" content="noindex,nofollow" />
       <Title id="game-content-error-title">
-        {missing
-          ? t("gameShell.thisOptionIsUnavailable", {
-              defaultValue: "This option is unavailable",
-            })
-          : t("gameShell.thisSectionCouldNotLoad", {
-              defaultValue: "This section didn’t load",
-            })}
+        {t("gameShell.thisSectionCouldNotLoad", {
+          defaultValue: "This section didn’t load",
+        })}
       </Title>
       <p>
-        {missing
-          ? t("gameShell.itMayHaveBeenChangedOrRemoved", {
-              defaultValue:
-                "It may have changed or been removed. This game’s other services are still available.",
-            })
-          : t("gameShell.pleaseTryAgainNoOrderOrPayment", {
-              defaultValue:
-                "Try again. Opening this page did not create an order or payment.",
-            })}
-      </p>
-      {!missing && (
-        <Button
-          className="button"
-          onClick={() => {
-            requestFocus();
-            void retry.revalidate();
-          }}
-          busy={retry.state === "loading"}
-          busyLabel={t("gameShell.loadingSection", {
-            defaultValue: "Loading section…",
-          })}
-        >
-          {t("gameShell.retryThisSection", {
-            defaultValue: "Retry this section",
-          })}
-        </Button>
-      )}
-      <Link
-        preventScrollReset
-        className="button"
-        to={`/games/${encodeURIComponent(slug ?? "")}`}
-      >
-        {t("gameShell.backToGameServices", {
-          defaultValue: "Back to game services",
+        {t("gameShell.pleaseTryAgainNoOrderOrPayment", {
+          defaultValue:
+            "Try again. Opening this page did not create an order or payment.",
         })}
-      </Link>
+      </p>
+      <Button
+        className="button"
+        onClick={() => {
+          requestFocus();
+          void retry.revalidate();
+        }}
+        busy={retry.state === "loading"}
+        busyLabel={t("gameShell.loadingSection", {
+          defaultValue: "Loading section…",
+        })}
+      >
+        {t("gameShell.retryThisSection", {
+          defaultValue: "Retry this section",
+        })}
+      </Button>
+      <BackToServices slug={slug} />
     </section>
   );
 }

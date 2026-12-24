@@ -96,7 +96,8 @@
     "position": "{{current}} из {{total}}",
     "videoPosition": "Видео, {{position}}",
     "picturePosition": "Изображение {{position}}",
-    "pictureNumber": "Изображение {{number}}"
+    "pictureNumber": "Изображение {{number}}",
+    "videoStep": "Видео · {{position}}"
   },
   "copy": {
     "chooseImage": "Выбрать изображение",

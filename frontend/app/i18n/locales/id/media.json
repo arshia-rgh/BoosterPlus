@@ -96,7 +96,8 @@
     "position": "{{current}} dari {{total}}",
     "videoPosition": "Video, {{position}}",
     "picturePosition": "Gambar {{position}}",
-    "pictureNumber": "Gambar {{number}}"
+    "pictureNumber": "Gambar {{number}}",
+    "videoStep": "Video · {{position}}"
   },
   "copy": {
     "chooseImage": "Pilih gambar",

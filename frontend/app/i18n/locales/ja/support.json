@@ -98,7 +98,12 @@
     "messagePlaceholder": "詳しく教えてください",
     "messageNotConfirmed": "会話は開始されましたが、メッセージの送信を確認できませんでした。再試行して確認してください。二重に送信されることはありません。",
     "openWithoutMessage": "会話を開く",
-    "retrySend": "送信を再試行"
+    "retrySend": "送信を再試行",
+    "yourQuestion": "ご質問",
+    "questionPlaceholder": "知りたいことを入力してください",
+    "sendQuestion": "質問を送る",
+    "writeYourQuestion": "質問を入力してください。",
+    "questionNotConfirmed": "質問が送信されたかどうかを確認できませんでした。もう一度送信する前にメッセージを確認してください。"
   },
   "composer": {
     "messageAudience": "メッセージの公開範囲",

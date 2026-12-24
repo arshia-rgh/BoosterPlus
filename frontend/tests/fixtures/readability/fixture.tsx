@@ -16,7 +16,7 @@ import {
 import { configurationSchema, type Release } from "../../../app/catalog/model";
 import { capabilitiesFor } from "../../../app/catalog/public-discovery";
 import { z } from "../../../app/validation";
-import { AccountProduct } from "../../../app/resale/market";
+import { AccountProduct } from "../../../app/resale/account-product";
 import { publicListingSchema } from "../../../app/resale/model";
 import { DirectoryFilters } from "../../../app/admin/directory-filters";
 import NewSupport from "../../../app/support/new";
@@ -264,7 +264,7 @@ function Forms() {
           change={() => {}}
         />
       </Form>
-      <AccountAlerts slug="mobile-legends" />
+      <AccountAlerts slug="mobile-legends" cancel={null} saved={() => {}} />
       <Privacy />
       <section className="catalog-section">
         <h2>Account filters</h2>
@@ -272,7 +272,6 @@ function Forms() {
           params={new URLSearchParams()}
           gameSlug="mobile-legends"
           apply={() => {}}
-          clear={() => {}}
         />
       </section>
       <section className="catalog-section">

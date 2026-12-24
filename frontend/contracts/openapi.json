@@ -23644,6 +23644,45 @@
         }
       }
     },
+    "/api/v1/accounts/filters": {
+      "get": {
+        "operationId": "getResaleMarketFilters",
+        "summary": "Regions and ranks of published accounts in available games",
+        "security": [],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validated account commerce projection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountMarketFilters"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authorization, stale revision, inventory or financial evidence rejection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResaleProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/accounts/games": {
       "get": {
         "operationId": "getResaleMarketGames",
@@ -42931,6 +42970,24 @@
           },
           "order_version": {
             "type": "integer"
+          }
+        }
+      },
+      "AccountMarketFilters": {
+        "type": "object",
+        "required": ["regions", "ranks"],
+        "properties": {
+          "regions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ranks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

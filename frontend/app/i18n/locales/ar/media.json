@@ -96,7 +96,8 @@
     "position": "{{current}} من {{total}}",
     "videoPosition": "فيديو، {{position}}",
     "picturePosition": "الصورة {{position}}",
-    "pictureNumber": "الصورة {{number}}"
+    "pictureNumber": "الصورة {{number}}",
+    "videoStep": "فيديو · {{position}}"
   },
   "copy": {
     "chooseImage": "اختيار صورة",

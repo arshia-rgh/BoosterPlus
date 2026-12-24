@@ -214,7 +214,8 @@
     "originalPrice": "Harga awal",
     "remaining": "Tersisa {{amount}}",
     "serviceHighlights": "Sorotan {{service}}",
-    "updatingPrice": "Memperbarui harga…"
+    "updatingPrice": "Memperbarui harga…",
+    "accountHighlights": "Akun pilihan"
   },
   "gameShell": {
     "backToGameServices": "Kembali ke layanan game",
@@ -486,7 +487,10 @@
     "currentlyUnavailable": "Saat ini tidak tersedia",
     "tapSaveOnAnyOffer": "Ketuk Simpan pada penawaran mana pun untuk menyimpannya di sini.",
     "savedItemPages": "Halaman item tersimpan",
-    "weCouldnTRemoveThatItem": "Kami tidak dapat menghapus item tersebut."
+    "weCouldnTRemoveThatItem": "Kami tidak dapat menghapus item tersebut.",
+    "saveThisAccount": "Simpan akun ini: {{title}}",
+    "save": "Simpan",
+    "saved": "Tersimpan"
   },
   "serviceRows": {
     "line": {

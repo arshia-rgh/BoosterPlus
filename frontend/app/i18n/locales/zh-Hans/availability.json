@@ -1,19 +1,20 @@
 {
   "accounts": {
     "accountAvailabilityAlerts": "账号上架通知",
-    "getAnEmailWhenAMatchingAccount": "匹配的账号上架时接收邮件。通知不预留账号或锁定价格。",
     "followAccountAvailability": "关注账号上架",
     "saveAccountAlert": "保存账号通知",
     "selectAGame": "选择游戏",
-    "regionOptional": "地区（选填）",
-    "rankOptional": "段位（选填）",
-    "currencyOptional": "货币（选填）",
-    "eGUSD": "例如 USD",
-    "maxPriceOptional": "最高价格（选填）",
-    "needsACurrency": "需要填写货币。",
-    "emailMeAboutMatchingAccountAvailabilityI": "匹配账号可用时请通过邮件通知我。我可随时取消订阅。",
     "saved": "账号通知已保存。<manage>管理您的通知</manage>",
-    "game": "游戏"
+    "game": "游戏",
+    "cancel": "取消",
+    "emailMeAboutThisAccount": "请就此账号向我发送邮件。我可以随时退订。",
+    "emailMeWhenAnAccountMatches": "有匹配账号时向我发送邮件。我可以随时退订。",
+    "maximumPriceUSD": "最高价格（USD）",
+    "upToTwoDecimalPlaces": "最多两位小数。",
+    "selectAGameError": "请选择游戏。",
+    "weEmailYouWhenAMatchingAccount": "有匹配账号上架时，我们会向您发送邮件。",
+    "weEmailYouIfThisAccountComesBack": "如果此账号重新开售，我们会向您发送邮件。通知不会为您预留账号，也不会锁定价格。",
+    "weEmailYouUpTo50": "有符合这些筛选条件的账号上架时，我们会向您发送邮件。最多 50 条通知。通知不会预留账号，也不会锁定价格。"
   },
   "pages": {
     "packageAvailabilityEmails": "套餐名额提醒邮件",

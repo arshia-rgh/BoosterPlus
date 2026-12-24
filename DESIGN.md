@@ -166,7 +166,7 @@ Version 2 credited Linear, Spotify, Wise, Stripe and Cohere for its principles (
 |---|---|---|---|
 | `--font-sans` | **Playora Sans**: a Latin subset of Mona Sans variable (SIL OFL 1.1), renamed because subsetting modifies a font with the Reserved Font Name "Mona" | `wght` 400–600, `wdth` 100–118; `tnum` kept | Everything: display, headings, body, UI, money, plate numerals |
 | `--font-mono` | **Geist Mono** (SIL OFL 1.1) | The site's hex-digit subset first, then the full printable-ASCII file when a value needs other characters | Identifiers only: order refs, game IDs, wallet addresses, hashes, OTP digits, recovery codes |
-| Fallback | `"Playora Sans Fallback"` (metric-adjusted Arial/Helvetica), then `ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` | — | Limits layout shift while the face loads |
+| Fallback | `"Playora Sans Fallback"` (metric-adjusted Arial, Helvetica or Roboto, with a wider size for headings), then `ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` | — | Limits layout shift while the face loads |
 
 Both families are self-hosted with their licence files (the CSP has no font CDN), `font-display: swap`. The `@font-face` rules live in `ui/tokens.css`.
 

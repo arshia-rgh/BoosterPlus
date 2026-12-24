@@ -431,7 +431,7 @@
     /* stylelint-enable selector-max-specificity */
     /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
     .chat-form-dialog.purchase-review.form-dialog-sticky > .form-dialog-foot {
-      position: sticky;
+      position: var(--review-foot, sticky);
       inset-block-end: 0;
       z-index: var(--z-raised);
       max-block-size: none;

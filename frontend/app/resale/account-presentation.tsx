@@ -272,20 +272,6 @@ export function AccountDescription({
   accepted?: boolean;
 }) {
   const { t } = useI18n("resale");
-  const CollectionLevel = Heading === "h2" ? 3 : 4;
-  const attributes = listing.product.attributes.filter(
-    (a) => !supersededCount(listing.product, a.label, accepted),
-  );
-  const collection = listing.product.skin_collection;
-  // A total with no groups names nothing, so there is nothing to disclose.
-  const showCollection =
-    !!collection &&
-    (collection.groups.length > 0 || !listing.product.skin_count);
-  // An older accepted record keeps the plain heading its buyer saw.
-  const listedNote =
-    accepted && listing.product.skin_count === undefined
-      ? undefined
-      : listedSkinsNote(listing.product, t);
   return (
     <section
       className="account-description"
@@ -309,13 +295,49 @@ export function AccountDescription({
         </div>
       )}
       <p className="payment-policy">{listing.product.description}</p>
+      <AccountCollection
+        listing={listing}
+        level={Heading === "h2" ? 3 : 4}
+        accepted={accepted}
+      />
+    </section>
+  );
+}
+
+/** The skins by category and the seller's other facts. */
+export function AccountCollection({
+  listing,
+  level,
+  accepted = false,
+}: {
+  listing: PublicListing;
+  /** The heading level of the collection inside its section. */
+  level: 3 | 4;
+  accepted?: boolean;
+}) {
+  const { t } = useI18n("resale");
+  const attributes = listing.product.attributes.filter(
+    (a) => !supersededCount(listing.product, a.label, accepted),
+  );
+  const collection = listing.product.skin_collection;
+  // A total with no groups names nothing, so there is nothing to disclose.
+  const showCollection =
+    !!collection &&
+    (collection.groups.length > 0 || !listing.product.skin_count);
+  // An older accepted record keeps the plain heading its buyer saw.
+  const listedNote =
+    accepted && listing.product.skin_count === undefined
+      ? undefined
+      : listedSkinsNote(listing.product, t);
+  return (
+    <>
       {showCollection && (
         // Not a named landmark: the Disclosure's own region carries the
         // "Skin collection" name, and two would collide (axe landmark-unique).
         <section className="account-skin-collection">
           <Disclosure
             key={listing.release_id}
-            headingLevel={CollectionLevel}
+            headingLevel={level}
             summary={
               <>
                 {t("accountPresentation.skinCollection", {
@@ -369,7 +391,7 @@ export function AccountDescription({
           ))}
         </dl>
       )}
-    </section>
+    </>
   );
 }
 
@@ -401,8 +423,7 @@ export function AccountDeliveryFacts({ listing }: { listing: PublicListing }) {
         </dt>
         <dd>
           {t("accountPresentation.hoursAfterYouAcknowledgeDelivery", {
-            defaultValue:
-              "{{disputeHours}} hours after you acknowledge delivery",
+            defaultValue: "{{disputeHours}} hours after you confirm delivery",
             disputeHours: p.dispute_hours,
           })}
         </dd>
@@ -471,12 +492,6 @@ export function AccountAgreementText({ listing }: { listing: PublicListing }) {
   const p = listing.product;
   return (
     <>
-      <p>
-        {t("accountPresentation.theInspectionPeriodDoesNotEndYour", {
-          defaultValue:
-            "The inspection period does not end your protected refund or support rights.",
-        })}
-      </p>
       <h3>
         {t("accountPresentation.saleAgreement", {
           defaultValue: "Sale agreement",
@@ -503,6 +518,12 @@ export function AccountAgreementText({ listing }: { listing: PublicListing }) {
       </p>
       <p className="payment-policy">
         <AccountTerm value={p.acknowledgement_terms} original />
+      </p>
+      <p>
+        {t("accountPresentation.theInspectionPeriodDoesNotEndYour", {
+          defaultValue:
+            "The inspection period does not end your protected refund or support rights.",
+        })}
       </p>
     </>
   );
@@ -547,7 +568,7 @@ export function AccountTitle({ listing }: { listing: PublicListing }) {
 }
 
 /**
- * One detail layout for the public listing, staff preview and accepted record
+ * One detail layout for the staff preview and the accepted record
  * (04 §7.2, DESIGN §7.4 product detail): one gallery in the media column
  * (cover in an aperture, thumbnail row, viewer) and a sticky panel with the
  * h1, the labelled facts and the purchase. The card-only thumbnail stays on
@@ -556,31 +577,20 @@ export function AccountTitle({ listing }: { listing: PublicListing }) {
 export function ProductTerms({
   listing,
   gallery,
-  purchase,
-  help,
-  review = false,
   accepted = false,
 }: {
   listing: PublicListing;
   /** The card's thumbnail; shown on the card only (kept for callers). */
   thumbnail?: string;
   gallery?: ReactNode;
-  purchase?: ReactNode;
-  help?: ReactNode;
-  review?: boolean;
   /** A buyer's accepted record keeps the facts shown when they agreed. */
   accepted?: boolean;
 }) {
   const { t } = useI18n("resale");
-  const Title = purchase ? "h1" : "h3";
-  const SectionTitle = purchase ? "h2" : "h3";
   return (
-    <section
-      className={`account-detail-record account-offer${review ? " is-review" : ""}`}
-    >
+    <section className="account-detail-record account-offer">
       <div className="account-offer-grid">
         <div
-          hidden={review}
           className="account-offer-gallery"
           role="region"
           aria-label={t("accountPresentation.accountGallery", {
@@ -613,46 +623,31 @@ export function ProductTerms({
             ))}
         </div>
         <div className="account-detail-summary">
-          <header hidden={review} className="account-detail-title">
+          <header className="account-detail-title">
             <p className="account-section-label">
               {t("accountPresentation.account", {
                 defaultValue: "{{game}} account",
                 game: listing.game,
               })}
             </p>
-            <Title>{joinSeparators(listing.product.title)}</Title>
+            <h3>{joinSeparators(listing.product.title)}</h3>
           </header>
-          <div hidden={review} className="account-profile">
+          <div className="account-profile">
             <AccountFacts listing={listing} accepted={accepted} />
           </div>
-          {purchase ?? (
-            <div className="account-purchase">
-              <AccountPrice listing={listing} />
-              {listing.product.commission && (
-                <BuyerBreakdown
-                  price={listing.product.commission}
-                  listing={listing}
-                />
-              )}
-            </div>
-          )}
-          {help && (
-            <div hidden={review} className="account-detail-help">
-              {help}
-            </div>
-          )}
+          <div className="account-purchase">
+            <AccountPrice listing={listing} />
+            {listing.product.commission && (
+              <BuyerBreakdown
+                price={listing.product.commission}
+                listing={listing}
+              />
+            )}
+          </div>
         </div>
-        <div hidden={review} className="account-offer-info">
-          <AccountDescription
-            listing={listing}
-            heading={SectionTitle}
-            accepted={accepted}
-          />
-          <AccountConditions
-            listing={listing}
-            heading={SectionTitle}
-            accepted={accepted}
-          />
+        <div className="account-offer-info">
+          <AccountDescription listing={listing} accepted={accepted} />
+          <AccountConditions listing={listing} accepted={accepted} />
         </div>
       </div>
     </section>

@@ -27,7 +27,7 @@ const statusLabels = new Map([
   ["delivered", "Delivered"],
   ["acknowledged", "Acknowledged"],
 ]);
-/** The state inside a sentence: "This account is reserved". */
+/** An account’s state; its status pill gives it the capital. */
 export function resaleState(value: string, t?: Translator) {
   const label = states.get(value);
   const key = label ? value : "unknown";

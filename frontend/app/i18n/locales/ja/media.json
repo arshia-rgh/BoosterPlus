@@ -96,7 +96,8 @@
     "position": "{{total}}件中{{current}}件目",
     "videoPosition": "動画、{{position}}",
     "picturePosition": "画像 {{position}}",
-    "pictureNumber": "画像{{number}}"
+    "pictureNumber": "画像{{number}}",
+    "videoStep": "動画 · {{position}}"
   },
   "copy": {
     "chooseImage": "画像を選択",
