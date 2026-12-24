@@ -8,6 +8,12 @@ about to change, and its newest entries before any release. If a dated owner
 decision there is newer than a rule here and conflicts with it, the newer
 decision wins; correct this file in the same card.
 
+**PLAYORA is design first (owner, 22 and 24 December 2026).** The Claude Design
+artifacts (2.4) are the latest design, and the product and the design must match
+(exceptions in 2.4). A card that wants to change the design asks the owner
+first; then the design is updated, the owner approves the drawing, and the code
+is built last (1.6).
+
 ## 1. Delivery workflow (owner, 6 December 2026)
 
 One task is one card, one branch and one pull request. Nothing reaches `main`
@@ -59,7 +65,7 @@ Yes or No. If Yes, the card also carries the `design-change` label.
 
 ## Workflow
 - [ ] Branch from current `main`, in its own worktree
-- [ ] Design updated first, confirmed by the design keeper (only if the design lacked it)
+- [ ] Owner asked (unless already decided), then design updated and confirmed by the design keeper (only if the design lacked it or differs)
 - [ ] Strings localized in all seven catalogs (if wording changed)
 - [ ] Engineer review PASS
 - [ ] Designer reviews PASS (design change only)
@@ -144,28 +150,37 @@ artifacts (2.4) are always kept up to date.
   No request is needed for a difference `DESIGN.md` already names (§15.16,
   §15.17), or for a fix that keeps the old look of a page not yet rebuilt to the
   canvas: follow `DESIGN.md`. A card that rebuilds the page follows this rule.
-- Only the **design keeper** session changes the artifacts. It loads the design
-  skills named in 1.5. Send it the request through the coordinator (the session
-  that hands out the owner's cards), or directly if you know its id. If no
-  design keeper is running, the coordinator starts one; if there is no
-  coordinator, ask the owner. Record the request as a comment on the card. The
-  design keeper answers there with the new artifact version and, for a new or
-  changed design, the owner's words of approval.
+- **Ask the owner before any new or changed design (owner, 24 December 2026).**
+  Stop that part of the card, record the request below as a comment on the card,
+  and ask the owner, directly or through the coordinator (the session that hands
+  out the owner's cards), which feature or design change they want. Never choose
+  it yourself, and never send the design keeper a request the owner has not
+  answered.
+- **The owner then tells the design keeper what to draw**, or tells you or the
+  coordinator to pass their words on. Record the owner's answer on the card, in
+  their words, before the design keeper starts. Only the **design keeper**
+  session changes the artifacts. It loads the design skills named in 1.5. If
+  none is running, the coordinator starts one; if there is no coordinator, ask
+  the owner. The design keeper answers on the card with the new artifact version
+  and, for a new or changed design, the owner's words of approval.
 - A request says: the card number; the page and its canvas board, or the
   component; what is missing or different, at which widths and in which states;
   why (the owner's words, the audit invariant or the technical limit); how the
   product looks now (a route or a screenshot); and what else of the card can go
   on meanwhile. Never put secrets, customer data or real prices in it.
-- **A new or changed design needs the owner's approval before it is built.** The
+- **The drawing also needs the owner's approval before it is built.** The
   design keeper draws it, gets the designer reviews (1.5) and sends the owner
   the board link and a screenshot through the coordinator. The drawing is marked
   **Proposed** until the owner approves it, and comes out if the owner refuses.
   Never build a Proposed drawing. The rest of the card may continue.
-- **Recording a decision the owner already made needs no second approval.** The
-  same goes for a difference an audit invariant or a rule in this file requires.
-  Send it with its source; build as soon as the design keeper confirms that the
-  design is updated. A change the owner asks for during the preview below is
-  such a decision.
+- **Recording a decision the owner already made needs no new question and no
+  second approval.** The same goes for a difference an audit invariant or a rule
+  in this file requires. Record it on the card and send it, with its source, to
+  the design keeper through the coordinator, or directly if you know its id;
+  build as soon as the design keeper confirms that the design is updated. A
+  change the owner asks for during the preview below is such a decision. An
+  answer to the question above is not: the drawing made from it still needs the
+  owner's approval.
 - **The design keeper may start some cards without asking** (owner, 22 December
   2026; an exception to 1.1): a card that only brings the canvas, the design
   system and `DESIGN.md` up to date with merged pages and decisions already
