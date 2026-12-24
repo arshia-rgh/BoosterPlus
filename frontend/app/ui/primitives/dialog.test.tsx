@@ -289,6 +289,48 @@ it("closes on the first Escape when it asks nothing", async () => {
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
+it("hears nothing when a file picker inside is dismissed", () => {
+  const onCancel = vi.fn();
+  render(<Asks onClose={() => undefined} onCancel={onCancel} />);
+  // A file field's own cancel bubbles to the dialog.
+  fireEvent(
+    screen.getByLabelText("Note"),
+    new Event("cancel", { bubbles: true }),
+  );
+  expect(onCancel).not.toHaveBeenCalled();
+  fireEvent(
+    screen.getByRole("dialog"),
+    new Event("cancel", { cancelable: true }),
+  );
+  expect(onCancel).toHaveBeenCalledTimes(1);
+});
+
+it("hears nothing when a dialog inside is cancelled or closed", async () => {
+  const outer = { onCancel: vi.fn(), onClose: vi.fn() };
+  const inner = { onCancel: vi.fn(), onClose: vi.fn() };
+  render(
+    <Dialog title="Outer" {...outer}>
+      <Dialog title="Inner" {...inner}>
+        Text
+      </Dialog>
+    </Dialog>,
+  );
+  const dialog = screen.getByRole<HTMLDialogElement>("dialog", {
+    name: "Inner",
+  });
+  fireEvent(dialog, new Event("cancel", { cancelable: true }));
+  expect(inner.onCancel).toHaveBeenCalledTimes(1);
+  expect(outer.onCancel).not.toHaveBeenCalled();
+  // Both close together: each owner hears its own, once.
+  await act(async () => {
+    screen.getByRole<HTMLDialogElement>("dialog", { name: "Outer" }).close();
+    dialog.close();
+    await Promise.resolve();
+  });
+  expect(inner.onClose).toHaveBeenCalledTimes(1);
+  expect(outer.onClose).toHaveBeenCalledTimes(1);
+});
+
 it("lets the page close it after a file picker inside was dismissed", async () => {
   const onClose = vi.fn();
   render(<Asks onClose={onClose} onCancel={() => undefined} />);
