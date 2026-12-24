@@ -18,7 +18,7 @@ it("formats the historical bootstrap display without changing its configured agr
   vi.stubEnv("ACCOUNT_TERMS_TEXT", published);
   vi.stubEnv("TERMS_VERSION", "playora-2026-10-05-v1");
   vi.stubEnv("APP_ENV", "production");
-  const data = await loadTerms("playora-2026-10-05-v1");
+  const data = await loadTerms(undefined, "playora-2026-10-05-v1");
   expect(normalize(data.text)).toBe(published);
   expect(data.text).toContain("\n\n1. PLAYORA");
   expect(data.version).toBe("playora-2026-10-05-v1");

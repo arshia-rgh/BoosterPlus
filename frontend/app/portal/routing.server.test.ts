@@ -11,7 +11,7 @@ it("keeps local path-mode rendering without synthetic host selection", () => {
   vi.stubEnv("ADMIN_PUBLIC_ORIGIN", "");
   vi.stubEnv("BOOSTER_PUBLIC_ORIGIN", "");
   expect(routingContext(new Request("http://localhost/admin"))).toBeNull();
-  expect(publicAPIHeaders()).toEqual({});
+  expect(publicAPIHeaders(undefined)).toEqual({});
 });
 it("serializes only public routing context, never proxy credentials", () => {
   split();
@@ -29,9 +29,23 @@ it("serializes only public routing context, never proxy credentials", () => {
     },
   });
   expect(JSON.stringify(context)).not.toContain("x".repeat(40));
-  expect(publicAPIHeaders()).toEqual({
+  const authority = {
     "X-Booster-Proxy-Key": "x".repeat(40),
     "X-Playora-Request-Origin": "https://playora.example",
+  };
+  expect(publicAPIHeaders(undefined)).toEqual(authority);
+  // Only the header that the Node entrypoint overwrites names the visitor (#317).
+  const visit = (headers: HeadersInit) =>
+    publicAPIHeaders(new Request("https://playora.example/", { headers }));
+  expect(
+    visit({
+      "X-Booster-Client-Ip": "203.0.113.5",
+      "X-Forwarded-For": "203.0.113.6",
+    }),
+  ).toEqual(authority);
+  expect(visit({ "X-Playora-Frontend-Client-Ip": "198.51.100.7" })).toEqual({
+    ...authority,
+    "X-Booster-Client-Ip": "198.51.100.7",
   });
 });
 it("fails closed when split SSR lacks trusted role context or API authority", () => {
@@ -40,7 +54,7 @@ it("fails closed when split SSR lacks trusted role context or API authority", ()
     routingContext(new Request("https://admin.playora.example/")),
   ).toThrow("routing context");
   vi.stubEnv("PROXY_SHARED_KEY", "");
-  expect(publicAPIHeaders).toThrow("API authority");
+  expect(() => publicAPIHeaders(undefined)).toThrow("API authority");
 });
 
 it("carries only the saved language out of the host cookie", () => {
@@ -55,4 +69,30 @@ it("carries only the saved language out of the host cookie", () => {
   );
   expect(ctx?.savedLocale).toBe("ar");
   expect(JSON.stringify(ctx)).not.toContain("private_session");
+});
+
+it("sends the page's own request with every API read on the server (#317)", async () => {
+  const { globSync, readFileSync } = await import("node:fs");
+  const readers: string[] = [];
+  for (const file of globSync(
+    "{app,admin-app,booster-app}/**/*.server.{ts,tsx}",
+  )) {
+    const code = readFileSync(file, "utf8");
+    const reads = code.match(/\bfetch\(/g)?.length ?? 0;
+    if (reads) readers.push(file);
+    // A read without it is counted under one address for all visitors, and so
+    // is one with a made-up request.
+    expect(
+      code.match(/headers: publicAPIHeaders\(request\)/g)?.length ?? 0,
+      file,
+    ).toBe(reads);
+    expect(code.match(/new Request\(/g)?.length ?? 0, file).toBe(
+      code.match(/headers: request\.headers/g)?.length ?? 0,
+    );
+  }
+  expect(readers.length).toBeGreaterThanOrEqual(8);
+  // Only those modules know the API's address.
+  for (const file of globSync("{app,admin-app,booster-app}/**/*.{ts,tsx}"))
+    if (!/\.server\.|\.test\./.test(file))
+      expect(readFileSync(file, "utf8"), file).not.toContain("API_ORIGIN");
 });

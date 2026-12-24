@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
-import Page, { meta, type loader } from "./contact";
+import Page, { loader, meta } from "./contact";
 import Support from "./support";
 import Contact from "../site/contact";
 import { contactLinks } from "../site/contact-config";
@@ -9,7 +9,29 @@ import { SignInReturn } from "../account/return-path";
 import { PortalRoutingProvider } from "../portal-router";
 import { SiteFooter, SiteHeader } from "../ui/site-chrome";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+it("reads the published contact details for the visitor of the page (#317)", async () => {
+  for (const [name, value] of [
+    ["PUBLIC_ORIGIN", "https://playora.example"],
+    ["ADMIN_PUBLIC_ORIGIN", "https://admin.playora.example"],
+    ["PROXY_SHARED_KEY", "x".repeat(40)],
+  ] as const)
+    vi.stubEnv(name, value);
+  const fetcher = vi.fn<typeof fetch>(() => Promise.reject(new Error("down")));
+  vi.stubGlobal("fetch", fetcher);
+  const request = new Request("https://playora.example/contact", {
+    headers: { "X-Playora-Frontend-Client-Ip": "198.51.100.7" },
+  });
+  // The API is down here: the page keeps its built-in details.
+  await expect(loader({ request })).resolves.toHaveProperty("contact_email");
+  expect(fetcher.mock.lastCall?.[1]?.headers).toMatchObject({
+    "X-Booster-Client-Ip": "198.51.100.7",
+  });
+});
 
 it("provides public email and account-access help without checking authentication", () => {
   const fetcher = vi.fn();

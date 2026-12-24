@@ -24,7 +24,7 @@ it("renders published content and fails closed for unavailable legal terms", asy
     data: { ...defaultHome, start_rank: "Epic" },
     updated_at: "2026-01-01T00:00:00Z",
   });
-  expect((await loadHome()).start_rank).toBe("Epic");
+  expect((await loadHome(undefined)).start_rank).toBe("Epic");
   reply({
     kind: "legal",
     version: 2,
@@ -33,7 +33,7 @@ it("renders published content and fails closed for unavailable legal terms", asy
     data: { text: "Approved policy text" },
     updated_at: "2026-01-01T00:00:00Z",
   });
-  expect(await loadTerms()).toEqual({
+  expect(await loadTerms(undefined)).toEqual({
     text: "Approved policy text",
     sections: [],
     preview: false,
@@ -41,6 +41,6 @@ it("renders published content and fails closed for unavailable legal terms", asy
     date: "2026-01-01T00:00:00Z",
   });
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
-  expect(await loadHome()).toEqual(defaultHome);
-  await expect(loadTerms()).rejects.toMatchObject({ status: 503 });
+  expect(await loadHome(undefined)).toEqual(defaultHome);
+  await expect(loadTerms(undefined)).rejects.toMatchObject({ status: 503 });
 });

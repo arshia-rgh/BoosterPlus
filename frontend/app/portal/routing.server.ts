@@ -24,13 +24,22 @@ export function routingContext(request: Request): PortalRouting | null {
   };
 }
 
-/** Anonymous SSR reads use the configured storefront authority, without user cookies. */
-export function publicAPIHeaders(): Record<string, string> {
+/** Anonymous SSR reads use the configured storefront authority, without user
+ * cookies. The API counts its limits per visitor address (card #317): pass the
+ * page's own request, whose address header the Node entrypoint overwrites. */
+export function publicAPIHeaders(
+  request: Request | undefined,
+): Record<string, string> {
   if (!process.env.ADMIN_PUBLIC_ORIGIN && !process.env.BOOSTER_PUBLIC_ORIGIN)
     return {};
   const origin = process.env.PUBLIC_ORIGIN;
   const key = process.env.PROXY_SHARED_KEY;
   if (!origin || !key || key.length < 32)
     throw new Error("Public API authority is unavailable");
-  return { "X-Booster-Proxy-Key": key, "X-Playora-Request-Origin": origin };
+  const address = request?.headers.get("X-Playora-Frontend-Client-Ip");
+  return {
+    "X-Booster-Proxy-Key": key,
+    "X-Playora-Request-Origin": origin,
+    ...(address ? { "X-Booster-Client-Ip": address } : {}),
+  };
 }

@@ -33,7 +33,11 @@ it("loads the published game and renders its child inside the shared identity", 
   );
   render(<RouterProvider router={router} />);
   await screen.findByRole("heading", { name: "Example game", level: 1 });
-  expect(loadGame).toHaveBeenCalledWith("example", expect.anything());
+  expect(loadGame).toHaveBeenCalledWith(
+    "example",
+    expect.any(Request),
+    expect.anything(),
+  );
   expect(
     screen.getByRole("heading", { name: "Available services" }),
   ).toBeVisible();

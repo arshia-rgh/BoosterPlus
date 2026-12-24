@@ -8,7 +8,9 @@ import Contact from "../site/contact";
 
 // Published home content supplies the contact email and hours (04 §11); a
 // failed read falls back to the defaults inside loadHome.
-export const loader = loadHome;
+export function loader({ request }: { request: Request }) {
+  return loadHome(request);
+}
 
 export function meta(args: PublicMetaArgs = {}) {
   return [

@@ -16,7 +16,7 @@ export async function loadReviews(slug: string | undefined, request: Request) {
       ),
       {
         cache: "no-store",
-        headers: publicAPIHeaders(),
+        headers: publicAPIHeaders(request),
         redirect: "error",
         signal: AbortSignal.timeout(8000),
       },

@@ -72,7 +72,7 @@ export function localizedUrlSet(
 // the whole traversal; incomplete/looped catalogs fail instead of truncating.
 export async function publicSitemap(
   kind: "index" | "pages",
-  request?: Request,
+  request: Request | undefined,
 ): Promise<Response> {
   const origin = configuredPublicOrigin();
   if (!origin) return unavailable();
@@ -101,7 +101,7 @@ export async function publicSitemap(
       );
       if (after) endpoint.searchParams.set("after", after);
       const response = await fetch(endpoint, {
-        headers: publicAPIHeaders(),
+        headers: publicAPIHeaders(request),
         cache: "no-store",
         redirect: "error",
         signal,

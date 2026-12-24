@@ -5,13 +5,17 @@ import { retryTime } from "../ui/retry-time";
 import { z } from "../validation";
 import { listingSchema, releaseSchema } from "./model";
 
-async function read<T>(path: string, schema: z.ZodType<T>): Promise<T> {
+async function read<T>(
+  request: Request | undefined,
+  path: string,
+  schema: z.ZodType<T>,
+): Promise<T> {
   // Authority is server configuration, never a route/query-supplied hostname.
   const origin = process.env.API_ORIGIN ?? "http://127.0.0.1:8080";
   try {
     const response = await fetch(new URL("/api/v1/catalog/" + path, origin), {
       cache: "no-store",
-      headers: publicAPIHeaders(),
+      headers: publicAPIHeaders(request),
       signal: AbortSignal.timeout(8000),
       redirect: "error",
     });
@@ -32,19 +36,21 @@ async function read<T>(path: string, schema: z.ZodType<T>): Promise<T> {
     return failure(503);
   }
 }
-export function loadCatalog(request: Request) {
+/** One page of the public games; `after` is the address's own by default. */
+export function loadCatalog(
+  request: Request,
+  after = new URL(request.url).searchParams.get("after") ?? "",
+) {
   return read(
-    "games?after=" +
-      encodeURIComponent(new URL(request.url).searchParams.get("after") ?? ""),
+    request,
+    "games?after=" + encodeURIComponent(after),
     listingSchema,
   );
 }
 /** Every public game: follows the slug cursor (50 a page) to the end. */
-export async function loadAllGames() {
+export async function loadAllGames(request: Request) {
   const deadline = Date.now() + 10_000;
-  const listing = await loadCatalog(
-    new Request("https://playora.invalid/games"),
-  );
+  const listing = await loadCatalog(request, "");
   // shortcut: at most 20 pages (1,000 games), and the deadline is checked between
   // reads (worst case 10 s + one 8 s read); a partial read can change the hero
   // lead past 50 games. Revisit if the catalog grows past that.
@@ -54,12 +60,7 @@ export async function loadAllGames() {
     page++
   ) {
     try {
-      const next = await loadCatalog(
-        new Request(
-          "https://playora.invalid/games?after=" +
-            encodeURIComponent(listing.next),
-        ),
-      );
+      const next = await loadCatalog(request, listing.next);
       listing.games.push(...next.games);
       listing.next = next.next;
     } catch {
@@ -74,13 +75,14 @@ const games = createContext<Map<string, Promise<Release>> | null>(null);
  * applies only without `context`: the per-request cache is keyed by slug. */
 export function loadGame(
   slug: string | undefined,
+  request: Request | undefined,
   context?: Readonly<RouterContextProvider>,
   homeView = false,
 ) {
   if (!slug || !/^[a-z][a-z0-9-]{0,79}$/.test(slug)) return failure(404);
   const path = "games/" + encodeURIComponent(slug);
   if (!context)
-    return read(homeView ? path + "?from=home" : path, releaseSchema);
+    return read(request, homeView ? path + "?from=home" : path, releaseSchema);
   let cache = context.get(games);
   if (!cache) {
     cache = new Map();
@@ -88,7 +90,7 @@ export function loadGame(
   }
   let release = cache.get(slug);
   if (!release) {
-    release = read(path, releaseSchema);
+    release = read(request, path, releaseSchema);
     cache.set(slug, release);
   }
   return release.catch((error: unknown) => {
@@ -105,9 +107,10 @@ export async function loadOffering(
   slug: string | undefined,
   key: string | undefined,
   kind: "service" | "package",
+  request: Request | undefined,
   context?: Readonly<RouterContextProvider>,
 ) {
-  const release = await loadGame(slug, context);
+  const release = await loadGame(slug, request, context);
   const entries =
     kind === "service"
       ? release.configuration.services

@@ -31,6 +31,7 @@ export async function loader({
   if (!slug || !/^[a-z][a-z0-9-]{0,79}$/.test(slug))
     return new Response("Not found", { status: 404 });
   const page = await readNews(
+    request,
     `games/${encodeURIComponent(slug)}/news-sitemap`,
     schema,
   );

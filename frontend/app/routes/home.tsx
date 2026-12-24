@@ -53,8 +53,8 @@ export function meta({
 }
 export async function loader({ request }: { request: Request }) {
   const [content, catalog] = await Promise.all([
-    loadHome(),
-    loadAllGames().catch(() => null),
+    loadHome(request),
+    loadAllGames(request).catch(() => null),
   ]);
   // Card #456: `?game=` names the selected game when it is a listed game;
   // otherwise the lead game. Its release is read in every state: the climb
@@ -67,7 +67,9 @@ export async function loader({ request }: { request: Request }) {
   const [release, products, offers] = await Promise.all([
     // Card #466: only a valid `?game=` is counted, on the server.
     game
-      ? loadGame(game.slug, undefined, key === game.slug).catch(() => null)
+      ? loadGame(game.slug, request, undefined, key === game.slug).catch(
+          () => null,
+        )
       : null,
     // Card #384: the offers band's shop items, read only while it is open.
     game && shop === "active" ? firstShopPage(request, game.slug) : [],

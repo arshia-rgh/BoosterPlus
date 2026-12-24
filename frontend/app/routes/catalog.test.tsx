@@ -102,15 +102,16 @@ it("routes catalog requests through authoritative loaders", async () => {
   } as never);
   const request = new Request("http://localhost/games");
   await gamesLoader({ request });
-  await gameLoader({ params: { slug: "test" } });
+  await gameLoader({ request, params: { slug: "test" } });
   await serviceLoader({ params: { slug: "test", service: "custom" } });
-  await packageLoader({ params: { slug: "test", pack: "fixed" } });
+  await packageLoader({ request, params: { slug: "test", pack: "fixed" } });
   expect(loadCatalog).toHaveBeenCalledWith(request);
-  expect(loadGame).toHaveBeenCalledWith("test", undefined);
+  expect(loadGame).toHaveBeenCalledWith("test", request, undefined);
   expect(loadOffering).toHaveBeenCalledWith(
     "test",
     "fixed",
     "package",
+    request,
     undefined,
   );
   for (const meta of [
@@ -355,16 +356,25 @@ it("covers the remaining boosting addresses and the list page", async () => {
 
 it("reads featured offers and figures once, where each page shows them (round 7)", async () => {
   vi.mocked(loadGame).mockResolvedValue(oneService as never);
+  const live = {
+    published: true,
+    capabilities: [{ service: "boost", state: "active" }],
+  };
   vi.mocked(loadCatalog).mockResolvedValue({
-    games: [{ slug: "test" }, { slug: "other" }],
+    games: [
+      { slug: "test", ...live },
+      { slug: "other", ...live },
+      { slug: "paused", ...live, paused: true },
+      { slug: "later", published: true },
+    ],
     next: "",
   } as never);
   vi.mocked(loadDiscoverySeed).mockClear();
-  // /games reads each listed game's figures.
+  // /games reads each live game's figures.
   await gamesLoader({ request: new Request("http://localhost/games") });
   expect(loadFigureSeeds).toHaveBeenLastCalledWith(expect.any(Request), [
-    "test",
     "other",
+    "test",
   ]);
   const at = (path: string) => new Request(`http://localhost${path}`);
   // The hub reads its own offers; the layout skips it.

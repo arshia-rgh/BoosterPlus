@@ -35,7 +35,7 @@ export async function loader({
   params: Record<string, string | undefined>;
   request?: Request;
 }) {
-  const release = await loadGame(params.slug, context);
+  const release = await loadGame(params.slug, request, context);
   const services = release.configuration.services;
   const key = customBoostKey(params.service, services);
   if (!key || boostingOff(capabilitiesFor(release)))

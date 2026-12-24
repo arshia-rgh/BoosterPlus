@@ -27,7 +27,7 @@ async function readProduct<T>(
         process.env.API_ORIGIN ?? "http://127.0.0.1:8080",
       ),
       {
-        headers: publicAPIHeaders(),
+        headers: publicAPIHeaders(request),
         cache: "no-store",
         redirect: "error",
         signal: AbortSignal.any([request.signal, AbortSignal.timeout(8000)]),
@@ -51,7 +51,7 @@ export async function loadAccountProduct({
   // Both anonymous reads share the same eight-second window, below the
   // gateway's fifteen-second header deadline (including the render budget).
   const [release, initialAccount] = await Promise.all([
-    loadGame(params.slug, context),
+    loadGame(params.slug, request, context),
     readProduct(request, `/accounts/${id}`, publicListingSchema),
   ]);
   if (release.slug !== params.slug) return unavailable(503);
@@ -75,7 +75,7 @@ export async function loadShopProduct({
   const id = params.id ?? "";
   if (!publicID.test(id)) return unavailable(404);
   const [release, initialProduct] = await Promise.all([
-    loadGame(params.slug, context),
+    loadGame(params.slug, request, context),
     readProduct(
       request,
       `/games/${params.slug ?? ""}/shop/${id}`,

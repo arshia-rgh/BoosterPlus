@@ -95,7 +95,9 @@ const home = {
 };
 it("explains buying with the home page's steps, the services and the questions", async () => {
   reply({ ...home, release_id: "" });
-  const data = await infoLoader();
+  const data = await infoLoader({
+    request: new Request("https://playora.example/how-it-works"),
+  });
   // The catalog reply is not a listing, so the page shows without its games.
   expect(data).toMatchObject({ defaultContent: true, catalog: null });
   const view = render(<Information loaderData={data} />, {
@@ -149,9 +151,16 @@ it("shows published service introductions and questions in place of ours", async
       faqs: [{ question: "Published question?", answer: "Published answer." }],
     },
   });
-  render(<Information loaderData={await infoLoader()} />, {
-    wrapper: MemoryRouter,
-  });
+  render(
+    <Information
+      loaderData={await infoLoader({
+        request: new Request("https://playora.example/how-it-works"),
+      })}
+    />,
+    {
+      wrapper: MemoryRouter,
+    },
+  );
   expect(screen.getByText("Published boost text")).toBeVisible();
   // The board draws four services; "payment" is not one of them.
   expect(screen.queryByText("Published payment text")).toBeNull();

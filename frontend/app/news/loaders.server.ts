@@ -5,6 +5,7 @@ import { z } from "../validation";
 import { articlePath, publicPageSchema, publicSchema } from "./model";
 import { configuredPublicOrigin } from "../brand/origin.server";
 export async function readNews<T>(
+  request: Request | undefined,
   path: string,
   schema: z.ZodType<T>,
 ): Promise<T> {
@@ -16,7 +17,7 @@ export async function readNews<T>(
       ),
       {
         cache: "no-store",
-        headers: publicAPIHeaders(),
+        headers: publicAPIHeaders(request),
         signal: AbortSignal.timeout(8000),
         redirect: "error",
       },
@@ -57,6 +58,7 @@ export async function loadNews({
   const query = newsQuery(request);
   return {
     page: await readNews(
+      request,
       `games/${encodeURIComponent(slug)}/news?${query.toString()}`,
       publicPageSchema,
     ),
@@ -81,6 +83,7 @@ export async function loadArticle({
   )
     return failure(404);
   const value = await readNews(
+    request,
     `games/${encodeURIComponent(slug)}/news/${encodeURIComponent(article)}`,
     publicSchema,
   );
@@ -100,6 +103,7 @@ export async function loadArticle({
   let related: z.infer<typeof publicPageSchema>["items"] = [];
   try {
     const page = await readNews(
+      request,
       `games/${encodeURIComponent(slug)}/news?kind=${value.definition.kind}`,
       publicPageSchema,
     );

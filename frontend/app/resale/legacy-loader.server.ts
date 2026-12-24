@@ -35,7 +35,7 @@ export async function legacyAccountLoader({
       ),
       {
         cache: "no-store",
-        headers: publicAPIHeaders(),
+        headers: publicAPIHeaders(request),
         redirect: "error",
         signal: AbortSignal.timeout(8000),
       },

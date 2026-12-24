@@ -98,16 +98,18 @@ vi.mock("../catalog/product-loader.server", () => ({
 vi.mock("../catalog/loaders.server", () => ({ loadGame: vi.fn() }));
 it("binds account browsing routes to the authoritative game loader", async () => {
   const context = new RouterContextProvider();
-  await gameAccountsLoader({ params: { slug: "example" }, context });
   const request = new Request(
     "https://playora.example/games/example/accounts/listing",
   );
+  await gameAccountsLoader({ request, params: { slug: "example" }, context });
   await gameAccountLoader({
     request,
     params: { slug: "example", id: "listing" },
     context,
   });
-  expect(vi.mocked(loadGame).mock.calls).toEqual([["example", context]]);
+  expect(vi.mocked(loadGame).mock.calls).toEqual([
+    ["example", request, context],
+  ]);
   expect(loadAccountProduct).toHaveBeenCalledWith({
     request,
     params: { slug: "example", id: "listing" },

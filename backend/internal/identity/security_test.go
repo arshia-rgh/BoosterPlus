@@ -84,6 +84,12 @@ func TestCryptographicDomainSeparationAndProxyBoundary(t *testing.T) {
 	if clientIP(req, key) != "198.51.100.2" {
 		t.Fatal("trusted proxy ignored")
 	}
+	for _, missing := range []string{"", "not-an-address"} {
+		req.Header.Set("X-Booster-Client-Ip", missing)
+		if clientIP(req, key) != "unknown" {
+			t.Fatal("proxied request counted under the proxy's own address")
+		}
+	}
 	for _, email := range []string{"A <a@example.test>", "a@example.test\r\nBCC:x@example.test", "no-at", "a@localhost", "a@@example.test", "é@example.test"} {
 		if _, err = NormalizeEmail(email); err == nil {
 			t.Fatalf("invalid email accepted %q", email)
