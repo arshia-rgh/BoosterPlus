@@ -300,3 +300,35 @@ it("keeps focus on the busy Set up authenticator submit (#637)", async () => {
   expect(await screen.findByRole("img", { name: qrName })).toBeVisible();
   expect(enrolls()).toBe(1);
 });
+
+// Shown only once, so a page that closes keeps them (#907, #920).
+it.each(["customer", "admin", "booster"] as const)(
+  "keeps the new %s recovery codes when the check after the setup fails",
+  async (portal) => {
+    const fixture = start(portal);
+    await screen.findByRole("button", { name: "Set up authenticator" });
+    submit("Set up authenticator");
+    await screen.findByRole("img", { name: qrName });
+    const answer = fixture.fetcher.getMockImplementation();
+    let set = false;
+    fixture.fetcher.mockImplementation((path: string) => {
+      if (set && path.endsWith("/session"))
+        return Promise.reject(new TypeError("Failed to fetch"));
+      set ||= path.endsWith("/mfa/verify");
+      return answer?.(path) ?? Promise.reject(new Error("no fetcher"));
+    });
+    fireEvent.change(screen.getByLabelText("Six-digit authenticator code"), {
+      target: { value: "123456" },
+    });
+    submit("Enable authenticator");
+    expect(
+      await screen.findByRole("button", {
+        name: "Retry connection",
+        hidden: true,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Save your recovery codes" }),
+    ).toBeVisible();
+  },
+);

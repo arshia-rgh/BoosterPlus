@@ -8,6 +8,7 @@ import {
 import { useImageFailureRef } from "./image-failure";
 import { gameThumbnail } from "../catalog/game-thumbnail";
 import { Link, useLocation } from "../portal-router";
+import { pageClearedEvent } from "../identity/portal";
 import { BrandLogo } from "../brand/brand";
 import {
   headerServiceHref,
@@ -244,6 +245,18 @@ function useModalSheet(id: string) {
       }
     };
     sheet.addEventListener("toggle", onToggle);
+    // The page under it closed (#920): the sheet goes too, at once, and the
+    // page's notice takes the focus instead of Menu.
+    const onCleared = () => {
+      // Opened before hydration, it has no restore.
+      if (!restore && !sheet.matches(":popover-open")) return;
+      restore?.();
+      restore = null;
+      if (document.activeElement instanceof HTMLElement)
+        document.activeElement.blur();
+      sheet.hidePopover();
+    };
+    window.addEventListener(pageClearedEvent, onCleared);
     // At 1024+ the sheet is not the navigation: close it (and release the
     // page) if the viewport grows while it is open, e.g. on rotation.
     const wide =
@@ -256,6 +269,7 @@ function useModalSheet(id: string) {
     wide?.addEventListener("change", onWide);
     return () => {
       sheet.removeEventListener("toggle", onToggle);
+      window.removeEventListener(pageClearedEvent, onCleared);
       wide?.removeEventListener("change", onWide);
       restore?.();
     };

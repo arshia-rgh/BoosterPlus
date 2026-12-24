@@ -282,6 +282,8 @@
     "askOwnerToAddAccount": "Ask the owner to add your invited {{portal}} account in {{group}} → {{section}}.",
     "pageClosed": "This page was closed",
     "pageClosedDetail": "We couldn’t reach PLAYORA, so we closed this page to protect your account. If you were sending something, check whether it went through before you send it again.",
+    "signOutUnconfirmed": "We couldn’t confirm that you’re signed out",
+    "signOutUnconfirmedDetail": "We couldn’t reach PLAYORA, so we closed this page. You may still be signed in. Check your connection and try again. If this page opens again, sign out again.",
     "signInUnchecked": "We couldn’t check your sign-in",
     "signInUncheckedDetail": "Something went wrong at PLAYORA. Try again.",
     "checkSignInAgain": "Check sign-in again"

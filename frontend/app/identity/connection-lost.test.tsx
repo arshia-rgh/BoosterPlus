@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useEffect } from "react";
+import { z } from "zod";
 import {
   createMemoryRouter,
   MemoryRouter,
@@ -18,8 +19,8 @@ import {
 import Identity from "./identity";
 import { registerVerification } from "./action-verification";
 import { ActionVerificationDialog } from "./action-verification-dialog";
-import { command, get, reachable } from "./api";
-import { reconnectedEvent, type Portal } from "./portal";
+import { command, get, post, reachable } from "./api";
+import { reconnectedEvent, signedOutEvent, type Portal } from "./portal";
 import { useConnection } from "../ui/connection-notice-store";
 import { reloadIfReachable, useRefreshOnReturn } from "../ui/refresh-on-return";
 import { useSellingProgress } from "../submissions/selling-progress";
@@ -77,6 +78,12 @@ const status =
   () =>
     Promise.resolve(Response.json(body, { status: code }));
 const answer = (body: unknown) => () => Promise.resolve(Response.json(body));
+
+/** The connection goes with the answer: nobody can be asked after it either. */
+const cutOff = () => {
+  check = offline;
+  return offline();
+};
 
 let check: () => Promise<Response>;
 let other: (url: string, options?: RequestInit) => Promise<Response>;
@@ -263,17 +270,203 @@ describe.each(portals)(
       cleared();
     });
 
-    it("clears the page after a sign-out whose answer was lost", async () => {
+    const unconfirmed = () =>
+      screen.queryByRole("heading", {
+        name: "We couldn’t confirm that you’re signed out",
+      });
+    it.each([
+      ["before it is sent", 0],
+      ["before its answer", 1],
+    ])(
+      "closes the page at once when a sign-out loses the connection %s (#920)",
+      async (_, requests) => {
+        await open(portal);
+        // What a confirmed sign-out drops: the drafts, and codes on screen.
+        const drafts = [`playora.google-return.${portal}`];
+        if (portal === "customer") drafts.push("playora.configuration");
+        for (const draft of drafts) sessionStorage.setItem(draft, "typed");
+        const dropped = vi.fn();
+        window.addEventListener(signedOutEvent, dropped, { once: true });
+        note()?.focus();
+        if (requests) other = cutOff;
+        else check = offline;
+        await act(async () => {
+          await command("/auth/logout").catch(() => undefined);
+        });
+        await settle();
+        expect(sent).toHaveLength(requests);
+        // Who is signed in was asked for the sign-out, and once more after it.
+        expect(checks).toBe(2);
+        cleared();
+        expect(unconfirmed()).toHaveFocus();
+        expect(dropped).toHaveBeenCalledOnce();
+        for (const draft of drafts)
+          expect(sessionStorage.getItem(draft)).toBeNull();
+        // A try that fails too changes nothing.
+        fireEvent.click(
+          screen.getByRole("button", { name: "Retry connection" }),
+        );
+        await settle();
+        expect(unconfirmed()).toBeVisible();
+        // Still signed in: the page is back, without what was typed.
+        check = answer(session(portal));
+        fireEvent.click(
+          screen.getByRole("button", { name: "Retry connection" }),
+        );
+        await settle();
+        expect(unconfirmed()).toBeNull();
+        expect(note()).toHaveValue("");
+      },
+    );
+
+    it.each([
+      ["403", status(403)],
+      ["429", status(429)],
+      [
+        "nobody signed in",
+        answer({ ...session(portal), user: null, capabilities: [] }),
+      ],
+    ])(
+      "drops what is private when the check after a lost sign-out answers %s",
+      async (_, next) => {
+        await open(portal);
+        const drafts = [`playora.google-return.${portal}`];
+        if (portal === "customer") drafts.push("playora.configuration");
+        for (const draft of drafts) sessionStorage.setItem(draft, "typed");
+        const dropped = vi.fn();
+        window.addEventListener(signedOutEvent, dropped, { once: true });
+        other = () => {
+          check = next;
+          return offline();
+        };
+        await act(async () => {
+          await command("/auth/logout").catch(() => undefined);
+        });
+        await settle();
+        expect(note()).toBeNull();
+        expect(unconfirmed()).toBeNull();
+        expect(dropped).toHaveBeenCalledOnce();
+        for (const draft of drafts)
+          expect(sessionStorage.getItem(draft)).toBeNull();
+      },
+    );
+
+    it("keeps the page when the server still knows the person after a lost sign-out", async () => {
       await open(portal);
       other = offline;
       await act(async () => {
         await command("/auth/logout").catch(() => undefined);
       });
-      expect(sent).toHaveLength(1);
+      await settle();
+      expect(checks).toBe(2);
       kept();
+    });
+
+    it.each(["/auth/logout", "/auth/sessions/revoke"])(
+      "gives the title the focus when the button pressed for %s had none (#920)",
+      async (path) => {
+        await open(portal);
+        other = cutOff;
+        expect(document.body).toHaveFocus();
+        await act(async () => {
+          await command(path).catch(() => undefined);
+        });
+        await settle();
+        expect(
+          path === "/auth/logout"
+            ? unconfirmed()
+            : screen.getByRole("heading", { name: "Connection unavailable" }),
+        ).toHaveFocus();
+      },
+    );
+
+    it("opens a page closed by a lost sign-out only on a new answer (#920)", async () => {
+      await open(portal);
+      other = cutOff;
+      await act(async () => {
+        await command("/auth/logout").catch(() => undefined);
+      });
+      await settle();
+      expect(unconfirmed()).toBeVisible();
+      checks = 0;
+      check = answer(session(portal));
+      fireEvent(window, new Event("blur"));
+      fireEvent(window, new Event("online"));
+      fireEvent(document, new Event("visibilitychange"));
+      await settle();
+      expect(checks).toBe(0);
+      expect(unconfirmed()).toBeVisible();
       check = offline;
       await comeBack();
+      expect(checks).toBe(1);
+      expect(unconfirmed()).toBeVisible();
+      check = answer(session(portal));
+      await comeBack();
+      expect(checks).toBe(2);
+      expect(unconfirmed()).toBeNull();
+      expect(screen.queryByRole("button", { name: /Retry/ })).toBeNull();
+    });
+
+    it("lets the check after a sign-out answer before a waiting page closes", async () => {
+      await open(portal);
+      check = offline;
+      await comeBack();
+      kept();
+      let late: (response: Response) => void = () => undefined;
+      // The check before the sign-out fails; the one after it takes long.
+      check = () => {
+        check = () => new Promise((resolve) => (late = resolve));
+        return offline();
+      };
+      const failed = vi.fn();
+      void command("/auth/logout").catch(failed);
+      await settle();
+      fireEvent(window, new Event("focus"));
+      await settle();
+      // "Signing out…" until the answer is known.
+      expect(failed).not.toHaveBeenCalled();
+      late(Response.json(session(portal)));
+      await settle();
+      expect(failed).toHaveBeenCalledOnce();
+      kept();
+    });
+
+    it.each([
+      "/auth/logout",
+      "/auth/sessions/revoke",
+      "/me/google/unlink",
+      "/auth/mfa/recovery-codes",
+    ])(
+      "reports a lost answer to %s only once the check after it has ended",
+      async (path) => {
+        await open(portal);
+        let late: (response: Response) => void = () => undefined;
+        other = () => {
+          check = () => new Promise((resolve) => (late = resolve));
+          return offline();
+        };
+        const failed = vi.fn();
+        void post(path, {}, z.unknown(), portal).catch(failed);
+        await settle();
+        expect(failed).not.toHaveBeenCalled();
+        late(Response.json(session(portal)));
+        await settle();
+        expect(failed).toHaveBeenCalledOnce();
+        kept();
+      },
+    );
+
+    it("closes a page that already waits for the connection when it is signed out", async () => {
+      await open(portal);
+      check = offline;
+      await comeBack();
+      kept();
+      await act(async () => {
+        await command("/auth/logout").catch(() => undefined);
+      });
+      await settle();
       cleared();
+      expect(unconfirmed()).toBeVisible();
     });
 
     it.each([
@@ -295,12 +488,13 @@ describe.each(portals)(
         let late: (response: Response) => void = () => undefined;
         check = () => new Promise((resolve) => (late = resolve));
         if (after) fireEvent(window, new Event("focus"));
+        check = offline;
         lose(new TypeError("Failed to fetch"));
         await act(() => signOut);
+        await settle();
+        cleared();
         late(Response.json(session(portal)));
         await settle();
-        check = offline;
-        await comeBack();
         cleared();
       },
     );
@@ -314,14 +508,17 @@ describe.each(portals)(
       "/auth/email/verify",
     ])("clears the page when the answer to %s was lost", async (path) => {
       await open(portal);
-      other = offline;
+      other = cutOff;
       await act(async () => {
         await command(path).catch(() => undefined);
       });
+      await settle();
       expect(sent).toHaveLength(1);
-      check = offline;
-      await comeBack();
       cleared();
+      // Nobody asked to sign out, so the page doesn't speak of it.
+      expect(
+        screen.getByRole("heading", { name: "Connection unavailable" }),
+      ).toBeVisible();
     });
 
     it.each(["/auth/mfa/recovery-codes", "/auth/sessions/revoke"])(
@@ -371,12 +568,14 @@ describe.each(portals)(
       "clears the page after a %s to a sign-out",
       async (code) => {
         await open(portal);
-        other = status(code);
+        other = () => {
+          check = offline;
+          return status(code)();
+        };
         await act(async () => {
           await command("/auth/logout").catch(() => undefined);
         });
-        check = offline;
-        await comeBack();
+        await settle();
         cleared();
       },
     );
@@ -387,13 +586,14 @@ describe.each(portals)(
       other = () => new Promise((resolve) => (refuse = resolve));
       const removal = command("/auth/mfa/disable").catch(() => undefined);
       await settle();
-      other = offline;
+      other = cutOff;
       await act(async () => {
         await command("/auth/logout").catch(() => undefined);
       });
+      await settle();
+      cleared();
       refuse(Response.json({ code: "invalid_code" }, { status: 400 }));
       await act(() => removal);
-      check = offline;
       await comeBack();
       cleared();
     });
@@ -422,17 +622,16 @@ describe.each(portals)(
     it("clears the page when the answer after a verification was lost", async () => {
       await open(portal);
       const unregister = registerVerification(() => {
-        other = offline;
+        other = cutOff;
         return Promise.resolve();
       });
       other = status(403, { code: "recent_auth_required" });
       await act(async () => {
         await command("/auth/sessions/revoke").catch(() => undefined);
       });
+      await settle();
       unregister();
       expect(sent).toHaveLength(2);
-      check = offline;
-      await comeBack();
       cleared();
     });
 
@@ -440,14 +639,16 @@ describe.each(portals)(
       await open(portal);
       let lose: (cause: Error) => void = () => undefined;
       other = () => new Promise((_, reject) => (lose = reject));
-      const signOut = command("/auth/logout").catch(() => undefined);
+      void command("/auth/logout").catch(() => undefined);
       await settle();
       const unanswered: ((response: Response) => void)[] = [];
       check = () => new Promise((resolve) => unanswered.push(resolve));
       fireEvent(window, new Event("focus"));
-      lose(new TypeError("Failed to fetch"));
-      await act(() => signOut);
       checks = 0;
+      lose(new TypeError("Failed to fetch"));
+      await settle();
+      expect(checks).toBe(1);
+      // What comes next joins that new check, not the older one.
       void command("/me/anything").catch(() => undefined);
       await settle();
       expect(checks).toBe(1);
@@ -841,24 +1042,35 @@ describe("how long a page stays without a confirmed session (#907)", () => {
   });
 });
 
-it("keeps the typed email on the sign-in page (#907)", async () => {
-  document.body.dataset.portal = "customer";
-  check = answer({ ...session("customer"), user: null, capabilities: [] });
-  render(
-    <MemoryRouter initialEntries={["/login"]}>
-      <Identity title="Sign in" />
-    </MemoryRouter>,
-  );
-  vi.useRealTimers();
-  const email = await screen.findByLabelText("Email address");
-  fireEvent.change(email, { target: { value: "person@example.test" } });
-  check = offline;
-  fireEvent(window, new Event("focus"));
-  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-  expect(screen.getByLabelText("Email address")).toHaveValue(
-    "person@example.test",
-  );
-});
+it.each(["the connection (#907)", "the answer to the emailed code (#920)"])(
+  "keeps the typed email on the sign-in page without %s",
+  async (lost) => {
+    document.body.dataset.portal = "customer";
+    check = answer({ ...session("customer"), user: null, capabilities: [] });
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <Identity title="Sign in" />
+      </MemoryRouter>,
+    );
+    vi.useRealTimers();
+    const email = await screen.findByLabelText("Email address");
+    fireEvent.change(email, { target: { value: "person@example.test" } });
+    if (lost.includes("code")) {
+      other = cutOff;
+      await act(async () => {
+        await command("/auth/email/verify").catch(() => undefined);
+      });
+      expect(sent).toHaveLength(1);
+    } else {
+      check = offline;
+      fireEvent(window, new Event("focus"));
+    }
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(screen.getByLabelText("Email address")).toHaveValue(
+      "person@example.test",
+    );
+  },
+);
 
 describe("a money request whose answer was lost (#859, #907)", () => {
   // jsdom has no modal dialogs; open it the way a browser would.

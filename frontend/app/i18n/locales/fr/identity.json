@@ -282,6 +282,8 @@
     "askOwnerToAddAccount": "Demandez au propriétaire d’ajouter votre compte {{portal}} invité dans {{group}} → {{section}}.",
     "pageClosed": "Cette page a été fermée",
     "pageClosedDetail": "Impossible de joindre PLAYORA. Nous avons donc fermé cette page pour protéger votre compte. Si vous étiez en train d’envoyer quelque chose, vérifiez si l’envoi a abouti avant de recommencer.",
+    "signOutUnconfirmed": "Nous n’avons pas pu confirmer votre déconnexion",
+    "signOutUnconfirmedDetail": "Impossible de joindre PLAYORA. Nous avons donc fermé cette page. Vous êtes peut-être encore connecté. Vérifiez votre connexion et réessayez. Si cette page s’ouvre à nouveau, déconnectez-vous encore une fois.",
     "signInUnchecked": "Impossible de vérifier votre connexion au compte",
     "signInUncheckedDetail": "Un problème est survenu chez PLAYORA. Réessayez.",
     "checkSignInAgain": "Vérifier à nouveau"

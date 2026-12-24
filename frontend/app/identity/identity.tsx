@@ -18,6 +18,7 @@ import {
   reconnectedEvent,
   sessionAnsweredEvent,
   askSessionEvent,
+  endingLostEvent,
   sessionEventMatches,
   signedOutEvent,
   type Portal,
@@ -583,9 +584,11 @@ function PortalIdentity({
     [trying, setTrying] = useState(false),
     // The page that is connected again; leaving it ends that.
     [connectedAt, setConnectedAt] = useState<string | null>(null),
-    // The page stayed as long as it may.
-    [closed, setClosed] = useState(false),
-    [codes, setCodes] = useState<string[]>([]);
+    // Why the page went: it stayed as long as it may, or a sign-out was lost.
+    [closed, setClosed] = useState<"overdue" | "signOut" | null>(null),
+    [codes, setCodes] = useState<string[]>([]),
+    // Ending a session got no answer: a closed page shows no codes (#920).
+    [codesHidden, setCodesHidden] = useState(false);
   const revision = useRef(0);
   const currentUser = useRef<string | null>(null);
   useEffect(() => {
@@ -615,6 +618,10 @@ function PortalIdentity({
   const waiting = useRef(false);
   /** The person pressed "Reconnect", and that try has no answer yet. */
   const pressed = useRef(false);
+  /** "Sign out" was pressed, and nobody knows yet whether it worked (#920). */
+  const signingOut = useRef(false);
+  /** The answer to something pressed here was lost: the page may close. */
+  const acted = useRef(false);
   const hadFocus = useRef(false);
   const shownPath = useRef(location.pathname);
   useEffect(() => {
@@ -631,25 +638,53 @@ function PortalIdentity({
           Date.now() >= sessionConfirmedAt(portal))),
     [portal],
   );
-  const clear = useCallback((error: unknown, overdue = false) => {
-    if (held.current) {
-      hadFocus.current = document.activeElement !== document.body;
-      window.dispatchEvent(new Event(pageClearedEvent));
-    }
-    held.current = null;
-    waiting.current = false;
-    pressed.current = false;
-    setSession(null);
-    setLost(null);
-    setTrying(false);
-    setConnectedAt(null);
-    // A retry that fails too doesn't change why the page went.
-    setClosed((was) => overdue || (was && unreachable(error)));
-    setFailure(error);
-    setFailureStatus(error instanceof APIError ? error.status : undefined);
-    cooldown.current = error instanceof APIError ? error.retryAt : undefined;
-    setRetryAt(cooldown.current);
-  }, []);
+  /** What a confirmed sign-out drops goes too: codes, searches, drafts. */
+  const dropPrivate = useCallback(() => {
+    window.dispatchEvent(
+      new CustomEvent(signedOutEvent, { detail: { portal } }),
+    );
+    clearGoogleReturn(portal);
+    if (portal === "customer") clearConfigurationDraft();
+  }, [portal]);
+  const clear = useCallback(
+    (error: unknown, overdue = false) => {
+      const leaving = signingOut.current,
+        signOut = leaving && unreachable(error);
+      signingOut.current = false;
+      const pressedHere = acted.current;
+      acted.current = false;
+      // Whatever the answer was, the person wanted out.
+      if (leaving) dropPrivate();
+      if (held.current) {
+        // WebKit gives a pressed button no focus.
+        hadFocus.current =
+          pressedHere || document.activeElement !== document.body;
+        window.dispatchEvent(new Event(pageClearedEvent));
+      }
+      held.current = null;
+      waiting.current = false;
+      pressed.current = false;
+      setSession(null);
+      setLost(null);
+      setTrying(false);
+      setConnectedAt(null);
+      // A retry that fails too doesn't change why the page went.
+      setClosed((was) =>
+        signOut
+          ? "signOut"
+          : overdue
+            ? "overdue"
+            : unreachable(error)
+              ? was
+              : null,
+      );
+      setFailure(error);
+      setFailureStatus(error instanceof APIError ? error.status : undefined);
+      cooldown.current = error instanceof APIError ? error.retryAt : undefined;
+      setRetryAt(cooldown.current);
+    },
+    [dropPrivate],
+  );
   const refresh = useCallback(
     async (sessionChanged = true) => {
       // Focus and manual retry share the same lock. A completed auth mutation can
@@ -663,6 +698,12 @@ function PortalIdentity({
       try {
         const result = await get("/auth/session", sessionSchema, portal);
         if (requestRevision !== revision.current) return;
+        // The lost sign-out worked after all.
+        if (
+          signingOut.current &&
+          (result.user?.id ?? null) !== currentUser.current
+        )
+          dropPrivate();
         held.current = result;
         setSession(result);
         setLost(null);
@@ -675,7 +716,10 @@ function PortalIdentity({
         }
         if ((result.user?.id ?? null) !== currentUser.current) setCodes([]);
         currentUser.current = result.user?.id ?? null;
-        setClosed(false);
+        signingOut.current = false;
+        acted.current = false;
+        setCodesHidden((hidden) => hidden && result.mfa_required);
+        setClosed(null);
         setFailure(null);
         setFailureStatus(undefined);
         cooldown.current = undefined;
@@ -709,7 +753,7 @@ function PortalIdentity({
         }
       }
     },
-    [portal, mayStay, clear],
+    [portal, mayStay, clear, dropPrivate],
   );
   const cancelRefresh = useCallback(() => {
     revision.current++;
@@ -730,6 +774,17 @@ function PortalIdentity({
     window.addEventListener("boosterplus:session-changed", changed);
     window.addEventListener("focus", focused);
     window.addEventListener(askSessionEvent, ask);
+    // Once more, whatever is under way: without an answer the page goes.
+    const endingLost = (event: Event) => {
+      if (!sessionEventMatches(event, portal)) return;
+      acted.current = true;
+      const { path } = (event as CustomEvent<{ path: string }>).detail;
+      if (path === "/auth/logout") signingOut.current = true;
+      if (path === "/auth/sessions/revoke") setCodesHidden(true);
+      // Nobody's page has nothing private: a typed email stays on sign-in.
+      void refresh(signingOut.current || !!held.current?.user);
+    };
+    window.addEventListener(endingLostEvent, endingLost);
     const stopHearing = onEndedInOtherTab(portal, () => void refresh());
     let active = true;
     // Start the bootstrap read asynchronously; unmount cancels queued work and
@@ -742,6 +797,7 @@ function PortalIdentity({
       window.removeEventListener("boosterplus:session-changed", changed);
       window.removeEventListener("focus", focused);
       window.removeEventListener(askSessionEvent, ask);
+      window.removeEventListener(endingLostEvent, endingLost);
       stopHearing();
       cancelRefresh();
     };
@@ -750,7 +806,8 @@ function PortalIdentity({
     if (!lost) return;
     const { cause } = lost;
     const expire = () => {
-      if (!mayStay()) clear(cause, true);
+      // After "Sign out" the check under way decides.
+      if (!signingOut.current && !mayStay()) clear(cause, true);
     };
     const changed = (event: Event) => {
       if (sessionEventMatches(event, portal)) clear(cause);
@@ -923,15 +980,17 @@ function PortalIdentity({
         <SignInReturn ready={permitted && codes.length === 0} />
         {/* Kept through a failed session read (sign-out has already dropped
             them), but never shown before the authenticator step. */}
-        {codes.length > 0 && !session?.mfa_required && (
-          <RecoveryResult
-            key={codes.join(":")}
-            codes={codes}
-            acknowledge={() => {
-              setCodes([]);
-            }}
-          />
-        )}
+        {codes.length > 0 &&
+          !session?.mfa_required &&
+          (session || !codesHidden) && (
+            <RecoveryResult
+              key={codes.join(":")}
+              codes={codes}
+              acknowledge={() => {
+                setCodes([]);
+              }}
+            />
+          )}
         <PageTitleProvider
           note={
             <>
@@ -987,30 +1046,40 @@ function PortalIdentity({
                     ? t("identity.pleaseWaitBeforeTryingAgain", {
                         defaultValue: "Please wait before trying again",
                       })
-                    : closed
-                      ? t("identity.pageClosed", {
-                          defaultValue: "This page was closed",
+                    : closed === "signOut"
+                      ? t("identity.signOutUnconfirmed", {
+                          defaultValue:
+                            "We couldn’t confirm that you’re signed out",
                         })
-                      : unanswered
-                        ? t("identity.connectionUnavailable", {
-                            defaultValue: "Connection unavailable",
+                      : closed
+                        ? t("identity.pageClosed", {
+                            defaultValue: "This page was closed",
                           })
-                        : t("identity.signInUnchecked", {
-                            defaultValue: "We couldn’t check your sign-in",
-                          })
+                        : unanswered
+                          ? t("identity.connectionUnavailable", {
+                              defaultValue: "Connection unavailable",
+                            })
+                          : t("identity.signInUnchecked", {
+                              defaultValue: "We couldn’t check your sign-in",
+                            })
                 }
                 description={
-                  closed
-                    ? t("identity.pageClosedDetail", {
+                  closed === "signOut"
+                    ? t("identity.signOutUnconfirmedDetail", {
                         defaultValue:
-                          "We couldn’t reach PLAYORA, so we closed this page to protect your account. If you were sending something, check whether it went through before you send it again.",
+                          "We couldn’t reach PLAYORA, so we closed this page. You may still be signed in. Check your connection and try again. If this page opens again, sign out again.",
                       })
-                    : failureStatus === 429 || unanswered
-                      ? errorMessage(failure, t, locale)
-                      : t("identity.signInUncheckedDetail", {
+                    : closed
+                      ? t("identity.pageClosedDetail", {
                           defaultValue:
-                            "Something went wrong at PLAYORA. Try again.",
+                            "We couldn’t reach PLAYORA, so we closed this page to protect your account. If you were sending something, check whether it went through before you send it again.",
                         })
+                      : failureStatus === 429 || unanswered
+                        ? errorMessage(failure, t, locale)
+                        : t("identity.signInUncheckedDetail", {
+                            defaultValue:
+                              "Something went wrong at PLAYORA. Try again.",
+                          })
                 }
               >
                 <RetryButton
