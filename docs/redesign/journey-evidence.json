@@ -350,13 +350,15 @@
     "title": "Payment and seller-payout operations",
     "browserEvidence": [
       "payments.spec.ts",
-      "resale-journey.ts"
+      "resale-journey.ts",
+      "withdrawal.spec.ts"
     ],
     "domainEvidence": [
       "finance_evidence_test.go",
       "finance_review_test.go",
       "refunds_test.go",
-      "resale_payout_test.go"
+      "resale_payout_test.go",
+      "wallet_test.go"
     ],
     "exceptionsAndDoneGuards": "Payment exceptions, exact refund/payout amounts, explicit approval/recent factors and reconciliation; no fixture qualifies real fund movement.",
     "acceptedBranches": [

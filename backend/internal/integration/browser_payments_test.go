@@ -10,9 +10,11 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/ordercontract"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/payments/nowpayments"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletledger"
 )
 
 // Browser-only provider evidence exercises the real inbox, worker and SQL allocation path.
@@ -86,6 +88,38 @@ func seedBrowserPayments(t *testing.T, f *authFixture, fixtures map[string]strin
 			t.Fatal(err)
 		}
 		fixtures[project+"_pay_order"] = row.ID
+	}
+}
+
+// seedBrowserWithdrawals prepares the withdrawal journey (card #1025): a customer
+// with USD 50.37 cash, and a booster whose approved work still waits for staff to
+// release its USD 30.45. The journey does the release and the withdrawals itself.
+func seedBrowserWithdrawals(t *testing.T, f *authFixture, fixtures map[string]string) {
+	t.Helper()
+	ctx, now := t.Context(), time.Now().UTC()
+	for _, project := range []string{"desktop", "mobile"} {
+		customer, staff := fixtures[project+"_withdrawcustomer_id"], fixtures[project+"_withdrawadmin_id"]
+		if err := f.service.SystemTransaction(ctx, func(tx *ent.Tx) error {
+			return walletledger.Credit(ctx, tx, customer, "fixture", uuid.NewString(), "5037", now)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		work, err := f.client.Order.Get(ctx, fixtures[project+"_work_solo"])
+		if err != nil {
+			t.Fatal(err)
+		}
+		row, err := f.client.Order.Create().SetUserID(customer).SetGameID(work.GameID).SetGameName(work.GameName).SetSlug(work.Slug).SetService(work.Service).SetKind(work.Kind).SetPackageKey(work.PackageKey).SetVariantKey(work.VariantKey).SetRequestKey(uuid.NewString()).SetRequestHash(f.service.RequestDigest("fixture", []byte(uuid.NewString()))).SetState(order.StateCompleted).SetAnswers(work.Answers).SetSnapshot(work.Snapshot).SetEstimate(work.Estimate).SetTermsVersion("test-v1").SetCreatedAt(now).Save(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pay, agreement := uuid.NewString(), uuid.NewString()
+		if _, err = f.db.ExecContext(ctx, "INSERT INTO booster_pay_agreements(id,assignment_id,revision,state,net_minor,terms,reason,created_by,request_key,created_at,accepted_at,updated_at) VALUES (?,?,1,'accepted',3045,'Synthetic accepted pay terms.','Synthetic fixture',?,?,?,?,?)", agreement, pay, staff, uuid.NewString(), now, now, now); err != nil {
+			t.Fatal(err)
+		}
+		if _, err = f.db.ExecContext(ctx, "INSERT INTO booster_pay_assignments(id,order_id,fulfillment_id,booster_id,current_order_id,current_agreement_id,work_approved_by,work_approved_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)", pay, row.ID, uuid.NewString(), fixtures[project+"_withdrawbooster_id"], row.ID, agreement, staff, now, now, now); err != nil {
+			t.Fatal(err)
+		}
+		fixtures[project+"_withdraw_pay"] = pay
 	}
 }
 
