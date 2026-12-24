@@ -6,6 +6,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"strconv"
 	"strings"
 	"sync"
@@ -184,8 +186,51 @@ func TestReviewsEligibilityOwnershipAndPublication(t *testing.T) {
 		t.Fatal(err)
 	}
 	feed, err = f.reviews.Public(ctx, f.game.Slug, "", "", "", "")
-	if err != nil || feed.Count != 1 || !feed.Game.Paused {
+	if err != nil || feed.Count != 1 || feed.Game.Slug != f.game.Slug || feed.Game.Name != f.game.Configuration.Name || feed.Game.ReviewPolicy == nil {
 		t.Fatal("retiring sales erased feedback", err)
+	}
+}
+
+// Card #121: an anonymous reader gets the game's name and policy, never its staff planning data.
+func TestReviewsPublicFeedHidesStaffPlanningData(t *testing.T) {
+	f := reviewDB(t)
+	ctx := t.Context()
+	const private = "SYNTHETIC-PRIVATE"
+	c := f.game.Configuration
+	future := time.Unix(f.auth.clock.Load(), 0).Add(24 * time.Hour)
+	c.Discovery = &catalog.Discovery{Capabilities: []catalog.CapabilityPolicy{}, Promotions: []catalog.Promotion{{Key: "future", Title: private, StartsAt: future, CouponCode: private}}}
+	c.Services[0].Pricing = &catalog.PricePlan{Currency: "USD", BaseMinor: "1", MinimumMinor: "1", MaximumMinor: "1", Rules: []catalog.PriceRule{}, Cases: []catalog.PriceCase{{Key: private, Answers: catalog.Answers{}}}}
+	// Written straight into the release: a planned promotion needs a real coupon to pass the editor.
+	raw, err := json.Marshal(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	executeSQL(t, f.auth.db, "UPDATE catalog_releases SET configuration=? WHERE id=?", string(raw), f.game.CurrentRelease)
+	mux := http.NewServeMux()
+	f.reviews.Register(mux)
+	read := func() (int, string) {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/public/reviews/"+f.game.Slug, nil))
+		return w.Code, w.Body.String()
+	}
+	check := func(when string) {
+		t.Helper()
+		status, body := read()
+		if status != http.StatusOK || !strings.Contains(body, f.game.Configuration.Name) {
+			t.Fatal(when, status, body)
+		}
+		for _, hidden := range []string{private, "promotions", "coupon_code", "discovery", "pricing", "services", "packages", "configuration"} {
+			if strings.Contains(body, hidden) {
+				t.Fatal(when, "leaked", hidden)
+			}
+		}
+	}
+	check("published")
+	executeSQL(t, f.auth.db, "UPDATE games SET archived=TRUE WHERE id=?", f.game.ID)
+	check("archived")
+	executeSQL(t, f.auth.db, "UPDATE games SET archived=FALSE, published=FALSE WHERE id=?", f.game.ID)
+	if status, body := read(); status != http.StatusNotFound {
+		t.Fatal("unpublished game is public", status, body)
 	}
 }
 

@@ -188,7 +188,7 @@ export default function PublicReviews() {
       defaultValue_other: "{{count, number}} stars",
     });
   };
-  const policy = feed.game.configuration.review_policy;
+  const policy = feed.game.review_policy;
   // Without a rating summary above it, this is the card's first heading.
   const How = feed.count > 0 ? "h3" : "h2";
   return (

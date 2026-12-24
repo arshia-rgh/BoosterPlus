@@ -16,11 +16,7 @@ afterEach(() => {
 
 function feed(overrides: Partial<Feed> = {}) {
   return {
-    game: {
-      slug: "fixture-game",
-      paused: false,
-      configuration: { name: "Fixture Game", review_policy: null },
-    },
+    game: { slug: "fixture-game", name: "Fixture Game" },
     items: [
       {
         id: "r1",

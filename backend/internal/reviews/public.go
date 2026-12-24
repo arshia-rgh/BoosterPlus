@@ -47,15 +47,23 @@ type RatingCount struct {
 	Count  int `json:"count"`
 }
 
+// FeedGame is all an anonymous reader gets about the game: its release also
+// holds staff planning data, such as future promotions with coupon codes.
+type FeedGame struct {
+	Slug         string                `json:"slug"`
+	Name         string                `json:"name"`
+	ReviewPolicy *catalog.ReviewPolicy `json:"review_policy,omitempty"`
+}
+
 // Feed contains aggregates and a current page from one repeatable snapshot.
 // A rating filter narrows only the items; the aggregates always count every rating.
 type Feed struct {
-	Game      catalog.Release `json:"game"`
-	Items     []PublicReview  `json:"items"`
-	Next      string          `json:"next"`
-	Count     int             `json:"count"`
-	RatingSum int             `json:"rating_sum"`
-	Histogram []RatingCount   `json:"histogram"`
+	Game      FeedGame       `json:"game"`
+	Items     []PublicReview `json:"items"`
+	Next      string         `json:"next"`
+	Count     int            `json:"count"`
+	RatingSum int            `json:"rating_sum"`
+	Histogram []RatingCount  `json:"histogram"`
 }
 
 // ratingFilters are the star groups a visitor can choose.
@@ -86,14 +94,15 @@ func (s *Store) Public(ctx context.Context, slug, service, pack, rating, after s
 			err = errors.Join(err, rollbackErr)
 		}
 	}()
-	g, err := tx.Game.Query().Where(game.SlugEQ(slug), game.CurrentReleaseNEQ("")).Only(ctx)
+	g, err := tx.Game.Query().Where(game.SlugEQ(slug), game.PublishedEQ(true), game.CurrentReleaseNEQ("")).Only(ctx)
 	if err != nil {
 		return out, err
 	}
-	out.Game, err = released(ctx, tx.Client(), g.ID)
+	release, err := released(ctx, tx.Client(), g.ID)
 	if err != nil {
 		return out, err
 	}
+	out.Game = FeedGame{Slug: release.Slug, Name: release.Configuration.Name, ReviewPolicy: release.Configuration.ReviewPolicy}
 	base := tx.Review.Query().Where(review.GameIDEQ(g.ID), review.StateEQ(review.StatePublished), review.PublishedAtNotNil())
 	if service != "" {
 		base.Where(review.ServiceEQ(service))

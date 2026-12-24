@@ -1,6 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { loadReviews } from "./loaders.server";
-import { emptyConfiguration } from "../catalog/model";
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
@@ -9,13 +8,13 @@ it("keeps feedback fetches on the configured authority and forwards only support
   vi.stubEnv("API_ORIGIN", "http://api.example.test:8080");
   const feed = {
     game: {
-      id: "r",
-      game_id: "g",
       slug: "game",
-      version: 1,
-      paused: true,
-      created_at: "2026-09-10T00:00:00Z",
-      configuration: emptyConfiguration("Game"),
+      name: "Game",
+      review_policy: {
+        content: "Synthetic publication policy.",
+        fields: [],
+        rules: [],
+      },
     },
     items: [],
     next: "",
