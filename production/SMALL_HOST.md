@@ -22,6 +22,17 @@ The profile uses the same pinned images, TiDB/PD/TiKV storage engine, private TL
 
 Steady limits total 12.125 GiB; including both one-shot jobs totals 13.375 GiB. Host prerequisites require at least another 2 GiB for the kernel, Docker and host processes, without counting swap. Limits are ceilings, not measured usage or reservations. TiKV's memory target/cache and TiDB's quota are explicitly below their container ceilings. The smaller CPU ceilings bound individual data services; their sum is not a dedicated-CPU promise. Do not run compilation, the disposable full gate or a second restore cluster alongside live production on this host.
 
+TiDB keeps results it has read from TiKV in a cache whose upstream default is 1000 MB. In the 2 GiB container that cache held 82% of the memory in use with 2% hits, and the kernel stopped TiDB on 16 and 23 December 2026 (card #626). `config/tidb.small.toml` limits it to 128 MB. `--config-check` accepts a misspelled setting, so after a change read the value from the running TiDB's `/config` status page.
+
+An application release does not deliver this file. The production containers mount it from the fixed tooling checkout, and `docker compose up` does not recreate a container when only a mounted file changes. Installing it is a separate step, with the owner's yes, for the release helper:
+
+1. Hold the deployment lock for the whole step, so that no backup, cleanup or release overlaps it, then stop the API and the worker. A scheduled backup or cleanup that meets the lock fails and is not retried, so stay clear of 03:00, 08:38 and 15:00 Tehran.
+2. Save the original file. Install the new one with the original's owner and mode: TiDB runs as UID 1000 and does not start if it cannot read the file. Check hash, owner and mode.
+3. Restart only TiDB. Read `/config`: it must show `capacity-mb` 128 and the unchanged `security` block. If TiDB does not come back, restore the original and restart it again.
+4. Run the API's dependency check, start the API and the worker, then run the smoke test.
+
+The site is down from step 1 until step 4.
+
 Optional webmail raises those totals to12.25GiB steady and13.5GiB peak, retaining
 2GiB host headroom (15.5GiB minimum available host memory). It reuses the public
 gateway process through an SSH-only listener; no additional steady gateway is

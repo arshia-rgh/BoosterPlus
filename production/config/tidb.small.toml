@@ -14,3 +14,6 @@ cluster-ssl-key = "/certs/server.key"
 cluster-verify-cn = ["pd", "tikv", "tidb", "operations"]
 [performance]
 server-memory-quota = 1610612736
+# The default of 1000 MB filled half of the 2 GiB container with 2% hits, and the kernel stopped TiDB on 16 and 23 December 2026 (#626).
+[tikv-client.copr-cache]
+capacity-mb = 128
