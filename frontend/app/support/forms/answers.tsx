@@ -10,6 +10,8 @@ import {
   useCallback,
 } from "react";
 import { FieldValidation, fieldError } from "../../ui/form-validation";
+import { DialogOpen } from "../../ui/connection-notice-store";
+import { ignoreHeldEnter } from "../../ui/primitives";
 import type { FormField } from "./model";
 export function AnswerInput({
   field,
@@ -39,11 +41,21 @@ export function AnswerInput({
     [name, id, field.label, register],
   );
   const [show, setShow] = useState(false);
+  // Typed protected text is covered again when its window steps aside (#970).
+  const shown = useContext(DialogOpen);
+  if (shown === false && show) setShow(false);
   const editor = useRef<HTMLTextAreaElement>(null);
   const editorRef = useCallback(
     (node: HTMLTextAreaElement | null) => {
       editor.current = node;
-      return fieldRef(node);
+      const forget = fieldRef(node);
+      return () => {
+        // Covering the text removes this field: its button keeps the place,
+        // so a window that comes back returns there (#970).
+        if (document.hasFocus() && document.activeElement === node)
+          node?.parentElement?.querySelector("button")?.focus();
+        forget?.();
+      };
     },
     [fieldRef],
   );
@@ -130,6 +142,9 @@ export function AnswerInput({
             }
             type="button"
             disabled={disabled}
+            // It gets the focus back when the text is covered: an Enter still
+            // held must not show it again (#970).
+            onKeyDown={ignoreHeldEnter}
             onClick={() => {
               setShow((v) => !v);
             }}

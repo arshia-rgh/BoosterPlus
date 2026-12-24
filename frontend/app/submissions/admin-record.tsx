@@ -406,7 +406,8 @@ export function AdminSubmissionRecord({
                 conversationID={value.conversation_id}
                 admin
                 embedded
-                visible={visible}
+                // Not while it only reads again: an open form would blink (#970).
+                visible={!suspended}
                 readOnScreen
               />
             </Card>

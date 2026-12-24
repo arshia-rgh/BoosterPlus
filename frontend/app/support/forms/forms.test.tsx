@@ -168,6 +168,136 @@ it("hides revealed answers on blur and ignores a late reveal response", async ()
   });
   expect(screen.queryByText("late fixture")).not.toBeInTheDocument();
 });
+/** The chat of a record whose details are hidden for a while (#970). */
+function hideable(value: ChatForm) {
+  vi.mocked(get).mockResolvedValue(value);
+  const view = (suspended: boolean) => (
+    <MemoryRouter>
+      <ChatFormCard
+        base="/conversations/chat"
+        id="form"
+        revision={1}
+        changed={vi.fn()}
+        suspended={suspended}
+      />
+    </MemoryRouter>
+  );
+  const { rerender } = render(view(false));
+  return (suspended: boolean) => {
+    rerender(view(suspended));
+  };
+}
+it("steps aside with its typed answers while the chat is hidden, and covers protected text", async () => {
+  const hide = hideable(row);
+  fireEvent.click(await screen.findByRole("button", { name: "Complete form" }));
+  fireEvent.click(screen.getByRole("button", { name: "Edit Access notes" }));
+  fireEvent.change(screen.getByRole("textbox", { name: /Access notes/ }), {
+    target: { value: "private fixture" },
+  });
+  hide(true);
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Send response" })).toBeNull();
+  expect(screen.queryByDisplayValue("private fixture")).not.toBeInTheDocument();
+  hide(false);
+  expect(screen.getByRole("dialog", { name: "Access request" })).toBeVisible();
+  expect(screen.getByText("Protected text entered")).toBeVisible();
+  expect(screen.queryByDisplayValue("private fixture")).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Edit Access notes" }),
+  ).toHaveFocus();
+  // An Enter that was held down meanwhile doesn't show the text again.
+  expect(
+    fireEvent.keyDown(
+      screen.getByRole("button", { name: "Edit Access notes" }),
+      {
+        key: "Enter",
+        repeat: true,
+      },
+    ),
+  ).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "Edit Access notes" }));
+  expect(screen.getByRole("textbox", { name: /Access notes/ })).toHaveValue(
+    "private fixture",
+  );
+  expect(post).not.toHaveBeenCalled();
+});
+it("neither sends nor cancels a form that comes back under a held Enter", async () => {
+  const open = { required: true, secure: false };
+  const hide = hideable({
+    ...row,
+    fields: [
+      { ...open, key: "name", label: "Character", kind: "text" },
+      { ...open, key: "story", label: "Story", kind: "multiline" },
+    ],
+    can_cancel: true,
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Complete form" }));
+  const field = screen.getByRole("textbox", { name: /Character/ });
+  field.focus();
+  hide(true);
+  hide(false);
+  expect(field).toHaveFocus();
+  // A browser sends the form unless the key press is refused.
+  const enter = (target: Element, repeat: boolean) =>
+    fireEvent.keyDown(target, { key: "Enter", repeat });
+  expect(enter(field, true)).toBe(false);
+  expect(enter(field, false)).toBe(true);
+  // Long text still takes one new line after another.
+  expect(enter(screen.getByRole("textbox", { name: /Story/ }), true)).toBe(
+    true,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Cancel this form" }));
+  const cancel = screen.getByRole("button", { name: "Cancel form" });
+  cancel.focus();
+  hide(true);
+  hide(false);
+  expect(cancel).toHaveFocus();
+  expect(enter(cancel, true)).toBe(false);
+});
+it("covers a revealed answer while the chat is hidden, and drops one still on its way", async () => {
+  const hide = hideable({
+    ...row,
+    version: 2,
+    state: "answered",
+    can_respond: false,
+    can_reveal: true,
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "View form" }));
+  const reveal = () => {
+    fireEvent.click(
+      screen.getByRole("button", { name: "Reveal protected details" }),
+    );
+  };
+  vi.mocked(post).mockResolvedValue({
+    value: btoa(JSON.stringify({ notes: "protected fixture" })),
+  });
+  reveal();
+  await screen.findByText("protected fixture");
+  hide(true);
+  expect(screen.queryByText("protected fixture")).not.toBeInTheDocument();
+  hide(false);
+  expect(screen.getByRole("dialog")).toBeVisible();
+  expect(screen.getByText("Hidden")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Reveal protected details" }),
+  ).toHaveFocus();
+  let finish: ((value: unknown) => void) | undefined;
+  vi.mocked(post).mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  reveal();
+  hide(true);
+  hide(false);
+  await act(async () => {
+    finish?.({ value: btoa(JSON.stringify({ notes: "late fixture" })) });
+    await Promise.resolve();
+  });
+  expect(screen.queryByText("late fixture")).not.toBeInTheDocument();
+  expect(screen.getByText("Hidden")).toBeVisible();
+});
 it("distinguishes a temporary read failure from removed permission", async () => {
   const error = Object.assign(new APIError("Temporary failure"), {
     status: 503,

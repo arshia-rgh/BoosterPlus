@@ -309,6 +309,24 @@ it("opens the shared chat when only it has unread messages, and stays there once
   );
 });
 
+it("returns to the same chat after the record's details were hidden (#970)", async () => {
+  const page = (order: Detail, visible: boolean, suspended: boolean) => (
+    <MemoryRouter initialEntries={["/orders/owned-order/messages"]}>
+      <OrderMessages detail={order} visible={visible} suspended={suspended} />
+    </MemoryRouter>
+  );
+  const view = render(page(unreadOrder(2, 2), false, false));
+  view.rerender(page(unreadOrder(2, 2), true, false));
+  await screen.findByRole("link", { name: "Shared chat" });
+  // Its messages are read by now, then the order can't be refreshed.
+  view.rerender(page(unreadOrder(0, 0), true, true));
+  view.rerender(page(unreadOrder(0, 0), true, false));
+  expect(screen.getByRole("link", { name: "Shared chat" })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+});
+
 it("counts each channel on its own link", async () => {
   render(
     <MemoryRouter initialEntries={["/orders/owned-order/messages"]}>

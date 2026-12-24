@@ -1,3 +1,4 @@
+import "../../tests/dialog";
 import { readFileSync } from "node:fs";
 import { useState } from "react";
 import {
@@ -10,6 +11,7 @@ import {
 import { expect, it } from "vitest";
 import { pageClearedEvent } from "../identity/portal";
 import { HiddenDetails } from "./hidden-details";
+import { Dialog } from "./primitives/dialog";
 
 function Page() {
   const [failed, setFailed] = useState(false);
@@ -67,6 +69,31 @@ it("takes the focus that the refresh dropped, and none that is in use", () => {
   screen.getByRole("textbox").focus();
   render(notice);
   expect(screen.getByRole("textbox")).toHaveFocus();
+});
+
+it("takes the focus once an open window has stepped aside, and gives it back (#970)", () => {
+  function Record({ failed = false }) {
+    return (
+      <>
+        {failed && (
+          <HiddenDetails error={null} reload={() => {}} busy={false}>
+            Hidden.
+          </HiddenDetails>
+        )}
+        <section hidden={failed}>
+          <Dialog title="Form" suspended={failed} returnFocus>
+            <input aria-label="Answer" />
+          </Dialog>
+        </section>
+      </>
+    );
+  }
+  const page = render(<Record />);
+  screen.getByLabelText("Answer").focus();
+  page.rerender(<Record failed />);
+  expect(screen.getByRole("alert")).toHaveFocus();
+  page.rerender(<Record />);
+  expect(screen.getByLabelText("Answer")).toHaveFocus();
 });
 
 it("leaves the focus to the reason when the page itself closes (#907)", async () => {
