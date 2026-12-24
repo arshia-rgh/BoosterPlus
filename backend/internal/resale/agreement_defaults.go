@@ -1,5 +1,7 @@
 package resale
 
+import "maps"
+
 // AgreementDefaults contains owner-approved reusable wording; real prices and account facts remain explicit.
 type AgreementDefaults struct {
 	SellerConsignment SellerTerms       `json:"seller_consignment"`
@@ -9,6 +11,9 @@ type AgreementDefaults struct {
 	ReviewPolicy      string            `json:"review_policy"`
 	BoostTerms        string            `json:"boost_terms"`
 }
+
+// ShopAgreementDefaults returns a copy of the owner-approved shop terms.
+func ShopAgreementDefaults() map[string]string { return maps.Clone(agreementDefaults.Shop) }
 
 var agreementDefaults = AgreementDefaults{
 	SellerConsignment: SellerTerms{Model: "consignment", Currency: "usd", Network: "wallet", PayoutDelayHours: 0, PayoutDeadlineHours: 48,
