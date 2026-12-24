@@ -97,9 +97,11 @@ export default function TransferHistory({
                       {/* AB1/AB2: amount in money style, then plain words. */}
                       <span className="money">
                         {event.snapshot.network === "wallet"
-                          ? walletAmount(event.snapshot.amount, locale)
-                          : event.snapshot.amount}{" "}
-                        {event.snapshot.currency.toUpperCase()}
+                          ? [
+                              "USD",
+                              walletAmount(event.snapshot.amount, locale),
+                            ].join("\u00a0")
+                          : `${event.snapshot.amount} ${event.snapshot.currency.toUpperCase()}`}
                       </span>
                       {separator}
                       {networkLabel(event.snapshot.network)}
@@ -108,36 +110,47 @@ export default function TransferHistory({
                     </p>
                     {event.snapshot.wallet_credit && (
                       <p>
-                        {t("transferHistory.actualWalletCreditUSDCashUSD", {
-                          defaultValue:
-                            "Actual wallet credit: USD {{amount}} · Cash: USD {{amount1}} · Restricted credit: USD {{amount2}}.",
-                          amount: formatMinor(
-                            event.snapshot.wallet_credit.amount_minor,
-                          ),
-                          amount1: formatMinor(
-                            event.snapshot.wallet_credit.cash_minor,
-                          ),
-                          amount2: formatMinor(
-                            event.snapshot.wallet_credit.promo_minor,
-                          ),
-                        })}
+                        <Trans
+                          i18n={i18n}
+                          t={t}
+                          i18nKey="transferHistory.actualWalletCreditUSDCashUSD"
+                          defaults={
+                            "Actual wallet credit: <money>USD\u00a0{{amount}}</money> · Cash: <money>USD\u00a0{{amount1}}</money> · Restricted credit: <money>USD\u00a0{{amount2}}</money>."
+                          }
+                          values={{
+                            amount: formatMinor(
+                              event.snapshot.wallet_credit.amount_minor,
+                            ),
+                            amount1: formatMinor(
+                              event.snapshot.wallet_credit.cash_minor,
+                            ),
+                            amount2: formatMinor(
+                              event.snapshot.wallet_credit.promo_minor,
+                            ),
+                          }}
+                          components={{ money: <span className="money" /> }}
+                        />
                       </p>
                     )}
                     {event.snapshot.seller_settlement?.decision_id && (
                       <p>
-                        {t(
-                          "transferHistory.reviewedSellerPayableUSDOriginalAccepted",
-                          {
-                            defaultValue:
-                              "Reviewed seller payable: USD {{amount}}. Original accepted net: USD {{amount1}}.",
+                        <Trans
+                          i18n={i18n}
+                          t={t}
+                          i18nKey="transferHistory.reviewedSellerPayableUSDOriginalAccepted"
+                          defaults={
+                            "Reviewed seller payable: <money>USD\u00a0{{amount}}</money>. Original accepted net: <money>USD\u00a0{{amount1}}</money>."
+                          }
+                          values={{
                             amount: formatMinor(
                               event.snapshot.seller_settlement.payable_minor,
                             ),
                             amount1: formatMinor(
                               event.snapshot.seller_settlement.original_minor,
                             ),
-                          },
-                        )}
+                          }}
+                          components={{ money: <span className="money" /> }}
+                        />
                       </p>
                     )}
                     {event.snapshot.manual_receipt && (

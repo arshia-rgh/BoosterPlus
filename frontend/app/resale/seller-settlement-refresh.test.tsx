@@ -239,6 +239,38 @@ it.each(["settlement", "payout"])(
   },
 );
 
+it("answers an unticked decision at the box, and gives way to the phone note", async () => {
+  setup();
+  await openReview();
+  fillDecision();
+  const box = screen.getByLabelText(
+    /I reviewed the accepted terms, evidence, seller response/,
+  );
+  const submit = screen.getByRole("button", {
+    name: "Record settlement decision",
+  });
+  fireEvent.click(box);
+  expect(box).not.toBeChecked();
+  fireEvent.click(submit);
+  expect(box).toHaveAccessibleDescription("Tick this box to continue.");
+  expect(box).toBeInvalid();
+  await waitFor(() => {
+    expect(box).toHaveFocus();
+  });
+  // Named once, at the box: no summary repeats it.
+  expect(screen.getAllByText("Tick this box to continue.")).toHaveLength(1);
+  expect(post).not.toHaveBeenCalled();
+  // Below 768 px shell.css hides the form and shows the note (R-088).
+  const form = submit.closest("fieldset");
+  expect(form).toHaveAttribute("data-edit-entry");
+  expect(form?.previousElementSibling).toHaveTextContent(
+    "Editing needs a larger screen.",
+  );
+  for (const amount of document.querySelectorAll(".money"))
+    expect(amount.textContent).toMatch(/^USD\u00a0[\d,]+\.\d{2}$/);
+  expect(document.querySelectorAll(".money").length).toBeGreaterThanOrEqual(4);
+});
+
 it("blocks older evidence after a parent refresh, retains a failed-read draft, and requires consent for a changed review token", async () => {
   const rig = setup();
   await openReview();
@@ -298,9 +330,15 @@ it("blocks older evidence after a parent refresh, retains a failed-read draft, a
       /I reviewed the accepted terms, evidence, seller response/,
     ),
   ).not.toBeChecked();
-  expect(
+  fireEvent.click(
     screen.getByRole("button", { name: "Record settlement decision" }),
-  ).toBeDisabled();
+  );
+  expect(
+    screen.getByLabelText(
+      /I reviewed the accepted terms, evidence, seller response/,
+    ),
+  ).toHaveAccessibleDescription("Tick this box to continue.");
+  expect(post).not.toHaveBeenCalled();
   fillDecision();
   fireEvent.click(
     screen.getByRole("button", { name: "Record settlement decision" }),
