@@ -21,6 +21,14 @@ from provision import prepare, private_write
 from release import checked_schema, images
 import state
 
+# The storage blocks an address for about 10 minutes after a burst of requests (#931), so a restore reads the log index (default 128),
+# the full copy (16 here) and the logs (16) with 3 readers each. The cleanup trial
+# read for 52 minutes at 3 without a block, but at fewer requests a second than a restore: the rate here is untested over hours.
+READERS = 3
+# TiKV requests every log file separately: about 108,000 a day, 0.15 s each. With 36 hours of logs that is about 2.5 hours,
+# plus a 15 GB full copy. A restore cannot resume, so the limit leaves room.
+SQL_TIMEOUT = 21600
+
 
 def model_for_restore(model, project, primary):
     keep = {'pd', 'tikv', 'tidb', 'storage', 'object-gateway', 'api', 'migrate', 'br'}
@@ -200,7 +208,8 @@ def restore_locked(manifest, target, identifier, acknowledgement, bundle):
         # SQL initialization is ready before BR; never apply application migrations.
         call(command + ['run', '--rm', '--no-deps', 'br', 'restore', 'point', '--storage=' + location(manifest, 'logs'),
             '--full-backup-storage=' + base, '--restored-ts=' + tso, '--filter=playora.*', '--checkpoint-storage=local:///checkpoints',
-            *TLS, *SNAPSHOT_CRYPTO, *LOG_CRYPTO, '--log-level=warn'], environment, timeout=7200)
+            *(flag + str(READERS) for flag in ('--metadata-download-batch-size=', '--tikv-max-restore-concurrency=', '--pitr-concurrency=')),
+            *TLS, *SNAPSHOT_CRYPTO, *LOG_CRYPTO, '--log-level=warn'], environment, timeout=SQL_TIMEOUT)
         migration = command + ['run', '--rm', '--no-deps', 'migrate', 'db', 'migrate']
         if checked_schema(call(migration + ['version'], environment)) != signed['schema']:
             raise ValueError('Point-restored schema does not match its signed release')
