@@ -620,8 +620,7 @@
     "stepPay": "Tinjau dan bayar",
     "stepBooster": "Booster ditugaskan",
     "stepFollow": "Pantau progres",
-    "confirmed": "Harga dikonfirmasi saat checkout. Pengiriman {{minimum}}⁠–⁠{{maximum}} jam.",
-    "variantOption": "{{name}} · {{price}}"
+    "confirmed": "Harga dikonfirmasi saat checkout. Pengiriman {{minimum}}⁠–⁠{{maximum}} jam."
   },
   "configurator": {
     "tapNow": "Ketuk rank Anda saat ini.",

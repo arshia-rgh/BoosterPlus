@@ -620,8 +620,7 @@
     "stepPay": "Review and pay",
     "stepBooster": "Booster assigned",
     "stepFollow": "Follow progress",
-    "confirmed": "Price is confirmed at checkout. Delivery {{minimum}}⁠–⁠{{maximum}} hours.",
-    "variantOption": "{{name}} · {{price}}"
+    "confirmed": "Price is confirmed at checkout. Delivery {{minimum}}⁠–⁠{{maximum}} hours."
   },
   "configurator": {
     "tapNow": "Tap your current rank.",
