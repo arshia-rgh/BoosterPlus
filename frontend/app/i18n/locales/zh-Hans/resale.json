@@ -362,7 +362,6 @@
     "checkInventoryAccess": "检查库存权限",
     "checkingCurrentInventory": "正在检查当前库存…",
     "theListingIsHiddenWhileTheConnection": "连接不可用期间商品会隐藏。普通草稿保留在此标签页。",
-    "retryInventory": "重新加载库存",
     "addAPLAYORAAccount": "添加 PLAYORA 账号",
     "priceNotSet": "价格未设置",
     "pLAYORAOwnedAccountsAreSoldForPLAYORASeller": "PLAYORA 自有账号为 PLAYORA 出售。寄售账号为其卖家出售。",

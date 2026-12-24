@@ -9,7 +9,7 @@
     margin-block-end: 0;
   }
   /* The page gap spaces a region error too; its own margin would add 16 px. */
-  .work-page > .ui-region-error {
+  :is(.work-page, .work-page > .hidden-details) > .ui-region-error {
     margin-block: 0;
   }
   /* A portal slot for header actions lays them out as the header's own. */

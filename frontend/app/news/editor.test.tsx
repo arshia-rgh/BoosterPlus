@@ -188,6 +188,15 @@ it("keeps the leave prompt accessible while a connection failure hides private c
   await act(async () => {
     await router.navigate("?section=publication");
   });
+  // Only the title, the way back and one notice stay (#919).
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Article editor" }),
+  ).toBeVisible();
+  expect(screen.getByRole("link", { name: "Back to articles" })).toBeVisible();
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Save draft" })).toBeNull();
+  expect(screen.queryByText(/· Unsaved changes/)).toBeNull();
   await act(async () => {
     await router.navigate("/admin/news");
   });

@@ -577,6 +577,10 @@
     :is([data-editor-region], .record-sections, .record-content) {
     display: none;
   }
+  /* Hidden details (#919) are one notice: nothing is there to edit. */
+  .admin-body:has(.hidden-details) .admin-small-screen {
+    display: none;
+  }
   .admin-small-screen {
     align-items: flex-start;
     gap: var(--space-3);

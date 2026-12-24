@@ -372,7 +372,6 @@
     "privateSellerMessages": "خاص بين البائع وموظفي PLAYORA. استخدم الحقول المحمية في النموذج المطلوب للوصول إلى الحساب؛ ولا ترسل بيانات الدخول كرسالة عادية أبدًا.",
     "refreshSubmission": "تحديث الطلب",
     "requestedChanges": "التغييرات المطلوبة",
-    "retrySubmission": "إعادة محاولة الطلب",
     "returnToSubmissions": "العودة إلى الطلبات",
     "section": {
       "activity": "النشاط",
@@ -384,7 +383,6 @@
     "selling": "البيع",
     "signInToThisWorkspace": "تسجيل الدخول إلى مساحة العمل هذه",
     "submissionAccessRemoved": "تم إلغاء صلاحية الوصول إلى الطلب",
-    "submissionConnectionRecovery": "استعادة الاتصال بالطلب",
     "submissionQueue": "قائمة انتظار الطلبات",
     "submissionSectionsKeepUnsentMessagesAndAccount": "تحتفظ أقسام الطلب بالرسائل غير المرسلة وتفاصيل الحساب. المغادرة تلغي العمل غير المحفوظ.",
     "submittedForReview": "تم الإرسال للمراجعة.",

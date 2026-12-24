@@ -363,7 +363,6 @@
     "privateSellerMessages": "Échange privé entre le vendeur et l’équipe PLAYORA. Utilisez les champs protégés d’un formulaire demandé pour l’accès au compte ; n’envoyez jamais d’identifiants dans un message ordinaire.",
     "refreshSubmission": "Actualiser le dossier",
     "requestedChanges": "Modifications demandées",
-    "retrySubmission": "Réessayer le dossier",
     "returnToSubmissions": "Retour aux dossiers",
     "section": {
       "activity": "Activité",
@@ -375,7 +374,6 @@
     "selling": "Ventes",
     "signInToThisWorkspace": "Se connecter à cet espace de travail",
     "submissionAccessRemoved": "Accès au dossier supprimé",
-    "submissionConnectionRecovery": "Rétablissement de la connexion au dossier",
     "submissionQueue": "File des dossiers",
     "submissionSectionsKeepUnsentMessagesAndAccount": "Les sections du dossier conservent les messages non envoyés et les informations du compte. Quitter abandonne les modifications non enregistrées.",
     "submittedForReview": "Envoyé pour vérification.",

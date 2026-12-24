@@ -366,7 +366,6 @@
     "privateSellerMessages": "Закрытая переписка между продавцом и сотрудниками PLAYORA. Для доступа к аккаунту используйте защищённые поля запрошенной формы; никогда не отправляйте учётные данные обычным сообщением.",
     "refreshSubmission": "Обновить заявку",
     "requestedChanges": "Запрошенные изменения",
-    "retrySubmission": "Повторить заявку",
     "returnToSubmissions": "Вернуться к заявкам",
     "section": {
       "activity": "События",
@@ -378,7 +377,6 @@
     "selling": "Продажи",
     "signInToThisWorkspace": "Войти в это рабочее пространство",
     "submissionAccessRemoved": "Доступ к заявке отозван",
-    "submissionConnectionRecovery": "Восстановление соединения с заявкой",
     "submissionQueue": "Очередь заявок",
     "submissionSectionsKeepUnsentMessagesAndAccount": "Разделы заявки сохраняют неотправленные сообщения и данные аккаунта. При выходе несохранённая работа будет потеряна.",
     "submittedForReview": "Отправлено на проверку.",

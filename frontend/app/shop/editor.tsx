@@ -1,5 +1,3 @@
-import { OwnConnectionNotice } from "../ui/connection-notice";
-import { retryConnection } from "../ui/connection-notice-store";
 import { Trans } from "react-i18next";
 import {
   productStateLabel,
@@ -35,7 +33,6 @@ import { useResource } from "../orders/resource";
 import { denied } from "../support/chat-state";
 import { RecordShell } from "../ui/record-shell";
 import { OwnedHeaderNote, OwnedPageTitle } from "../ui/page-header";
-import { RegionError } from "../ui/feedback";
 import { FieldValidation } from "../ui/form-validation";
 import { ShopIssues, fieldIssues, registerField } from "./validation";
 import { ProductFields } from "./fields";
@@ -56,6 +53,7 @@ import { RoutingWorkspace } from "../suppliers/routing-workspace";
 import { Dialog } from "../ui/primitives/dialog";
 import { GameTag } from "../ui/primitives/surfaces";
 import { Icon } from "../ui/icon";
+import { HiddenDetails } from "../ui/hidden-details";
 import { Note } from "../ui/note";
 import "../ui/note.css";
 import "./shop.css";
@@ -177,22 +175,16 @@ function ProductSession({ id }: { id: string }) {
               </OwnedPageTitle>
             </header>
             <OwnedHeaderNote />
-            <RegionError
+            <HiddenDetails
               error={resource.error}
-              message={
-                <OwnConnectionNotice>
-                  {t("editor.productDetailsAreHiddenWhileTheConnection", {
-                    defaultValue:
-                      "Product details are hidden while the connection is unavailable. Your ordinary draft stays in this tab.",
-                  })}
-                </OwnConnectionNotice>
-              }
-              retry={() => {
-                retryConnection();
-                reload();
-              }}
+              reload={reload}
               busy={resource.loading}
-            />
+            >
+              {t("editor.productDetailsAreHiddenWhileTheConnection", {
+                defaultValue:
+                  "Product details are hidden while the connection is unavailable. Your ordinary draft stays in this tab.",
+              })}
+            </HiddenDetails>
           </section>
         </div>
       )}

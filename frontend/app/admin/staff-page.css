@@ -12,6 +12,14 @@
   .staff-page > :not(dialog) {
     margin: 0;
   }
+  /* The page gap spaces the notice about hidden details too (#919). */
+  :is(.staff-page, .staff-page > *) > .hidden-details > .ui-region-error {
+    margin-block: 0;
+  }
+  /* On a listing and a shop product, the question about leaving is below. */
+  .staff-page:has(.hidden-details) + .staff-page {
+    margin-block-start: var(--space-6);
+  }
   .staff-page .btn {
     white-space: nowrap;
     text-decoration: none;

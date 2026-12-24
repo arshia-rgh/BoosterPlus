@@ -262,4 +262,8 @@
   [aria-labelledby="content-leave-title"] .leave-prompt-actions > .btn {
     flex: 1 1 auto;
   }
+  /* The draft is hidden until it can be refreshed, and its card with it. */
+  .content-editor:has(+ div > .hidden-details) {
+    display: none;
+  }
 }

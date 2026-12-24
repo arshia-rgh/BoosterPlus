@@ -362,7 +362,6 @@
     "checkInventoryAccess": "在庫アクセスを確認",
     "checkingCurrentInventory": "現在の在庫を確認中…",
     "theListingIsHiddenWhileTheConnection": "接続できない間、出品は非表示になります。通常の下書きはこのタブに残ります。",
-    "retryInventory": "在庫を再読み込み",
     "addAPLAYORAAccount": "PLAYORAアカウントを追加",
     "priceNotSet": "価格未設定",
     "pLAYORAOwnedAccountsAreSoldForPLAYORASeller": "PLAYORA所有のアカウントはPLAYORAのために販売されます。委託アカウントは出品者のために販売されます。",

@@ -463,7 +463,6 @@
     "checkInventoryAccess": "Check inventory access",
     "checkingCurrentInventory": "Checking current inventory…",
     "theListingIsHiddenWhileTheConnection": "The listing is hidden while the connection is unavailable. Ordinary drafts stay in this tab.",
-    "retryInventory": "Retry inventory",
     "addAPLAYORAAccount": "Add a PLAYORA account",
     "priceNotSet": "Price not set",
     "pLAYORAOwnedAccountsAreSoldForPLAYORASeller": "PLAYORA-owned accounts are sold for PLAYORA. Seller consignment accounts are sold for their seller.",

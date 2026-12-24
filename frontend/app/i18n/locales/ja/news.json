@@ -43,7 +43,6 @@
     "checkArticleAccess": "記事へのアクセスを確認",
     "checkingCurrentArticle": "現在の記事を確認中…",
     "articleDetailsAreHiddenWhileTheConnection": "接続できない間は記事の詳細を非表示にします。通常の下書きはこのタブに保持されます。",
-    "retryArticle": "記事を再読み込み",
     "leaveThisArticle": "この記事を離れますか？",
     "unsavedChangesWillBeDiscarded": "未保存の変更は破棄されます。",
     "keepEditing": "編集を続ける",

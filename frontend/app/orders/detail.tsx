@@ -1,13 +1,10 @@
-import { OwnConnectionNotice } from "../ui/connection-notice";
-import {
-  retryConnection,
-  useConnectionLost,
-} from "../ui/connection-notice-store";
+import { useConnectionLost } from "../ui/connection-notice-store";
 import { useI18n } from "../i18n/provider";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "../validation";
 import { Link, useLocation, useParams } from "../portal-router";
-import { Action, ErrorNotice } from "../catalog/controls";
+import { Action } from "../catalog/controls";
+import { HiddenDetails } from "../ui/hidden-details";
 import {
   reconnectedEvent,
   sessionEventMatches,
@@ -197,38 +194,16 @@ function OrderSession() {
     return (
       <>
         {suspended && (
-          <section
-            aria-label={t("detail.orderConnectionRecovery", {
-              defaultValue: "Order connection recovery",
-            })}
+          <HiddenDetails
+            error={resource.error ?? session.error}
+            reload={reload}
+            busy={resource.loading || session.loading}
           >
-            <ErrorNotice error={resource.error ?? session.error} />
-            <p role="status">
-              <OwnConnectionNotice>
-                {t("detail.orderDetailsAreHiddenWhileAccessIs", {
-                  defaultValue:
-                    "Order details are hidden while access is checked. Your unsent drafts stay in memory.",
-                })}
-              </OwnConnectionNotice>
-            </p>
-            <Action
-              variant="primary"
-              disabled={resource.loading || session.loading}
-              onClick={() => {
-                retryConnection();
-                reload();
-              }}
-            >
-              {t("detail.retryOrderAccess", {
-                defaultValue: "Retry order access",
-              })}
-            </Action>
-            <Link to={back}>
-              {t("detail.returnToOrderList", {
-                defaultValue: "Return to order list",
-              })}
-            </Link>
-          </section>
+            {t("detail.orderDetailsAreHiddenWhileAccessIs", {
+              defaultValue:
+                "Order details are hidden while access is checked. Your unsent drafts stay in memory.",
+            })}
+          </HiddenDetails>
         )}
         <div hidden={suspended}>
           <CustomerWorkspace

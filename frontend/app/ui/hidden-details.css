@@ -1,0 +1,10 @@
+/* The notice of a record whose details are hidden (#919): one look on every
+   page, above the older page rules that enlarge its sentence or its button. */
+@layer features {
+  .hidden-details > .ui-region-error > p {
+    font-size: var(--fs-control);
+  }
+  .hidden-details > .ui-region-error > .btn {
+    font: 500 var(--fs-small) / 1.2 var(--font-sans);
+  }
+}

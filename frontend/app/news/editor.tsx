@@ -1,5 +1,3 @@
-import { OwnConnectionNotice } from "../ui/connection-notice";
-import { retryConnection } from "../ui/connection-notice-store";
 import { articleKinds, kindLabel } from "./labels";
 import { useI18n } from "../i18n/provider";
 import {
@@ -13,6 +11,7 @@ import { rendition, validArtwork } from "../artwork/model";
 import { sharedGameArt } from "../shop/artwork";
 import { Icon } from "../ui/icon";
 import { RefreshIcon } from "../ui/list-rows";
+import { HiddenDetails } from "../ui/hidden-details";
 import { Note } from "../ui/note";
 import { Button } from "../ui/primitives";
 import { Dialog } from "../ui/primitives/dialog";
@@ -183,27 +182,16 @@ function ArticleSession({ id }: { id: string }) {
         </>
       )}
       {!!resource.error && (
-        <Note
-          tone="danger"
-          action={
-            <SmallButton
-              disabled={resource.loading}
-              onClick={() => {
-                retryConnection();
-                reload();
-              }}
-            >
-              {t("editor.retryArticle", { defaultValue: "Retry article" })}
-            </SmallButton>
-          }
+        <HiddenDetails
+          error={resource.error}
+          reload={reload}
+          busy={resource.loading}
         >
-          <OwnConnectionNotice>
-            {t("editor.articleDetailsAreHiddenWhileTheConnection", {
-              defaultValue:
-                "Article details are hidden while the connection is unavailable. Your ordinary draft stays in this tab.",
-            })}
-          </OwnConnectionNotice>
-        </Note>
+          {t("editor.articleDetailsAreHiddenWhileTheConnection", {
+            defaultValue:
+              "Article details are hidden while the connection is unavailable. Your ordinary draft stays in this tab.",
+          })}
+        </HiddenDetails>
       )}
       {row && (
         <Editor
@@ -550,32 +538,38 @@ function Editor({
   );
   return (
     <>
-      <PageLead wide>
-        {publicationWord(saved, publication.overdue, t, locale)[0]} ·{" "}
-        {dirty
-          ? t("news:copy.unsavedChanges", { defaultValue: "Unsaved changes" })
-          : t("news:messages.savedRevision", {
-              defaultValue: "Saved revision {{version}}",
-              version: formatNumber(saved.version),
-            })}
-      </PageLead>
-      <PageActions>
-        {/* Y6: a shortcut to the form's own Save at its end. */}
-        <Button
-          type="button"
-          className="btn"
-          variant="secondary"
-          data-edit-entry
-          disabled={!dirty || blocked || (busy && running !== "draft")}
-          busy={running === "draft"}
-          busyLabel={saving}
-          onClick={() => {
-            void mutate("draft");
-          }}
-        >
-          {t("editor.saveDraft", { defaultValue: "Save draft" })}
-        </Button>
-      </PageActions>
+      {!suspended && (
+        <>
+          <PageLead wide>
+            {publicationWord(saved, publication.overdue, t, locale)[0]} ·{" "}
+            {dirty
+              ? t("news:copy.unsavedChanges", {
+                  defaultValue: "Unsaved changes",
+                })
+              : t("news:messages.savedRevision", {
+                  defaultValue: "Saved revision {{version}}",
+                  version: formatNumber(saved.version),
+                })}
+          </PageLead>
+          <PageActions>
+            {/* Y6: a shortcut to the form's own Save at its end. */}
+            <Button
+              type="button"
+              className="btn"
+              variant="secondary"
+              data-edit-entry
+              disabled={!dirty || blocked || (busy && running !== "draft")}
+              busy={running === "draft"}
+              busyLabel={saving}
+              onClick={() => {
+                void mutate("draft");
+              }}
+            >
+              {t("editor.saveDraft", { defaultValue: "Save draft" })}
+            </Button>
+          </PageActions>
+        </>
+      )}
       {blocker.state === "blocked" && (
         <Dialog
           size="sm"

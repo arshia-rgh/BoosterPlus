@@ -367,7 +367,6 @@
     "checkInventoryAccess": "Vérifier l’accès à l’inventaire",
     "checkingCurrentInventory": "Vérification de l’inventaire actuel…",
     "theListingIsHiddenWhileTheConnection": "L’annonce est masquée lorsque la connexion est indisponible. Les brouillons ordinaires restent dans cet onglet.",
-    "retryInventory": "Réessayer l’inventaire",
     "addAPLAYORAAccount": "Ajouter un compte PLAYORA",
     "priceNotSet": "Prix non défini",
     "pLAYORAOwnedAccountsAreSoldForPLAYORASeller": "Les comptes appartenant à PLAYORA sont vendus pour PLAYORA. Les comptes en dépôt-vente sont vendus pour leur vendeur.",

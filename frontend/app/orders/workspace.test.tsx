@@ -797,6 +797,28 @@ it.each([
   },
 );
 
+it("gives the title back to the page while the details are hidden (#919)", async () => {
+  resources();
+  const page = (suspended: boolean) => (
+    <MemoryRouter>
+      <OrderPage>
+        <CustomerWorkspace
+          detail={detail()}
+          session={session}
+          refreshing={false}
+          suspended={suspended}
+          reload={vi.fn()}
+        />
+      </OrderPage>
+    </MemoryRouter>
+  );
+  const view = render(page(false));
+  await recordReady();
+  expect(screen.queryByRole("heading", { name: "Order details" })).toBeNull();
+  view.rerender(page(true));
+  expect(screen.getByRole("heading", { name: "Order details" })).toBeVisible();
+});
+
 it("counts unread messages on the Messages tab (card #566)", async () => {
   resources();
   const unread = detailSchema.parse({

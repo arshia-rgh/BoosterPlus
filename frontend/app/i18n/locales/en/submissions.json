@@ -360,7 +360,6 @@
     "privateSellerMessages": "Private between the seller and PLAYORA staff. Use protected fields in a requested form for account access; never send credentials as a normal message.",
     "refreshSubmission": "Refresh submission",
     "requestedChanges": "Requested changes",
-    "retrySubmission": "Retry submission",
     "returnToSubmissions": "Return to submissions",
     "section": {
       "activity": "Activity",
@@ -372,7 +371,6 @@
     "selling": "Selling",
     "signInToThisWorkspace": "Sign in to this workspace",
     "submissionAccessRemoved": "Submission access removed",
-    "submissionConnectionRecovery": "Submission connection recovery",
     "submissionQueue": "Submission queue",
     "submissionSectionsKeepUnsentMessagesAndAccount": "Submission sections keep unsent messages and account details. Leaving discards unsaved work.",
     "submittedForReview": "Submitted for review.",

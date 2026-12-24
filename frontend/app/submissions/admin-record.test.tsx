@@ -422,13 +422,20 @@ it("hides the details behind one notice while they can't be refreshed (#919)", a
   const refresh = screen.getByRole("button", { name: "Refresh submission" });
   failure = Object.assign(new APIError("Unavailable"), { status: 503 });
   fireEvent.click(refresh);
-  const retry = await screen.findByRole("button", { name: "Retry submission" });
+  const retry = await screen.findByRole("button", { name: "Try again" });
   expect(screen.getAllByRole("alert")).toHaveLength(1);
   expect(
     screen.getByRole("heading", { name: "Review account submission" }),
   ).toBeVisible();
   expect(retry).toHaveAttribute("data-variant", "secondary");
   expect(screen.getByText("Private thread")).not.toBeVisible();
+  // The links to other pages stay; what belongs to the record goes.
+  for (const name of ["Finance workspace", "Submission queue"])
+    expect(screen.getByRole("link", { name })).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Refresh submission" }),
+  ).toBeNull();
+  expect(screen.queryByText("Submission connection recovery")).toBeNull();
   failure = undefined;
   fireEvent.click(retry);
   await waitFor(() => {

@@ -13,17 +13,14 @@ export function WorkHead({
   lead,
   crumbs,
   actions,
-  pending = false,
 }: {
   title: string;
-  /** Hidden behind its caller's recovery state: the route's h1 stays. */
-  pending?: boolean;
   lead?: ReactNode;
   crumbs?: ReactNode;
   actions?: ReactNode;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
-  useOwnPageHeading(!pending, heading);
+  useOwnPageHeading(true, heading);
   return (
     <>
       <header className="page-heading work-head">

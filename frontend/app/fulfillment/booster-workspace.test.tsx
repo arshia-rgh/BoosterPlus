@@ -89,15 +89,13 @@ it("keeps the page frame and offers Try again when the assignment cannot load (c
     screen.getByRole("heading", { level: 1, name: "Assigned order" }),
   ).toBeVisible();
   expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
-  // A second failed try keeps one error with one retry: no recovery note for
-  // details that were never shown.
+  // A second failed try keeps one error with one retry: no notice about
+  // hidden details that were never shown.
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled(),
   );
-  expect(
-    screen.queryByRole("button", { name: "Retry assignment" }),
-  ).not.toBeInTheDocument();
+  expect(screen.queryByText(/details are hidden/)).toBeNull();
   expect(
     screen.getAllByRole("button", { name: /Try again|Retry/ }),
   ).toHaveLength(1);
@@ -226,10 +224,20 @@ it("conceals recoverable drafts and clears them after access is removed", async 
   });
   status = 503;
   fireEvent.click(screen.getByRole("button", { name: "Refresh assignment" }));
-  await screen.findByRole("region", { name: "Assignment connection recovery" });
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  // The title, the way back and one notice with one small button (#919).
+  expect(retry).toHaveAttribute("data-variant", "secondary");
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Assigned order" }),
+  ).toBeVisible();
+  expect(screen.getByRole("link", { name: "Assigned work" })).toBeVisible();
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  expect(
+    screen.queryByRole("button", { name: "Refresh assignment" }),
+  ).toBeNull();
   expect(screen.getByLabelText("Customer-visible update")).not.toBeVisible();
   status = 200;
-  fireEvent.click(screen.getByRole("button", { name: "Retry assignment" }));
+  fireEvent.click(retry);
   await waitFor(() =>
     expect(screen.getByLabelText("Customer-visible update")).toBeVisible(),
   );

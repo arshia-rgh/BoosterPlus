@@ -382,7 +382,6 @@
     "checkInventoryAccess": "التحقق من صلاحية المخزون",
     "checkingCurrentInventory": "جارٍ فحص المخزون الحالي…",
     "theListingIsHiddenWhileTheConnection": "يُخفى الإعلان أثناء انقطاع الاتصال. تبقى المسودات العادية في علامة التبويب هذه.",
-    "retryInventory": "إعادة تحميل المخزون",
     "addAPLAYORAAccount": "إضافة حساب PLAYORA",
     "priceNotSet": "لم يُحدّد السعر",
     "pLAYORAOwnedAccountsAreSoldForPLAYORASeller": "تُباع الحسابات المملوكة لـ PLAYORA لصالح PLAYORA. وتُباع حسابات البيع بالعمولة لصالح بائعيها.",

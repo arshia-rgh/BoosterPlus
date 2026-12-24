@@ -661,7 +661,7 @@ it("keeps the title and offers a secondary Try again when the product fails to l
   ).toBeVisible();
   const retry = screen.getByRole("button", { name: "Try again" });
   expect(retry).toHaveAttribute("data-variant", "secondary");
-  expect(screen.queryByRole("button", { name: "Retry product" })).toBeNull();
+  expect(screen.getAllByRole("button")).toEqual([retry]);
   fireEvent.click(retry);
   expect(reload).toHaveBeenCalledOnce();
 });
