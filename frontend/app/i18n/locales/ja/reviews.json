@@ -24,6 +24,7 @@
     "thisReviewChanged": "このレビューは変更されました。続ける前に再読み込みしてください。入力した内容はそのまま残ります。",
     "youCanNoLongerSendThis": "現在、この購入のレビューは送信できません。残しておきたい場合は、文章をコピーしてください。",
     "thisReviewChangedShort": "このレビューは変更されました。続ける前に再読み込みしてください。",
+    "thisReviewChangedNotRefreshed": "このレビューは変更されましたが、再読み込みできませんでした。続ける前に再読み込みしてください。",
     "removedFromThePublicPage": "公開ページから削除されます。あとで編集して、もう一度送信できます。",
     "purchaseRating": "購入の評価",
     "chooseYourRating": "評価を選択",

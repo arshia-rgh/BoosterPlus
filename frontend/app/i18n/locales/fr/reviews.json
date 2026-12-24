@@ -24,6 +24,7 @@
     "thisReviewChanged": "Cet avis a changé. Actualisez-le avant de continuer. Ce que vous avez écrit reste ici.",
     "youCanNoLongerSendThis": "Vous ne pouvez pas envoyer d’avis pour cet achat pour le moment. Copiez votre texte si vous voulez le garder.",
     "thisReviewChangedShort": "Cet avis a changé. Actualisez-le avant de continuer.",
+    "thisReviewChangedNotRefreshed": "Cet avis a changé, et nous n’avons pas pu l’actualiser. Actualisez-le avant de continuer.",
     "removedFromThePublicPage": "Il est retiré de la page publique. Vous pourrez le modifier et le renvoyer plus tard.",
     "purchaseRating": "Note de l’achat",
     "chooseYourRating": "Choisissez votre note",

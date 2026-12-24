@@ -33,6 +33,7 @@ import type { ReviewDraft } from "./draft";
 import { reviewSchema, type OrderReview, type Review } from "./model";
 import { Answers } from "./parts";
 import { ReviewStars } from "./stars";
+import { ConnectionStatus } from "../ui/connection-notice";
 import { ConsentCheckbox } from "../ui/consent-checkbox";
 import { Icon } from "../ui/icon";
 import { LocalTime } from "../ui/local-time";
@@ -154,18 +155,26 @@ const isConflict = (cause: unknown) =>
 function ChangedNotice({
   refresh,
   refreshing,
+  failed = false,
   typing = false,
 }: {
   refresh: () => void;
   refreshing: boolean;
+  /** The last refresh failed, and nothing else in this window says so. */
+  failed?: boolean;
   /** Stands above the form, whose text stays. */
   typing?: boolean;
 }) {
   const { t } = useI18n("reviews");
+  const [again, setAgain] = useState(0);
+  const failure = t("form.thisReviewChangedNotRefreshed", {
+    defaultValue:
+      "This review changed, and we couldn’t refresh it. Refresh it before you continue.",
+  });
   return (
     <div className="review-changed">
       <Note
-        tone="warning"
+        tone={failed ? "danger" : "warning"}
         urgent
         action={
           <Button
@@ -175,22 +184,34 @@ function ChangedNotice({
             busyLabel={t("pages.refreshingReview", {
               defaultValue: "Refreshing review…",
             })}
-            onClick={refresh}
+            onClick={() => {
+              if (failed) setAgain(again + 1);
+              refresh();
+            }}
           >
-            {t("pages.refreshReview", { defaultValue: "Refresh review" })}
+            {failed
+              ? t("ui:feedback.tryAgain", { defaultValue: "Try again" })
+              : t("pages.refreshReview", { defaultValue: "Refresh review" })}
           </Button>
         }
       >
-        {typing
-          ? t("form.thisReviewChanged", {
-              defaultValue:
-                "This review changed. Refresh it before you continue. What you typed stays here.",
-            })
-          : t("form.thisReviewChangedShort", {
-              defaultValue:
-                "This review changed. Refresh it before you continue.",
-            })}
+        {failed
+          ? failure
+          : typing
+            ? t("form.thisReviewChanged", {
+                defaultValue:
+                  "This review changed. Refresh it before you continue. What you typed stays here.",
+              })
+            : t("form.thisReviewChangedShort", {
+                defaultValue:
+                  "This review changed. Refresh it before you continue.",
+              })}
       </Note>
+      {/* The notice says the first failure; the same words again need this. */}
+      <ConnectionStatus
+        words={failed && again && !refreshing ? failure : null}
+        tries={again}
+      />
     </div>
   );
 }
@@ -572,12 +593,15 @@ export function WithdrawReview({
   saved,
   draft: { conflict, refused, refresh },
   refreshing,
+  failed,
   close,
 }: {
   value: OrderReview;
   saved: (review: Review) => void;
   draft: ReviewDraft;
   refreshing: boolean;
+  /** The last refresh of the review failed. */
+  failed: boolean;
   close: () => void;
 }) {
   const { t } = useI18n("reviews");
@@ -650,7 +674,11 @@ export function WithdrawReview({
       </p>
       {conflict ? (
         <div ref={notice}>
-          <ChangedNotice refresh={refresh} refreshing={refreshing} />
+          <ChangedNotice
+            refresh={refresh}
+            refreshing={refreshing}
+            failed={failed}
+          />
         </div>
       ) : (
         <ErrorNotice error={isConflict(error) ? null : error} />
