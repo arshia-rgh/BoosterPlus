@@ -43,11 +43,12 @@ func (s *Store) eligibility(ctx context.Context, tx *ent.Tx, row *ent.PrivacyReq
 		tx.PaymentAttempt.Query().Where(paymentattempt.UserIDEQ(id), paymentattempt.Or(paymentattempt.StateNotIn("settled", "expired", "failed", "cancelled"), paymentattempt.IssueNEQ(""))).Exist,
 		tx.AccountListing.Query().Where(accountlisting.SellerIDEQ(id), accountlisting.StateNotIn("sold", "withdrawn")).Exist,
 		tx.AccountSubmission.Query().Where(accountsubmission.UserIDEQ(id), accountsubmission.StateIn(accountsubmission.StateDraft, accountsubmission.StateSubmitted, accountsubmission.StateNeedsInformation, accountsubmission.StateApprovedPendingTerms)).Exist,
-		tx.SellerOffer.Query().Where(selleroffer.SellerIDEQ(id), selleroffer.Or(selleroffer.StateEQ("offered"), selleroffer.And(selleroffer.StateEQ("accepted"), func(q *sql.Selector) {
+		// A proposal nobody answered holds only through its open submission, above (#934).
+		tx.SellerOffer.Query().Where(selleroffer.SellerIDEQ(id), selleroffer.StateEQ("accepted"), func(q *sql.Selector) {
 			l := sql.Table("account_listings")
 			// NULL offer_id (PLAYORA-created inventory) would make NOT IN unknown for every offer.
 			q.Where(sql.NotIn(q.C("id"), sql.Select(l.C("offer_id")).From(l).Where(sql.And(sql.NotNull(l.C("offer_id")), sql.In(l.C("state"), "sold", "withdrawn")))))
-		}))).Exist,
+		}).Exist,
 		tx.Conversation.Query().Where(conversation.UserIDEQ(id), conversation.StateNEQ(conversation.StateResolved)).Exist,
 	}
 	for _, check := range checks {

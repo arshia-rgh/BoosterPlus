@@ -225,15 +225,12 @@ export function StaffAgreement({
   );
 }
 
-/** The owner's way to take back a proposal that is open or on hold. */
-export function WithdrawProposal({
+/** The owner's way to take back an open proposal. */
+function WithdrawProposal({
   offer,
-  held = false,
   withdrawn,
 }: {
   offer: Offer;
-  /** On hold: a new one can only follow an approved review. */
-  held?: boolean;
   withdrawn: () => void;
 }) {
   const { t } = useI18n("resale");
@@ -257,7 +254,6 @@ export function WithdrawProposal({
       {asking && (
         <WithdrawDialog
           offer={offer}
-          held={held}
           close={() => {
             setAsking(false);
           }}
@@ -274,12 +270,10 @@ export function WithdrawProposal({
 
 function WithdrawDialog({
   offer,
-  held,
   close,
   withdrawn,
 }: {
   offer: Offer;
-  held: boolean;
   close: () => void;
   withdrawn: () => void;
 }) {
@@ -323,15 +317,10 @@ function WithdrawDialog({
       }}
     >
       <p className="staff-muted" id={about}>
-        {held
-          ? t("agreement.withdrawHeldExplained", {
-              defaultValue:
-                "The seller can no longer accept it. You can send a new one after you approve the review.",
-            })
-          : t("agreement.withdrawExplained", {
-              defaultValue:
-                "The seller can no longer accept it. You can send a new one.",
-            })}
+        {t("agreement.withdrawExplained", {
+          defaultValue:
+            "The seller can no longer accept it. You can send a new one.",
+        })}
       </p>
       <p className="staff-muted" id={`${about}-note`}>
         {t("submissions:recordParts.theSellerSeesYourReason", {

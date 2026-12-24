@@ -432,9 +432,7 @@
     "reviewInSellerEarnings": "Vérifier dans les gains des vendeurs",
     "cancelled": "Annulé",
     "due": "Échéance",
-    "payoutUnavailable": "Impossible de charger ce versement.",
-    "approvingReopensTheProposal": "Le vendeur pourra accepter la proposition en pause dès que vous approuverez.",
-    "approvingReopensAskTheOwner": "Le vendeur pourra accepter la proposition en pause dès que vous approuverez. Si les conditions doivent changer, demandez d’abord au propriétaire de retirer la proposition."
+    "payoutUnavailable": "Impossible de charger ce versement."
   },
   "sellerRecord": {
     "stepSubmitted": "Envoyé",

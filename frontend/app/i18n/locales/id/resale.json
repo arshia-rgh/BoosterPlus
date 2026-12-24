@@ -718,9 +718,13 @@
     "offer_accept": "Penawaran diterima",
     "offer_decline": "Penawaran ditolak",
     "offer_withdraw": "Penawaran ditarik",
+    "offer_closed": "Penawaran ditutup",
     "seller": "Penjual",
     "staff": "Staf",
-    "proposalNote": "Tinjau ketentuan komersial ini dan nyatakan secara tegas apakah Anda menerima atau menolaknya."
+    "proposalNote": "Tinjau ketentuan komersial ini dan nyatakan secara tegas apakah Anda menerima atau menolaknya.",
+    "closedInformation": "PLAYORA meminta informasi tambahan, jadi penawaran ini ditutup.",
+    "closedRejected": "PLAYORA menolak pengajuan, jadi penawaran ini ditutup.",
+    "closedWithdrawn": "Penjual menarik pengajuan, jadi penawaran ini ditutup."
   },
   "marketCard": {
     "heroesText": "Hero: {{value}}",
@@ -778,9 +782,7 @@
     "wording": "Teks perjanjian",
     "wordingExplained": "Teks ini merupakan bagian dari yang diterima penjual.",
     "earlier": "Proposal sebelumnya",
-    "onHold": "Ditangguhkan",
     "agreedAmount": "Jumlah yang disepakati",
-    "closed": "Ditutup",
-    "withdrawHeldExplained": "Penjual tidak dapat lagi menerimanya. Anda dapat mengirim yang baru setelah menyetujui peninjauan."
+    "closed": "Ditutup"
   }
 }

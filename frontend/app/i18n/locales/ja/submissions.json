@@ -426,9 +426,7 @@
     "reviewInSellerEarnings": "出品者の収益で確認",
     "cancelled": "キャンセル済み",
     "due": "期日",
-    "payoutUnavailable": "この支払いを読み込めませんでした。",
-    "approvingReopensTheProposal": "承認するとすぐに、出品者は保留中の提案を承諾できるようになります。",
-    "approvingReopensAskTheOwner": "承認するとすぐに、出品者は保留中の提案を承諾できるようになります。条件を変更する必要がある場合は、先にオーナーに提案の取り下げを依頼してください。"
+    "payoutUnavailable": "この支払いを読み込めませんでした。"
   },
   "sellerRecord": {
     "stepSubmitted": "提出済み",

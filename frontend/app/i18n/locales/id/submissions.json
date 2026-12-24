@@ -426,9 +426,7 @@
     "reviewInSellerEarnings": "Tinjau di Penghasilan penjual",
     "cancelled": "Dibatalkan",
     "due": "Jatuh tempo",
-    "payoutUnavailable": "Kami tidak dapat memuat pembayaran ini.",
-    "approvingReopensTheProposal": "Penjual dapat menerima proposal yang ditangguhkan segera setelah Anda menyetujui.",
-    "approvingReopensAskTheOwner": "Penjual dapat menerima proposal yang ditangguhkan segera setelah Anda menyetujui. Jika ketentuannya perlu diubah, minta pemilik menarik proposal itu terlebih dahulu."
+    "payoutUnavailable": "Kami tidak dapat memuat pembayaran ini."
   },
   "sellerRecord": {
     "stepSubmitted": "Dikirim",

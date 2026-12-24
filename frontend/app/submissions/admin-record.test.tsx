@@ -737,108 +737,39 @@ it("dates a decline only from the proposal that was declined", async () => {
   expect(card.queryByText(/20 Nov/)).toBeNull();
 });
 
-it.each(["submitted", "needs_information"] as const)(
-  "lets only the owner take back a proposal on hold (%s)",
-  async (state) => {
-    offers = [offer({ version: 3 })];
-    progress = { offer_state: "offered", offer_id: "offer" };
-    open(state);
-    const list = await screen.findByRole("region", {
-      name: "Earlier proposals",
-    });
-    const button = within(list).getByRole("button", {
-      name: "Withdraw proposal",
-    });
-    expect(button.closest("[data-edit-entry]")).not.toBeNull();
-    expect(button.closest('[data-money-card="true"]')).not.toBeNull();
-    fireEvent.click(button);
-    const dialog = screen.getByRole("alertdialog");
-    expect(dialog).toHaveTextContent(
-      "You can send a new one after you approve the review.",
-    );
-    fireEvent.change(within(dialog).getByLabelText("Decision note"), {
-      target: { value: "The account changed." },
-    });
-    vi.mocked(post).mockImplementation(() => {
-      offers = [offer({ version: 4, state: "withdrawn" })];
-      progress = { offer_state: "", offer_id: "offer" };
-      return Promise.resolve(offers[0]);
-    });
-    const confirm = dialog.querySelector('[data-variant="destructive"]');
-    if (!confirm) throw new Error("Missing confirm");
-    fireEvent.click(confirm);
-    const note = await screen.findByText("PLAYORA withdrew the proposal");
-    await waitFor(() => {
-      expect(note.closest('[tabindex="-1"]')).toHaveFocus();
-    });
-    expect(post).toHaveBeenCalledWith(
-      "/admin/seller-offers/offer/withdraw",
-      { version: 3, note: "The account changed.", accept: false },
-      expect.anything(),
-    );
-    await waitFor(() => {
+it.each(["offered", "closed"] as const)(
+  "leaves staff nothing to do on a closed proposal, stored as %s",
+  async (stored) => {
+    for (const state of ["submitted", "needs_information"] as const) {
+      offers = [offer({ state: stored })];
+      progress = { offer_state: stored, offer_id: "offer" };
+      open(state);
+      const list = await screen.findByRole("region", {
+        name: "Earlier proposals",
+      });
+      expect(within(list).getByText(/· Closed/)).toBeVisible();
       expect(
         screen.queryByRole("button", { name: "Withdraw proposal" }),
       ).toBeNull();
-    });
-    expect(screen.getByText("PLAYORA withdrew the proposal")).toBeVisible();
-    cleanup();
-    role = "administrator";
-    offers = [offer()];
-    progress = { offer_state: "offered", offer_id: "offer" };
-    open(state);
-    await screen.findByText(/On hold/);
-    expect(
-      screen.queryByRole("button", { name: "Withdraw proposal" }),
-    ).toBeNull();
+      expect(screen.queryByText(/as soon as you approve/)).toBeNull();
+      if (state === "submitted")
+        expect(
+          screen.getByRole("button", { name: "Approve review pending terms" }),
+        ).not.toHaveAccessibleDescription();
+      cleanup();
+    }
   },
 );
 
-it("warns whoever approves that the proposal on hold can be accepted again", async () => {
-  const warning =
-    "The seller can accept the proposal on hold as soon as you approve.";
-  const more =
-    " If the terms should change, ask the owner to withdraw the proposal first.";
-  for (const [reader, text] of [
-    ["owner", warning],
-    ["administrator", warning + more],
-  ] as const) {
-    role = reader;
-    offers = [offer()];
-    progress = { offer_state: "offered", offer_id: "offer" };
-    open("submitted");
-    expect(
-      (await screen.findByText(warning, { exact: false })).textContent,
-    ).toBe(text);
-    expect(
-      screen.getByRole("button", { name: "Approve review pending terms" }),
-    ).toHaveAccessibleDescription(text);
-    cleanup();
-  }
+it("lets staff send new terms after a proposal closed", async () => {
+  offers = [offer({ state: "closed" })];
+  progress = { offer_state: "closed", offer_id: "offer" };
+  open("approved_pending_terms");
+  expect(
+    await screen.findByRole("button", { name: "Propose exact seller terms" }),
+  ).toBeInTheDocument();
+  expect(screen.getByText(/· Closed/)).toBeVisible();
 });
-
-it.each([
-  ["it has expired", "submitted", { expires_at: "2026-12-05T00:00:00Z" }],
-  ["it was replaced", "submitted", { state: "expired" }],
-  ["it was withdrawn", "submitted", { state: "withdrawn" }],
-  ["the seller still has to answer", "needs_information", {}],
-  ["the review is approved", "approved_pending_terms", {}],
-  ["the submission is rejected", "rejected", {}],
-] as const)(
-  "has no warning about a proposal on hold when %s",
-  async (_, state, change) => {
-    offers = [offer(change)];
-    open(state);
-    await screen.findByText("USD 216.00");
-    expect(screen.queryByText(/as soon as you approve/)).toBeNull();
-    const approve = screen.queryByRole("button", {
-      name: "Approve review pending terms",
-    });
-    if (state === "submitted")
-      expect(approve).not.toHaveAccessibleDescription();
-    else expect(approve).toBeNull();
-  },
-);
 
 it("keeps the seller's payout to a summary; staff decide it in Seller earnings", async () => {
   offers = [offer({ state: "accepted" })];
@@ -967,24 +898,19 @@ it("drops the review note once the sale moves on, also after an earlier proposal
   });
 });
 
-it.each([
-  ["needs_information", /On hold/],
-  ["submitted", /On hold/],
-  ["rejected", /Closed/],
-  ["withdrawn", /Closed/],
-] as const)(
+it.each(["needs_information", "submitted", "rejected", "withdrawn"] as const)(
   "lists an open proposal as earlier while the submission is %s",
-  async (state, label) => {
+  async (state) => {
     offers = [offer()];
     progress = { offer_state: "offered", offer_id: "offer" };
     open(state);
     const list = await screen.findByRole("region", {
       name: "Earlier proposals",
     });
-    const row = within(list).getByText(label).closest("li");
-    if (state === "needs_information" || state === "submitted")
-      expect(row).toHaveTextContent(/Sent 2 Dec.* · Expires .*2099/);
-    else expect(row).not.toHaveTextContent(/Expire/);
+    const row = within(list)
+      .getByText(/Closed/)
+      .closest("li");
+    expect(row).not.toHaveTextContent(/Expire/);
     expect(
       screen.queryByRole("heading", { name: "Seller agreement" }),
     ).toBeNull();

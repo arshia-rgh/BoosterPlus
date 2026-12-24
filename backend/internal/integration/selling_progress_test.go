@@ -420,16 +420,36 @@ func TestSellerDecidesWithoutANote(t *testing.T) {
 	}
 }
 
-// #571: a proposal still open when its submission is sent back waits there. The
-// seller can accept it again only once the submission is approved again.
-func TestOpenProposalWaitsWhileItsSubmissionIsReviewedAgain(t *testing.T) {
+// #934 (owner, 24 December 2026): a proposal nobody answered closes with its
+// submission's next step, and its history says why. The old price can't be
+// accepted later, and staff can send new terms at once.
+func TestOpenProposalClosesWhenItsSubmissionMovesOn(t *testing.T) {
 	f := resaleAgreementDB(t, "consignment", true, false)
 	ctx := t.Context()
 	client, id, submission := f.base.auth.client, f.offer.ID, f.offer.SubmissionID
 	seller, staff := f.base.other, f.base.admin
-	reopen := func() {
+	const note = "Synthetic review of an open proposal."
+	now := func() time.Time { return time.Unix(f.base.auth.clock.Load(), 0) }
+	parentRow := func() *ent.AccountSubmission {
 		t.Helper()
-		if err := client.AccountSubmission.UpdateOneID(submission).SetState(accountsubmission.StateApprovedPendingTerms).Exec(ctx); err != nil {
+		parent, err := client.AccountSubmission.Get(ctx, submission)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return parent
+	}
+	offerRow := func(id string) *ent.SellerOffer {
+		t.Helper()
+		row, err := client.SellerOffer.Get(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return row
+	}
+	// seed puts the fixture's proposal back to waiting, under any submission state.
+	seed := func(state accountsubmission.State) {
+		t.Helper()
+		if err := client.AccountSubmission.UpdateOneID(submission).SetState(state).SetCurrentNote(note).Exec(ctx); err != nil {
 			t.Fatal(err)
 		}
 		if err := client.SellerOffer.UpdateOneID(id).SetState("offered").ClearAcceptedAt().SetActiveSubmissionID(submission).Exec(ctx); err != nil {
@@ -438,28 +458,39 @@ func TestOpenProposalWaitsWhileItsSubmissionIsReviewedAgain(t *testing.T) {
 	}
 	accept := func() error {
 		t.Helper()
-		row, err := client.SellerOffer.Get(ctx, id)
-		if err != nil {
-			t.Fatal(err)
-		}
-		_, err = f.resale.ChangeOffer(ctx, seller, id, "accept", false, resale.OfferChange{Version: row.Version, Accept: true})
+		_, err := f.resale.ChangeOffer(ctx, seller, id, "accept", false, resale.OfferChange{Version: offerRow(id).Version, Accept: true})
 		return err
 	}
-	review := func(action, state string) {
+	step := func(who *identity.Principal, admin bool, action, state string) {
 		t.Helper()
-		parent, err := client.AccountSubmission.Get(ctx, submission)
-		if err != nil {
-			t.Fatal(err)
-		}
-		v, err := f.intake.intake.Transition(ctx, staff, submission, true, action, submissions.Action{Version: parent.Version, Note: "Synthetic review of an open proposal."})
+		v, err := f.intake.intake.Transition(ctx, who, submission, admin, action, submissions.Action{Version: parentRow().Version, Note: note})
 		if err != nil || v.Submission.State != state {
 			t.Fatal(action, v.Submission.State, err)
 		}
 	}
-	held := func() {
+	events := func() []*ent.SellerOfferEvent {
 		t.Helper()
+		rows, err := client.SellerOfferEvent.Query().Where(sellerofferevent.OfferIDEQ(id)).Order(ent.Asc(sellerofferevent.FieldVersion)).All(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rows
+	}
+	closed := func(before int, actor *identity.Principal, role, reason string) {
+		t.Helper()
+		rows := events()
+		if len(rows) != before+1 {
+			t.Fatalf("%d events after %d", len(rows), before)
+		}
+		row, last := offerRow(id), rows[len(rows)-1]
+		if row.State != "withdrawn" || row.ActiveSubmissionID != nil || row.AcceptedAt != nil {
+			t.Fatalf("proposal still open: %+v", row)
+		}
+		if last.Action != "offer_closed" || last.Version != row.Version || last.ActorID != actor.User.ID || last.ActorRole != role || last.Note != reason || last.CreatedAt.Unix() != now().Unix() {
+			t.Fatalf("closing record: %+v", last)
+		}
 		if err := accept(); !errors.Is(err, resale.ErrConflict) {
-			t.Fatal("accepted a proposal that is on hold", err)
+			t.Fatal("accepted a closed proposal", err)
 		}
 		for _, admin := range []bool{false, true} {
 			reader := seller
@@ -467,49 +498,107 @@ func TestOpenProposalWaitsWhileItsSubmissionIsReviewedAgain(t *testing.T) {
 				reader = staff
 			}
 			views, err := f.resale.Offers(ctx, reader, submission, admin)
-			if err != nil || len(views) != 1 || views[0].State != "offered" || views[0].ExpiresAt.IsZero() {
-				t.Fatalf("held proposal: %+v %v", views, err)
+			if err != nil || len(views) != 1 || views[0].State != "closed" {
+				t.Fatalf("closed proposal: %+v %v", views, err)
+			}
+			progress, err := f.resale.Progress(ctx, reader, submission, admin)
+			if err != nil || progress.OfferState != "closed" {
+				t.Fatalf("closed progress: %+v %v", progress, err)
+			}
+			history, err := f.resale.OfferHistory(ctx, reader, id, admin, 0)
+			if err != nil || len(history) != len(rows) || history[len(history)-1].Note != reason {
+				t.Fatal("history does not say why", err)
 			}
 		}
 	}
+	const (
+		asked    = "PLAYORA asked for more information, so this offer closed."
+		refused  = "PLAYORA rejected the submission, so this offer closed."
+		takeback = "The seller withdrew the submission, so this offer closed."
+	)
 
-	reopen()
-	review("clarify", "needs_information")
-	held()
+	// An accepted agreement is never touched: its submission takes no more steps.
+	agreed, before := offerRow(id), len(events())
+	for _, action := range []string{"clarify", "reject", "withdraw"} {
+		who, admin := staff, true
+		if action == "withdraw" {
+			who, admin = seller, false
+		}
+		if _, err := f.intake.intake.Transition(ctx, who, submission, admin, action, submissions.Action{Version: parentRow().Version, Note: note}); !errors.Is(err, submissions.ErrConflict) {
+			t.Fatal(action, "changed an agreed sale", err)
+		}
+	}
+	if row := offerRow(id); row.State != "accepted" || row.Version != agreed.Version || !row.AcceptedAt.Equal(*agreed.AcceptedAt) || len(events()) != before {
+		t.Fatalf("accepted agreement changed: %+v", row)
+	}
+
+	// Reopened for information: closed, and it does not come back with the approval.
+	seed(accountsubmission.StateApprovedPendingTerms)
+	step(staff, true, "clarify", "needs_information")
+	closed(before, staff, "staff", asked)
 	v, err := f.intake.intake.Get(ctx, seller, submission, false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v = f.intake.submit(t, v); v.Submission.State != "submitted" {
-		t.Fatal(v.Submission.State)
+	f.intake.submit(t, v)
+	step(staff, true, "approve_review", "approved_pending_terms")
+	if err = accept(); !errors.Is(err, resale.ErrConflict) || len(events()) != before+1 {
+		t.Fatal("the old proposal came back with the approval", err)
 	}
-	held()
-	review("approve_review", "approved_pending_terms")
-	if err = accept(); err != nil {
-		t.Fatal("the proposal did not come back with the approval", err)
+	fresh, err := f.resale.ProposeOffer(ctx, staff, submission, resale.OfferInput{RequestKey: uuid.NewString(), SubmissionVersion: parentRow().Version, Terms: f.offer.Terms, ExpiresAt: now().Add(time.Hour)})
+	if err != nil {
+		t.Fatal("new terms after a closed proposal", err)
+	}
+	if err = client.SellerOffer.DeleteOneID(fresh.ID).Exec(ctx); err != nil {
+		t.Fatal(err)
 	}
 
-	reopen()
-	review("reject", "rejected")
-	held()
+	before = len(events())
+	seed(accountsubmission.StateApprovedPendingTerms)
+	step(staff, true, "reject", "rejected")
+	closed(before, staff, "staff", refused)
 
-	// Ending a held proposal leaves what staff asked for, or why they said no.
-	end := func(who *identity.Principal, action string, admin bool, state string) {
+	before = len(events())
+	seed(accountsubmission.StateApprovedPendingTerms)
+	step(seller, false, "withdraw", "withdrawn")
+	closed(before, seller, "seller", takeback)
+
+	// One left open by an earlier release closes with the next step, whoever takes it.
+	before = len(events())
+	seed(accountsubmission.StateNeedsInformation)
+	if v, err = f.intake.intake.Get(ctx, seller, submission, false); err != nil {
+		t.Fatal(err)
+	}
+	f.intake.submit(t, v)
+	closed(before, seller, "seller", asked)
+	before = len(events())
+	seed(accountsubmission.StateSubmitted)
+	step(staff, true, "approve_review", "approved_pending_terms")
+	closed(before, staff, "staff", asked)
+
+	// Until then its owner and the seller can still end it, and the note keeps
+	// what staff asked for, or why they said no.
+	end := func(who *identity.Principal, action string, admin bool, state accountsubmission.State) {
 		t.Helper()
-		row, err := client.SellerOffer.Get(ctx, id)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err = f.resale.ChangeOffer(ctx, who, id, action, admin, resale.OfferChange{Version: row.Version, Note: "Synthetic end of a held proposal."}); err != nil {
+		seed(state)
+		if _, err = f.resale.ChangeOffer(ctx, who, id, action, admin, resale.OfferChange{Version: offerRow(id).Version, Note: "Synthetic end of a held proposal."}); err != nil {
 			t.Fatal(action, err)
 		}
-		parent, err := client.AccountSubmission.Get(ctx, submission)
-		if err != nil || string(parent.State) != state || parent.CurrentNote != "Synthetic review of an open proposal." {
-			t.Fatalf("%s replaced the review note: %q %s %v", action, parent.CurrentNote, parent.State, err)
+		if parent := parentRow(); parent.State != state || parent.CurrentNote != note {
+			t.Fatalf("%s replaced the review note: %q %s", action, parent.CurrentNote, parent.State)
 		}
 	}
-	end(seller, "decline", false, "rejected")
-	reopen()
-	review("clarify", "needs_information")
-	end(staff, "withdraw", true, "needs_information")
+	end(seller, "decline", false, accountsubmission.StateRejected)
+	end(staff, "withdraw", true, accountsubmission.StateNeedsInformation)
+
+	// Time ended this one first, so it says expired.
+	before = len(events())
+	seed(accountsubmission.StateApprovedPendingTerms)
+	if _, err = client.ExecContext(ctx, "UPDATE seller_offers SET expires_at=? WHERE id=?", now().Add(-time.Minute).UTC(), id); err != nil {
+		t.Fatal(err)
+	}
+	step(staff, true, "reject", "rejected")
+	if row := offerRow(id); row.State != "expired" || row.ActiveSubmissionID != nil || len(events()) != before {
+		t.Fatalf("expired proposal: %+v", row)
+	}
 }

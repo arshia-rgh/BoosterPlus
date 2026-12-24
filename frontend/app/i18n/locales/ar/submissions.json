@@ -441,9 +441,7 @@
     "reviewInSellerEarnings": "المراجعة في أرباح البائعين",
     "cancelled": "ملغى",
     "due": "موعد الاستحقاق",
-    "payoutUnavailable": "تعذّر تحميل هذا الدفع.",
-    "approvingReopensTheProposal": "يمكن للبائع قبول العرض المعلّق فور موافقتك.",
-    "approvingReopensAskTheOwner": "يمكن للبائع قبول العرض المعلّق فور موافقتك. إذا كان يجب تغيير الشروط، فاطلب من المالك سحب العرض أولاً."
+    "payoutUnavailable": "تعذّر تحميل هذا الدفع."
   },
   "sellerRecord": {
     "stepSubmitted": "مُرسَل",

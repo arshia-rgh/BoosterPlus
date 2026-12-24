@@ -204,13 +204,28 @@ const historyActions = new Map([
   ["offer_accept", "Offer accepted"],
   ["offer_decline", "Offer declined"],
   ["offer_withdraw", "Offer withdrawn"],
+  ["offer_closed", "Offer closed"],
 ]);
 const historyRoles = new Map([
   ["staff", "Staff"],
   ["seller", "Seller"],
 ]);
-const proposalNote =
-  "Review and explicitly accept or decline these exact commercial terms.";
+/** What the server writes itself, word for word; people's own notes stay as typed. */
+const historyNotes = new Map([
+  [
+    "Review and explicitly accept or decline these exact commercial terms.",
+    "proposalNote",
+  ],
+  [
+    "PLAYORA asked for more information, so this offer closed.",
+    "closedInformation",
+  ],
+  ["PLAYORA rejected the submission, so this offer closed.", "closedRejected"],
+  [
+    "The seller withdrew the submission, so this offer closed.",
+    "closedWithdrawn",
+  ],
+]);
 
 function OfferHistory({ id, admin }: { id: string; admin: boolean }) {
   const { t } = useI18n("resale");
@@ -249,10 +264,10 @@ function OfferHistory({ id, admin }: { id: string; admin: boolean }) {
             </p>
             {event.note.trim() && (
               <p className="payment-policy" dir="auto">
-                {event.action === "offer_proposed" &&
-                event.note === proposalNote
-                  ? t("offerHistory.proposalNote", {
-                      defaultValue: proposalNote,
+                {["offer_proposed", "offer_closed"].includes(event.action) &&
+                historyNotes.has(event.note)
+                  ? t(`offerHistory.${historyNotes.get(event.note) ?? ""}`, {
+                      defaultValue: event.note,
                     })
                   : event.note}
               </p>
@@ -376,12 +391,7 @@ export function useProposals(
   const earlier = offers?.filter(
     (offer) => offer !== agreed && offer !== unread,
   );
-  // Still waiting, but nobody can accept it until the review is approved.
-  const held =
-    ["submitted", "needs_information"].includes(state) && !passed
-      ? waiting
-      : undefined;
-  return { stage, open, held, agreed, earlier };
+  return { stage, open, agreed, earlier };
 }
 
 /** What ended a proposal, and when. */
@@ -430,49 +440,43 @@ function OfferEnd({ offer, admin }: { offer: Offer; admin: boolean }) {
 type Reviewed = { state: string; updated_at: string };
 
 /**
- * What became of a proposal nobody answered: a submission that is reviewed
- * again keeps it waiting, one that is over closes it, and time ends it.
+ * A proposal closes with its submission's next step (#934). One that an earlier
+ * release left open reads the same, unless its time had run out before.
  */
-function useUnanswered(offer: Offer, submission: Reviewed | undefined) {
+function useClosed(offer: Offer, submission: Reviewed | undefined) {
   const passed = useExpired(offer.expires_at);
-  if (offer.state !== "offered" || !submission) return "";
+  if (offer.state === "closed") return true;
+  if (offer.state !== "offered" || !submission) return false;
   if (["rejected", "withdrawn"].includes(submission.state))
     // Its last change is what closed it.
-    return Date.parse(offer.expires_at) > Date.parse(submission.updated_at)
-      ? "closed"
-      : "";
-  return ["submitted", "needs_information"].includes(submission.state) &&
-    !passed
-    ? "held"
-    : "";
+    return Date.parse(offer.expires_at) > Date.parse(submission.updated_at);
+  return (
+    ["submitted", "needs_information"].includes(submission.state) && !passed
+  );
 }
 
 function EarlierProposal({
   offer,
   admin,
   submission,
-  heldAction,
 }: {
   offer: Offer;
   admin: boolean;
   submission: Reviewed | undefined;
-  heldAction: ReactNode;
 }) {
   const { t, i18n } = useI18n("resale");
   const { net } = useAmounts();
-  const unanswered = useUnanswered(offer, submission);
+  const closed = useClosed(offer, submission);
   return (
     <li className="ui-panel">
       <span>
         {net(offer.terms)}
         {separator}
-        {unanswered === "held"
-          ? t("agreement.onHold", { defaultValue: "On hold" })
-          : unanswered === "closed"
-            ? t("agreement.closed", { defaultValue: "Closed" })
-            : offer.state === "offered" || offer.state === "expired"
-              ? t("offers.expired", { defaultValue: "Expired" })
-              : resaleStatus(offer.state, t)}
+        {closed
+          ? t("agreement.closed", { defaultValue: "Closed" })
+          : offer.state === "offered" || offer.state === "expired"
+            ? t("offers.expired", { defaultValue: "Expired" })
+            : resaleStatus(offer.state, t)}
       </span>
       <span className="agreement-meta">
         <Trans
@@ -482,20 +486,10 @@ function EarlierProposal({
           defaults="Sent <date/>"
           components={{ date: <LocalTime value={offer.created_at} /> }}
         />
-        {unanswered !== "closed" && (
+        {!closed && (
           <>
             {separator}
-            {unanswered === "held" ? (
-              <Trans
-                i18n={i18n}
-                t={t}
-                i18nKey="agreement.expiresOn"
-                defaults="Expires <date/>"
-                components={{ date: <LocalTime value={offer.expires_at} /> }}
-              />
-            ) : (
-              <OfferEnd offer={offer} admin={admin} />
-            )}
+            <OfferEnd offer={offer} admin={admin} />
           </>
         )}
         {offer.ended_note?.trim() && (
@@ -518,7 +512,6 @@ function EarlierProposal({
           defaultValue: "Read full terms",
         })}
       />
-      {unanswered === "held" && heldAction}
     </li>
   );
 }
@@ -528,14 +521,11 @@ export function EarlierList({
   offers,
   admin,
   submission,
-  heldAction,
 }: {
   offers: Offer[];
   admin: boolean;
   /** Left out where no proposal can still be unanswered. */
   submission?: Reviewed | undefined;
-  /** What staff can do with the one proposal on hold. */
-  heldAction?: ReactNode;
 }) {
   return (
     <ol className="agreement-earlier">
@@ -545,7 +535,6 @@ export function EarlierList({
           offer={offer}
           admin={admin}
           submission={submission}
-          heldAction={heldAction}
         />
       ))}
     </ol>
