@@ -77,6 +77,7 @@
     "nextBoost": "Berikutnya: PLAYORA menugaskan booster. Ikuti perkembangannya di pesanan Anda.",
     "nextDelivery": "Berikutnya: pengiriman dimulai. Pantau di pesanan Anda.",
     "iAgreeToThePaymentTermsAnd": "Saya menyetujui ketentuan pembayaran dan membayar {{total}} dengan cara ini.",
+    "iAgreeToPayRich": "Saya menyetujui ketentuan pembayaran dan membayar <money>{{total}}</money> dengan cara ini.",
     "cashAndCredit": "{{cash}} tunai dan {{credit}} kredit",
     "cashOnly": "{{cash}} tunai",
     "creditFirst": "Kredit digunakan terlebih dahulu. Pengembalian dana kembali ke sumber tunai dan kredit yang sama.",

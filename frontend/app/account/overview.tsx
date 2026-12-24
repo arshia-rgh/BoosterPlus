@@ -524,7 +524,8 @@ export default function AccountOverview() {
                               })}
                             </strong>
                             <small>
-                              {thread.subject}
+                              {/* An English subject never pulls the date apart in Arabic. */}
+                              <bdi>{thread.subject}</bdi>
                               {thread.updated_at && (
                                 <>
                                   {" · "}

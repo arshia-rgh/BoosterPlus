@@ -77,6 +77,7 @@
     "nextBoost": "Ensuite, PLAYORA affecte un booster. Suivez l’avancement sur votre commande.",
     "nextDelivery": "Ensuite, la livraison commence. Suivez-la sur votre commande.",
     "iAgreeToThePaymentTermsAnd": "J’accepte les conditions de paiement et de payer {{total}} de cette façon.",
+    "iAgreeToPayRich": "J’accepte les conditions de paiement et de payer <money>{{total}}</money> de cette façon.",
     "cashAndCredit": "{{cash}} en fonds et {{credit}} en crédit",
     "cashOnly": "{{cash}} en fonds",
     "creditFirst": "Le crédit est utilisé en premier. Un remboursement retourne aux mêmes fonds et crédits.",
