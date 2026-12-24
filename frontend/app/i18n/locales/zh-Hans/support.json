@@ -103,7 +103,14 @@
     "questionPlaceholder": "您想了解什么？",
     "sendQuestion": "发送问题",
     "writeYourQuestion": "请写下您的问题。",
-    "questionNotConfirmed": "我们无法确认您的问题是否已发送。再次发送前，请先查看消息。"
+    "questionNotConfirmed": "我们无法确认您的问题是否已发送。再次发送前，请先查看消息。",
+    "discardTitle": "放弃您的消息？",
+    "discardBody": "您输入的内容将会丢失。",
+    "discard": "放弃",
+    "keepWriting": "继续编写",
+    "sentUnknownTitle": "我们尚不确定您的消息是否已发送",
+    "sentUnknownBody": "您的消息可能已发送。返回即可安全重试。关闭不会取消发送。",
+    "goBack": "返回"
   },
   "composer": {
     "messageAudience": "消息受众",

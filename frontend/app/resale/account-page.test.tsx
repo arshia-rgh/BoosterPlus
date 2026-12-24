@@ -232,6 +232,48 @@ it("asks for a question before sending, and never repeats one that may have gone
   expect(second).toEqual(first);
 });
 
+// Card #936: a question that may have gone gets another warning than a typed one.
+it("asks before it closes on a typed question, and closes an empty one at once", async () => {
+  const close = vi.fn();
+  page(<AskAccount listing={listing.id} person="buyer" close={close} />);
+  const field = await screen.findByLabelText("Your question");
+  const cancel = screen.getByRole("button", { name: "Cancel" });
+  fireEvent.change(field, { target: { value: "  " } });
+  fireEvent.click(cancel);
+  expect(close).toHaveBeenCalledTimes(1);
+  fireEvent.change(field, { target: { value: "Is the email changeable?" } });
+  fireEvent.click(cancel);
+  expect(
+    screen.getByRole("alertdialog", { name: "Discard your message?" }),
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Keep writing" }));
+  vi.mocked(post).mockRejectedValue(
+    Object.assign(new APIError("down"), { status: 503 }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Send question" }));
+  await waitFor(() => {
+    expect(field).toBeDisabled();
+    expect(cancel).toBeEnabled();
+  });
+  fireEvent.click(cancel);
+  const question = screen.getByRole("alertdialog", {
+    name: "We don’t know yet if your message was sent",
+  });
+  expect(question).toHaveAccessibleDescription(
+    "Your message may already be sent. Go back to retry it safely. Closing doesn’t cancel it.",
+  );
+  fireEvent.click(within(question).getByRole("button", { name: "Go back" }));
+  expect(field).toHaveValue("Is the email changeable?");
+  expect(close).toHaveBeenCalledTimes(1);
+  fireEvent.click(cancel);
+  fireEvent.click(
+    within(screen.getByRole("alertdialog")).getByRole("button", {
+      name: "Close",
+    }),
+  );
+  expect(close).toHaveBeenCalledTimes(2);
+});
+
 it("shows eight skins, then all of them, and keeps the keyboard's place", () => {
   const names = Array.from({ length: 11 }, (_, i) => `Skin ${String(i + 1)}`);
   const product = {

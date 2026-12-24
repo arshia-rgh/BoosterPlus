@@ -157,6 +157,14 @@
     justify-content: flex-end;
     gap: var(--space-3);
   }
+  .leave-prompt > .chat-start-actions {
+    margin-block-start: var(--space-2);
+  }
+  @media not (min-width: 480px) {
+    .leave-prompt > .chat-start-actions {
+      flex-direction: column-reverse;
+    }
+  }
 }
 
 /* Staff Messages (board AdmMessages): search plus four selects on one

@@ -7,7 +7,14 @@ import {
   type FieldIssue,
 } from "../ui/form-validation";
 import { uncertain } from "./chat-state";
-import { useEffect, useRef, useState, type SubmitEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type SubmitEvent,
+} from "react";
 import { useLocation, useNavigate, useSearchParams } from "../portal-router";
 import { z } from "../validation";
 import {
@@ -24,8 +31,11 @@ import {
 } from "./model";
 import { releaseSchema } from "../catalog/model";
 import { useResource } from "../orders/resource";
-import { Button } from "../ui/primitives";
+import { ConnectionNotice } from "../ui/connection-notice";
+import { Button, ignoreHeldEnter } from "../ui/primitives";
+import { Dialog } from "../ui/primitives/dialog";
 import { Note } from "../ui/note";
+import "../ui/leave-prompt.css";
 type OrderSupportProps = { id: string; name: string; admin?: boolean };
 
 export function OrderSupport(props: OrderSupportProps) {
@@ -99,31 +109,147 @@ export function accountRequestSubject(
     game: game,
   });
 }
-export default function NewSupport({
-  cancel,
-  opened,
-  pending,
-}: {
-  cancel?: () => void;
+/** What closing would lose: nothing, unsent text, or one that may be sent. */
+type Draft = "" | "typed" | "sent";
+/** What the window around the form gives it. */
+type StartWindow = {
+  cancel?: (() => void) | undefined;
   /** Told once the conversation exists, so closing the dialog can open it. */
-  opened?: (id: string) => void;
+  opened?: ((id: string) => void) | undefined;
   /** Told while a start request is in flight, so the dialog stays open. */
-  pending?: (busy: boolean) => void;
+  pending?: ((busy: boolean) => void) | undefined;
+  /** Told what closing would lose, so the dialog asks first (#936). */
+  draft?: ((draft: Draft) => void) | undefined;
+};
+
+/** The dialog a conversation starts in. Leaving a typed message asks once. */
+export function StartDialog({
+  title,
+  className = "",
+  close,
+  children,
+}: {
+  title: string;
+  className?: string;
+  close: () => void;
+  children: (form: Required<StartWindow>) => ReactNode;
 }) {
+  const { t } = useI18n("support");
+  const navigate = useNavigate();
+  // Its first message may have failed: never leave the conversation unseen.
+  const [created, setCreated] = useState("");
+  // A request in flight finishes in the open dialog, never a closed one.
+  const [pending, setPending] = useState(false);
+  const [draft, setDraft] = useState<Draft>("");
+  const [asking, setAsking] = useState(false);
+  const stay = useRef<HTMLButtonElement>(null);
+  const leave = () => {
+    close();
+    if (created) void navigate("/support/" + created);
+  };
+  const cancel = () => {
+    if (pending) return;
+    if (draft) setAsking(true);
+    else leave();
+  };
+  const sent = draft === "sent";
+  return (
+    <>
+      <Dialog
+        className={`chat-start-dialog ${className}`}
+        size="md"
+        title={title}
+        closeLabel={t("support:inbox.close", { defaultValue: "Close" })}
+        initialFocus="first-field"
+        returnFocus
+        onCancel={cancel}
+        closeDisabled={pending}
+      >
+        {children({
+          cancel,
+          opened: setCreated,
+          pending: setPending,
+          draft: setDraft,
+        })}
+      </Dialog>
+      {asking && (
+        <Dialog
+          role="alertdialog"
+          className="leave-prompt"
+          size="sm"
+          aria-labelledby="chat-discard-title"
+          aria-describedby="chat-discard-text"
+          initialFocus={stay}
+          returnFocus
+          onCancel={() => {
+            setAsking(false);
+          }}
+        >
+          <h2 id="chat-discard-title">
+            {sent
+              ? t("support:new.sentUnknownTitle", {
+                  defaultValue: "We don’t know yet if your message was sent",
+                })
+              : t("support:new.discardTitle", {
+                  defaultValue: "Discard your message?",
+                })}
+          </h2>
+          <ConnectionNotice />
+          <p id="chat-discard-text">
+            {sent
+              ? t("support:new.sentUnknownBody", {
+                  defaultValue:
+                    "Your message may already be sent. Go back to retry it safely. Closing doesn’t cancel it.",
+                })
+              : t("support:new.discardBody", {
+                  defaultValue: "What you typed will be lost.",
+                })}
+          </p>
+          <div className="chat-start-actions">
+            <button
+              type="button"
+              className={sent ? "btn" : "btn leave-prompt-leave"}
+              data-variant={sent ? "quiet" : "secondary"}
+              onClick={leave}
+            >
+              {!sent
+                ? t("support:new.discard", { defaultValue: "Discard" })
+                : created
+                  ? t("support:new.openWithoutMessage", {
+                      defaultValue: "Open conversation",
+                    })
+                  : t("support:inbox.close", { defaultValue: "Close" })}
+            </button>
+            <button
+              ref={stay}
+              type="button"
+              className="btn"
+              data-variant="primary"
+              onKeyDown={ignoreHeldEnter}
+              onClick={() => {
+                setAsking(false);
+              }}
+            >
+              {sent
+                ? t("support:new.goBack", { defaultValue: "Go back" })
+                : t("support:new.keepWriting", {
+                    defaultValue: "Keep writing",
+                  })}
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+export default function NewSupport(form: StartWindow) {
   const { t } = useI18n("support");
   const [params] = useSearchParams();
   const listing = params.get("listing") ?? "";
   const request = params.get("account_request") ?? "";
   if (accountRequestSlug.test(request))
-    return (
-      <AccountRequestStart
-        key={request}
-        slug={request}
-        cancel={cancel}
-        opened={opened}
-        pending={pending}
-      />
-    );
+    return <AccountRequestStart key={request} slug={request} {...form} />;
   return (
     <StartConversation
       initial={
@@ -137,24 +263,15 @@ export default function NewSupport({
           : ""
       }
       slug=""
-      cancel={cancel}
-      opened={opened}
-      pending={pending}
+      {...form}
     />
   );
 }
 // The subject names the published game from its public release, never raw URL text.
 function AccountRequestStart({
   slug,
-  cancel,
-  opened,
-  pending,
-}: {
-  slug: string;
-  cancel?: (() => void) | undefined;
-  opened?: ((id: string) => void) | undefined;
-  pending?: ((busy: boolean) => void) | undefined;
-}) {
+  ...form
+}: { slug: string } & StartWindow) {
   const { t } = useI18n("support");
   const resource = useResource(
     `/catalog/games/${encodeURIComponent(slug)}`,
@@ -165,23 +282,13 @@ function AccountRequestStart({
       <p role="status">{t("new.loading", { defaultValue: "Loading…" })}</p>
     );
   if (resource.error || !resource.data)
-    return (
-      <StartConversation
-        initial=""
-        slug=""
-        cancel={cancel}
-        opened={opened}
-        pending={pending}
-      />
-    );
+    return <StartConversation initial="" slug="" {...form} />;
   return (
     <StartConversation
       initial={accountRequestSubject(resource.data.configuration.name, t)}
       slug={slug}
       request
-      cancel={cancel}
-      opened={opened}
-      pending={pending}
+      {...form}
     />
   );
 }
@@ -198,16 +305,14 @@ export function StartConversation({
   cancel,
   opened,
   pending,
+  draft,
 }: {
   initial: string;
   slug: string;
   request?: boolean;
   /** A question about one thing: its subject is given and a text is needed. */
   question?: boolean;
-  cancel?: (() => void) | undefined;
-  opened?: ((id: string) => void) | undefined;
-  pending?: ((busy: boolean) => void) | undefined;
-}) {
+} & StartWindow) {
   const { t, locale } = useI18n("support");
   const navigate = useNavigate(),
     [subject, setSubject] = useState(initial),
@@ -221,6 +326,14 @@ export function StartConversation({
     [error, setError] = useState<unknown>(null),
     lock = useRef(false),
     form = useRef<HTMLFormElement>(null);
+  // `unknown` also covers a lost answer about the conversation itself, before
+  // the message went: its fields are locked the same way (#936).
+  const kept = !message.trim() ? "" : unknown ? "sent" : "typed";
+  // Before anything else can close the window: an Escape right after the first
+  // character must already ask.
+  useLayoutEffect(() => {
+    draft?.(kept);
+  }, [draft, kept]);
   // A request link lands directly on its prefilled subject, ready to edit.
   useEffect(() => {
     if (!request) return;
@@ -431,9 +544,7 @@ export function StartConversation({
               type="button"
               className="btn"
               data-variant="quiet"
-              onClick={
-                created ? () => void navigate("/support/" + created) : cancel
-              }
+              onClick={cancel ?? (() => void navigate("/support/" + created))}
               disabled={busy}
             >
               {created

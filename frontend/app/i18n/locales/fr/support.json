@@ -103,7 +103,14 @@
     "questionPlaceholder": "Que souhaitez-vous savoir ?",
     "sendQuestion": "Envoyer la question",
     "writeYourQuestion": "Écrivez votre question.",
-    "questionNotConfirmed": "Nous n’avons pas pu confirmer l’envoi de votre question. Consultez Messages avant de l’envoyer à nouveau."
+    "questionNotConfirmed": "Nous n’avons pas pu confirmer l’envoi de votre question. Consultez Messages avant de l’envoyer à nouveau.",
+    "discardTitle": "Supprimer votre message ?",
+    "discardBody": "Le texte saisi sera perdu.",
+    "discard": "Supprimer",
+    "keepWriting": "Continuer à écrire",
+    "sentUnknownTitle": "Nous ne savons pas encore si votre message a été envoyé",
+    "sentUnknownBody": "Votre message est peut-être déjà envoyé. Revenez pour réessayer sans risque. Fermer n’annule pas l’envoi.",
+    "goBack": "Revenir"
   },
   "composer": {
     "messageAudience": "Destinataires du message",

@@ -103,7 +103,14 @@
     "questionPlaceholder": "What would you like to know?",
     "sendQuestion": "Send question",
     "writeYourQuestion": "Write your question.",
-    "questionNotConfirmed": "We couldn’t confirm whether your question was sent. Check Messages before you send it again."
+    "questionNotConfirmed": "We couldn’t confirm whether your question was sent. Check Messages before you send it again.",
+    "discardTitle": "Discard your message?",
+    "discardBody": "What you typed will be lost.",
+    "discard": "Discard",
+    "keepWriting": "Keep writing",
+    "sentUnknownTitle": "We don’t know yet if your message was sent",
+    "sentUnknownBody": "Your message may already be sent. Go back to retry it safely. Closing doesn’t cancel it.",
+    "goBack": "Go back"
   },
   "composer": {
     "messageAudience": "Message audience",
