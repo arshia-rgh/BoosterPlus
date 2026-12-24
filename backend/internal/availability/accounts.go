@@ -16,6 +16,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/accountlisting"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/accountlistingrelease"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitymatch"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/game"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 )
@@ -134,8 +135,47 @@ func readAccounts(ctx context.Context, client *ent.Client, slug string, c Accoun
 	}
 	result.available = true
 	result.listingID = latest.ListingID
-	result.marker = matchRule + latest.CreatedAt.UTC().Format("2006-01-02T15:04:05.000000000Z") + latest.ID
+	result.marker = releaseMarker(latest)
+	result.fits = q
 	return result, nil
+}
+
+// releaseMarker orders releases by age.
+func releaseMarker(r *ent.AccountListingRelease) string {
+	return matchRule + r.CreatedAt.UTC().Format("2006-01-02T15:04:05.000000000Z") + r.ID
+}
+
+// remember stores which accounts fit an alert now (card #928) and returns the
+// marker of the newest one that did not fit at the last check, if any.
+func remember(ctx context.Context, tx *ent.Tx, t *ent.AvailabilityTarget, fits *sql.Selector) (string, error) {
+	gone := tx.AvailabilityMatch.Delete().Where(availabilitymatch.TargetIDEQ(t.ID))
+	if fits == nil {
+		_, err := gone.Exec(ctx)
+		return "", err
+	}
+	_, err := gone.Where(func(s *sql.Selector) {
+		s.Where(sql.NotIn(s.C(availabilitymatch.FieldListingID), fits.Clone().Select(fits.C(accountlisting.FieldID))))
+	}).Exec(ctx)
+	if err != nil {
+		return "", err
+	}
+	// Read only accounts that are new to this alert, never the whole inventory.
+	fresh, err := tx.AccountListingRelease.Query().Where(func(s *sql.Selector) {
+		known := sql.Table(availabilitymatch.Table)
+		s.Where(sql.And(
+			sql.In(s.C(accountlistingrelease.FieldID), fits),
+			sql.NotIn(s.C(accountlistingrelease.FieldListingID), sql.Select(known.C(availabilitymatch.FieldListingID)).From(known).Where(sql.EQ(known.C(availabilitymatch.FieldTargetID), t.ID))),
+		))
+	}).Order(ent.Desc(accountlistingrelease.FieldCreatedAt), ent.Desc(accountlistingrelease.FieldID)).Select(accountlistingrelease.FieldID, accountlistingrelease.FieldListingID, accountlistingrelease.FieldCreatedAt).All(ctx)
+	if err != nil || len(fresh) == 0 {
+		return "", err
+	}
+	// shortcut: one insert holds about 20,000 accounts, split it when one game sells that many.
+	rows := make([]*ent.AvailabilityMatchCreate, len(fresh))
+	for i, release := range fresh {
+		rows[i] = tx.AvailabilityMatch.Create().SetTargetID(t.ID).SetListingID(release.ListingID)
+	}
+	return releaseMarker(fresh[0]), tx.AvailabilityMatch.CreateBulk(rows...).Exec(ctx)
 }
 func targetHref(origin string, t *ent.AvailabilityTarget) string {
 	if t.Criteria != nil {

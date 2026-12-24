@@ -63,6 +63,9 @@ type AuthSession func(*sql.Selector)
 // AvailabilityDelivery is the predicate function for availabilitydelivery builders.
 type AvailabilityDelivery func(*sql.Selector)
 
+// AvailabilityMatch is the predicate function for availabilitymatch builders.
+type AvailabilityMatch func(*sql.Selector)
+
 // AvailabilitySubscription is the predicate function for availabilitysubscription builders.
 type AvailabilitySubscription func(*sql.Selector)
 

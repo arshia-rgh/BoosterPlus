@@ -45,7 +45,15 @@ func (s *Store) refresh(ctx context.Context, tx *ent.Tx, t *ent.AvailabilityTarg
 	if rematched {
 		seen = matchRule + seen
 	}
-	opened := offer.available && (!t.Available || t.Criteria != nil && offer.marker > seen)
+	opened := offer.available && !t.Available
+	if t.Criteria != nil {
+		// Only an account that did not fit before is news (card #928).
+		fresh, readErr := remember(ctx, tx, t, offer.fits)
+		if readErr != nil {
+			return nil, readErr
+		}
+		opened = opened || fresh > seen
+	}
 	if opened && rematched {
 		// The wider match also finds accounts that were on sale all along: note
 		// them without an email. It opens if the exact match would have, or if

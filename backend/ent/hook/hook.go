@@ -237,6 +237,18 @@ func (f AvailabilityDeliveryFunc) Mutate(ctx context.Context, m ent.Mutation) (e
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AvailabilityDeliveryMutation", m)
 }
 
+// The AvailabilityMatchFunc type is an adapter to allow the use of ordinary
+// function as AvailabilityMatch mutator.
+type AvailabilityMatchFunc func(context.Context, *ent.AvailabilityMatchMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f AvailabilityMatchFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AvailabilityMatchMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AvailabilityMatchMutation", m)
+}
+
 // The AvailabilitySubscriptionFunc type is an adapter to allow the use of ordinary
 // function as AvailabilitySubscription mutator.
 type AvailabilitySubscriptionFunc func(context.Context, *ent.AvailabilitySubscriptionMutation) (ent.Value, error)
