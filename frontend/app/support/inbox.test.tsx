@@ -424,7 +424,11 @@ it("opens the created conversation when the dialog closes after its message fail
     within(dialog).getByRole("button", { name: "Start conversation" }),
   );
   await within(dialog).findByRole("button", { name: "Retry sending" });
-  fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+  // The failed message is still only here, so leaving it asks first (#936).
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Open conversation" }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Discard" }));
   await waitFor(() => {
     expect(screen.getByLabelText("Current path")).toHaveTextContent(
       "/support/open-thread",
@@ -505,4 +509,135 @@ it("leaves start-dialog parameters out of the conversation's way back", async ()
   expect(screen.getByLabelText("Current state")).toHaveTextContent(
     '{"inboxSearch":"state=open"}',
   );
+});
+
+// Card #936: closing asks once before it throws away a typed message.
+it("asks before it throws away a typed message, and keeps it on request", async () => {
+  vi.mocked(get).mockResolvedValue({ conversations: [], next: "" });
+  render(<Page />);
+  await screen.findByText("No conversations yet");
+  fireEvent.click(screen.getByRole("button", { name: "New conversation" }));
+  const dialog = await screen.findByRole("dialog", {
+    name: "Start a conversation",
+  });
+  const message = within(dialog).getByLabelText("Message");
+  fireEvent.change(message, { target: { value: "Can you start tonight?" } });
+  message.focus();
+  const question = () =>
+    screen.queryByRole("alertdialog", { name: "Discard your message?" });
+  const ways = [
+    () => fireEvent(dialog, new Event("cancel", { cancelable: true })),
+    () =>
+      fireEvent.click(within(dialog).getByRole("button", { name: "Close" })),
+    () =>
+      fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" })),
+  ];
+  for (const leave of ways) {
+    leave();
+    expect(question()).toHaveAccessibleDescription(
+      "What you typed will be lost.",
+    );
+    const keep = screen.getByRole("button", { name: "Keep writing" });
+    await waitFor(() => {
+      expect(keep).toHaveFocus();
+    });
+    fireEvent.click(keep);
+    expect(question()).toBeNull();
+    await waitFor(() => {
+      expect(message).toHaveFocus();
+    });
+  }
+  expect(message).toHaveValue("Can you start tonight?");
+  ways[0]?.();
+  // Escape on the question keeps the message too.
+  fireEvent(
+    screen.getByRole("alertdialog"),
+    new Event("cancel", { cancelable: true }),
+  );
+  expect(question()).toBeNull();
+  expect(dialog).toBeInTheDocument();
+  ways[0]?.();
+  fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(dialog).not.toBeInTheDocument();
+  expect(post).not.toHaveBeenCalled();
+});
+
+it("asks even when Escape comes right after the first character", async () => {
+  vi.mocked(get).mockResolvedValue({ conversations: [], next: "" });
+  render(<Page />);
+  await screen.findByText("No conversations yet");
+  fireEvent.click(screen.getByRole("button", { name: "New conversation" }));
+  const dialog = await screen.findByRole("dialog", {
+    name: "Start a conversation",
+  });
+  const message = within(dialog).getByLabelText<HTMLTextAreaElement>("Message");
+  // act() would finish every effect first, which a real key press doesn't.
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", false);
+  try {
+    Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      "value",
+    )?.set?.call(message, "a");
+    message.dispatchEvent(new Event("input", { bubbles: true }));
+    await Promise.resolve();
+    dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
+    await screen.findByRole("alertdialog", { name: "Discard your message?" });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it.each([
+  ["the conversation's answer", false, "Is it still available?", true],
+  ["the message's answer", true, "Is it still available?", true],
+  ["the conversation's answer, without a message", false, "", false],
+])("closes after losing %s", async (_, created, text, asks) => {
+  vi.mocked(get).mockResolvedValue({ conversations: [], next: "" });
+  vi.mocked(post).mockRejectedValue(new Error("Lost response"));
+  if (created) vi.mocked(post).mockResolvedValueOnce({ id: "open-thread" });
+  render(<Page />);
+  await screen.findByText("No conversations yet");
+  fireEvent.click(screen.getByRole("button", { name: "New conversation" }));
+  const dialog = await screen.findByRole("dialog", {
+    name: "Start a conversation",
+  });
+  fireEvent.change(within(dialog).getByLabelText("Conversation subject"), {
+    target: { value: "Account question" },
+  });
+  fireEvent.change(within(dialog).getByLabelText("Message"), {
+    target: { value: text },
+  });
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Start conversation" }),
+  );
+  await within(dialog).findByRole("button", {
+    name: created ? "Retry sending" : "Retry same conversation",
+  });
+  const close = within(dialog).getByRole("button", { name: "Close" });
+  await waitFor(() => {
+    expect(close).toBeEnabled();
+  });
+  fireEvent.click(close);
+  if (asks) {
+    const question = screen.getByRole("alertdialog", {
+      name: "We don’t know yet if your message was sent",
+    });
+    fireEvent.click(within(question).getByRole("button", { name: "Go back" }));
+    expect(dialog).toBeInTheDocument();
+    fireEvent.click(close);
+    fireEvent.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: created ? "Open conversation" : "Close",
+      }),
+    );
+  }
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  await waitFor(() => {
+    expect(dialog).not.toBeInTheDocument();
+  });
+  if (created)
+    expect(screen.getByLabelText("Current path")).toHaveTextContent(
+      "/support/open-thread",
+    );
 });

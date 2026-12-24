@@ -161,18 +161,30 @@ export function Dialog({
   /**
    * Browsers let a page refuse Escape once; the next one in a row closes the
    * dialog whatever the page says. If its owner still has it open, it comes
-   * back before the next frame, with the focus where it was.
+   * back before the next frame, with the focus where it was. A question its
+   * owner opened over it meanwhile stays on top (#936).
    */
   const comeBack = (element: HTMLDialogElement) => {
+    const before = new Set(document.querySelectorAll("dialog[open]"));
     const closed = new MutationObserver(() => {
       closed.disconnect();
       if (!options.current.shown || !element.isConnected || element.open)
         return;
       // showModal() moves the focus itself.
       const target = focused.current;
+      const above = [
+        ...document.querySelectorAll<HTMLDialogElement>("dialog[open]"),
+      ].filter((other) => !before.has(other));
+      const answering = document.activeElement;
       element.showModal();
       if (canReceiveFocus(target)) target.focus();
       else focusInitial(element, options.current.initialFocus);
+      // The last one shown is on top.
+      for (const other of above) {
+        other.close();
+        other.showModal();
+      }
+      if (above.length && answering instanceof HTMLElement) answering.focus();
     });
     closed.observe(element, { attributeFilter: ["open"] });
   };

@@ -77,3 +77,23 @@ test("Escape in an inner dialog closes only that one", async ({ page }) => {
   );
   await expect(page.getByRole("dialog", { name: "Outer" })).toBeVisible();
 });
+
+// Card #936: Chromium closes the outer dialog on the third Escape in a row,
+// whatever the page says; it comes back, but never over its own question.
+test("a question stays above the dialog that asked it", async ({ page }) => {
+  await page.goto(origin);
+  await page.getByRole("button", { name: "Ask before closing" }).click();
+  const question = page.getByRole("dialog", { name: "Question" });
+  await page.keyboard.press("Escape");
+  await expect(question).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(question).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(question).toBeVisible();
+  const stay = question.getByRole("button", { name: "Stay" });
+  await expect(stay).toBeFocused();
+  // A real click reaches it only when nothing lies over it.
+  await stay.click({ timeout: 5000 });
+  await expect(question).toHaveCount(0);
+  await expect(page.locator("dialog[open]")).toHaveCount(1);
+});

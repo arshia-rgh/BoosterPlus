@@ -103,7 +103,14 @@
     "questionPlaceholder": "Apa yang ingin Anda ketahui?",
     "sendQuestion": "Kirim pertanyaan",
     "writeYourQuestion": "Tulis pertanyaan Anda.",
-    "questionNotConfirmed": "Kami tidak dapat memastikan apakah pertanyaan Anda terkirim. Periksa Pesan sebelum mengirimnya lagi."
+    "questionNotConfirmed": "Kami tidak dapat memastikan apakah pertanyaan Anda terkirim. Periksa Pesan sebelum mengirimnya lagi.",
+    "discardTitle": "Buang pesan Anda?",
+    "discardBody": "Yang sudah Anda ketik akan hilang.",
+    "discard": "Buang",
+    "keepWriting": "Lanjut menulis",
+    "sentUnknownTitle": "Kami belum tahu apakah pesan Anda sudah terkirim",
+    "sentUnknownBody": "Pesan Anda mungkin sudah terkirim. Kembali untuk mencoba lagi dengan aman. Menutup tidak membatalkannya.",
+    "goBack": "Kembali"
   },
   "composer": {
     "messageAudience": "Penerima pesan",

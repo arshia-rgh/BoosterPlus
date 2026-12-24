@@ -6,16 +6,15 @@ import { RegionError } from "../ui/feedback";
 import { useListRetry } from "../ui/list-retry";
 import { useTimeZone } from "../ui/format";
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "../portal-router";
+import { Link, useSearchParams } from "../portal-router";
 import { useResource } from "../orders/resource";
 import { conversationsSchema } from "./model";
-import NewSupport, { accountRequestSlug } from "./new";
+import NewSupport, { accountRequestSlug, StartDialog } from "./new";
 import { customerStateLabel, kindLabel } from "./chat-state";
 import "./chat.css";
 import "./inbox.css";
 import { HeaderActions, HeaderLead } from "./header-slots";
 import { Check, Select, Text } from "../catalog/controls";
-import { Dialog } from "../ui/primitives/dialog";
 import { Icon } from "../ui/icon";
 import { RelativeTime } from "../ui/local-time";
 import {
@@ -258,19 +257,7 @@ function NewConversation({
   closed: () => void;
 }) {
   const { t } = useI18n("support");
-  const navigate = useNavigate();
   const [open, setOpen] = useState(initiallyOpen);
-  // Set once the dialog has created a conversation (its first message may have failed).
-  const created = useRef("");
-  // A start request in flight finishes in the open dialog, never a closed one.
-  const [pending, setPending] = useState(false);
-  const close = () => {
-    if (pending) return;
-    setOpen(false);
-    // Closing then opens it, so an empty conversation never sits unexplained.
-    if (created.current) void navigate("/support/" + created.current);
-    else closed();
-  };
   return (
     <>
       <button
@@ -288,26 +275,17 @@ function NewConversation({
         })}
       </button>
       {open && (
-        <Dialog
-          className="chat-start-dialog"
-          size="md"
+        <StartDialog
           title={t("support:copy.startAConversation", {
             defaultValue: "Start a conversation",
           })}
-          closeLabel={t("support:inbox.close", { defaultValue: "Close" })}
-          initialFocus="first-field"
-          returnFocus
-          onCancel={close}
-          closeDisabled={pending}
+          close={() => {
+            setOpen(false);
+            closed();
+          }}
         >
-          <NewSupport
-            cancel={close}
-            opened={(id) => {
-              created.current = id;
-            }}
-            pending={setPending}
-          />
-        </Dialog>
+          {(form) => <NewSupport {...form} />}
+        </StartDialog>
       )}
     </>
   );

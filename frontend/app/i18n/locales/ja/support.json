@@ -103,7 +103,14 @@
     "questionPlaceholder": "知りたいことを入力してください",
     "sendQuestion": "質問を送る",
     "writeYourQuestion": "質問を入力してください。",
-    "questionNotConfirmed": "質問が送信されたかどうかを確認できませんでした。もう一度送信する前にメッセージを確認してください。"
+    "questionNotConfirmed": "質問が送信されたかどうかを確認できませんでした。もう一度送信する前にメッセージを確認してください。",
+    "discardTitle": "メッセージを破棄しますか？",
+    "discardBody": "入力した内容は失われます。",
+    "discard": "破棄",
+    "keepWriting": "入力を続ける",
+    "sentUnknownTitle": "メッセージが送信されたかどうかは、まだわかりません",
+    "sentUnknownBody": "メッセージはすでに送信されている可能性があります。戻ると安全に再試行できます。閉じても送信は取り消されません。",
+    "goBack": "戻る"
   },
   "composer": {
     "messageAudience": "メッセージの公開範囲",
