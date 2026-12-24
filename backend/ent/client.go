@@ -33,6 +33,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/authrecovery"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/authsession"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitydelivery"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitymatch"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitysubscription"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitytarget"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitywindow"
@@ -163,6 +164,8 @@ type Client struct {
 	AuthSession *AuthSessionClient
 	// AvailabilityDelivery is the client for interacting with the AvailabilityDelivery builders.
 	AvailabilityDelivery *AvailabilityDeliveryClient
+	// AvailabilityMatch is the client for interacting with the AvailabilityMatch builders.
+	AvailabilityMatch *AvailabilityMatchClient
 	// AvailabilitySubscription is the client for interacting with the AvailabilitySubscription builders.
 	AvailabilitySubscription *AvailabilitySubscriptionClient
 	// AvailabilityTarget is the client for interacting with the AvailabilityTarget builders.
@@ -359,6 +362,7 @@ func (c *Client) init() {
 	c.AuthRecovery = NewAuthRecoveryClient(c.config)
 	c.AuthSession = NewAuthSessionClient(c.config)
 	c.AvailabilityDelivery = NewAvailabilityDeliveryClient(c.config)
+	c.AvailabilityMatch = NewAvailabilityMatchClient(c.config)
 	c.AvailabilitySubscription = NewAvailabilitySubscriptionClient(c.config)
 	c.AvailabilityTarget = NewAvailabilityTargetClient(c.config)
 	c.AvailabilityWindow = NewAvailabilityWindowClient(c.config)
@@ -553,6 +557,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		AuthRecovery:             NewAuthRecoveryClient(cfg),
 		AuthSession:              NewAuthSessionClient(cfg),
 		AvailabilityDelivery:     NewAvailabilityDeliveryClient(cfg),
+		AvailabilityMatch:        NewAvailabilityMatchClient(cfg),
 		AvailabilitySubscription: NewAvailabilitySubscriptionClient(cfg),
 		AvailabilityTarget:       NewAvailabilityTargetClient(cfg),
 		AvailabilityWindow:       NewAvailabilityWindowClient(cfg),
@@ -674,6 +679,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		AuthRecovery:             NewAuthRecoveryClient(cfg),
 		AuthSession:              NewAuthSessionClient(cfg),
 		AvailabilityDelivery:     NewAvailabilityDeliveryClient(cfg),
+		AvailabilityMatch:        NewAvailabilityMatchClient(cfg),
 		AvailabilitySubscription: NewAvailabilitySubscriptionClient(cfg),
 		AvailabilityTarget:       NewAvailabilityTargetClient(cfg),
 		AvailabilityWindow:       NewAvailabilityWindowClient(cfg),
@@ -790,28 +796,28 @@ func (c *Client) Use(hooks ...Hook) {
 		c.AccountReservation, c.AccountSubmission, c.Article, c.ArticleEvent,
 		c.ArticleRevision, c.ArticleSlug, c.Artwork, c.AuthAudit, c.AuthChallenge,
 		c.AuthFlow, c.AuthIdentity, c.AuthMessage, c.AuthRate, c.AuthRecovery,
-		c.AuthSession, c.AvailabilityDelivery, c.AvailabilitySubscription,
-		c.AvailabilityTarget, c.AvailabilityWindow, c.Booking, c.BookingEvent,
-		c.CaseEvent, c.CatalogRelease, c.Conversation, c.ConversationForm,
-		c.ConversationMessage, c.ConversationRead, c.Coupon, c.CouponClaim,
-		c.CouponRevision, c.Discount, c.DiscountRevision, c.Favorite, c.Fulfillment,
-		c.Game, c.ManualPayout, c.MediaFile, c.MediaVideo, c.MoneyTransfer,
-		c.Notification, c.Order, c.OrderContract, c.OrderEvent, c.OrderQuote,
-		c.PaymentAllocation, c.PaymentAttempt, c.PaymentObservation, c.PaymentPolicy,
-		c.PaymentReceipt, c.PaymentRecord, c.PaymentSettings, c.PaymentSignal,
-		c.PrivacyRequest, c.Review, c.ReviewRevision, c.SecretBundle, c.SellerDiscount,
-		c.SellerOffer, c.SellerOfferEvent, c.ServiceCase, c.ShopAutomationProduct,
-		c.ShopAutomationRule, c.ShopDelivery, c.ShopProduct, c.ShopProductAlias,
-		c.ShopProductEvent, c.ShopProductRelease, c.ShopPublicIdentity,
-		c.ShopRecipient, c.ShopReservation, c.ShopStock, c.SiteRelease, c.SiteSetting,
-		c.StaffProfile, c.SubmissionEvent, c.SupplierAttempt, c.SupplierBinding,
-		c.SupplierConnection, c.SupplierImport, c.SupplierItem,
-		c.SupplierNativeAttempt, c.SupplierOfferLink, c.SupplierOfferRevision,
-		c.SupplierPrice, c.SupplierPriceReview, c.SupplierPriceRun, c.SupplierPurchase,
-		c.SupplierQuote, c.SupplierReadSlot, c.SupplierRoutingBinding,
-		c.SupplierRoutingPlan, c.SupplierRoutingQuote, c.SupplierSignal,
-		c.TransferAttempt, c.TransferEvent, c.TransferObservation, c.TransferRecord,
-		c.User, c.WantedAccount,
+		c.AuthSession, c.AvailabilityDelivery, c.AvailabilityMatch,
+		c.AvailabilitySubscription, c.AvailabilityTarget, c.AvailabilityWindow,
+		c.Booking, c.BookingEvent, c.CaseEvent, c.CatalogRelease, c.Conversation,
+		c.ConversationForm, c.ConversationMessage, c.ConversationRead, c.Coupon,
+		c.CouponClaim, c.CouponRevision, c.Discount, c.DiscountRevision, c.Favorite,
+		c.Fulfillment, c.Game, c.ManualPayout, c.MediaFile, c.MediaVideo,
+		c.MoneyTransfer, c.Notification, c.Order, c.OrderContract, c.OrderEvent,
+		c.OrderQuote, c.PaymentAllocation, c.PaymentAttempt, c.PaymentObservation,
+		c.PaymentPolicy, c.PaymentReceipt, c.PaymentRecord, c.PaymentSettings,
+		c.PaymentSignal, c.PrivacyRequest, c.Review, c.ReviewRevision, c.SecretBundle,
+		c.SellerDiscount, c.SellerOffer, c.SellerOfferEvent, c.ServiceCase,
+		c.ShopAutomationProduct, c.ShopAutomationRule, c.ShopDelivery, c.ShopProduct,
+		c.ShopProductAlias, c.ShopProductEvent, c.ShopProductRelease,
+		c.ShopPublicIdentity, c.ShopRecipient, c.ShopReservation, c.ShopStock,
+		c.SiteRelease, c.SiteSetting, c.StaffProfile, c.SubmissionEvent,
+		c.SupplierAttempt, c.SupplierBinding, c.SupplierConnection, c.SupplierImport,
+		c.SupplierItem, c.SupplierNativeAttempt, c.SupplierOfferLink,
+		c.SupplierOfferRevision, c.SupplierPrice, c.SupplierPriceReview,
+		c.SupplierPriceRun, c.SupplierPurchase, c.SupplierQuote, c.SupplierReadSlot,
+		c.SupplierRoutingBinding, c.SupplierRoutingPlan, c.SupplierRoutingQuote,
+		c.SupplierSignal, c.TransferAttempt, c.TransferEvent, c.TransferObservation,
+		c.TransferRecord, c.User, c.WantedAccount,
 	} {
 		n.Use(hooks...)
 	}
@@ -825,28 +831,28 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.AccountReservation, c.AccountSubmission, c.Article, c.ArticleEvent,
 		c.ArticleRevision, c.ArticleSlug, c.Artwork, c.AuthAudit, c.AuthChallenge,
 		c.AuthFlow, c.AuthIdentity, c.AuthMessage, c.AuthRate, c.AuthRecovery,
-		c.AuthSession, c.AvailabilityDelivery, c.AvailabilitySubscription,
-		c.AvailabilityTarget, c.AvailabilityWindow, c.Booking, c.BookingEvent,
-		c.CaseEvent, c.CatalogRelease, c.Conversation, c.ConversationForm,
-		c.ConversationMessage, c.ConversationRead, c.Coupon, c.CouponClaim,
-		c.CouponRevision, c.Discount, c.DiscountRevision, c.Favorite, c.Fulfillment,
-		c.Game, c.ManualPayout, c.MediaFile, c.MediaVideo, c.MoneyTransfer,
-		c.Notification, c.Order, c.OrderContract, c.OrderEvent, c.OrderQuote,
-		c.PaymentAllocation, c.PaymentAttempt, c.PaymentObservation, c.PaymentPolicy,
-		c.PaymentReceipt, c.PaymentRecord, c.PaymentSettings, c.PaymentSignal,
-		c.PrivacyRequest, c.Review, c.ReviewRevision, c.SecretBundle, c.SellerDiscount,
-		c.SellerOffer, c.SellerOfferEvent, c.ServiceCase, c.ShopAutomationProduct,
-		c.ShopAutomationRule, c.ShopDelivery, c.ShopProduct, c.ShopProductAlias,
-		c.ShopProductEvent, c.ShopProductRelease, c.ShopPublicIdentity,
-		c.ShopRecipient, c.ShopReservation, c.ShopStock, c.SiteRelease, c.SiteSetting,
-		c.StaffProfile, c.SubmissionEvent, c.SupplierAttempt, c.SupplierBinding,
-		c.SupplierConnection, c.SupplierImport, c.SupplierItem,
-		c.SupplierNativeAttempt, c.SupplierOfferLink, c.SupplierOfferRevision,
-		c.SupplierPrice, c.SupplierPriceReview, c.SupplierPriceRun, c.SupplierPurchase,
-		c.SupplierQuote, c.SupplierReadSlot, c.SupplierRoutingBinding,
-		c.SupplierRoutingPlan, c.SupplierRoutingQuote, c.SupplierSignal,
-		c.TransferAttempt, c.TransferEvent, c.TransferObservation, c.TransferRecord,
-		c.User, c.WantedAccount,
+		c.AuthSession, c.AvailabilityDelivery, c.AvailabilityMatch,
+		c.AvailabilitySubscription, c.AvailabilityTarget, c.AvailabilityWindow,
+		c.Booking, c.BookingEvent, c.CaseEvent, c.CatalogRelease, c.Conversation,
+		c.ConversationForm, c.ConversationMessage, c.ConversationRead, c.Coupon,
+		c.CouponClaim, c.CouponRevision, c.Discount, c.DiscountRevision, c.Favorite,
+		c.Fulfillment, c.Game, c.ManualPayout, c.MediaFile, c.MediaVideo,
+		c.MoneyTransfer, c.Notification, c.Order, c.OrderContract, c.OrderEvent,
+		c.OrderQuote, c.PaymentAllocation, c.PaymentAttempt, c.PaymentObservation,
+		c.PaymentPolicy, c.PaymentReceipt, c.PaymentRecord, c.PaymentSettings,
+		c.PaymentSignal, c.PrivacyRequest, c.Review, c.ReviewRevision, c.SecretBundle,
+		c.SellerDiscount, c.SellerOffer, c.SellerOfferEvent, c.ServiceCase,
+		c.ShopAutomationProduct, c.ShopAutomationRule, c.ShopDelivery, c.ShopProduct,
+		c.ShopProductAlias, c.ShopProductEvent, c.ShopProductRelease,
+		c.ShopPublicIdentity, c.ShopRecipient, c.ShopReservation, c.ShopStock,
+		c.SiteRelease, c.SiteSetting, c.StaffProfile, c.SubmissionEvent,
+		c.SupplierAttempt, c.SupplierBinding, c.SupplierConnection, c.SupplierImport,
+		c.SupplierItem, c.SupplierNativeAttempt, c.SupplierOfferLink,
+		c.SupplierOfferRevision, c.SupplierPrice, c.SupplierPriceReview,
+		c.SupplierPriceRun, c.SupplierPurchase, c.SupplierQuote, c.SupplierReadSlot,
+		c.SupplierRoutingBinding, c.SupplierRoutingPlan, c.SupplierRoutingQuote,
+		c.SupplierSignal, c.TransferAttempt, c.TransferEvent, c.TransferObservation,
+		c.TransferRecord, c.User, c.WantedAccount,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -893,6 +899,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.AuthSession.mutate(ctx, m)
 	case *AvailabilityDeliveryMutation:
 		return c.AvailabilityDelivery.mutate(ctx, m)
+	case *AvailabilityMatchMutation:
+		return c.AvailabilityMatch.mutate(ctx, m)
 	case *AvailabilitySubscriptionMutation:
 		return c.AvailabilitySubscription.mutate(ctx, m)
 	case *AvailabilityTargetMutation:
@@ -3588,6 +3596,139 @@ func (c *AvailabilityDeliveryClient) mutate(ctx context.Context, m *Availability
 		return (&AvailabilityDeliveryDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown AvailabilityDelivery mutation op: %q", m.Op())
+	}
+}
+
+// AvailabilityMatchClient is a client for the AvailabilityMatch schema.
+type AvailabilityMatchClient struct {
+	config
+}
+
+// NewAvailabilityMatchClient returns a client for the AvailabilityMatch from the given config.
+func NewAvailabilityMatchClient(c config) *AvailabilityMatchClient {
+	return &AvailabilityMatchClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `availabilitymatch.Hooks(f(g(h())))`.
+func (c *AvailabilityMatchClient) Use(hooks ...Hook) {
+	c.hooks.AvailabilityMatch = append(c.hooks.AvailabilityMatch, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `availabilitymatch.Intercept(f(g(h())))`.
+func (c *AvailabilityMatchClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AvailabilityMatch = append(c.inters.AvailabilityMatch, interceptors...)
+}
+
+// Create returns a builder for creating a AvailabilityMatch entity.
+func (c *AvailabilityMatchClient) Create() *AvailabilityMatchCreate {
+	mutation := newAvailabilityMatchMutation(c.config, OpCreate)
+	return &AvailabilityMatchCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of AvailabilityMatch entities.
+func (c *AvailabilityMatchClient) CreateBulk(builders ...*AvailabilityMatchCreate) *AvailabilityMatchCreateBulk {
+	return &AvailabilityMatchCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AvailabilityMatchClient) MapCreateBulk(slice any, setFunc func(*AvailabilityMatchCreate, int)) *AvailabilityMatchCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AvailabilityMatchCreateBulk{err: fmt.Errorf("calling to AvailabilityMatchClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AvailabilityMatchCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AvailabilityMatchCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for AvailabilityMatch.
+func (c *AvailabilityMatchClient) Update() *AvailabilityMatchUpdate {
+	mutation := newAvailabilityMatchMutation(c.config, OpUpdate)
+	return &AvailabilityMatchUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AvailabilityMatchClient) UpdateOne(_m *AvailabilityMatch) *AvailabilityMatchUpdateOne {
+	mutation := newAvailabilityMatchMutation(c.config, OpUpdateOne, withAvailabilityMatch(_m))
+	return &AvailabilityMatchUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AvailabilityMatchClient) UpdateOneID(id string) *AvailabilityMatchUpdateOne {
+	mutation := newAvailabilityMatchMutation(c.config, OpUpdateOne, withAvailabilityMatchID(id))
+	return &AvailabilityMatchUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for AvailabilityMatch.
+func (c *AvailabilityMatchClient) Delete() *AvailabilityMatchDelete {
+	mutation := newAvailabilityMatchMutation(c.config, OpDelete)
+	return &AvailabilityMatchDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AvailabilityMatchClient) DeleteOne(_m *AvailabilityMatch) *AvailabilityMatchDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AvailabilityMatchClient) DeleteOneID(id string) *AvailabilityMatchDeleteOne {
+	builder := c.Delete().Where(availabilitymatch.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AvailabilityMatchDeleteOne{builder}
+}
+
+// Query returns a query builder for AvailabilityMatch.
+func (c *AvailabilityMatchClient) Query() *AvailabilityMatchQuery {
+	return &AvailabilityMatchQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAvailabilityMatch},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a AvailabilityMatch entity by its id.
+func (c *AvailabilityMatchClient) Get(ctx context.Context, id string) (*AvailabilityMatch, error) {
+	return c.Query().Where(availabilitymatch.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AvailabilityMatchClient) GetX(ctx context.Context, id string) *AvailabilityMatch {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *AvailabilityMatchClient) Hooks() []Hook {
+	return c.hooks.AvailabilityMatch
+}
+
+// Interceptors returns the client interceptors.
+func (c *AvailabilityMatchClient) Interceptors() []Interceptor {
+	return c.inters.AvailabilityMatch
+}
+
+func (c *AvailabilityMatchClient) mutate(ctx context.Context, m *AvailabilityMatchMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AvailabilityMatchCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AvailabilityMatchUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AvailabilityMatchUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AvailabilityMatchDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown AvailabilityMatch mutation op: %q", m.Op())
 	}
 }
 
@@ -14636,7 +14777,7 @@ type (
 		AccountDelivery, AccountListing, AccountListingRelease, AccountReservation,
 		AccountSubmission, Article, ArticleEvent, ArticleRevision, ArticleSlug,
 		Artwork, AuthAudit, AuthChallenge, AuthFlow, AuthIdentity, AuthMessage,
-		AuthRate, AuthRecovery, AuthSession, AvailabilityDelivery,
+		AuthRate, AuthRecovery, AuthSession, AvailabilityDelivery, AvailabilityMatch,
 		AvailabilitySubscription, AvailabilityTarget, AvailabilityWindow, Booking,
 		BookingEvent, CaseEvent, CatalogRelease, Conversation, ConversationForm,
 		ConversationMessage, ConversationRead, Coupon, CouponClaim, CouponRevision,
@@ -14661,7 +14802,7 @@ type (
 		AccountDelivery, AccountListing, AccountListingRelease, AccountReservation,
 		AccountSubmission, Article, ArticleEvent, ArticleRevision, ArticleSlug,
 		Artwork, AuthAudit, AuthChallenge, AuthFlow, AuthIdentity, AuthMessage,
-		AuthRate, AuthRecovery, AuthSession, AvailabilityDelivery,
+		AuthRate, AuthRecovery, AuthSession, AvailabilityDelivery, AvailabilityMatch,
 		AvailabilitySubscription, AvailabilityTarget, AvailabilityWindow, Booking,
 		BookingEvent, CaseEvent, CatalogRelease, Conversation, ConversationForm,
 		ConversationMessage, ConversationRead, Coupon, CouponClaim, CouponRevision,

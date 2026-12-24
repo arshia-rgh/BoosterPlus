@@ -589,6 +589,25 @@ var (
 			},
 		},
 	}
+	// AvailabilityMatchesColumns holds the columns for the "availability_matches" table.
+	AvailabilityMatchesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 36},
+		{Name: "target_id", Type: field.TypeString, Size: 36},
+		{Name: "listing_id", Type: field.TypeString, Size: 36},
+	}
+	// AvailabilityMatchesTable holds the schema information for the "availability_matches" table.
+	AvailabilityMatchesTable = &schema.Table{
+		Name:       "availability_matches",
+		Columns:    AvailabilityMatchesColumns,
+		PrimaryKey: []*schema.Column{AvailabilityMatchesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "availability_match",
+				Unique:  true,
+				Columns: []*schema.Column{AvailabilityMatchesColumns[1], AvailabilityMatchesColumns[2]},
+			},
+		},
+	}
 	// AvailabilitySubscriptionsColumns holds the columns for the "availability_subscriptions" table.
 	AvailabilitySubscriptionsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 36},
@@ -3423,6 +3442,7 @@ var (
 		AuthRecoveriesTable,
 		AuthSessionsTable,
 		AvailabilityDeliveriesTable,
+		AvailabilityMatchesTable,
 		AvailabilitySubscriptionsTable,
 		AvailabilityTargetsTable,
 		AvailabilityWindowsTable,

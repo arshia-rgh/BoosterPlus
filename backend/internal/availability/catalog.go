@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 
+	"entgo.io/ent/dialect/sql"
+
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/catalogrelease"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/game"
@@ -19,6 +21,8 @@ type offering struct {
 	available bool
 	limited   bool
 	exists    bool
+	// fits selects the current releases of the accounts on sale that match.
+	fits *sql.Selector
 }
 
 // offering reads released content only. Paused/archived/missing offerings are closed.

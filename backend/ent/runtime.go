@@ -24,6 +24,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/authrecovery"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/authsession"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitydelivery"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitymatch"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitysubscription"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitytarget"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitywindow"
@@ -924,6 +925,22 @@ func init() {
 	availabilitydelivery.DefaultID = availabilitydeliveryDescID.Default.(func() string)
 	// availabilitydelivery.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	availabilitydelivery.IDValidator = availabilitydeliveryDescID.Validators[0].(func(string) error)
+	availabilitymatchFields := schema.AvailabilityMatch{}.Fields()
+	_ = availabilitymatchFields
+	// availabilitymatchDescTargetID is the schema descriptor for target_id field.
+	availabilitymatchDescTargetID := availabilitymatchFields[1].Descriptor()
+	// availabilitymatch.TargetIDValidator is a validator for the "target_id" field. It is called by the builders before save.
+	availabilitymatch.TargetIDValidator = availabilitymatchDescTargetID.Validators[0].(func(string) error)
+	// availabilitymatchDescListingID is the schema descriptor for listing_id field.
+	availabilitymatchDescListingID := availabilitymatchFields[2].Descriptor()
+	// availabilitymatch.ListingIDValidator is a validator for the "listing_id" field. It is called by the builders before save.
+	availabilitymatch.ListingIDValidator = availabilitymatchDescListingID.Validators[0].(func(string) error)
+	// availabilitymatchDescID is the schema descriptor for id field.
+	availabilitymatchDescID := availabilitymatchFields[0].Descriptor()
+	// availabilitymatch.DefaultID holds the default value on creation for the id field.
+	availabilitymatch.DefaultID = availabilitymatchDescID.Default.(func() string)
+	// availabilitymatch.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	availabilitymatch.IDValidator = availabilitymatchDescID.Validators[0].(func(string) error)
 	availabilitysubscriptionFields := schema.AvailabilitySubscription{}.Fields()
 	_ = availabilitysubscriptionFields
 	// availabilitysubscriptionDescUserID is the schema descriptor for user_id field.
