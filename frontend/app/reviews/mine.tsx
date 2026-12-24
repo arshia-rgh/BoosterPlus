@@ -51,6 +51,10 @@ import "./mine.css";
 type Form = typeof import("./form");
 let loadedForm: Form | undefined;
 const loadForm = async () => (loadedForm = await import("./form"));
+/** Loads beside the page or its answers, not after them. */
+const loadFormAhead = () => {
+  loadForm().catch(() => undefined);
+};
 
 /** Not `lazy`: React keeps a Suspense fallback up for 300 ms, even when the
     code is already here. */
@@ -248,7 +252,14 @@ export function MyReviews() {
                         data-list-result
                         className="wl-link"
                         to={`/reviews/${row.id}`}
-                        state={{ reviewSearch: params.toString() }}
+                        state={{
+                          reviewSearch: params.toString(),
+                          reviewOrder: row.order_id,
+                        }}
+                        onClick={() => {
+                          // A task later: the page's own file goes first.
+                          setTimeout(loadFormAhead);
+                        }}
                         aria-label={t("mine.openReviewOf", {
                           defaultValue: "Open review of {{product}}",
                           product,
@@ -613,6 +624,11 @@ function Feedback({
   );
 }
 
+/** The order a link to a review names, so both are read at once (card #941).
+    Only a head start: the review itself says which order it belongs to. */
+const linkedOrder = (state: unknown) =>
+  z.object({ reviewOrder: z.uuid() }).safeParse(state).data?.reviewOrder;
+
 function Workspace({ id }: { id: string }) {
   const { t } = useI18n("reviews");
   const record = useResource(
@@ -626,6 +642,8 @@ function Workspace({ id }: { id: string }) {
   const [sent, setSent] = useState(
     typeof arrived === "object" && !!arrived && "reviewSent" in arrived,
   );
+  const orderID =
+    seen?.review.order_id ?? (record.error ? undefined : linkedOrder(arrived));
   const section = useSection();
   const back = useReviewList("/reviews");
   const page = useRef<HTMLDivElement>(null);
@@ -676,66 +694,68 @@ function Workspace({ id }: { id: string }) {
       )}
       {!seen && !record.error && <Loading />}
       {seen && (
-        <>
-          <ReviewTabs
-            overview={t("pages.overview", { defaultValue: "Overview" })}
-          />
-          <SectionPanel>
-            <div className="review-overview" hidden={section !== "overview"}>
-              <Editable
-                orderID={seen.review.order_id}
-                sent={sent}
-                reload={record.reload}
-                saved={(review) => {
-                  setSeen(review);
-                  setSent(true);
-                  record.reload();
-                }}
-              />
-              {seen.review.state === "published" && seen.response && (
-                <section className="ui-card review-response-card">
-                  <h2>
-                    {t("pages.pLAYORAResponse", {
-                      defaultValue: "PLAYORA response",
-                    })}
-                  </h2>
-                  <p className="wl-muted preserve-lines" dir="auto">
-                    {seen.response}
-                  </p>
-                </section>
-              )}
-              {seen.review.state === "published" && (
-                <Link
-                  className="wl-link"
-                  to={`/games/${seen.review.slug}/reviews`}
-                >
-                  {t("pages.publishedGameReviews", {
-                    defaultValue: "Published game reviews",
-                  })}
-                </Link>
-              )}
-            </div>
-            {section === "policy" && (
+        <ReviewTabs
+          overview={t("pages.overview", { defaultValue: "Overview" })}
+        />
+      )}
+      {orderID && (
+        <SectionPanel>
+          <div className="review-overview" hidden={section !== "overview"}>
+            <Editable
+              key={orderID}
+              orderID={orderID}
+              shown={!!seen}
+              sent={sent}
+              reload={record.reload}
+              saved={(review) => {
+                setSeen(review);
+                setSent(true);
+                record.reload();
+              }}
+            />
+            {seen?.review.state === "published" && seen.response && (
               <section className="ui-card review-response-card">
                 <h2>
-                  {t("pages.acceptedPolicy", {
-                    defaultValue: "Accepted policy",
+                  {t("pages.pLAYORAResponse", {
+                    defaultValue: "PLAYORA response",
                   })}
                 </h2>
                 <p className="wl-muted preserve-lines" dir="auto">
-                  <OwnedTerm value={seen.policy.policy.content} accepted />
+                  {seen.response}
                 </p>
               </section>
             )}
-            {section === "history" && (
-              <History
-                key={seen.review.version}
-                id={id}
-                closed={!!seen.review.closed}
-              />
+            {seen?.review.state === "published" && (
+              <Link
+                className="wl-link"
+                to={`/games/${seen.review.slug}/reviews`}
+              >
+                {t("pages.publishedGameReviews", {
+                  defaultValue: "Published game reviews",
+                })}
+              </Link>
             )}
-          </SectionPanel>
-        </>
+          </div>
+          {seen && section === "policy" && (
+            <section className="ui-card review-response-card">
+              <h2>
+                {t("pages.acceptedPolicy", {
+                  defaultValue: "Accepted policy",
+                })}
+              </h2>
+              <p className="wl-muted preserve-lines" dir="auto">
+                <OwnedTerm value={seen.policy.policy.content} accepted />
+              </p>
+            </section>
+          )}
+          {seen && section === "history" && (
+            <History
+              key={seen.review.version}
+              id={id}
+              closed={!!seen.review.closed}
+            />
+          )}
+        </SectionPanel>
       )}
     </div>
   );
@@ -744,11 +764,14 @@ function Workspace({ id }: { id: string }) {
 /** The live purchase: whether it may still be edited, and under which policy. */
 function Editable({
   orderID,
+  shown,
   sent,
   saved,
   reload,
 }: {
   orderID: string;
+  /** Read ahead of the review; nothing shows until that has arrived. */
+  shown: boolean;
   sent: boolean;
   saved: (review: Review) => void;
   /** Reads the rest of the record again: response, policy, history. */
@@ -765,6 +788,7 @@ function Editable({
       ? null
       : document.querySelector<HTMLElement>(".review-feedback-card h2"),
   );
+  if (!shown) return null;
   return (
     <>
       {!!resource.error && (
@@ -827,9 +851,9 @@ export function FirstReview({ orderID }: { orderID: string }) {
     if (written)
       void navigate(`/reviews/${written}`, {
         replace: true,
-        state: sent ? { reviewSent: true } : null,
+        state: { reviewOrder: orderID, ...(sent && { reviewSent: true }) },
       });
-  }, [written, sent, navigate]);
+  }, [written, sent, orderID, navigate]);
   return (
     <div ref={page} className="wl-page">
       <Link className="wl-link" to={`/orders/${encodeURIComponent(orderID)}`}>
@@ -932,10 +956,7 @@ export function MyReview() {
   const { id = "" } = useParams();
   const [params] = useSearchParams();
   const order = z.uuid().safeParse(params.get("order"));
-  // Loads beside the review, not after it.
-  useEffect(() => {
-    loadForm().catch(() => undefined);
-  }, []);
+  useEffect(loadFormAhead, []);
   return (
     <RecordDraftBoundary
       description={t("mine.leavingDiscardsYourEdit", {

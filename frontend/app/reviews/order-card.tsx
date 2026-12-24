@@ -97,6 +97,14 @@ export default function OrderReviewCard({
           data-variant="secondary"
           data-size="sm"
           to={`/reviews/${review.id}`}
+          state={{ reviewOrder: orderID }}
+          onClick={() => {
+            // The review page's form loads beside that page, not after it. A
+            // task later: the page's own file goes first.
+            setTimeout(() => {
+              import("./form").catch(() => undefined);
+            });
+          }}
         >
           {t("orderCard.openReview", { defaultValue: "Open review" })}
         </Link>

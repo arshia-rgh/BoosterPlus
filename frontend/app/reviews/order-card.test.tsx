@@ -1,9 +1,21 @@
-import { cleanup, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router";
 import { expect, it, vi } from "vitest";
 import { useResource } from "../orders/resource";
 import OrderReviewCard from "./order-card";
 vi.mock("../orders/resource", () => ({ useResource: vi.fn() }));
+const form = vi.hoisted(() => ({ loads: 0 }));
+vi.mock("./form", () => {
+  form.loads++;
+  return {};
+});
 
 function show(state: string, value: object, hash = "") {
   vi.mocked(useResource).mockReturnValue({
@@ -106,4 +118,42 @@ it("reads again when the order on screen is completed", () => {
   expect(reload).not.toHaveBeenCalled();
   rerender(at("completed"));
   expect(reload).toHaveBeenCalledOnce();
+});
+
+it("names its order to the review page and starts loading its form", async () => {
+  const Arrived = () => <output>{JSON.stringify(useLocation().state)}</output>;
+  vi.mocked(useResource).mockReturnValue({
+    data: {
+      order_id: "order",
+      policy: {},
+      eligible: true,
+      review: {
+        review: {
+          id: "review",
+          state: "pending",
+          rating: 4,
+          created_at: "2026-11-01T12:00:00Z",
+        },
+      },
+    },
+    loading: false,
+    error: null,
+    reload: vi.fn(),
+  });
+  render(
+    <MemoryRouter>
+      <OrderReviewCard orderID="order" state="completed" anchored />
+      <Arrived />
+    </MemoryRouter>,
+  );
+  // A load that began with the page would only count once it settles.
+  await act(() => vi.dynamicImportSettled());
+  expect(form.loads).toBe(0);
+  fireEvent.click(screen.getByRole("link", { name: "Open review" }));
+  expect(screen.getByRole("status")).toHaveTextContent(
+    '{"reviewOrder":"order"}',
+  );
+  await waitFor(() => {
+    expect(form.loads).toBe(1);
+  });
 });
