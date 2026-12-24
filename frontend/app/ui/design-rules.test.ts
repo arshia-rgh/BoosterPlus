@@ -317,6 +317,7 @@ it("keeps storefront stylesheets on the type tokens in every layer (§2.2)", asy
     "app/resale/account-direction.css",
     "app/resale/account-presentation.css",
     "app/resale/marketplace.css",
+    "app/resale/owned-terms.css",
     "app/reviews/stars.css",
     "app/shop/product-notices.css",
     "app/shop/shop.css",

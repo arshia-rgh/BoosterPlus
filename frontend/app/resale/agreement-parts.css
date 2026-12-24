@@ -63,6 +63,11 @@
     font-size: var(--fs-small);
     list-style: none;
   }
+  /* An English original stands nearer to its translation than to the next
+     term (card #960). */
+  .agreement-terms:has(.account-agreement-original) {
+    gap: var(--space-6);
+  }
   /* Room for the focus ring of the row that opens them. */
   .disclosure-panel > .agreement-terms {
     padding-block-start: var(--space-2);

@@ -29,6 +29,11 @@
   .consent-terms > * + * {
     margin-block-start: var(--space-3);
   }
+  /* An English original stands nearer to its translation than to what
+     follows (card #960). */
+  .consent-terms > :has(.account-agreement-original) + * {
+    margin-block-start: var(--space-6);
+  }
   .consent-terms :is(h3, h4) {
     font-size: var(--fs-small);
     font-weight: 600;

@@ -1,0 +1,11 @@
+/* The English original under a translated term (card #960): a block of its own,
+   in English direction. Each page sets the space between two terms itself. */
+@layer features {
+  .account-agreement-original {
+    display: block;
+    margin-block-start: var(--space-3);
+  }
+  .account-agreement-original > [lang="en"] {
+    display: block;
+  }
+}
