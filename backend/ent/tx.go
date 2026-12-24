@@ -52,6 +52,8 @@ type Tx struct {
 	AuthSession *AuthSessionClient
 	// AvailabilityDelivery is the client for interacting with the AvailabilityDelivery builders.
 	AvailabilityDelivery *AvailabilityDeliveryClient
+	// AvailabilityMatch is the client for interacting with the AvailabilityMatch builders.
+	AvailabilityMatch *AvailabilityMatchClient
 	// AvailabilitySubscription is the client for interacting with the AvailabilitySubscription builders.
 	AvailabilitySubscription *AvailabilitySubscriptionClient
 	// AvailabilityTarget is the client for interacting with the AvailabilityTarget builders.
@@ -368,6 +370,7 @@ func (tx *Tx) init() {
 	tx.AuthRecovery = NewAuthRecoveryClient(tx.config)
 	tx.AuthSession = NewAuthSessionClient(tx.config)
 	tx.AvailabilityDelivery = NewAvailabilityDeliveryClient(tx.config)
+	tx.AvailabilityMatch = NewAvailabilityMatchClient(tx.config)
 	tx.AvailabilitySubscription = NewAvailabilitySubscriptionClient(tx.config)
 	tx.AvailabilityTarget = NewAvailabilityTargetClient(tx.config)
 	tx.AvailabilityWindow = NewAvailabilityWindowClient(tx.config)

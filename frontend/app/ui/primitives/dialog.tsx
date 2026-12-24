@@ -192,17 +192,17 @@ export function Dialog({
         focused.current = event.target;
       }}
       onCancel={(event) => {
-        if (!onCancel) return;
+        const element = event.currentTarget;
+        // Those of a file field or a dialog inside arrive here too.
+        if (!onCancel || event.target !== element) return;
         event.preventDefault();
         onCancel();
-        const element = event.currentTarget;
-        // A file field inside sends its own cancel, which closes nothing.
-        if (!event.cancelable && event.target === element && element.open)
-          comeBack(element);
+        if (!event.cancelable && element.open) comeBack(element);
       }}
       onClose={(event) => {
-        // It came back: for its owner it never closed.
-        if (!event.currentTarget.open) props.onClose?.(event);
+        const element = event.currentTarget;
+        // Still open, it came back: for its owner it never closed.
+        if (event.target === element && !element.open) props.onClose?.(event);
       }}
     >
       <DialogOpen value={shown}>

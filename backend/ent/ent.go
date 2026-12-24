@@ -31,6 +31,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/authrecovery"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/authsession"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitydelivery"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitymatch"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitysubscription"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitytarget"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitywindow"
@@ -193,6 +194,7 @@ func checkColumn(t, c string) error {
 			authrecovery.Table:             authrecovery.ValidColumn,
 			authsession.Table:              authsession.ValidColumn,
 			availabilitydelivery.Table:     availabilitydelivery.ValidColumn,
+			availabilitymatch.Table:        availabilitymatch.ValidColumn,
 			availabilitysubscription.Table: availabilitysubscription.ValidColumn,
 			availabilitytarget.Table:       availabilitytarget.ValidColumn,
 			availabilitywindow.Table:       availabilitywindow.ValidColumn,

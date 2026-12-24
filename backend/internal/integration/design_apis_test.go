@@ -581,6 +581,37 @@ func TestOwnershipStatementMigrationStartupReadiness(t *testing.T) {
 	}
 }
 
+// Card #928: alerts saved before the release start without remembered accounts;
+// an older schema never starts the new application.
+func TestAvailabilityMatchesMigrationStartupReadiness(t *testing.T) {
+	ctx := t.Context()
+	db := testDB(t)
+	r := runner(t, db)
+	if err := r.Apply(ctx, 68); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.Ready(ctx, db); err == nil {
+		t.Fatal("the previous schema must not start this application")
+	}
+	if err := r.Apply(ctx, 69); err != nil {
+		t.Fatal(err)
+	}
+	insertBare(t, db, "availability_matches", map[string]any{"id": "first", "target_id": "alert", "listing_id": "account"})
+	if _, err := db.ExecContext(ctx, "INSERT INTO availability_matches (id,target_id,listing_id) VALUES ('second','alert','account')"); err == nil {
+		t.Fatal("one alert remembered the same account twice")
+	}
+	// Refused at schema 69 itself, where migration 69 is the newest applied.
+	if err := r.Down(ctx, 1); err == nil || !strings.Contains(err.Error(), "remembered alert matches are forward-only") {
+		t.Fatal("remembered matches rollback must be refused:", err)
+	}
+	if err := r.Apply(ctx, 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.Ready(ctx, db); err != nil {
+		t.Fatal("migrated schema must pass actual API/worker startup readiness:", err)
+	}
+}
+
 // Card #564 (owner, 21 December 2026): a session signed in over HTTP carries
 // only a browser family and an OS family from its User-Agent, listed on
 // /me/sessions. The raw header and the client address are stored nowhere on

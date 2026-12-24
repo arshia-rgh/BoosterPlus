@@ -13,6 +13,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitydelivery"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/ordercontract"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/accountpricing"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/availability"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/jobs"
@@ -57,17 +58,25 @@ func TestAccountFavoritesCriteriaAlertsAndConsent(t *testing.T) {
 	if err != nil || count != 1 {
 		t.Fatal("duplicate opening", err)
 	}
-	f.base.auth.clock.Add(1)
-	f.listing, err = f.resale.ChangeListing(ctx, f.base.admin, f.listing.ID, "publish", resale.ListingInput{Version: f.listing.Version, Product: resaleProduct(), PublicReviewed: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = alerts.Reconcile(ctx); err != nil {
-		t.Fatal(err)
-	}
-	count, err = f.base.auth.client.AvailabilityDelivery.Query().Where(availabilitydelivery.SubscriptionIDEQ(subscribed.ID)).Count(ctx)
-	if err != nil || count != 2 {
-		t.Fatal("new matching public release did not notify", err)
+	// Card #928 (owner, 23 December 2026: "Yes, separate card" to end repeated
+	// alert emails): an unchanged account published again is no news; one that
+	// left the sale and came back is.
+	for _, step := range []struct {
+		action string
+		want   int
+	}{{"publish", 1}, {"withdraw", 1}, {"publish", 2}} {
+		f.base.auth.clock.Add(1)
+		f.listing, err = f.resale.ChangeListing(ctx, f.base.admin, f.listing.ID, step.action, resale.ListingInput{Version: f.listing.Version, Product: resaleProduct(), PublicReviewed: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = alerts.Reconcile(ctx); err != nil {
+			t.Fatal(err)
+		}
+		count, err = f.base.auth.client.AvailabilityDelivery.Query().Where(availabilitydelivery.SubscriptionIDEQ(subscribed.ID)).Count(ctx)
+		if err != nil || count != step.want {
+			t.Fatal(step.action, count, step.want, err)
+		}
 	}
 	fresh, err := f.base.auth.client.AvailabilityDelivery.Query().Where(availabilitydelivery.SubscriptionIDEQ(subscribed.ID), availabilitydelivery.IDNEQ(deliveries[0].ID)).Only(ctx)
 	if err != nil {
@@ -152,9 +161,12 @@ func TestAccountAlertsStayQuietWhenMatchingWidens(t *testing.T) {
 	if _, err = client.AvailabilitySubscription.UpdateOneID(old.ID).SetConsentVersion("availability-v0").Save(ctx); err != nil {
 		t.Fatal(err)
 	}
-	// As the exact match left it: checked at that time, nothing found.
+	// As the exact match left it: checked at that time, nothing found or remembered.
 	before := func(checked time.Time) {
 		t.Helper()
+		if _, err = client.AvailabilityMatch.Delete().Exec(ctx); err != nil {
+			t.Fatal(err)
+		}
 		if err = client.AvailabilityTarget.Update().SetStockMarker("").SetAvailable(false).SetCheckedAt(checked).Exec(ctx); err != nil {
 			t.Fatal(err)
 		}
@@ -185,8 +197,16 @@ func TestAccountAlertsStayQuietWhenMatchingWidens(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// Card #928 (owner, 23 December 2026: "Yes, separate card"): no email for an
+	// account that already fitted. Leaving the sale and coming back sends one.
 	publish()
-	reconcile("next published account", 1)
+	reconcile("published again without a change", 0)
+	if f.listing, err = f.resale.ChangeListing(ctx, f.base.admin, f.listing.ID, "withdraw", resale.ListingInput{Version: f.listing.Version}); err != nil {
+		t.Fatal(err)
+	}
+	reconcile("withdrawn", 0)
+	publish()
+	reconcile("back on sale", 1)
 	before(now())
 	publish()
 	reconcile("saved again without a change, already on sale before", 1)
@@ -305,6 +325,116 @@ func TestAccountAlertsSendWhenAnAccountComesIntoReach(t *testing.T) {
 	reconcile("wrong rank and region", 4)
 	publish(product)
 	reconcile("rank and region corrected", 5)
+}
+
+// Card #928: only an account that did not fit an alert before is news. The alert
+// starts in the form production stores today: a marker without "v2:" and no
+// remembered accounts.
+func TestAccountAlertsIgnoreUnchangedPublishing(t *testing.T) {
+	f := resaleDB(t, "consignment")
+	ctx := t.Context()
+	client := f.base.auth.client
+	alerts, err := availability.New(client, f.base.auth.service, "http://localhost", func() time.Time { return time.Unix(f.base.auth.clock.Load(), 0) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	check := func() {
+		t.Helper()
+		f.base.auth.clock.Add(1)
+		for range 2 {
+			if err = alerts.Reconcile(ctx); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	product := playoraProduct()
+	publish := func(row *resale.ListingView, region string) {
+		t.Helper()
+		f.base.auth.clock.Add(1)
+		product.Region = region
+		if *row, err = f.resale.ChangeListing(ctx, f.base.admin, row.ID, "publish", resale.ListingInput{Version: row.Version, Product: product, PublicReviewed: true}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	region := product.Region
+	first, second := f.playoraListing(t), f.playoraListing(t)
+	publish(&second, "Elsewhere")
+	publish(&first, region)
+	subscribed, err := alerts.Subscribe(ctx, f.base.buyer, availability.SubscribeInput{Slug: f.intake.game.Slug, Account: &availability.AccountCriteria{Region: region, Rank: product.Rank, Currency: "USD", MaxAmount: 100000}, Accept: true, ConsentVersion: availability.ConsentVersion})
+	if err != nil {
+		t.Fatal(err)
+	}
+	expect := func(name string, want int) {
+		t.Helper()
+		check()
+		count, countErr := client.AvailabilityDelivery.Query().Where(availabilitydelivery.SubscriptionIDEQ(subscribed.ID)).Count(ctx)
+		if countErr != nil || count != want {
+			t.Fatal(name, count, want, countErr)
+		}
+	}
+	production := func() {
+		t.Helper()
+		target, readErr := client.AvailabilityTarget.Query().Only(ctx)
+		if readErr != nil {
+			t.Fatal(readErr)
+		}
+		marker, marked := strings.CutPrefix(target.StockMarker, "v2:")
+		if !marked || marker == "" || !target.Available {
+			t.Fatal("not a checked alert", target.StockMarker, target.Available)
+		}
+		if err = client.AvailabilityTarget.UpdateOne(target).SetStockMarker(marker).Exec(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if _, err = client.AvailabilityMatch.Delete().Exec(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	production()
+	expect("first check after the release", 0)
+	publish(&first, region)
+	expect("published again unchanged", 0)
+	cheaper, err := accountpricing.BuyerPrice("1000")
+	if err != nil {
+		t.Fatal(err)
+	}
+	product.Commission, product.AmountMinor = &cheaper, cheaper.TotalMinor
+	publish(&first, region)
+	expect("cheaper, but it fitted already", 0)
+
+	publish(&second, region)
+	publish(&first, region)
+	expect("region corrected, the other one published again after it", 1)
+	publish(&second, region)
+	publish(&first, region)
+	expect("both published again unchanged", 1)
+
+	// Still on sale beside a reserved one: its return stays silent, as before.
+	for _, state := range []string{"reserved", "published"} {
+		if err = client.AccountListing.UpdateOneID(second.ID).SetState(state).Exec(ctx); err != nil {
+			t.Fatal(err)
+		}
+		expect(state+" beside an account on sale", 1)
+	}
+	publish(&second, region)
+	expect("returned silently, then published again", 1)
+
+	// What the old rule had not checked yet is still sent, once.
+	production()
+	publish(&second, "Elsewhere")
+	publish(&second, region)
+	expect("published just before the release", 2)
+	publish(&second, region)
+	expect("no second email for it", 2)
+
+	// Forgotten while the first one stays on sale, so its return is news.
+	f.base.auth.clock.Add(1)
+	if second, err = f.resale.ChangeListing(ctx, f.base.admin, second.ID, "withdraw", resale.ListingInput{Version: second.Version}); err != nil {
+		t.Fatal(err)
+	}
+	expect("withdrawn beside an account on sale", 2)
+	publish(&second, region)
+	expect("back on sale beside it", 3)
 }
 
 func TestAccountReviewRequiresReceiptHandoffAndPreservesDisputedFeedback(t *testing.T) {
