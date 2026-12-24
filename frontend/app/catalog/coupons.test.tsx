@@ -448,6 +448,36 @@ it("adds older coupon revisions under the newer ones and stops at the end", asyn
     expect(document.querySelector(".coupon-history-list")).toHaveFocus();
   });
 });
+it("keeps a press on Older coupon revisions made as soon as the page shows it (#992)", async () => {
+  vi.mocked(get)
+    .mockResolvedValueOnce({ coupons: [revision(25)], next: "" })
+    .mockResolvedValueOnce({
+      coupons: Array.from({ length: 20 }, (_, i) => revision(25 - i)),
+    })
+    .mockResolvedValueOnce({ coupons: [revision(5)] });
+  const router = createMemoryRouter(
+    [{ path: "/admin/coupons", element: <Coupons /> }],
+    { initialEntries: ["/admin/coupons"] },
+  );
+  render(<RouterProvider router={router} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit FIXTURE" }));
+  // An observer runs right after the page shows the first revisions, before
+  // any effect that React leaves for later.
+  const observer = new MutationObserver(() => {
+    const older = screen.queryByText("Older coupon revisions");
+    if (!older) return;
+    observer.disconnect();
+    older.click();
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+  fireEvent.click(screen.getByRole("button", { name: "Show revisions" }));
+  expect(
+    await screen.findByText("Revision 5", {}, { timeout: 3000 }),
+  ).toBeVisible();
+  await waitFor(() => {
+    expect(document.querySelector(".coupon-history-list")).toHaveFocus();
+  });
+});
 it("shows a saved coupon's code as a read-only field", async () => {
   vi.mocked(get).mockResolvedValueOnce({ coupons: [revision(2)], next: "" });
   const router = createMemoryRouter(

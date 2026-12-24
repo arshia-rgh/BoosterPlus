@@ -307,10 +307,11 @@ export default function Coupons() {
     if (!loadError && (!focus || focus === document.body))
       listCard.current?.focus();
   }, [loading, loadError]);
-  // The last page removes the pressed button: keep focus in the list.
+  // The last page removes the pressed button: keep focus in the list. A layout
+  // effect, so a page shown just before never clears the next press (#992).
   const historyList = useRef<HTMLUListElement>(null);
   const olderPressed = useRef(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (busy || !olderPressed.current) return;
     olderPressed.current = false;
     if (historyPage !== 20) historyList.current?.focus();
