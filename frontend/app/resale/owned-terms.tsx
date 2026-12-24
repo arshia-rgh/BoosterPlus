@@ -3,6 +3,7 @@ import type { Translator } from "../i18n/runtime";
 import type { Locale } from "../i18n/locale";
 import { createFormatters } from "../i18n/format";
 import english from "../i18n/locales/en/seller-buyer-terms.json";
+import "./owned-terms.css";
 
 const clauses = new Map<string, string>(
   Object.entries(english.clauses).map(([key, value]) => [value, key]),
