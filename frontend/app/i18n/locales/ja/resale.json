@@ -44,7 +44,7 @@
     "accountPriceOff": "アカウント価格、{{percent}}割引",
     "percentOff": "{{percent}}割引",
     "checkedBeforeListed": "出品前にチームが確認しています。",
-    "anotherBuyerIsCheckingOut": "別の購入者が手続き中です。支払いがなければ、一覧に戻ります。",
+    "accountReservedNow": "このアカウントは現在予約中です。支払いがなければ、一覧に戻ります。",
     "getAlerts": "通知を受け取る",
     "reservationUnknownTitle": "このアカウントが予約されたかどうかは、まだわかりません",
     "reservationUnknownBody": "予約はすでに保存されている可能性があります。戻ると安全に再試行できます。閉じても予約は取り消されません。",

@@ -48,7 +48,7 @@
     "accountPriceOff": "سعر الحساب، خصم {{percent}}",
     "percentOff": "خصم {{percent}}",
     "checkedBeforeListed": "يفحصها فريقنا قبل إدراجها.",
-    "anotherBuyerIsCheckingOut": "يُتمّ مشترٍ آخر عملية الشراء. سيعود الحساب إلى القائمة إذا لم يدفع.",
+    "accountReservedNow": "هذا الحساب محجوز حاليًا. سيعود إلى القائمة إذا لم يُدفع ثمنه.",
     "getAlerts": "تلقّي التنبيهات",
     "reservationUnknownTitle": "لا نعرف بعد ما إذا كان هذا الحساب محجوزًا",
     "reservationUnknownBody": "ربما حُفظ حجزك بالفعل. ارجع لإعادة المحاولة بأمان. الإغلاق لا يلغي الحجز.",
