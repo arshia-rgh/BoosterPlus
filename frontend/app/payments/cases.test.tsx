@@ -356,6 +356,10 @@ it("keeps staff replies inline, retains drafts on close, and guards a case switc
     screen.getByText("Case: Reply needed").closest("[data-phone-only]"),
   ).not.toBeNull();
   expect(screen.getByLabelText("Decision")).toBeVisible();
+  // Card #1086: no decision is chosen for staff; a reply needs none.
+  expect(screen.getByLabelText("Decision")).toHaveDisplayValue(
+    "Choose a decision",
+  );
   expect(
     screen.getByRole("option", { name: "Keep the order as it is" }),
   ).toBeInTheDocument();
@@ -392,6 +396,7 @@ it("keeps staff replies inline, retains drafts on close, and guards a case switc
     expect.objectContaining({
       note: "Retain this detailed staff reply.",
       internal_rationale: "",
+      outcome: "",
       version: 2,
     }),
     expect.anything(),
@@ -427,6 +432,83 @@ it("requires a staff note to decide and explains a cancel decision", async () =>
   await waitFor(() => expect(note).toHaveFocus());
   expect(note).toHaveAccessibleDescription(/Write at least 10 characters\./);
   expect(post).not.toHaveBeenCalled();
+});
+
+it("sends no decision until staff choose one", async () => {
+  const one = { ...base, state: "open" };
+  serve({
+    "/cases/case-one": { case: one, events: [], next: 0 },
+    "/cases": { cases: [one] },
+    "/booster-earnings": { earnings: [], next: "" },
+    "/refunds": { transfers: [] },
+  });
+  vi.mocked(post).mockResolvedValue(one);
+  render(wrap(<Cases detail={detail} admin owner={false} changed={vi.fn()} />));
+  fireEvent.click(screen.getByRole("button", { name: "Review case" }));
+  fireEvent.change(screen.getByLabelText("Message to the customer"), {
+    target: { value: "The order stays as agreed." },
+  });
+  fireEvent.change(screen.getByLabelText("Staff note (only staff see this)"), {
+    target: { value: "Checked against the saved agreement." },
+  });
+  const send = screen.getByRole("button", { name: "Send decision" });
+  const decision = screen.getByLabelText("Decision");
+  fireEvent.click(send);
+  await waitFor(() => expect(decision).toHaveFocus());
+  expect(decision).toBeInvalid();
+  expect(decision).toHaveAccessibleDescription("Choose a decision.");
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.change(decision, { target: { value: "retain" } });
+  expect(decision).toBeValid();
+  fireEvent.click(send);
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledWith(
+      "/admin/cases/case-one/decide",
+      expect.objectContaining({ outcome: "retain" }),
+      expect.anything(),
+    );
+  });
+  await waitFor(() => {
+    expect(decision).toHaveDisplayValue("Choose a decision");
+  });
+});
+
+it("drops an unsent choice when a colleague decides and the customer appeals", () => {
+  const open = { ...base, state: "open" };
+  const show = (one: typeof base) => {
+    serve({
+      "/cases/case-one": { case: one, events: [], next: 0 },
+      "/cases": { cases: [one] },
+      "/booster-earnings": { earnings: [], next: "" },
+      "/refunds": { transfers: [] },
+    });
+    return wrap(
+      <Cases detail={detail} admin owner={false} changed={vi.fn()} />,
+    );
+  };
+  const view = render(show(open));
+  fireEvent.click(screen.getByRole("button", { name: "Review case" }));
+  fireEvent.change(screen.getByLabelText("Message to the customer"), {
+    target: { value: "We will cancel this order." },
+  });
+  const choose = () => {
+    fireEvent.change(screen.getByLabelText("Decision"), {
+      target: { value: "cancel" },
+    });
+  };
+  choose();
+  // An ordinary refresh in the same round keeps the staff member's own choice.
+  view.rerender(show({ ...open, version: 3 }));
+  expect(screen.getByLabelText("Decision")).toHaveValue("cancel");
+  view.rerender(show({ ...open, version: 4, state: "decided" }));
+  expect(screen.queryByLabelText("Decision")).not.toBeInTheDocument();
+  view.rerender(show({ ...open, version: 5, state: "appealed", appeals: 1 }));
+  expect(screen.getByLabelText("Decision")).toHaveDisplayValue(
+    "Choose a decision",
+  );
+  expect(screen.getByLabelText("Message to the customer")).toHaveValue(
+    "We will cancel this order.",
+  );
 });
 
 it("lists what is left after a cancellation: case, refund and booster final pay", () => {

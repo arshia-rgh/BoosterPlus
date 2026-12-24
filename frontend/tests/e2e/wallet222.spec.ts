@@ -854,13 +854,20 @@ for (const width of [390, 1440]) {
     await page.goto(origin + "/admin/review?scene=refund");
     await expect(
       page.getByText(
-        /Cash restored: USD 7.34 · Spending credit restored: USD 5.00/,
+        /Cash restored: USD\s7.34 · Spending credit restored: USD\s5.00/,
       ),
     ).toBeVisible();
+    await wholeAmounts(page);
     await capture(page, `refund-source-review-${String(width)}`);
     await untickedPress(page, "Credit customer wallet", "Approval reason");
     if (width >= 768) {
       await page.goto(origin + "/admin/review?scene=refund-dialog");
+      await expect(
+        page.getByText(
+          "Spending credit keeps its original category restrictions and cannot be withdrawn.",
+          { exact: true },
+        ),
+      ).toBeVisible();
       await page.getByRole("button", { name: "Review wallet refund" }).click();
       await expect(
         page.getByRole("dialog", { name: "Approve wallet refund" }),
