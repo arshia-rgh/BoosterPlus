@@ -298,17 +298,27 @@
 
 /* Account price breakdown (DESIGN §6.8, 04 §9.1): Base · PLAYORA fee · Total.
    Every figure is money (champagne, 600, tabular), right-aligned to the edge
-   the review footer's total uses; a --line rule sits above the Total. */
+   the review footer's total uses; a --line rule sits above the Total. One row
+   each, the name at the start and the amount at the end: an amount never
+   breaks, and goes below its name whole when both don't fit (card #976). */
 @layer features {
   .account-price-breakdown {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
     max-inline-size: none;
-    container-type: inline-size;
+    margin-block-end: 0;
+  }
+  .account-price-breakdown > div {
+    gap: var(--space-1) var(--space-4);
   }
   .account-price-breakdown dd {
+    margin: 0;
+    margin-inline-start: auto;
     color: var(--money);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     text-align: end;
+    white-space: nowrap;
   }
   .account-price-breakdown dd[data-unpriced] {
     color: var(--text);
@@ -323,26 +333,6 @@
   .account-price-breakdown > div:last-child {
     padding-block-start: var(--space-3);
     border-block-start: 1px solid var(--line);
-  }
-  /* Round 8 (F2): the total never breaks between "USD" and its figure.
-     In a summary column under 420 px, "Total" sits above the figure
-     instead of beside it. Its size stays the summary's money token
-     (--fs-h2, from the experience layer); nothing moves. */
-  @container (width < 420px) {
-    /* The row is a grid in the summary (a flex row elsewhere); one column
-       stacks it either way. */
-    .account-price-breakdown > div:last-child {
-      grid-template-columns: minmax(0, 1fr);
-      flex-direction: column;
-      align-items: start;
-      gap: var(--space-1);
-    }
-    .account-price-breakdown > div:last-child dd {
-      text-align: start;
-    }
-  }
-  .account-price-breakdown .account-money {
-    white-space: nowrap;
   }
 }
 

@@ -275,7 +275,8 @@ it("sizes Direction C text with the type tokens only: the eight of §2.2 plus th
           // `--fs-numeral`: the P-2 tile plate numeral (build 27).
           // `--fs-face-*`: the aperture's typographic face (§2.2, card #456).
           // `--fs-kpi`: KPI and staff queue-tile values (§6.6, card #573).
-          !/^(?:var\(--fs-(?:display|h1|h2|h3|title|kpi|numeral|lead|body|control|small|micro|face-short|face-medium|face-long)\)|inherit|0)$/.test(
+          // `min(…cqi)`: an accepted account's large total fits its card (#976).
+          !/^(?:var\(--fs-(?:display|h1|h2|h3|title|kpi|numeral|lead|body|control|small|micro|face-short|face-medium|face-long)\)|inherit|0|min\(var\(--fs-h1\), (?:12|4\.8)cqi\))$/.test(
             value.trim(),
           )
         )
@@ -334,7 +335,8 @@ it("keeps storefront stylesheets on the type tokens in every layer (§2.2)", asy
     for (const [, value = ""] of css.matchAll(/font-size:\s*([^;]+);/g))
       if (
         // `--fs-face-*`: the aperture's typographic face, aria-hidden (§2.2, card #456).
-        !/^(?:var\(--fs-(?:display|h1|h2|h3|title|lead|body|control|small|micro|face-short|face-medium|face-long)\)|inherit|0)$/.test(
+        // `min(…cqi)`: an accepted account's large total fits its card (#976).
+        !/^(?:var\(--fs-(?:display|h1|h2|h3|title|lead|body|control|small|micro|face-short|face-medium|face-long)\)|inherit|0|min\(var\(--fs-h1\), (?:12|4\.8)cqi\))$/.test(
           value.trim(),
         )
       )

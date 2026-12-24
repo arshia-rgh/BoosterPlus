@@ -4,8 +4,12 @@ import "../../../app/ui/controls.css";
 // Card #960: accepted terms with their English original. Each place loads only
 // its own component, so a style one page never loads stays missing here too.
 // ?place=seller|window|order, ?lang= any supported language. No backend here.
-import type { ReactNode } from "react";
+// Card #976: ?place=receipt is the window that confirms the receipt; ?sold=1
+// adds six-figure price rows (?sold=small everyday ones), ?rank= and ?region= other facts, ?sale=1 a discount,
+// ?unpriced=1 a staff draft without a price, ?text=200 enlarged text.
+import { useRef, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router";
 import { I18nProvider } from "../../../app/i18n/provider";
 import { availableNamespaces, loadResources } from "../../../app/i18n/runtime";
 import { localeDirection, type Locale } from "../../../app/i18n/locale";
@@ -17,6 +21,8 @@ const params = new URLSearchParams(location.search),
   { clauses } = english;
 document.documentElement.lang = locale;
 document.documentElement.dir = localeDirection(locale);
+if (params.has("text"))
+  document.documentElement.style.fontSize = `${params.get("text") ?? ""}%`;
 
 const listing: PublicListing = {
   id: "account",
@@ -28,12 +34,12 @@ const listing: PublicListing = {
   product: {
     title: "Synthetic account",
     description: "Synthetic description",
-    region: "Europe",
-    rank: "Mythic",
+    region: params.get("region") ?? "Europe",
+    rank: params.get("rank") ?? "Mythic",
     attributes: [],
     media_ids: [],
     currency: "USD",
-    amount_minor: "10500",
+    amount_minor: params.has("unpriced") ? "" : "10500",
     sale_terms: clauses.buyerSaleTerms,
     transfer_requirements: clauses.buyerTransferRequirements,
     dispute_terms: clauses.buyerDisputeTerms,
@@ -41,7 +47,43 @@ const listing: PublicListing = {
     dispute_hours: 168,
     delivery_min_hours: 24,
     delivery_max_hours: 72,
+    ...(params.get("sold") === "small" && {
+      amount_minor: "25200",
+      commission: {
+        version: "account_commission_v1",
+        base_minor: "24000",
+        fee_minor: "1200",
+        total_minor: "25200",
+      },
+    }),
+    ...(params.get("sold") === "1" && {
+      amount_minor: "12345600",
+      commission: {
+        version: "account_commission_v1",
+        base_minor: "11757714",
+        fee_minor: "587886",
+        total_minor: "12345600",
+      },
+    }),
   },
+  ...(params.has("sale") && {
+    price: {
+      currency: "USD",
+      amount_minor: "10493760",
+      original_minor: "12345600",
+      discount: { percent_off: 15, amount_off_minor: "1851840", token: "d" },
+    },
+    price_breakdown: {
+      base_minor: "11757714",
+      fee_minor: "587886",
+      total_minor: "12345600",
+      discount_minor: "1763657",
+      discounted_base_minor: "9994057",
+      discounted_fee_minor: "499703",
+      original_total_minor: "12345600",
+      saving_minor: "1851840",
+    },
+  }),
 };
 const offer: Offer = {
   id: "offer",
@@ -68,10 +110,50 @@ const offer: Offer = {
 };
 
 async function place(): Promise<ReactNode> {
-  if (params.get("place") === "order") {
+  if (params.get("place") === "order" || params.get("place") === "receipt") {
     const { ProductTerms } =
       await import("../../../app/resale/account-presentation");
-    return <ProductTerms listing={listing} accepted />;
+    await import("../../../app/orders/order-workspace.css");
+    const terms = <ProductTerms listing={listing} accepted />;
+    // The order page's own frame: its rule for lists reaches the price rows.
+    if (params.get("place") === "order")
+      return <div className="order-current-data">{terms}</div>;
+    const { WorkspaceDialog } = await import("../../../app/ui/detail-dialog");
+    const { Disclosure } =
+      await import("../../../app/ui/primitives/disclosure");
+    const { Text } = await import("../../../app/catalog/controls");
+    await import("../../../app/orders/progressive-details.css");
+    const Receipt = () => {
+      const opener = useRef(null);
+      return (
+        <div className="order-current-data">
+          <WorkspaceDialog
+            open
+            title="Confirm account receipt"
+            onClose={() => undefined}
+            returnFocus={opener}
+            fallbackFocus={opener}
+          >
+            <Disclosure
+              className="order-detail-disclosure"
+              summary="Read the full accepted agreement"
+            >
+              {terms}
+            </Disclosure>
+            <fieldset>
+              <Text
+                name="instructions"
+                label="Your acknowledgement note"
+                value=""
+                change={() => undefined}
+                multiline
+              />
+            </fieldset>
+          </WorkspaceDialog>
+        </div>
+      );
+    };
+    return <Receipt />;
   }
   const { ConsentCheckbox } = await import("../../../app/ui/consent-checkbox");
   let terms: ReactNode;
@@ -103,7 +185,7 @@ if (root) {
   ]);
   createRoot(root).render(
     <I18nProvider locale={locale} resources={resources}>
-      {children}
+      <MemoryRouter>{children}</MemoryRouter>
     </I18nProvider>,
   );
 }
