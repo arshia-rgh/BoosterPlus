@@ -52,6 +52,15 @@ class BackupSafety(unittest.TestCase):
             with self.assertRaises(ValueError):
                 snapshot_id(output)
 
+    def test_restic_limits_its_storage_connections(self):
+        seen = []
+        class Result:
+            returncode = 0
+            stdout = ""
+        with patch("backup.policy", return_value=(self.config, self.root / "password", self.settings)):
+            restic(self.manifest, ["check"], runner=lambda command, **kw: seen.append(command) or Result())
+        self.assertEqual(seen[0][-3:], ["--no-cache", "--option=s3.connections=2", "check"])
+
     def test_restore_rejects_primary_existing_path_missing_ack_and_foreign_snapshot(self):
         for target, ack in ((self.installation, str(self.installation)), (self.installation / "new", str(self.installation / "new")), (self.root / "restore", "")):
             with self.assertRaises(ValueError):

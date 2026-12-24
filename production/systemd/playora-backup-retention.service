@@ -9,8 +9,8 @@ User=playora
 WorkingDirectory=/opt/playora/production
 EnvironmentFile=/etc/playora/backup-retention.env
 ExecStart=/usr/bin/python3 deploy/manage.py backup-retention
-# Two log passes of up to 45 minutes each, plus the archive checks; ends before the 15:00 backup.
-TimeoutStartSec=180min
+# The first real cleanup needs about two and a half hours at the storage's pace; ends before the 15:00 backup.
+TimeoutStartSec=300min
 UMask=0077
 NoNewPrivileges=true
 PrivateTmp=true
