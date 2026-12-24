@@ -1,4 +1,6 @@
 SHELL := /bin/sh
+# The commit gate runs preparation-check without the root Makefile (card #1032).
+export GOSUMDB := sum.golang.org
 .DEFAULT_GOAL := help
 GOVULNCHECK_DATABASE ?= https://vuln.go.dev
 .PHONY: help host-check validate preflight config-check pull up status logs smoke migrate-status migrate-plan migrate-up release rollback backup backup-verify restore-drill restore-point-drill pre-commit staging-test docker-build
