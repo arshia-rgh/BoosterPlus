@@ -95,6 +95,19 @@ test("staff article draft, exact preview, publication, game reading, correction 
       page.getByText("Editing needs a larger screen.", { exact: true }),
     ).toBeVisible();
     await expect(page.getByLabel("Title", { exact: true })).toBeHidden();
+    // One way back on a phone: "News" above the title (#962).
+    await expect(
+      page.getByRole("link", { name: "Back to articles" }),
+    ).toHaveCount(0);
+    await expect(
+      page
+        .getByRole("navigation", { name: "Breadcrumb", exact: true })
+        .getByRole("link", { name: "News", exact: true }),
+    ).toHaveAttribute(
+      "href",
+      // In the list's own order.
+      `/admin/news?${new URLSearchParams({ q: id, state: "draft", game }).toString()}`,
+    );
     await page.setViewportSize({ width: 768, height: 900 });
   }
   await page

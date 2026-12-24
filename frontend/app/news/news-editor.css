@@ -3,6 +3,13 @@
   .news-editor[hidden] {
     display: none;
   }
+  /* On a phone "News" above the title is the way back, and saving needs a
+     larger screen: the header's actions are empty and leave no gap (#962). */
+  @media (width < 768px) {
+    .page-heading-actions:has(.news-editor-back) {
+      display: none;
+    }
+  }
   .news-editor-title {
     display: flex;
     flex-wrap: wrap;
