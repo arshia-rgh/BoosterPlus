@@ -649,6 +649,58 @@ it("shows the newer review when nothing was typed before the conflict", async ()
   ).toHaveFocus();
 });
 
+it("says in the confirm that its refresh failed, again after every try", async () => {
+  vi.mocked(post).mockRejectedValue(conflict());
+  // The mocked reads answer with this object, so the test changes it between tries.
+  const next: Served = { error: new Error("offline") };
+  serve({}, next);
+  show("/reviews/review-one");
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Withdraw my review" }),
+  );
+  const dialog = within(await screen.findByRole("alertdialog"));
+  fireEvent.click(dialog.getByRole("button", { name: "Withdraw my review" }));
+  const button = await dialog.findByRole("button", { name: "Refresh review" });
+  const failure =
+    "This review changed, and we couldn’t refresh it. Refresh it before you continue.";
+  button.focus();
+  fireEvent.click(button);
+  await waitFor(() => {
+    expect(button).toHaveTextContent("Try again");
+  });
+  const notice = dialog.getByRole("alert");
+  expect(notice).toHaveTextContent(failure);
+  expect(notice).toHaveAttribute("data-tone", "danger");
+  expect(
+    dialog.getByRole("button", { name: "Withdraw my review" }),
+  ).toBeDisabled();
+  // The notice was read out itself; the same words later need the status.
+  const status = within(
+    notice.closest<HTMLElement>(".review-changed") ?? notice,
+  ).getByRole("status");
+  expect(status).toBeEmptyDOMElement();
+  for (let tries = 0; tries < 2; tries++) {
+    fireEvent.click(button);
+    expect(status).toBeEmptyDOMElement();
+    await waitFor(() => {
+      expect(status).toHaveTextContent(failure);
+    });
+    expect(button).toHaveFocus();
+  }
+  delete next.error;
+  next.order = { ...editable, review: { ...sent, body: "Newer words" } };
+  fireEvent.click(button);
+  await waitFor(() => {
+    expect(dialog.queryByRole("alert")).toBeNull();
+  });
+  expect(
+    dialog.getByRole("button", { name: "Withdraw my review" }),
+  ).toBeEnabled();
+  expect(
+    dialog.getByRole("heading", { name: "Withdraw your review?" }),
+  ).toHaveFocus();
+});
+
 it("closes the confirm for good when another tab withdrew the review first", async () => {
   const gone = {
     ...review,

@@ -24,6 +24,7 @@
     "thisReviewChanged": "此评价已更改。请先刷新再继续。您输入的内容会保留在这里。",
     "youCanNoLongerSendThis": "目前无法为此次购买发送评价。如需保留，请复制您的文字。",
     "thisReviewChangedShort": "此评价已更改。请先刷新再继续。",
+    "thisReviewChangedNotRefreshed": "此评价已更改，但我们无法刷新。请先刷新再继续。",
     "removedFromThePublicPage": "它会从公开页面移除。您之后可以修改并重新发送。",
     "purchaseRating": "购买评分",
     "chooseYourRating": "选择评分",

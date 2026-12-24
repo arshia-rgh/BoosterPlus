@@ -482,6 +482,7 @@ function Feedback({
   saved,
   reload,
   refreshing,
+  failed,
 }: {
   value: OrderReview;
   /** The buyer just sent or withdrew this review here. */
@@ -489,6 +490,8 @@ function Feedback({
   saved: (review: Review) => void;
   reload: () => void;
   refreshing: boolean;
+  /** The last read of it failed. */
+  failed: boolean;
 }) {
   const { t, i18n } = useI18n("reviews");
   const draft = useReviewDraft(value, reload);
@@ -613,6 +616,7 @@ function Feedback({
             <WithdrawReview
               value={value}
               {...actions}
+              failed={failed}
               close={() => {
                 setConfirming(false);
               }}
@@ -811,6 +815,7 @@ function Editable({
             resource.reload();
           }}
           refreshing={resource.loading}
+          failed={!!resource.error}
           saved={(review) => {
             setValue({ ...value, review });
             saved(review);

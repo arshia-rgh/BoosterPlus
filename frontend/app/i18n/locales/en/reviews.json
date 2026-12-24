@@ -24,6 +24,7 @@
     "thisReviewChanged": "This review changed. Refresh it before you continue. What you typed stays here.",
     "youCanNoLongerSendThis": "You can’t send a review for this purchase right now. Copy your text if you want to keep it.",
     "thisReviewChangedShort": "This review changed. Refresh it before you continue.",
+    "thisReviewChangedNotRefreshed": "This review changed, and we couldn’t refresh it. Refresh it before you continue.",
     "removedFromThePublicPage": "It is removed from the public page. You can edit it and send it again later.",
     "purchaseRating": "Purchase rating",
     "chooseYourRating": "Choose your rating",
