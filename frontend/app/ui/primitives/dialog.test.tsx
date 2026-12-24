@@ -109,6 +109,47 @@ it("steps aside with the part of the page around it (#981)", () => {
   expect(name).toHaveFocus();
 });
 
+it("goes back under a dialog that was opened after it (#994)", async () => {
+  const onClose = vi.fn();
+  function Page({ aside = false, form = true }) {
+    return (
+      <>
+        <Dialog open={form} suspended={aside} title="Form">
+          <input aria-label="Answer" />
+        </Dialog>
+        <Dialog title="Confirm it’s you" onClose={onClose}>
+          <input aria-label="Code" />
+        </Dialog>
+      </>
+    );
+  }
+  // The last one shown is on top.
+  const shown = vi.spyOn(HTMLDialogElement.prototype, "showModal");
+  const top = () => shown.mock.contexts.at(-1);
+  const page = render(<Page />);
+  const form = screen.getByRole("dialog", { name: "Form" });
+  const code = screen.getByRole("dialog", { name: "Confirm it’s you" });
+  const field = screen.getByLabelText("Code");
+  field.focus();
+  fireEvent.change(field, { target: { value: "123" } });
+  page.rerender(<Page aside />);
+  expect(form).not.toHaveAttribute("open");
+  await act(async () => {
+    page.rerender(<Page />);
+    await Promise.resolve();
+  });
+  expect(form).toHaveAttribute("open");
+  expect(code).toHaveAttribute("open");
+  expect(top()).toBe(code);
+  expect(field).toHaveFocus();
+  expect(field).toHaveValue("123");
+  expect(onClose).not.toHaveBeenCalled();
+  // Closed and opened anew, the form is the later one.
+  page.rerender(<Page form={false} />);
+  page.rerender(<Page />);
+  expect(top()).toBe(form);
+});
+
 it("lets a caller own the focus return", () => {
   const back = vi.fn();
   function Owned() {
