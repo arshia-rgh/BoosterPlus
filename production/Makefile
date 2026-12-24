@@ -1,5 +1,5 @@
 SHELL := /bin/sh
-# The commit gate runs preparation-check without the root Makefile (card #1032).
+# CI and runs by hand call preparation-check without the root Makefile (card #1032).
 export GOSUMDB := sum.golang.org
 .DEFAULT_GOAL := help
 GOVULNCHECK_DATABASE ?= https://vuln.go.dev

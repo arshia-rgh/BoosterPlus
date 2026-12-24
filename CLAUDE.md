@@ -222,7 +222,10 @@ push**:
 - Stage by explicit path. Review the staged diff, keep secrets and generated
   runtime data out, and run `git diff --check`.
 - `git commit` runs the tracked hook, which runs `scripts/commit_gate.py` on the
-  staged paths. Set `TMPDIR` to a real `/private/...` path on macOS.
+  staged paths. The gate is a fast subset, not the suite (owner, 24 December
+  2026, card #1036; 2.1 says what it runs). CI runs the full checks on the
+  pushed commit and stays required for merge (1.8), so a commit that passed the
+  gate can still fail CI. Set `TMPDIR` to a real `/private/...` path on macOS.
 - Push the branch and open a pull request whose body starts with `Card: #<n>`
   and says what changed, what was checked and what was not.
 - Commit messages and PR titles say what changed in plain words.
@@ -328,14 +331,34 @@ requires a pull request and blocks force-pushes and deletion.
   (prototypes, cameo, proposals, brand sources, load-test edits) stay untouched
   and out of your commits.
 - The commit gate picks its checks from the staged paths, by the same areas as
-  CI (card #1032). The repository checks always run. A backend, frontend or
-  production path adds that area's checks. A few paths also count for another
-  area (the lists are `AREA_INPUTS` in `scripts/commit_gate.py`; for example
-  `docs/catalog` and `docs/legal` are backend inputs). Other documentation adds
-  none. A path the gate does not know (root build files, workflows, hooks,
-  scripts) runs every area, which is `make deploy-check`. The complete suite
-  (`make full-gate`) runs only when the owner asks for it (14 October 2026).
-  Never report a focused run as a full pass.
+  CI (card #1032), and runs a fast subset of each area (owner, 24 December
+  2026, card #1036):
+  - `make check-repository` always runs.
+  - A backend path adds `make -C backend commit-check`: the format, module,
+    generated-code and lint checks, and the race tests of the staged packages.
+    Every package is tested when the gate cannot tell which, or when a staged
+    package has no tests of its own (a migration, the API contract).
+  - A frontend path adds `make -C frontend commit-check` (contract, i18n,
+    format, typecheck, lint, the e2e load check and the dependency audit) and
+    a Vitest run without coverage: the tests whose imports reach the staged
+    files, plus every test that reads files itself, through an `fs` or `?raw`
+    import (the stylesheet guards).
+    A staged `package.json` or tool configuration selects no tests of its own.
+  - A few paths also count for another area (the lists are `AREA_INPUTS` in
+    `scripts/commit_gate.py`; for example `docs/catalog` and `docs/legal` are
+    backend inputs). A production path and other documentation add nothing. A
+    path the gate does not know (root build files, workflows, hooks, scripts)
+    adds the backend and frontend subsets.
+  - Only CI runs the rest, before every merge: everything else in the two
+    `stage-check` targets and the production preparation check. That is the
+    complete Vitest run with its coverage thresholds, the builds and bundle
+    budgets, the server and portal tests, every Go race test, `go vet`, the
+    backend script tests, `go mod verify`, gosec, govulncheck, the migration
+    check and the binary builds.
+
+  `make stage-check` and `make deploy-check` run the full checks by hand. The
+  complete suite (`make full-gate`) runs only when the owner asks for it (14
+  October 2026). Never report a passed gate or a focused run as a full pass.
 - Add or update a regression test with every behaviour change, and run the
   affected integration and browser scenarios. Never delete coverage, skip a
   failing check, lower a threshold or suppress a finding to get a pass. A narrow

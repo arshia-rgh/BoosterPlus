@@ -32,21 +32,25 @@ pre-commit ci:
 	npm run pre-commit
 	$(MAKE) docker-build image-security
 	python3 scripts/container-smoke.py
-.PHONY: stage-check
+.PHONY: stage-check commit-check
 # Owner-directed lightweight deployment checks (14 October 2026). Run changed
 # browser scenarios explicitly and retain evidence; full suite only on request.
-stage-check:
+stage-check: commit-check
+	npm run test
+	npm run build
+	npm run test:server
+# The commit gate's fast subset (owner, 24 December 2026, card #1036). The gate adds
+# `npm run test:related` for the staged files and for the tests that read files
+# themselves; CI runs stage-check in full.
+commit-check:
 	npm run contract:check
 	npm run i18n:check
 	npm run format:check
 	npm run typecheck
 	npm run lint
-	npm run test
 	# Plain Node must load every e2e spec; Vite-only imports broke this silently (card #597).
 	npm run test:e2e:load
 	npm run security
-	npm run build
-	npm run test:server
 clean:
 	rm -rf build coverage test-results playwright-report .react-router
 docker-build:
