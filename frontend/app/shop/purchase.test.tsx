@@ -236,6 +236,58 @@ it("retains a draft across transport refresh and requires fresh acceptance after
   fireEvent.click(screen.getByRole("button", { name: "Review order" }));
   expect(screen.getByRole("checkbox")).not.toBeChecked();
 });
+it("holds the changed-product line back until a lost order's choices are open again", async () => {
+  const changed = /This product changed while you were ordering/;
+  const lost = /We don’t know yet whether your reservation went through/;
+  vi.mocked(post).mockRejectedValueOnce(
+    Object.assign(new APIError("Unavailable"), { status: 503 }),
+  );
+  const { router } = mount();
+  await review();
+  fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
+  await screen.findByRole("button", { name: "Retry reservation" });
+  product = { ...product, release_id: "next" };
+  // Reads the page again; the address keeps the order's reference.
+  await act(async () => {
+    await router.navigate(router.state.location.search, {
+      state: router.state.location.state,
+    });
+  });
+  // The new version is here: the flow is back at the options, still locked.
+  await waitFor(() => {
+    expect(
+      screen.queryByRole("region", { name: "Review your purchase" }),
+    ).not.toBeInTheDocument();
+  });
+  expect(screen.getByText(lost)).toBeVisible();
+  expect(screen.queryByText(changed)).not.toBeInTheDocument();
+  // Refused at last: no order, so the customer can choose again.
+  vi.mocked(post).mockRejectedValueOnce(
+    Object.assign(new APIError("Changed"), { status: 409 }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Retry reservation" }));
+  // A fresh alert, so a screen reader hears it, once no saved order is found.
+  await waitFor(() => {
+    expect(screen.getByText(changed)).toBeVisible();
+  });
+  expect(screen.getByText(changed)).toHaveAttribute("role", "alert");
+  expect(screen.queryByText(lost)).not.toBeInTheDocument();
+  // The new version is accepted, so another refusal doesn't bring it back.
+  vi.mocked(post).mockRejectedValueOnce(
+    Object.assign(new APIError("Sold out"), { status: 409 }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  fireEvent.click(screen.getByRole("button", { name: "Review order" }));
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
+  await waitFor(() => {
+    expect(
+      screen.getByRole("region", { name: "Reservation recovery" }),
+    ).toBeVisible();
+  });
+  expect(post).toHaveBeenCalledTimes(3);
+  expect(screen.queryByText(changed)).not.toBeInTheDocument();
+});
 it("clears private drafts on customer session loss and fences a late reservation result", async () => {
   let resolve: (value: unknown) => void = () => {};
   vi.mocked(post).mockImplementation(

@@ -1171,7 +1171,11 @@ function ProductFlow({
     };
     const generation = epoch.current;
     setPending(reservation);
-    if (!pending) setRetry(false);
+    if (!pending) {
+      setRetry(false);
+      // They just accepted this version; only a newer one brings it back.
+      setChangedTerms(false);
+    }
     // Keeping the reference waits before the send: the order stays bound to the
     // person who pressed the button (#862).
     const release = holdPeople("customer");
@@ -1401,7 +1405,8 @@ function ProductFlow({
         />
         {sessionProblem}
         {step !== "review" && (pending ? confirm : recovery)}
-        {changedTerms && (
+        {/* It asks for choices, so it waits until they are open again. */}
+        {changedTerms && !pending && (
           <p role="alert">
             {t("public.thePublishedProductChangedYourDraftIs", {
               defaultValue:
