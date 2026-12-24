@@ -74,7 +74,8 @@ def restic(manifest, arguments, mounts=(), *, runner=subprocess.run):
             if not source.is_absolute() or source.is_symlink() or "," in str(source):
                 raise ValueError("Backup mounts require real absolute paths without commas")
             command += ["--mount", "type=bind,src=" + str(source) + ",dst=" + target + ("" if writable else ",readonly")]
-        result = runner(command + [IMAGE, "--no-cache", *arguments], capture_output=True, text=True, timeout=7200, check=False)
+        # The storage blocks this server after a burst of requests (#931); restic defaults to 5 connections.
+        result = runner(command + [IMAGE, "--no-cache", "--option=s3.connections=2", *arguments], capture_output=True, text=True, timeout=7200, check=False)
         if result.returncode:
             # Any nonzero status, including restic's incomplete-source status3, fails.
             raise RuntimeError("Encrypted backup operation failed; no success receipt was recorded (private tool output withheld)")

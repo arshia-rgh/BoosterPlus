@@ -2,7 +2,7 @@
 
 Owner decisions, 1 November 2026: encrypted independent backups including ParsPack media; test an isolated restore; retain 30 days (15 since 23 December 2026) only after that test passes. The owner then removed the credential-renewal reminder and requested warnings and skipped runs when credentials stop working, selecting **server logs only; no notification messages**. No advance expiry notification or automatic renewal is configured.
 
-Owner decision, 23 December 2026 (card #931), replacing the four-hour schedule and the 30 days: capture at **03:00 and 15:00 Asia/Tehran**; the full SQL copy may take up to **one hour**; the daily cleanup removes backups older than **15 days**. A failed capture or cleanup is not retried before its next scheduled time and does not block a release or anything else. A run that is still working holds the shared lock, so plan releases outside about 03:00–05:00, 08:38–11:40 (cleanup, at most) and 15:00–17:00 Tehran.
+Owner decision, 23 December 2026 (card #931), replacing the four-hour schedule and the 30 days: capture at **03:00 and 15:00 Asia/Tehran**; the full SQL copy may take up to **one hour**; the daily cleanup removes backups older than **15 days**. A failed capture or cleanup is not retried before its next scheduled time and does not block a release or anything else. A run that is still working holds the shared lock, so plan releases outside about 03:00–05:00, 08:38–13:40 (cleanup, at most) and 15:00–17:00 Tehran.
 
 ## Implemented job and warning behavior
 

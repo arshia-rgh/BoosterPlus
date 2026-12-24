@@ -18,8 +18,10 @@ import state
 
 DAYS = 15
 LIMIT = 5000
-# BR lists all log index files and reads the old ones in both passes; 15 minutes may be too short for weeks of logs.
-LOG_TIMEOUT = 2700
+# The storage blocks this server for about 10 minutes after a burst of requests (#931), so BR reads and deletes with 3 workers, not 128.
+LOG_WORKERS = 3
+# At that pace the first real pass (19,665 index files, about 4 requests each) needs about 95 minutes.
+LOG_TIMEOUT = 9000
 
 
 def repository_hash(manifest):
@@ -164,7 +166,8 @@ def execute(manifest, *, apply=False):
                       retained=len(selected['keep']), removed=0, obsolete_sql_prefixes=len(obsolete),
                       permanent_version_deletion=False, plan=selected)
         state.write(root, project + '-retention.json', report)
-        truncate = ['log', 'truncate', '--storage=' + location(manifest, 'logs'), '--until=' + str(selected['logs_before_tso'])]
+        truncate = ['log', 'truncate', '--storage=' + location(manifest, 'logs'), '--until=' + str(selected['logs_before_tso']),
+                    '--metadata-download-batch-size=' + str(LOG_WORKERS)]
         # Review the vendor's own log cleanup plan before any destructive action.
         run(manifest, command(truncate + ['--dry-run']), capture=True, timeout=LOG_TIMEOUT)
         if not apply:
