@@ -1,3 +1,4 @@
+from pathlib import Path
 import unittest
 from capacity import DEFAULT, SMALL, GIB, budget, selected, memory_limit
 from manage import compose
@@ -32,6 +33,10 @@ class CapacityPolicy(unittest.TestCase):
         self.assertGreater(small["warning_free"], small["capture_free"])
         self.assertGreater(small["startup_free"], small["warning_free"])
         self.assertEqual(budget()["capture_free"], 100 * GIB)
+
+    def test_small_host_limits_the_tidb_result_cache(self):
+        config = (Path(__file__).resolve().parents[1] / "config/tidb.small.toml").read_text()
+        self.assertIn("\n[tikv-client.copr-cache]\ncapacity-mb = 128\n", config)
 
 
 if __name__ == "__main__":
