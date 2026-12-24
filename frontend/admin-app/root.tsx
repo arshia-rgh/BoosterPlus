@@ -33,6 +33,10 @@ import { createTranslator } from "../app/i18n/runtime";
 import { localeDirection, shouldRevalidateLocale } from "../app/i18n/locale";
 import { loadRequestI18n } from "../app/i18n/request.server";
 import { rootClientLoader, useHeldRootData } from "../app/i18n/root-data";
+import { installChunkReload } from "../app/site/chunk-reload";
+
+// One silent reload when an on-demand chunk is gone after a release (#442).
+if (typeof window !== "undefined") installChunkReload();
 export async function loader({ request }: LoaderFunctionArgs) {
   return {
     ...(await loadRequestI18n(request, "admin")),
