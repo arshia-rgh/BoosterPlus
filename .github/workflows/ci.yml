@@ -72,11 +72,8 @@ jobs:
           # first from here would leave the backend job cold.
           cache: false
       - name: Install pinned static and security tools
-        run: |
-          make -C backend bootstrap
-          cd backend
-          GOBIN="$GITHUB_WORKSPACE/.tools" go install github.com/zricethezav/gitleaks/v8@v8.30.1
-          GOBIN="$GITHUB_WORKSPACE/.tools" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+        # Not golangci-lint: nothing in this job runs it (card #1034).
+        run: make -C backend bootstrap-security bootstrap-scanners
       # production webmail-template-test loads jsdom from frontend/node_modules.
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:

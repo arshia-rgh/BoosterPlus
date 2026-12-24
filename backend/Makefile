@@ -5,14 +5,20 @@ export GOSUMDB := sum.golang.org
 GOVULNCHECK_DATABASE ?= https://vuln.go.dev
 export TEST_DATABASE_DSN ?= root@tcp(127.0.0.1:14000)/mysql
 
-.PHONY: test-scripts help bootstrap fmt fmt-check vet lint gosec vuln security test test-race test-integration test-coverage generate generate-check build build-cli migrate-validate migrate-status migrate-plan migrate-up migrate-down migrate-verify compose-up compose-down compose-logs pre-commit ci clean
+.PHONY: test-scripts help bootstrap bootstrap-security bootstrap-scanners fmt fmt-check vet lint gosec vuln security test test-race test-integration test-coverage generate generate-check build build-cli migrate-validate migrate-status migrate-plan migrate-up migrate-down migrate-verify compose-up compose-down compose-logs pre-commit ci clean
 
 help:
 	@printf '%s\n' 'bootstrap fmt lint test test-integration security pre-commit build-cli migrate-up compose-up'
-bootstrap:
+bootstrap: bootstrap-security
 	GOBIN=$(TOOLS) go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0
+# Split out for CI's repository job, which needs these two but never golangci-lint (card #1034).
+bootstrap-security:
 	GOBIN=$(TOOLS) go install github.com/securego/gosec/v2/cmd/gosec@v2.29.0
 	GOBIN=$(TOOLS) go install golang.org/x/vuln/cmd/govulncheck@v1.8.0
+# The repository's own scanners, pinned here so that this file holds every Go tool version.
+bootstrap-scanners:
+	GOBIN=$(TOOLS) go install github.com/zricethezav/gitleaks/v8@v8.30.1
+	GOBIN=$(TOOLS) go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
 fmt:
 	$(TOOLS)/golangci-lint fmt
 fmt-check:
