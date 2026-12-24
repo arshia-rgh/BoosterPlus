@@ -169,14 +169,67 @@ function GameArt({ slug }: { slug: string }) {
 }
 
 /** Empty cards in the real grid while the first accounts load (no shift). */
-export function MarketSkeleton() {
+export function MarketSkeleton({ globalMarket }: { globalMarket: boolean }) {
+  const { t } = useI18n("resale");
+  const bar = (words: string) => (
+    <span className="skeleton">
+      <span>{words}</span>
+    </span>
+  );
   return [0, 1, 2].map((index) => (
-    <li className="market-card" key={index} aria-hidden="true">
-      <div className="market-card-media" />
+    <li
+      className="market-card market-card-skeleton"
+      key={index}
+      aria-hidden="true"
+    >
+      <div className="market-card-media">
+        <span className="skeleton" />
+      </div>
+      {/* The real rows, so each bar is as high as its text. */}
       <div className="market-card-body">
-        <span className="market-sk" data-w="70" />
-        <span className="market-sk" data-w="50" />
-        <span className="market-sk" data-w="30" />
+        {globalMarket && (
+          <span className="market-card-game">
+            <span className="skeleton" data-w="50">
+              {"\u00a0"}
+            </span>
+          </span>
+        )}
+        <div className="market-card-title">
+          <span className="skeleton" data-w="50">
+            {"\u00a0"}
+          </span>
+        </div>
+        <p className="market-card-facts">
+          <span className="skeleton" data-w="region">
+            {"\u00a0"}
+          </span>
+          {bar(
+            t("marketCard.heroes", {
+              defaultValue: "{{count, number}} heroes",
+              count: 100,
+            }),
+          )}
+          {bar(
+            t("accountPresentation.skinCount", {
+              defaultValue: "{{count, number}} skins",
+              count: 100,
+            }),
+          )}
+        </p>
+        <div className="market-card-foot">
+          <span className="game-money">
+            <span className="skeleton" data-w="price">
+              {"\u00a0"}
+            </span>
+          </span>
+          <span className="game-subtle">
+            {bar(
+              t("accountPresentation.includes5BuyerCommission", {
+                defaultValue: "Includes 5% buyer commission",
+              }),
+            )}
+          </span>
+        </div>
       </div>
     </li>
   ));

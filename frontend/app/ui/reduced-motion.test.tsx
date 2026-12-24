@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { act, render, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MotionRoot } from "./foundation";
@@ -68,6 +69,20 @@ describe("motion setting (I-4, P-7)", () => {
     });
     expect(motion()).toBeUndefined();
     expect(window.localStorage.getItem(motionSettingKey)).toBeNull();
+  });
+
+  it('tells CSS about a saved "Animated scenes: Off", and never reduces motion for it (#963)', () => {
+    const { unmount } = render(<MotionRoot scenesOff={() => false} />);
+    expect(document.documentElement.dataset["scenes"]).toBeUndefined();
+    unmount();
+    render(<MotionRoot scenesOff={() => true} />);
+    expect(document.documentElement.dataset["scenes"]).toBe("off");
+    expect(motion()).toBeUndefined();
+    delete document.documentElement.dataset["scenes"];
+    // The loading sweep rests with it, as with reduced motion.
+    expect(readFileSync("app/ui/primitives/badge.css", "utf8")).toMatch(
+      /:where\(html\[data-motion="reduce"\]\) \.skeleton,\s*:where\(html\[data-scenes="off"\]\) \.skeleton \{\s*animation: none;/,
+    );
   });
 
   it("never overrides a device reduce request", () => {

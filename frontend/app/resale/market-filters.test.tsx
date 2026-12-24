@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import {
   act,
   fireEvent,
@@ -279,3 +280,44 @@ it("forgets a typed rank that wasn't applied when a game is chosen", async () =>
   expect(screen.getByLabelText("Search accounts")).toHaveFocus();
   expect(screen.getByLabelText("Account rank")).toHaveValue("");
 });
+
+it.each([
+  ["a game's list", "game", 7],
+  ["the list of all games", undefined, 8],
+] as const)(
+  "sweeps over the picture and every line of three loading cards on %s (#963)",
+  (_, gameSlug, bars) => {
+    vi.mocked(get).mockReturnValue(new Promise(() => undefined));
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/",
+          element: <AccountMarket {...(gameSlug ? { gameSlug } : {})} />,
+        },
+      ],
+      { initialEntries: ["/"] },
+    );
+    const view = render(<RouterProvider router={router} />);
+    // The words in the bars only hold the place (jsdom has no stylesheet).
+    expect(readFileSync("app/resale/market-board.css", "utf8")).toMatch(
+      /\.market-card-skeleton \.skeleton > span \{\s*visibility: hidden;/,
+    );
+    const cards = view.container.querySelectorAll(".market-card-skeleton");
+    expect(cards).toHaveLength(3);
+    for (const card of cards) {
+      expect(card).toHaveAttribute("aria-hidden", "true");
+      expect(card.querySelectorAll(".skeleton")).toHaveLength(bars);
+      expect(card.querySelectorAll(".market-card-game")).toHaveLength(
+        gameSlug ? 0 : 1,
+      );
+      for (const place of [
+        ".market-card-media",
+        ".market-card-title",
+        ".market-card-facts",
+        ".game-money",
+        ".market-card-foot > .game-subtle",
+      ])
+        expect(card.querySelector(`${place} > .skeleton`)).not.toBeNull();
+    }
+  },
+);

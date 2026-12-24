@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -193,4 +194,56 @@ it("keeps a failed filter-options read quiet: a note above the filters with a te
   );
   fireEvent.click(retry);
   expect(reload).toHaveBeenCalledTimes(1);
+});
+
+it("sweeps over the picture and every line of four loading cards (#963)", async () => {
+  vi.mocked(useResource).mockImplementation(() => ({
+    data: null,
+    loading: true,
+    error: null,
+    reload: vi.fn(),
+  }));
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/games/:slug/shop",
+        element: <GameShop />,
+        loader: () => ({
+          slug: "fixture",
+          configuration: {
+            discovery: { capabilities: [{ service: "shop", state: "active" }] },
+          },
+          paused: false,
+        }),
+      },
+    ],
+    { initialEntries: ["/games/fixture/shop"] },
+  );
+  const view = render(<RouterProvider router={router} />);
+  await screen.findByText("Loading available products…");
+  // jsdom has no stylesheet: the words in the bars only hold the place, and
+  // a real card has its square picture box before the picture loads.
+  const css = readFileSync("app/shop/shop-board.css", "utf8");
+  expect(css).toMatch(
+    /\.shop-tile-skeleton \.skeleton > span \{\s*visibility: hidden;/,
+  );
+  expect(css).toMatch(
+    /\.shop-tile-media:has\(\.shop-item-picture\) \{\s*aspect-ratio: 1;/,
+  );
+  const cards = view.container.querySelectorAll(".shop-tile-skeleton");
+  expect(cards).toHaveLength(4);
+  for (const card of cards) {
+    // Screen readers hear "Loading available products…" only.
+    expect(card).toHaveAttribute("aria-hidden", "true");
+    // The shared bar (its sweep stops by itself): picture, title, delivery
+    // method, price and "View details", in the real card's rows.
+    for (const place of [
+      ".shop-tile-media",
+      ".shop-tile-title",
+      ".shop-tile-body > p",
+      ".game-money > strong",
+      ".shop-tile-cta",
+    ])
+      expect(card.querySelectorAll(`${place} > .skeleton`)).toHaveLength(1);
+  }
 });

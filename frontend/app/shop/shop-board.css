@@ -99,6 +99,10 @@
       ),
       var(--surface-sunken);
   }
+  /* The item pictures are square: the card has its height before they load. */
+  .shop-tile-media:has(.shop-item-picture) {
+    aspect-ratio: 1;
+  }
   .shop-tile-media .shop-artwork:not(.shop-artwork-unavailable) {
     display: block;
     inline-size: 100%;
@@ -200,20 +204,25 @@
   .shop-tile[data-unavailable] .shop-artwork {
     filter: brightness(0.6) saturate(0.6);
   }
-  .shop-sk {
-    display: block;
-    block-size: 14px;
-    border-radius: var(--radius-xs);
-    background: var(--surface-2);
+  /* A loading card (#963): bars as wide as their usual words, which stay
+     hidden and only hold the place. */
+  .shop-tile-skeleton .skeleton {
+    inline-size: fit-content;
   }
-  .shop-sk[data-w="70"] {
-    inline-size: 70%;
+  .shop-tile-skeleton .skeleton > span {
+    visibility: hidden;
   }
-  .shop-sk[data-w="50"] {
+  .shop-tile-skeleton .skeleton[data-w="50"] {
     inline-size: 50%;
   }
-  .shop-sk[data-w="30"] {
-    inline-size: 30%;
+  .shop-tile-skeleton .skeleton[data-w="price"] {
+    inline-size: 9ch;
+  }
+  /* Square, as the item pictures make the real one. */
+  .shop-tile-skeleton .shop-tile-media > .skeleton {
+    inline-size: 100%;
+    aspect-ratio: 1;
+    border-radius: 0;
   }
   .shop-empty {
     display: flex;
@@ -481,10 +490,6 @@
   /* The same spacing as these terms in the About disclosure. */
   .shop-step-card .consent-terms * + :is(h3, h4) {
     margin-block-start: var(--space-3);
-  }
-  /* A loading tile has no art yet, so no game glow (DESIGN §3.5). */
-  .shop-tile-skeleton .shop-tile-media {
-    background: var(--surface-2);
   }
   .shop-mono {
     font-family: var(--font-mono);

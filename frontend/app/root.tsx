@@ -161,7 +161,7 @@ export function Layout({ children }: { children: ReactNode }) {
                   <a className="skip-link" href="#main">
                     {t("skipToContent")}
                   </a>
-                  <MotionRoot />
+                  <MotionRoot scenesOff={signInScene.still} />
                   <RouteFocus />
                   {!entry && !booster && (
                     <SiteHeader
