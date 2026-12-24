@@ -838,7 +838,8 @@ export default function CustomerWorkspace({
                 <OrderMessages
                   detail={detail}
                   snapshot={input}
-                  visible={visible && !suspended}
+                  visible={visible}
+                  suspended={suspended}
                 />
               )}
               {section === "progress" && (

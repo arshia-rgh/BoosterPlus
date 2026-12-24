@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { pageClearedEvent } from "../identity/portal";
 import { OwnConnectionNotice } from "./connection-notice";
 import { retryConnection } from "./connection-notice-store";
 import { RegionError } from "./feedback";
 import { focusValidationTarget } from "./form-validation";
+import { canReceiveFocus } from "./primitives/dialog";
 import "./hidden-details.css";
 
 /**
@@ -27,20 +28,16 @@ export function HiddenDetails({
   // Focus never drops to the page (#753): the notice takes it from what was
   // hidden or switched off by the refresh, and the page's title takes it when
   // the details are back. A page that closed focuses its own reason.
+  // In an effect: a dialog that steps aside closes in one too, just before
+  // this, and until then nothing outside it can take the focus (#970).
+  useEffect(() => {
+    const alert = root.current?.querySelector<HTMLElement>('[role="alert"]');
+    if (!alert || canReceiveFocus(document.activeElement)) return;
+    alert.tabIndex = -1;
+    focusValidationTarget(alert);
+  }, []);
   useLayoutEffect(() => {
     const box = root.current;
-    const focused = document.activeElement;
-    const alert = box?.querySelector<HTMLElement>('[role="alert"]');
-    if (
-      alert &&
-      (!focused ||
-        focused === document.body ||
-        focused.matches(":disabled") ||
-        focused.closest("[hidden]"))
-    ) {
-      alert.tabIndex = -1;
-      focusValidationTarget(alert);
-    }
     let closed = false;
     const close = () => {
       closed = true;

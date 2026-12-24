@@ -788,6 +788,63 @@ it("keeps a pinned reader at the bottom when content grows, and leaves one who s
   expect(history.scrollTop).toBe(200);
 });
 
+it("closes an open form window while the chat is hidden (#970)", async () => {
+  serve([
+    row(
+      1,
+      { mine: false, sender_kind: "support", sender_label: "PLAYORA" },
+      { purpose: "form", form_id: "form" },
+    ),
+  ]);
+  const working = vi.mocked(get).getMockImplementation();
+  vi.mocked(get).mockImplementation((...request) =>
+    request[0].endsWith("/forms/form")
+      ? Promise.resolve({
+          id: "form",
+          version: 1,
+          title: "Schedule",
+          description: "",
+          mode: "request",
+          purpose: "information",
+          recipient: "Customer",
+          audience: "Customer and staff",
+          state: "open",
+          fields: [
+            {
+              key: "when",
+              label: "When",
+              kind: "text",
+              secure: false,
+              required: true,
+            },
+          ],
+          answers: {},
+          has_secure: false,
+          can_respond: true,
+          can_reveal: false,
+          can_cancel: false,
+          expires_at: "2099-01-01T00:00:00Z",
+          answered_at: null,
+        } as never)
+      : (working?.(...request) as never),
+  );
+  const chat = (visible: boolean) => (
+    <MemoryRouter>
+      <Thread embedded visible={visible} />
+    </MemoryRouter>
+  );
+  const view = render(chat(true));
+  fireEvent.click(await screen.findByRole("button", { name: "Complete form" }));
+  fireEvent.change(screen.getByRole("textbox", { name: /When/ }), {
+    target: { value: "Evenings" },
+  });
+  view.rerender(chat(false));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  view.rerender(chat(true));
+  expect(screen.getByRole("dialog", { name: "Schedule" })).toBeVisible();
+  expect(screen.getByRole("textbox", { name: /When/ })).toHaveValue("Evenings");
+});
+
 it("marks messages read only once their box is on screen, where a page asks for that", async () => {
   let show: (on: boolean) => void = () => undefined;
   vi.stubGlobal(

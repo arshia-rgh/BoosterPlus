@@ -5,7 +5,13 @@ import { formatDate, useTimeZone } from "../../ui/format";
 import { type Translator } from "../../i18n/runtime";
 import { useI18n } from "../../i18n/provider";
 import { focusValidationTarget } from "../../ui/form-validation";
-import { useEffect, useRef, useState } from "react";
+import {
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Action, ErrorNotice } from "../../catalog/controls";
 import { APIError, post } from "../../identity/api";
 import {
@@ -24,6 +30,7 @@ import {
 } from "./model";
 import "./forms.css";
 import { Button } from "../../ui/primitives";
+import { DialogOpen } from "../../ui/connection-notice-store";
 
 /** The API says who may see a form only through `audience`. */
 const boosterSees = (row: ChatForm) => /booster/i.test(row.audience);
@@ -165,12 +172,15 @@ export function ChatFormCard({
   revision,
   changed,
   viewer = "customer",
+  suspended = false,
 }: {
   base: string;
   id: string;
   revision: number;
   changed: () => void;
   viewer?: ChatViewer;
+  /** The chat is hidden: an open form steps aside with its answers (#970). */
+  suspended?: boolean;
 }) {
   const { t } = useI18n("support");
   const [open, setOpen] = useState(false);
@@ -225,6 +235,7 @@ export function ChatFormCard({
           {open && (
             <FormDialog
               title={row.title}
+              suspended={suspended}
               close={() => {
                 setOpen(false);
               }}
@@ -289,8 +300,17 @@ function FormContent({
   const key = useRef(crypto.randomUUID()),
     lock = useRef(false),
     form = useRef<HTMLFormElement>(null);
+  // Without a path nothing is revealed, so a form that steps aside covers its
+  // protected answers at once and also drops an answer still on its way.
+  const shown = useContext(DialogOpen);
   const reveal = useProtectedReveal(
-    path + "/reveal?revision=" + String(row.version) + "&state=" + row.state,
+    shown === false
+      ? ""
+      : path +
+          "/reveal?revision=" +
+          String(row.version) +
+          "&state=" +
+          row.state,
     30000,
   );
   const {
@@ -304,6 +324,12 @@ function FormContent({
     reveal.error,
     path,
   );
+  // Covering a revealed answer removes what had the focus. Its button takes it
+  // before the window closes, so the window returns there (#970).
+  useLayoutEffect(() => {
+    if (shown === false && document.activeElement === document.body)
+      triggerRef.current?.querySelector("button")?.focus();
+  }, [shown, triggerRef]);
   let secure: Record<string, string> = {};
   if (reveal.value && row.can_reveal && row.state === "answered") {
     try {

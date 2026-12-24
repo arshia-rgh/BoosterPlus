@@ -276,12 +276,10 @@ export function FormDialog({
         aria-labelledby={label}
         onCancel={requestClose}
         onKeyDown={(event) => {
-          // The way back from the warning may focus a bottom button: an Enter
-          // still held must not press it.
-          if (
-            event.target instanceof Node &&
-            foot.current?.contains(event.target)
-          )
+          // The way back from the warning, and a form that comes back (#970),
+          // focus a button or a field: an Enter still held must neither press
+          // the one nor send the form from the other. Long text may repeat.
+          if (!(event.target instanceof HTMLTextAreaElement))
             ignoreHeldEnter(event);
         }}
       >

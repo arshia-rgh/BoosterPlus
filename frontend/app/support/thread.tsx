@@ -950,6 +950,7 @@ function ThreadSession({
                         id={message.form_id}
                         viewer={viewer}
                         revision={chat.thread?.sequence ?? 0}
+                        suspended={!visible}
                         changed={() => {
                           void refresh();
                         }}

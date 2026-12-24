@@ -241,17 +241,22 @@ function CoordinationThread({
 }
 export default function OrderMessages({
   detail,
-  visible,
+  visible: section,
+  suspended = false,
   admin = false,
   snapshot = detail,
 }: {
   detail: Detail;
+  /** The page shows this section. */
   visible: boolean;
+  /** The record's details are hidden for now (#970). */
+  suspended?: boolean;
   admin?: boolean;
   /** The order read as loaded (stable between reads), for the unread counts. */
   snapshot?: unknown;
 }) {
   const { t, formatNumber } = useI18n("support");
+  const visible = section && !suspended;
   const location: Location<unknown> = useLocation();
   const query = new URLSearchParams(location.search);
   const allowed =
@@ -266,10 +271,11 @@ export default function OrderMessages({
   const inSupport = total - inShared;
   // With no channel asked for, Messages opens where the unread messages are.
   // It is decided while the section is hidden, so reading a channel never
-  // switches it under the customer.
+  // switches it under the customer. A record that hides for a while and comes
+  // back keeps its channel, with a form that was open in it.
   const lead = inSupport === 0 && inShared > 0;
   const [leadShared, setLeadShared] = useState(lead);
-  if (!visible && leadShared !== lead) setLeadShared(lead);
+  if (!section && leadShared !== lead) setLeadShared(lead);
   const asked = query.get("channel");
   const shared =
     allowed && (asked === "coordination" || (!asked && leadShared));

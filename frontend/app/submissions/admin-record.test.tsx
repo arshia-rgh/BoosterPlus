@@ -30,7 +30,11 @@ vi.mock("../identity/api", async (original) => ({
   get: vi.fn(),
   post: vi.fn(),
 }));
-vi.mock("../support/thread", () => ({ default: () => <p>Private thread</p> }));
+vi.mock("../support/thread", () => ({
+  default: ({ visible }: { visible: boolean }) => (
+    <p data-visible={visible}>Private thread</p>
+  ),
+}));
 let role = "owner";
 const id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const seller = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -440,6 +444,37 @@ it("hides the details behind one notice while they can't be refreshed (#919)", a
   fireEvent.click(retry);
   await waitFor(() => {
     expect(screen.getByText("Private thread")).toBeVisible();
+  });
+});
+
+it("keeps the chat on screen while the record is only read again (#970)", async () => {
+  open();
+  const chat = await screen.findByText("Private thread");
+  expect(chat).toHaveAttribute("data-visible", "true");
+  const refresh = screen.getByRole("button", { name: "Refresh submission" });
+  const answer = vi.mocked(get).getMockImplementation();
+  let finish: (() => void) | undefined;
+  vi.mocked(get).mockImplementation((path, ...rest) =>
+    path === `/admin/submissions/${id}`
+      ? new Promise((resolve, reject) => {
+          finish = () => {
+            (answer?.(path, ...rest) as Promise<never>).then(resolve, reject);
+          };
+        })
+      : (answer?.(path, ...rest) as never),
+  );
+  fireEvent.click(refresh);
+  await waitFor(() => {
+    expect(finish).toBeDefined();
+  });
+  expect(chat).toHaveAttribute("data-visible", "true");
+  failure = Object.assign(new APIError("Unavailable"), { status: 503 });
+  await act(async () => {
+    finish?.();
+    await Promise.resolve();
+  });
+  await waitFor(() => {
+    expect(chat).toHaveAttribute("data-visible", "false");
   });
 });
 
