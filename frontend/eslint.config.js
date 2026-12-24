@@ -121,6 +121,26 @@ export default tseslint.config(
     },
   },
   {
+    // Safari before 17.4 has no AbortSignal.any (card #45). Server modules
+    // run on Node.
+    files: [
+      "app/**/*.{ts,tsx}",
+      "admin-app/**/*.{ts,tsx}",
+      "booster-app/**/*.{ts,tsx}",
+    ],
+    ignores: ["**/*.server.{ts,tsx}"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        {
+          object: "AbortSignal",
+          property: "any",
+          message: "Not in every supported browser: abort one controller.",
+        },
+      ],
+    },
+  },
+  {
     // Scene modules import no order, payment, wallet, identity or API
     // module (threejs-experience-spec §14.6); they receive view models only.
     files: ["app/scenes/**/*.{ts,tsx}"],

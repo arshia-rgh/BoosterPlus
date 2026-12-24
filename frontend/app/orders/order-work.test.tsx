@@ -16,6 +16,7 @@ vi.mock("../identity/api", async (original) => ({
 }));
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   vi.resetAllMocks();
 });
 const copy = (version = 1) => ({
@@ -183,4 +184,41 @@ it("stops paging and keeps the next order free of previous results", async () =>
     "/orders/new/events?after=0&revision=100",
   ]);
   expect(hook.result.current.events).toHaveLength(1);
+});
+
+it("loads without AbortSignal.any, and ends a read with the page or after 15 seconds (#45)", async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("AbortSignal", { timeout: undefined, any: undefined });
+  const signals: AbortSignal[] = [];
+  vi.mocked(get).mockImplementation((_path, _schema, _portal, signal) => {
+    if (!signal) throw new Error("No signal");
+    signals.push(signal);
+    // The first order answers; the others only end with their signal.
+    if (signals.length === 1)
+      return Promise.resolve({ events: [{ version: 1 }] });
+    return new Promise((_resolve, reject) => {
+      signal.addEventListener("abort", () => {
+        reject(signal.reason as Error);
+      });
+    });
+  });
+  const hook = renderHook(({ base }) => useOrderActivity(base, 1), {
+    initialProps: { base: "/orders/a" },
+  });
+  await pass(0);
+  expect(hook.result.current).toMatchObject({ loading: false, error: null });
+  expect(hook.result.current.events).toHaveLength(1);
+
+  hook.rerender({ base: "/orders/b" });
+  await pass(14999);
+  expect(signals[1]?.aborted).toBe(false);
+  await pass(1);
+  expect(hook.result.current).toMatchObject({
+    loading: false,
+    error: { name: "TimeoutError" },
+  });
+
+  hook.rerender({ base: "/orders/c" });
+  hook.unmount();
+  expect(signals[2]?.aborted).toBe(true);
 });

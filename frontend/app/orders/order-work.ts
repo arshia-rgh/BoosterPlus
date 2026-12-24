@@ -184,6 +184,20 @@ interface ActivitySnapshot {
   events: OrderEvent[];
 }
 
+/** Ends with `parent`, or after `ms`. Safari before 17.4 and other supported
+ * browsers have no `AbortSignal.any` (card #45). */
+function endsWithin(parent: AbortSignal, ms: number) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => {
+    controller.abort(new DOMException("Timed out", "TimeoutError"));
+  }, ms);
+  parent.addEventListener("abort", () => {
+    clearTimeout(timer);
+    controller.abort(parent.reason);
+  });
+  return controller.signal;
+}
+
 /** All of an order's events. The route pages oldest first, 50 at a time. */
 export function useOrderActivity(
   base: string,
@@ -222,7 +236,7 @@ export function useOrderActivity(
           `${base}/events?after=${String(after)}&revision=${String(revision)}`,
           eventsSchema,
           undefined,
-          AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
+          endsWithin(controller.signal, 15000),
         );
         if (controller.signal.aborted) return;
         for (const event of result.events) {
