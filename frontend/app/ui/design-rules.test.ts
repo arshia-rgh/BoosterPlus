@@ -285,6 +285,14 @@ it("sizes Direction C text with the type tokens only: the eight of §2.2 plus th
   expect(offenders).toEqual([]);
 });
 
+it("keeps the older account layout off the public account page (card #948)", async () => {
+  const { readFileSync } = await import("node:fs");
+  for (const file of ["account-page", "account-product", "account-blocks"])
+    expect(readFileSync(`app/resale/${file}.tsx`, "utf8")).not.toMatch(
+      /from "\.\/account-presentation"/,
+    );
+});
+
 it("keeps storefront stylesheets on the type tokens in every layer (§2.2)", async () => {
   // Storefront pages' own stylesheets, legacy layers included: anything a
   // storefront visitor reads is one of the eight sizes (or inherits one).
@@ -305,6 +313,7 @@ it("keeps storefront stylesheets on the type tokens in every layer (§2.2)", asy
     "app/catalog/service-tiles.css",
     "app/home/home.css",
     "app/news/news.css",
+    "app/resale/account-blocks.css",
     "app/resale/account-direction.css",
     "app/resale/account-presentation.css",
     "app/resale/marketplace.css",

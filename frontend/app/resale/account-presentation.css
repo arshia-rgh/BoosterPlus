@@ -91,20 +91,17 @@
     margin: 0;
   }
   .account-key-facts > div,
-  .account-detail-facts > div,
-  .account-delivery-facts > div {
+  .account-detail-facts > div {
     min-width: 0;
   }
   .account-key-facts dt,
-  .account-detail-facts dt,
-  .account-delivery-facts dt {
+  .account-detail-facts dt {
     color: var(--text-muted);
     font-size: var(--fs-small);
     line-height: 1.5;
   }
   .account-key-facts dd,
-  .account-detail-facts dd,
-  .account-delivery-facts dd {
+  .account-detail-facts dd {
     margin: 0.3rem 0 0;
     color: var(--text);
     font-size: var(--fs-body);
@@ -236,12 +233,6 @@
     border-radius: var(--radius-md);
     overflow-wrap: anywhere;
   }
-  .account-delivery-facts {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.25rem;
-    margin: 0;
-  }
   .account-conditions .account-rights-note {
     font-size: var(--fs-small);
     line-height: 1.6;
@@ -274,8 +265,7 @@
     }
   }
   @media (max-width: 580px) {
-    .account-card-grid,
-    .account-delivery-facts {
+    .account-card-grid {
       grid-template-columns: minmax(0, 1fr);
     }
     .account-card {
@@ -465,11 +455,6 @@
     border-block-start: 1px solid var(--line);
     border-radius: 0;
   }
-}
-
-.account-agreement-original {
-  display: block;
-  margin-block-start: 0.75rem;
 }
 
 /* Loading placeholder for the account grid: the real card's 16:10 picture

@@ -28,52 +28,6 @@
      rule already frame the breakdown: no second hairline beside either. */
 }
 
-/* A failed or missing image shows the PLAYORA O at 30% and no visible
-   text (§5.5); the words stay for screen readers. */
-@layer features {
-  :is(
-    .loading-image-fallback,
-    .shop-artwork-unavailable,
-    .account-image-placeholder
-  ) {
-    position: relative;
-    color: transparent;
-    font-size: 0;
-  }
-  :is(
-      .loading-image-fallback,
-      .shop-artwork-unavailable,
-      .account-image-placeholder
-    )
-    > * {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  :is(
-    .loading-image-fallback,
-    .shop-artwork-unavailable,
-    .account-image-placeholder
-  )::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    margin: auto;
-    inline-size: 56px;
-    block-size: 56px;
-    background: url("../ui/primitives/playora-symbol.svg") center / contain
-      no-repeat;
-    opacity: 0.3;
-  }
-  /* Inside an image frame the fallback fills it, so the O is centred. */
-  .loading-image-frame > .loading-image-fallback {
-    position: absolute;
-    inset: 0;
-  }
-}
-
 /* Account listing (04 §7.2, DESIGN §7.4 product detail): one gallery in the
    media column (7), a sticky panel (5) with the h1, the facts and the
    purchase; collections and terms follow under the gallery. Phones read

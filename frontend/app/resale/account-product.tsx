@@ -48,7 +48,7 @@ import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { MissingContent } from "../catalog/missing-content";
 import { useResource, type ResourceSeed } from "../orders/resource";
 import { publicListingSchema, type PublicListing } from "./model";
-import { AccountAgreementText } from "./account-presentation";
+import { AccountAgreementText } from "./account-blocks";
 import { AccountPage, accountLine, BuyRows } from "./account-page";
 import { Icon } from "../ui/icon";
 import "./marketplace.css";
