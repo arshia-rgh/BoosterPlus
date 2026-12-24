@@ -165,6 +165,25 @@ it.each([404, 503])(
     expect(
       screen.getByRole("link", { name: "Back to game services" }),
     ).toHaveAttribute("href", "/games/example");
+    // One notice: red with one button for a failure, plain with only the way back.
+    const notice = screen
+      .getByRole("link", { name: "Back to game services" })
+      .closest(".ui-note");
+    expect(notice).toContainElement(screen.getByRole("heading", { level: 1 }));
+    expect(notice).toHaveAttribute(
+      "data-tone",
+      status === 404 ? "neutral" : "danger",
+    );
+    if (status === 404) {
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    } else {
+      expect(screen.getByRole("alert")).toBe(notice);
+      expect(screen.getByRole("button", { name: "Try again" })).toHaveAttribute(
+        "data-variant",
+        "secondary",
+      );
+    }
   },
 );
 it.each([404, 503])(
@@ -243,10 +262,8 @@ it.each(["immediate", "delayed"])(
     );
     render(<RouterProvider router={router} />);
     const retry = await screen.findByRole("button", {
-      name: "Retry this section",
+      name: "Try again",
     });
-    // The error keeps the page's gutter under the band (impeccable P1).
-    expect(retry.closest(".game-content-error")).toHaveClass("wrap");
     const identity = screen.getByRole("heading", { level: 1 });
     retry.focus();
     fireEvent.click(retry);
