@@ -912,25 +912,37 @@ function WalletRefundApproval({
               />
             </p>
             <p>
-              {t("refunds.totalRefundUSDCashRestoredUSD", {
-                defaultValue:
-                  "Total refund: USD {{amount}} · Cash restored: USD {{amount1}} · Spending credit restored: USD {{amount2}}.",
-                amount: formatMinor(quote.amount_minor),
-                amount1: formatMinor(quote.cash_minor),
-                amount2: formatMinor(quote.promo_minor),
-              })}
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="refunds.totalRefundUSDCashRestoredUSD"
+                defaults={
+                  "Total refund: <money>USD\u00a0{{amount}}</money> · Cash restored: <money>USD\u00a0{{amount1}}</money> · Spending credit restored: <money>USD\u00a0{{amount2}}</money>."
+                }
+                values={{
+                  amount: formatMinor(quote.amount_minor),
+                  amount1: formatMinor(quote.cash_minor),
+                  amount2: formatMinor(quote.promo_minor),
+                }}
+                components={{ money: <span className="money" /> }}
+              />
             </p>
             <p>
-              {t(
-                "refunds.spendingCreditKeepsItsOriginalCategoryRestrictions2",
-                {
-                  defaultValue:
-                    "Spending credit keeps its original category restrictions and cannot be withdrawn. {{value}}",
-                  value:
-                    !compact &&
-                    " The amount and sources are checked again when you approve.",
-                },
-              )}
+              {compact
+                ? t(
+                    "refunds.spendingCreditKeepsItsOriginalCategoryRestrictions2",
+                    {
+                      defaultValue:
+                        "Spending credit keeps its original category restrictions and cannot be withdrawn.",
+                    },
+                  )
+                : t(
+                    "refunds.spendingCreditKeepsItsOriginalCategoryRestrictions",
+                    {
+                      defaultValue:
+                        "Spending credit keeps its original category restrictions and cannot be withdrawn. The amount and sources are checked again when you approve.",
+                    },
+                  )}
             </p>
             {!quote.eligible && (
               <p role="status">

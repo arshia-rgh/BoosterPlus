@@ -8,6 +8,9 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { LOCALE_ENTRIES } from "../i18n/locale";
+import { I18nProvider } from "../i18n/provider";
+import { loadResources } from "../i18n/runtime";
 import { post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import Refunds, { TransferRecord } from "./refunds";
@@ -153,11 +156,13 @@ it("requires explicit staff approval before crediting a wallet purchase", async 
     expect(box).toHaveFocus();
   });
   expect(post).not.toHaveBeenCalled();
-  expect(
-    screen.getByText(
-      /Cash restored: USD 1.25 · Spending credit restored: USD 3.00/,
-    ),
-  ).toBeInTheDocument();
+  const sources = screen.getByRole("region", { name: "Review refund sources" });
+  expect(sources).toHaveTextContent(
+    "Total refund: USD 4.25 · Cash restored: USD 1.25 · Spending credit restored: USD 3.00.",
+  );
+  expect(sources).toHaveTextContent(
+    "cannot be withdrawn. The amount and sources are checked again when you approve.",
+  );
   fireEvent.click(
     screen.getByLabelText(
       /I reviewed USD 1.25 cash and USD 3.00 spending credit/,
@@ -178,6 +183,58 @@ it("requires explicit staff approval before crediting a wallet purchase", async 
     refund_promo_minor: "300",
   });
 });
+
+it.each(LOCALE_ENTRIES.map(([locale]) => locale))(
+  "states the refund sources in whole amounts and whole sentences in %s",
+  async (locale) => {
+    const transfer = {
+      ...transferRecord("recipient_pending"),
+      currency: "USD",
+      network: "wallet",
+      amount: "4.25",
+    };
+    vi.mocked(useResource).mockReturnValue({
+      data: {
+        transfer_id: transfer.id,
+        version: transfer.version,
+        beneficiary: { id: "buyer", display_name: "Reviewed customer" },
+        amount_minor: "425",
+        cash_minor: "125",
+        promo_minor: "300",
+        review_token: "current-sources",
+        eligible: true,
+        blocked_reason: "",
+      },
+      error: null,
+      loading: false,
+      reload: vi.fn(),
+    });
+    const { container } = render(
+      <I18nProvider
+        locale={locale}
+        resources={await loadResources(locale, ["payments"])}
+      >
+        <TransferRecord
+          record={transfer}
+          admin
+          owner={false}
+          reload={vi.fn()}
+          refreshing={false}
+          compactReview
+        />
+      </I18nProvider>,
+      { wrapper: MemoryRouter },
+    );
+    const sources = container.querySelector(".finance-refund-sources");
+    const amounts = [...(sources?.querySelectorAll(".money") ?? [])];
+    expect(amounts).toHaveLength(3);
+    for (const amount of amounts)
+      expect(amount.textContent).toMatch(/^USD\u00a0\S+$/);
+    expect(sources).not.toHaveTextContent(/false|\{\{/);
+    if (locale !== "en")
+      expect(sources).not.toHaveTextContent(/The amount|cannot be withdrawn/);
+  },
+);
 
 it("requires renewed confirmation when the reviewed refund sources change", () => {
   const transfer = {
