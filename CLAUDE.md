@@ -60,6 +60,14 @@ What will change. What is out of scope.
 ## Design change
 Yes or No. If Yes, the card also carries the `design-change` label.
 
+## Design first (owner rule)
+PLAYORA is design first, also when the answer above is No. If the work adds or
+changes anything a person sees or does, a new feature included, and the design
+does not show it, stop that part and ask the owner, unless the owner already
+decided it. The design keeper then draws it or rejects it, and a new or changed
+design is not built until the owner approves the drawing. The full rule and its
+exceptions are in `CLAUDE.md` 1.6 on `origin/main`.
+
 ## Done when
 - [ ] One checkbox for each result that can be checked
 
@@ -76,9 +84,10 @@ Yes or No. If Yes, the card also carries the `design-change` label.
 - [ ] Released on the owner's instruction; release record merged
 ```
 
-Tick a box only when it is true (`gh issue edit <n> --body-file <file>`). Remove
-a workflow line that does not apply and say why in a comment. The card is done
-when every box is ticked; close it then.
+Every card keeps its "Design first" section. Tick a box only when it is true
+(`gh issue edit <n> --body-file <file>`). Remove a workflow line that does not
+apply and say why in a comment. The card is done when every box is ticked; close
+it then.
 
 ### 1.3 Statuses
 
@@ -146,10 +155,11 @@ artifacts (2.4) are always kept up to date.
 
 - If a card needs something the design does not have, or a decision makes the
   product differ from the design, the design is updated first and the code is
-  built after. This covers a page, a state, a width, a component or a token.
-  No request is needed for a difference `DESIGN.md` already names (§15.16,
-  §15.17), or for a fix that keeps the old look of a page not yet rebuilt to the
-  canvas: follow `DESIGN.md`. A card that rebuilds the page follows this rule.
+  built after. This covers a new feature that a person sees or uses, a page, a
+  state, a width, a component or a token. No request is needed for a difference
+  `DESIGN.md` already names (§15.16, §15.17), or for a fix that keeps the old
+  look of a page not yet rebuilt to the canvas: follow `DESIGN.md`. A card that
+  rebuilds the page follows this rule.
 - **Ask the owner before any new or changed design (owner, 24 December 2026).**
   Stop that part of the card, record the request below as a comment on the card,
   and ask the owner, directly or through the coordinator (the session that hands
@@ -163,6 +173,15 @@ artifacts (2.4) are always kept up to date.
   none is running, the coordinator starts one; if there is no coordinator, ask
   the owner. The design keeper answers on the card with the new artifact version
   and, for a new or changed design, the owner's words of approval.
+- **The design keeper approves or rejects a request for a new or changed design
+  (owner, 24 December 2026).** The agent that works on the card never approves
+  its own design. A rejection is a comment on the card with the reason and, where
+  there is one, a better way. Do not build a rejected request: tell the owner the
+  reason, directly or through the coordinator, and wait. The owner decides; if
+  the owner still wants it, the design keeper draws it. The rest of the card may
+  continue. A decision the owner already made, or a difference an audit invariant
+  or a rule in this file requires, is not rejected: the design keeper draws it
+  and tells the owner about any concern.
 - A request says: the card number; the page and its canvas board, or the
   component; what is missing or different, at which widths and in which states;
   why (the owner's words, the audit invariant or the technical limit); how the
