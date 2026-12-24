@@ -66,7 +66,21 @@ for (const mode of [
       await context.evaluate((el) => {
         el.setAttribute("data-original", "true");
       });
-    const retry = page.getByRole("button", { name: "Retry this section" });
+    const retry = page.getByRole("button", { name: "Try again" });
+    // The notice keeps the page's gutter under the band, once (card #923).
+    const edges = (selector: string) =>
+      page.locator(selector).evaluate((el) => {
+        const { left, right } = el.getBoundingClientRect();
+        return [left, right];
+      });
+    const size = page.viewportSize();
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await edges(".game-content-error .ui-note")).toEqual(
+        await edges(".game-band-copy"),
+      );
+    }
+    if (size) await page.setViewportSize(size);
     await retry.focus();
     await expect(retry).toBeFocused();
     await page.keyboard.press("Enter");
@@ -79,7 +93,7 @@ for (const mode of [
     }
     if (mode === "delayed") {
       await expect(
-        page.getByRole("button", { name: "Loading section…" }),
+        page.getByRole("button", { name: "Loading…" }),
       ).toBeDisabled();
       await page.evaluate(() => {
         window.finishGameRetry();
@@ -121,10 +135,8 @@ for (const mode of [
 }
 test("navigation cancels pending retry focus", async ({ page }, info) => {
   await page.goto(`${origin}/games/example/reviews?mode=delayed`);
-  await page.getByRole("button", { name: "Retry this section" }).click();
-  await expect(
-    page.getByRole("button", { name: "Loading section…" }),
-  ).toBeDisabled();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("button", { name: "Loading…" })).toBeDisabled();
   await page.getByRole("link", { name: "Back to game services" }).click();
   // Route changes focus the destination page's h1 (DESIGN §7.4).
   const section = page.getByRole("heading", { name: "Choose a service" });

@@ -1,4 +1,4 @@
-import { BackToServices, MissingContent } from "./missing-content";
+import { MissingContent, SectionNotice } from "./missing-content";
 import { useI18n } from "../i18n/provider";
 import type { TFunction } from "i18next";
 import type { ResourceSeed } from "../orders/resource";
@@ -257,39 +257,31 @@ export function GameContentError() {
   if (isRouteErrorResponse(error) && error.status === 404)
     return <MissingContent slug={slug} title={Title} />;
   return (
-    <section
-      className="wrap game-content-error"
-      aria-labelledby="game-content-error-title"
+    <SectionNotice
+      slug={slug}
+      as={Title}
+      title={t("gameShell.thisSectionCouldNotLoad", {
+        defaultValue: "This section didn’t load",
+      })}
+      action={
+        <Button
+          variant="secondary"
+          data-size="sm"
+          onClick={() => {
+            requestFocus();
+            void retry.revalidate();
+          }}
+          busy={retry.state === "loading"}
+          busyLabel={t("common:loading", { defaultValue: "Loading…" })}
+        >
+          {t("ui:feedback.tryAgain", { defaultValue: "Try again" })}
+        </Button>
+      }
     >
-      <meta name="robots" content="noindex,nofollow" />
-      <Title id="game-content-error-title">
-        {t("gameShell.thisSectionCouldNotLoad", {
-          defaultValue: "This section didn’t load",
-        })}
-      </Title>
-      <p>
-        {t("gameShell.pleaseTryAgainNoOrderOrPayment", {
-          defaultValue:
-            "Try again. Opening this page did not create an order or payment.",
-        })}
-      </p>
-      <Button
-        className="button"
-        onClick={() => {
-          requestFocus();
-          void retry.revalidate();
-        }}
-        busy={retry.state === "loading"}
-        busyLabel={t("gameShell.loadingSection", {
-          defaultValue: "Loading section…",
-        })}
-      >
-        {t("gameShell.retryThisSection", {
-          defaultValue: "Retry this section",
-        })}
-      </Button>
-      <BackToServices slug={slug} />
-    </section>
+      {t("gameShell.openingMadeNoOrderOrPayment", {
+        defaultValue: "Opening this page did not create an order or payment.",
+      })}
+    </SectionNotice>
   );
 }
 

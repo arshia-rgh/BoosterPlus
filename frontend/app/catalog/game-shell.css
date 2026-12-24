@@ -106,21 +106,55 @@
   }
 
   /* Section and game errors */
-  .game-content-error,
+  .game-content-error {
+    inline-size: min(100% - 2 * var(--wrap-margin), var(--wrap-max));
+    margin-inline: auto;
+    padding-block: var(--space-10) var(--space-12);
+  }
+  /* Most sections stand in a .wrap that already keeps the page's gutter. */
+  .wrap .game-content-error {
+    inline-size: auto;
+  }
+  .game-content-error .ui-note-body .game-content-error-title {
+    margin: 0;
+    font: inherit;
+    font-weight: 600;
+    letter-spacing: normal;
+  }
+  .game-content-error-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+  }
+  .game-content-error-actions:has(> .ui-button) {
+    margin-block-start: var(--space-1);
+  }
+  /* The small button keeps a 44 px touch target (DESIGN §4.5). */
+  .game-content-error-actions > .ui-button {
+    position: relative;
+  }
+  .game-content-error-actions > .ui-button::after {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+  }
+  .game-content-error-actions > .ui-link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    font-size: var(--fs-small);
+  }
   .game-unavailable {
     display: grid;
     justify-items: start;
     gap: var(--space-4);
     padding-block: var(--space-12);
   }
-  .game-content-error h1,
-  .game-content-error h2,
   .game-unavailable h1,
-  .game-content-error p,
   .game-unavailable p {
     margin: 0;
   }
-  .game-content-error p,
   .game-unavailable p {
     color: var(--text-muted);
   }
