@@ -139,21 +139,24 @@ it("searches on submit before pagination and preserves filters on next/first", a
       "?state=open&search=Needle&kind=order&unread=true",
     );
   });
-  expect(
-    screen.getByRole("link", { name: /Next conversations/ }),
-  ).toHaveAttribute(
+  // The address changes before the new list has loaded (#932).
+  const next = await screen.findByRole("link", { name: /Next conversations/ });
+  expect(next).toHaveAttribute(
     "href",
     expect.stringContaining("kind=order&unread=true&after=next-page"),
   );
-  fireEvent.click(screen.getByRole("link", { name: /Next conversations/ }));
+  // A keyboard press starts on the link; the heading still has focus from the
+  // filters.
+  next.focus();
+  fireEvent.click(next);
+  expect(
+    await screen.findByRole("link", { name: /First conversations/ }),
+  ).toHaveAttribute("href", expect.stringContaining("search=Needle"));
   await waitFor(() => {
     expect(
       screen.getByRole("heading", { name: "Conversation results" }),
     ).toHaveFocus();
   });
-  expect(
-    screen.getByRole("link", { name: /First conversations/ }),
-  ).toHaveAttribute("href", expect.stringContaining("search=Needle"));
   expect(screen.getByLabelText("Search subject or full reference")).toHaveValue(
     "Needle",
   );
