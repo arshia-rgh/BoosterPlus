@@ -71,6 +71,10 @@ func (s *Store) erase(ctx context.Context, tx *ent.Tx, target *ent.User) error {
 		{"UPDATE seller_offer_events SET note='[Removed following an approved privacy request]' WHERE note<>'' AND offer_id IN (SELECT id FROM seller_offers WHERE seller_id=?)", []any{id}},
 		{"UPDATE fulfillments SET answers=JSON_OBJECT() WHERE order_id IN (SELECT id FROM orders WHERE user_id=?)", []any{id}},
 		{"UPDATE orders SET answers=JSON_OBJECT() WHERE user_id=?", []any{id}},
+		// Staff replies and notes stay as private evidence. Staff can't publish a "withdrawn" review again.
+		{"UPDATE review_revisions SET body='[Removed following an approved privacy request]',answers=JSON_OBJECT() WHERE review_id IN (SELECT id FROM reviews WHERE user_id=?)", []any{id}},
+		{"UPDATE reviews SET body='[Removed following an approved privacy request]',answers=JSON_OBJECT(),state='withdrawn',published_at=NULL,version=version+1,updated_at=? WHERE user_id=?", []any{s.now(), id}},
+		{"INSERT INTO review_revisions (id,review_id,version,action,state,rating,body,answers,policy,response,reason_code,internal_reason,actor_role,created_at) SELECT UUID(),id,version,'withdrawn',state,rating,body,answers,policy,response,reason_code,internal_reason,'staff',updated_at FROM reviews WHERE user_id=?", []any{id}},
 	}
 	for _, command := range commands {
 		if _, e := tx.ExecContext(ctx, command.query, command.args...); e != nil {
