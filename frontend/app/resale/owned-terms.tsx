@@ -34,7 +34,9 @@ export function AccountTerm({
       <span dir="auto">{translated}</span>
       {original && translated !== value && (
         <span className="account-agreement-original">
-          <span>{t("original", { defaultValue: "Original wording" })}</span>
+          <span className="quiet">
+            {t("original", { defaultValue: "Original wording" })}
+          </span>
           <br />
           <span lang="en" dir="ltr">
             {value}

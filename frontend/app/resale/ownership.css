@@ -41,7 +41,7 @@
     max-inline-size: none;
     margin: 0;
   }
-  /* The shop's narrow summary stacks its large total; this small one fits. */
+  /* A long name wraps here; the amount stays beside it. */
   .listing-price .account-price-breakdown > :nth-child(n) {
     flex-flow: row nowrap;
     align-items: baseline;

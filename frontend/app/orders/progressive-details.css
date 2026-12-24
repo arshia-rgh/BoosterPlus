@@ -47,6 +47,11 @@
     padding: 0.9rem 1rem;
     min-width: 0;
   }
+  /* The receipt window's note field: with the field's own 8 px, its label
+     stands 24 px below the agreement (card #976). */
+  .workspace-detail-body > .order-detail-disclosure ~ fieldset {
+    margin-block-start: 1rem;
+  }
   .order-fact-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));

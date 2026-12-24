@@ -98,7 +98,7 @@ motion:
 
 | Source | What it holds | Version read for this file |
 |---|---|---|
-| Canvas **PLAYORA redesign**, <https://claude.ai/artifact/VQYaFaqtKLV4UHpENpEwCN> | Every page and flow: 107 pages, each as a desktop (1440 px), tablet (768 px) and phone (390 px) board, plus the flows map, shared states and the colour-and-motion board. Press Play on a board to use it; dashed "Board state" strips are design-only switches. | `1798114730-2487` |
+| Canvas **PLAYORA redesign**, <https://claude.ai/artifact/VQYaFaqtKLV4UHpENpEwCN> | Every page and flow: 107 pages, each as a desktop (1440 px), tablet (768 px) and phone (390 px) board, plus the flows map, shared states and the colour-and-motion board. Press Play on a board to use it; dashed "Board state" strips are design-only switches. | `1798125919-12e4` |
 | Design system **PLAYORA**, <https://claude.ai/artifact/7Tdq4h12Hw8rcxpRHAPYDK> | **The source of tokens and components**: `tokens.json`, the component previews and `components/bundle.css` (the rules the canvas is drawn with, class names on a `.pl` root), the logos, the game art index and its README. | `1798106552-b1af` |
 
 Prices, balances, names, counts and terms on the canvas are placeholders in brackets (`USD [PRICE]`, `[COUNT]`, `[Booster name]`). They are never figures to ship: every amount, count, state and promise comes from application data or is not shown (§13.1).
@@ -649,6 +649,7 @@ Error                         ← 13 px --danger, under the control, in aria-des
 | Range | `USD 4.20 – 96.00`; never "From" (invariant 6) |
 | Discount | struck old price in `--text-subtle` with hidden "was" · jade discount badge · new price in `--money` (invariant 6) |
 | Account price | Base + 5% buyer fee as the main figure; breakdown Base · PLAYORA fee (5%) · Total on detail and review (invariant 8) |
+| Accepted account terms (order page, receipt window, staff order page and listing preview) | Base, PLAYORA fee and Total are one row each, 8 px apart: the label at the start, the amount at the end, a line above Total. An amount and its currency never break; where a row is too narrow, the whole amount goes below its label. Rank, region, heroes and skins stand in pairs in two equal columns; where a word in the rank or region is too long for its half, the two stand under each other, and only a word longer than a whole row breaks. A discounted base price stands under its struck old price, both at the end of the row. Picture and price stand side by side only where the terms themselves are at least 900 px wide, whatever the screen; there the large total is `min(48px, 4.8cqi)`. Narrower, as in the receipt window, the price follows the picture and the large total is `min(--fs-h1, 12cqi)`, so an everyday amount fits a 320 px phone, and enlarged text on a wider one. In the receipt window the label of the note starts 24 px below the agreement box (owner, 24 December 2026, #976) |
 | Estimate | Labelled "Estimate", from the API, with "Not reserved. Price and availability are confirmed when you continue." |
 | Wallet button | The cash balance in champagne on a secondary button in the header |
 | Count | `N+` only when N ≥ 10, hidden text "At least N"; loading, failed or stale render nothing; never counts of games, regions or service types (invariant 7) |
@@ -1108,9 +1109,9 @@ The one list of open owner decisions (it replaces version 2's §15.2, the open i
 
 ## Appendix — sources
 
-- The canvas **PLAYORA redesign**, version `1798114730-2487`, and the **PLAYORA design-system artifact**, version `1798106552-b1af` (§0).
+- The canvas **PLAYORA redesign**, version `1798125919-12e4`, and the **PLAYORA design-system artifact**, version `1798106552-b1af` (§0).
 - Version 2 of this file, Direction C (27 November 2026): `git show ab38fc79:DESIGN.md`. Version 1: [review-2026-11-15/retired/DESIGN-2026-11-15.md](docs/redesign/review-2026-11-15/retired/DESIGN-2026-11-15.md).
 - Invariants: [00-audit.md](docs/redesign/00-audit.md) §5. Process: [DESIGN_CHANGE_GATE.md](docs/redesign/DESIGN_CHANGE_GATE.md); owner decisions and releases in [AGENTS.md](AGENTS.md); the card for this version: #554.
 - Owner and review records of version 2: [owner-answers.md](docs/redesign/review-2026-11-15/owner-answers.md), [owner-decisions.md](docs/redesign/review-2026-11-15/owner-decisions.md), [register.md](docs/redesign/review-2026-11-15/register.md).
-- Brought up to date with the merged pages up to `main` 71e60253 and the owner's answers up to 23 December 2026 (card #821), then with the accounts, selling and review pages (#562, #571, #572) and the owner's answers of 24 December 2026 (card #954). The rules marked #916 to #939, #960, #962 and #963 were approved that day; their own cards build them.
+- Brought up to date with the merged pages up to `main` 71e60253 and the owner's answers up to 23 December 2026 (card #821), then with the accounts, selling and review pages (#562, #571, #572) and the owner's answers of 24 December 2026 (card #954). The rules marked #916 to #939, #960, #962, #963 and #976 were approved that day; their own cards build them.
 - Contrast values in §3.4 come from the design-system token hex values with the WCAG 2.x relative-luminance formula (13 December 2026).

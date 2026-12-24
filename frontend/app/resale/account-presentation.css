@@ -187,14 +187,6 @@
     margin: 0;
     text-align: center;
   }
-  .account-detail-summary .account-price-breakdown > div {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 0.75rem;
-  }
-  .account-detail-summary .account-price-breakdown dd {
-    text-align: end;
-  }
   .account-description {
     margin-top: 1.5rem;
     padding-bottom: 0.5rem;
