@@ -72,19 +72,19 @@ func TestBrowserEnvironment(t *testing.T) {
 	}
 	fixtures := map[string]string{}
 	for _, project := range []string{"desktop", "mobile"} {
-		for _, role := range []string{"operationsadmin", "reportsadmin", "newseditor", "shopmarketing", "shopbuyer", "shopworker", "shopadmin", "contentowner", "resaleseller", "resalebuyer", "payadmin", "paybuyer", "customer", "booster", "administrator", "owner", "target", "catalog", "mediaeditor", "orders", "orderadmin", "orderother", "supportadmin", "supportbuyer", "supportother", "workadmin", "workbuyer", "workbooster", "workother", "worksecond", "seller", "selleradmin", "sellerother", "languagebuyer", "staffowner", "staffcustomer"} {
+		for _, role := range []string{"operationsadmin", "reportsadmin", "newseditor", "shopmarketing", "shopbuyer", "shopworker", "shopadmin", "contentowner", "resaleseller", "resalebuyer", "payadmin", "paybuyer", "customer", "booster", "administrator", "owner", "target", "catalog", "mediaeditor", "orders", "orderadmin", "orderother", "supportadmin", "supportbuyer", "supportother", "workadmin", "workbuyer", "workbooster", "workother", "worksecond", "seller", "selleradmin", "sellerother", "languagebuyer", "staffowner", "staffcustomer", "withdrawadmin", "withdrawcustomer", "withdrawbooster"} {
 			email := strings.ToLower(role + "-" + project + "-" + rand.Text() + "@example.test")
 			accountRole := func() string {
-				if role == "workbooster" || role == "worksecond" {
+				if role == "workbooster" || role == "worksecond" || role == "withdrawbooster" {
 					return "booster"
 				}
-				if role == "operationsadmin" || role == "reportsadmin" || role == "newseditor" || role == "mediaeditor" || role == "shopmarketing" || role == "shopadmin" || role == "selleradmin" || role == "workadmin" || role == "catalog" || role == "orderadmin" || role == "supportadmin" {
+				if role == "operationsadmin" || role == "reportsadmin" || role == "newseditor" || role == "mediaeditor" || role == "shopmarketing" || role == "shopadmin" || role == "selleradmin" || role == "workadmin" || role == "catalog" || role == "orderadmin" || role == "supportadmin" || role == "withdrawadmin" {
 					return "administrator"
 				}
 				if role == "shopworker" || role == "payadmin" || role == "contentowner" || role == "staffowner" {
 					return "owner"
 				}
-				if role == "shopbuyer" || role == "resaleseller" || role == "resalebuyer" || role == "paybuyer" || role == "seller" || role == "sellerother" || role == "workbuyer" || role == "workother" || role == "target" || role == "orders" || role == "orderother" || role == "supportbuyer" || role == "supportother" || role == "languagebuyer" || role == "staffcustomer" {
+				if role == "shopbuyer" || role == "resaleseller" || role == "resalebuyer" || role == "paybuyer" || role == "seller" || role == "sellerother" || role == "workbuyer" || role == "workother" || role == "target" || role == "orders" || role == "orderother" || role == "supportbuyer" || role == "supportother" || role == "languagebuyer" || role == "staffcustomer" || role == "withdrawcustomer" {
 					return "customer"
 				}
 				return role
@@ -112,6 +112,7 @@ func TestBrowserEnvironment(t *testing.T) {
 	seedBrowserDiscovery(t, f, fixtures)
 	seedBrowserOperations(t, f, fixtures)
 	seedBrowserPayments(t, f, fixtures)
+	seedBrowserWithdrawals(t, f, fixtures)
 	seedBrowserShop(t, f, fixtures)
 	seedBrowserNews(t, f, fixtures)
 	ring, ringErr := vault.NewKeyring("v1", map[string][]byte{"v1": vaultKey(t)})
