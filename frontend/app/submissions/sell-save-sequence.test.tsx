@@ -63,6 +63,7 @@ function submission(): Submission {
       version: 1,
       title: "Private review title",
       game: "Review game",
+      slug: "mobile-legends",
       state: "draft",
       created_at: "2026-09-10T00:00:00Z",
       updated_at: "2026-09-10T00:00:00Z",
@@ -79,6 +80,7 @@ function submission(): Submission {
     answers: {},
     ownership_notes: "",
     ownership_declared: false,
+    ownership_statement: "authority",
     note: "",
     conversation_id: "thread",
     media: [],
@@ -187,14 +189,16 @@ async function setup({
   ]);
   routers.push(router);
   const view = render(<RouterProvider router={router} />);
-  fireEvent.change(await screen.findByLabelText("Account title (required)"), {
-    target: { value: created.submission.title },
-  });
+  fireEvent.change(
+    await screen.findByLabelText("Title for your listing (required)"),
+    {
+      target: { value: created.submission.title },
+    },
+  );
   fireEvent.change(screen.getByLabelText("Region (required)"), {
     target: { value: "Europe" },
   });
-  fireEvent.click(screen.getByText("Optional details"));
-  fireEvent.change(screen.getByLabelText("Notes (optional)"), {
+  fireEvent.change(screen.getByLabelText("Seller notes (optional)"), {
     target: { value: notes },
   });
   fireEvent.click(screen.getByRole("button", { name: "Save and add photos" }));
@@ -227,7 +231,7 @@ it("keeps the address stable through the initial edit bootstrap, then opens medi
     await f.bootstrap.promise;
   });
   expect(
-    await screen.findByRole("heading", { name: "Photos & video" }),
+    await screen.findByRole("heading", { name: "Required uploads" }),
   ).toBeVisible();
   expect(addressDuringBootstrap).toBe(initialAddress);
   await waitFor(() => {
@@ -258,11 +262,11 @@ it("records a created draft after edit failure and retries its details without r
       `?slug=review-game&draft=${draftID}&step=account`,
     );
   });
-  expect(screen.getByLabelText("Notes (optional)")).toHaveValue(notes);
+  expect(screen.getByLabelText("Seller notes (optional)")).toHaveValue(notes);
   expect(screen.getByLabelText("Region (required)")).toHaveValue("Europe");
   fireEvent.click(screen.getByRole("button", { name: /^Retry$/ }));
   expect(
-    await screen.findByRole("heading", { name: "Photos & video" }),
+    await screen.findByRole("heading", { name: "Required uploads" }),
   ).toBeVisible();
   await waitFor(() => {
     expect(window.location.search).toBe(
@@ -288,6 +292,7 @@ it("records a created draft after edit failure and retries its details without r
       answers: { region: "Europe" },
       ownership_notes: notes,
       ownership_declared: false,
+      ownership_statement: "authority",
     }),
   );
 });
@@ -307,7 +312,7 @@ it("keeps genuine navigation cancellation during the initial edit bootstrap", as
   );
   expect(f.mutations().map(([url]) => url)).toEqual(["/api/v1/submissions"]);
   expect(
-    screen.queryByRole("heading", { name: "Photos & video" }),
+    screen.queryByRole("heading", { name: "Required uploads" }),
   ).not.toBeInTheDocument();
 });
 

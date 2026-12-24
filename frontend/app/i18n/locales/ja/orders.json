@@ -641,7 +641,6 @@
     "review": "確認",
     "choose": "選ぶ",
     "pay": "支払う",
-    "goBack": "{{label}}（戻る）",
     "checkoutSteps": "購入手続きのステップ",
     "configureYourBoost": "ブーストを設定"
   },

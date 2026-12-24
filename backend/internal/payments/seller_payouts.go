@@ -3,6 +3,7 @@ package payments
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"math/big"
 	"time"
 
@@ -292,6 +293,15 @@ func (s *Store) SellerPayouts(ctx context.Context, p *identity.Principal, id str
 			v.ManualRecording, e = s.manualRecording(ctx, tx, row)
 			if e != nil {
 				return e
+			}
+			if row.State != "confirmed" && row.State != "cancelled" {
+				due, eligibleErr := s.sellerEligible(ctx, tx, row)
+				if eligibleErr != nil && !errors.Is(eligibleErr, ErrConflict) && !ent.IsNotFound(eligibleErr) {
+					return eligibleErr
+				}
+				if !due.IsZero() {
+					v.DueAt = &due
+				}
 			}
 			result = append(result, v)
 		}

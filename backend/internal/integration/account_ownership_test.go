@@ -359,6 +359,19 @@ func TestPlayoraListingAuthorityIdempotencyAndPublication(t *testing.T) {
 	if detail, err = f.resale.Listing(ctx, f.base.admin, draft.ID); err != nil || len(detail.Blockers) != 0 {
 		t.Fatal("a live PLAYORA listing with open sales has no blockers", detail.Blockers, err)
 	}
+	// Staff see when buyers still read an older version than the saved one.
+	if detail.UnpublishedChanges {
+		t.Fatal("what was just published has no unpublished changes")
+	}
+	edited := playoraProduct(account)
+	edited.Title = "Edited PLAYORA account"
+	saved, err := f.resale.ChangeListing(ctx, f.base.admin, draft.ID, "save", resale.ListingInput{Version: published.Version, Product: edited})
+	if err != nil || saved.State != "published" || saved.ReleaseID != published.ReleaseID || !saved.UnpublishedChanges {
+		t.Fatal("saving a live listing keeps its public version and says so", saved.State, saved.UnpublishedChanges, err)
+	}
+	if published, err = f.resale.ChangeListing(ctx, f.base.admin, draft.ID, "publish", resale.ListingInput{Version: saved.Version, Product: playoraProduct(account), PublicReviewed: true}); err != nil || published.UnpublishedChanges {
+		t.Fatal("publishing again makes the saved version public", published.UnpublishedChanges, err)
+	}
 
 	// Public projection and release-gated images.
 	public, err := f.resale.Published(ctx, draft.ID)

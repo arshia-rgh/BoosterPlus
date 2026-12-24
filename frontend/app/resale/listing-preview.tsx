@@ -1,4 +1,5 @@
 import { useI18n } from "../i18n/provider";
+import { Button } from "../ui/primitives";
 import {
   useCallback,
   useEffect,
@@ -63,13 +64,14 @@ function PreviewFrame({
       aria-label={t("listingPreview.privateStaffListingPreview", {
         defaultValue: "Private staff listing preview",
       })}
+      className="listing-form"
     >
-      <h3>
+      <h3 className="staff-h4">
         {t("listingPreview.customerPreviewPrivateDraft", {
           defaultValue: "Customer preview · private draft",
         })}
       </h3>
-      <p>{intro}</p>
+      <p className="staff-small staff-muted">{intro}</p>
       {children}
       <div className="account-card-grid private-account-card-preview">
         <AccountCard
@@ -145,9 +147,9 @@ function MediaPreview({
     <PreviewFrame
       listing={shown}
       cardImage={thumbnail ? adminArtwork(thumbnail, "card") : undefined}
-      intro={t("listingPreview.checkTheThumbnailPictureOrderAndVideo", {
+      intro={t("listingPreview.checkTheCardPicture", {
         defaultValue:
-          "Check the thumbnail, picture order and video before publication. Loading this preview does not publish the listing.",
+          "Check the card picture, picture order and video before publication. Loading this preview does not publish the listing.",
       })}
       gallery={
         <AccountGallery
@@ -289,25 +291,24 @@ function GrantPreview({ listing }: { listing: PublicListing }) {
       }
     >
       {!!ids.length && (
-        <button
+        <Button
           ref={loadButton}
-          type="button"
-          className="button"
-          aria-disabled={busy}
+          variant="secondary"
+          data-size="sm"
+          busy={busy}
+          busyLabel={t("listingPreview.loadingPrivatePreviews", {
+            defaultValue: "Loading private previews…",
+          })}
           onClick={() => void load()}
         >
-          {busy
-            ? t("listingPreview.loadingPrivatePreviews", {
-                defaultValue: "Loading private previews…",
+          {images.length
+            ? t("listingPreview.refreshPrivatePreviewImages", {
+                defaultValue: "Refresh private preview images",
               })
-            : images.length
-              ? t("listingPreview.refreshPrivatePreviewImages", {
-                  defaultValue: "Refresh private preview images",
-                })
-              : t("listingPreview.loadPrivatePreviewImages", {
-                  defaultValue: "Load private preview images",
-                })}
-        </button>
+            : t("listingPreview.loadPrivatePreviewImages", {
+                defaultValue: "Load private preview images",
+              })}
+        </Button>
       )}
       <ErrorNotice error={error} />
       {!!ids.length && !cover && <MissingCover />}

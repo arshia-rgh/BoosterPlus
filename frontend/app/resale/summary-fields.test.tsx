@@ -39,6 +39,7 @@ const submission = submissionSchema.parse({
     version: 1,
     title: "Account",
     game: "Test",
+    slug: "test",
     state: "accepted",
     created_at: "",
     updated_at: "",
@@ -65,6 +66,7 @@ const submission = submissionSchema.parse({
   },
   ownership_notes: "Private ownership notes",
   ownership_declared: true,
+  ownership_statement: "authority",
   note: "",
   conversation_id: "chat",
 });
@@ -227,6 +229,10 @@ it("focuses and describes collection-wide errors before the skin groups", async 
   ).toBeTruthy();
 });
 
+/** What the closed skin row says about the collection. */
+const skins = (state: string) =>
+  screen.getByRole("button", { name: `Public skin collection · ${state}` });
+
 function Editable({
   initial,
   from,
@@ -273,12 +279,12 @@ it("copies a seller total of 0 and keeps the staff total when the seller gave no
 
 it("lets staff type a total independent from the named skins", () => {
   render(<Editable initial={{ ...product, skin_collection: groups }} />);
-  expect(screen.getByText("Skins named below: 2")).toBeVisible();
+  expect(skins("2 named")).toBeVisible();
   fireEvent.change(screen.getByLabelText(/^Total skins/), {
     target: { value: "412" },
   });
   expect(screen.getByTestId("saved")).toHaveTextContent("412");
-  expect(screen.getByText("Skins named below: 2 of 412")).toBeVisible();
+  expect(skins("2 of 412 named")).toBeVisible();
   fireEvent.change(screen.getByLabelText(/^Total skins/), {
     target: { value: "1" },
   });
@@ -292,14 +298,14 @@ it("lets staff type a total independent from the named skins", () => {
   expect(
     screen.getByText("Enter a whole number from 0 to 10,000."),
   ).toBeVisible();
-  expect(screen.getByText("Skins named below: 2")).toBeVisible();
+  expect(skins("2 named")).toBeVisible();
   fireEvent.change(screen.getByLabelText(/^Total skins/), {
     target: { value: "" },
   });
   expect(screen.getByTestId("saved")).toBeEmptyDOMElement();
 });
 
-it("hides the named line without groups and reports quantities it cannot count", () => {
+it("says on the closed row that there are no skins, and reports quantities it cannot count", () => {
   const view = render(
     <Editable
       initial={{
@@ -310,16 +316,17 @@ it("hides the named line without groups and reports quantities it cannot count",
       }}
     />,
   );
-  expect(screen.getByText("Skins named below: check quantities")).toBeVisible();
+  expect(skins("check quantities")).toBeVisible();
   view.unmount();
   render(
     <Editable initial={{ ...product, skin_collection: { groups: [] } }} />,
   );
-  expect(screen.queryByText(/Skins named below/)).not.toBeInTheDocument();
+  expect(skins("no skins")).toBeVisible();
 });
 
 it("treats the two skin actions as explicit claims about the total", () => {
   const view = render(<Editable initial={product} />);
+  fireEvent.click(skins("not known"));
   fireEvent.click(
     screen.getByRole("button", { name: "Confirm this account has no skins" }),
   );
@@ -336,6 +343,7 @@ it("treats the two skin actions as explicit claims about the total", () => {
       initial={{ ...product, skin_count: 412, skin_collection: groups }}
     />,
   );
+  fireEvent.click(skins("2 of 412 named"));
   fireEvent.click(
     screen.getByRole("button", { name: "Mark skin details as not known" }),
   );

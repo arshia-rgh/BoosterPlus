@@ -788,6 +788,41 @@ it("keeps a pinned reader at the bottom when content grows, and leaves one who s
   expect(history.scrollTop).toBe(200);
 });
 
+it("marks messages read only once their box is on screen, where a page asks for that", async () => {
+  let show: (on: boolean) => void = () => undefined;
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(notify: (entries: { isIntersecting: boolean }[]) => void) {
+        show = (isIntersecting) => {
+          notify([{ isIntersecting }]);
+        };
+      }
+      observe = () => undefined;
+      disconnect = () => undefined;
+    },
+  );
+  serve([
+    row(1, { mine: false, sender_kind: "customer", sender_label: "Sam" }),
+  ]);
+  const read = () =>
+    vi.mocked(command).mock.calls.filter(([path]) => path.endsWith("/read"));
+  render(
+    <MemoryRouter>
+      <Thread embedded readOnScreen />
+    </MemoryRouter>,
+  );
+  await screen.findByText("Body 1");
+  act(() => {
+    show(false);
+  });
+  expect(read()).toHaveLength(0);
+  act(() => {
+    show(true);
+  });
+  expect(read()).toHaveLength(1);
+});
+
 it.each([
   ["smoothly", false],
   ["instantly under reduced motion", true],

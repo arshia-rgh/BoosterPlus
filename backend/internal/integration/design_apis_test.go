@@ -545,6 +545,42 @@ func TestSessionDeviceMigrationStartupReadiness(t *testing.T) {
 	}
 }
 
+// Card #571: a submission made before the new ownership sentence keeps the one
+// its seller was shown; an older schema never starts the new application.
+func TestOwnershipStatementMigrationStartupReadiness(t *testing.T) {
+	ctx := t.Context()
+	db := testDB(t)
+	r := runner(t, db)
+	if err := r.Apply(ctx, 67); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.Ready(ctx, db); err == nil {
+		t.Fatal("the previous schema must not start this application")
+	}
+	insertBare(t, db, "account_submissions", map[string]any{"id": "existing-submission", "user_id": uuid.NewString(), "ownership_declared": true})
+	if err := r.Apply(ctx, 68); err != nil {
+		t.Fatal(err)
+	}
+	var declared bool
+	var statement string
+	if err := db.QueryRowContext(ctx, "SELECT ownership_declared, ownership_statement FROM account_submissions WHERE id='existing-submission'").Scan(&declared, &statement); err != nil || !declared || statement != "authority" {
+		t.Fatal("existing submissions must keep the sentence they declared", declared, statement, err)
+	}
+	if _, err := db.ExecContext(ctx, "UPDATE account_submissions SET ownership_statement='something else' WHERE id='existing-submission'"); err == nil {
+		t.Fatal("the column accepted a statement nobody was shown")
+	}
+	// Refused at schema 68 itself, where migration 68 is the newest applied.
+	if err := r.Down(ctx, 1); err == nil || !strings.Contains(err.Error(), "the declared ownership statement is forward-only") {
+		t.Fatal("ownership statement rollback must be refused:", err)
+	}
+	if err := r.Apply(ctx, 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.Ready(ctx, db); err != nil {
+		t.Fatal("migrated schema must pass actual API/worker startup readiness:", err)
+	}
+}
+
 // Card #564 (owner, 21 December 2026): a session signed in over HTTP carries
 // only a browser family and an OS family from its User-Agent, listed on
 // /me/sessions. The raw header and the client address are stored nowhere on

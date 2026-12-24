@@ -1,0 +1,107 @@
+/* The seller's sales (card #571), from the canvas board Selling. The page,
+   its rows and its pager are the Orders list's (order-page.css). */
+@layer features {
+  .selling-how {
+    position: relative;
+    min-block-size: 180px;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface-sunken);
+  }
+  /* The aperture rim of the board's portal. */
+  .selling-how::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: var(--rim-aperture);
+    pointer-events: none;
+  }
+  .selling-how > picture,
+  .selling-how > picture > img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    object-position: 50% 17%;
+  }
+  /* The shade that keeps the words readable: even on a phone; on a wide
+     screen strong to the end of their column (548 px), then fading. */
+  .selling-how > picture::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgb(3 10 7 / 78%);
+  }
+  .selling-how > div {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    max-inline-size: 520px;
+    padding: 28px;
+  }
+  .selling-how h2 {
+    margin: 0;
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    font-stretch: 100%;
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+  .selling-how p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .selling-filter {
+    inline-size: 100%;
+    max-inline-size: 17.5rem;
+  }
+  .ui-card.selling-rows {
+    padding: var(--space-2) var(--space-5);
+  }
+  .selling-rows .op-row {
+    padding: 14px var(--space-1);
+  }
+  .selling-row-arrow {
+    flex: none;
+    color: var(--text-subtle);
+  }
+  @media not (min-width: 768px) {
+    .ui-card.selling-rows {
+      padding-inline: var(--space-3);
+    }
+    /* Enlarged text: a long status wraps, and the arrow stays in view. */
+    .selling-rows .op-row-end {
+      flex: 1 1 100%;
+      flex-wrap: nowrap;
+      justify-content: space-between;
+      min-inline-size: 0;
+    }
+    .selling-rows .list-pill {
+      border-radius: var(--radius-lg);
+      white-space: normal;
+    }
+  }
+  @media (min-width: 768px) {
+    .selling-how > picture::after {
+      background: linear-gradient(
+        90deg,
+        rgb(6 17 13 / 96%) 0,
+        rgb(6 17 13 / 88%) 548px,
+        rgb(6 17 13 / 0%) 860px
+      );
+    }
+    .selling-how:dir(rtl) > picture::after {
+      background: linear-gradient(
+        270deg,
+        rgb(6 17 13 / 96%) 0,
+        rgb(6 17 13 / 88%) 548px,
+        rgb(6 17 13 / 0%) 860px
+      );
+    }
+  }
+}

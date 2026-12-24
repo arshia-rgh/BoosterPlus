@@ -105,8 +105,13 @@ export function TransferRecord({
   const noun = seller
     ? t("refunds.sellerProceeds", { defaultValue: "Seller proceeds" })
     : t("refunds.refund", { defaultValue: "Refund" });
-  const destination =
-    wallet || converted
+  // The seller's own page: the same words as its payout card.
+  const ownPayout = seller && wallet && !admin;
+  const destination = ownPayout
+    ? t("submissions:sellerRecord.yourUSDWallet", {
+        defaultValue: "Your USD wallet",
+      })
+    : wallet || converted
       ? t("refunds.pLAYORAWallet", { defaultValue: "PLAYORA wallet" })
       : t("refunds.historicalAgreement", {
           defaultValue: "Historical agreement",
@@ -266,8 +271,14 @@ export function TransferRecord({
           {noun}
           {separator}
           <span className="money">
-            {wallet ? walletAmount(record.amount, locale) : record.amount}{" "}
-            {record.currency.toUpperCase()}
+            {ownPayout ? (
+              ["USD", walletAmount(record.amount, locale)].join("\u00a0")
+            ) : (
+              <>
+                {wallet ? walletAmount(record.amount, locale) : record.amount}{" "}
+                {record.currency.toUpperCase()}
+              </>
+            )}
           </span>
           {separator}
           {destination}

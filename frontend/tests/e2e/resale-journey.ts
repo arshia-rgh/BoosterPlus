@@ -36,6 +36,13 @@ async function api(page: Page, path: string, body: unknown) {
   return response.json() as Promise<unknown>;
 }
 async function accessible(page: Page) {
+  // A window fades in: axe must read the settled frame (as news.spec.ts).
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => {
+      const end = Number(a.effect?.getComputedTiming().endTime ?? 0);
+      return a.playState !== "running" || !(end <= 1000);
+    }),
+  );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(
     await page.evaluate(
@@ -118,6 +125,7 @@ export async function resaleJourney(
         answers: { region: "Synthetic region" },
         ownership_notes: "I created and control this synthetic account.",
         ownership_declared: true,
+        ownership_statement: submission.ownership_statement,
       }),
     );
     await addProfilePicture(seller, id, submission.conversation_id);
@@ -137,7 +145,7 @@ export async function resaleJourney(
       .getByLabel("Seller payment arrangement")
       .selectOption("consignment");
     await expect(page.getByLabel("Payout asset and network")).toHaveCount(0);
-    await page.getByLabel("Agreed account base price (USD)").fill("11.75");
+    await page.getByLabel("USD base price").fill("11.75");
     await expect(page.getByText("USD 10.57", { exact: true })).toBeVisible();
     for (const label of [
       "Seller proceeds basis",
@@ -151,33 +159,44 @@ export async function resaleJourney(
         .fill(
           `Synthetic explicit ${label.toLowerCase()} accepted for browser qualification.`,
         );
-    await page
-      .getByLabel("Payout initiation target (hours after eligibility)")
-      .fill("48");
+    await page.getByLabel("Payout target (hours after eligibility)").fill("48");
     await page
       .getByLabel("Seller offer expires")
       .fill(new Date(Date.now() + 86400000).toISOString().slice(0, 16));
+    // Wording of one's own needs its own tick before it is sent.
+    await page
+      .getByRole("button", { name: "Propose exact seller terms" })
+      .click();
+    const custom = page.getByLabel(
+      "I reviewed the custom wording for the selected payment arrangement",
+    );
+    await expect(custom).toBeFocused();
+    await custom.check();
     await page
       .getByRole("button", { name: "Propose exact seller terms" })
       .click();
     await expect(
-      page.getByText("Offer: Offered", { exact: true }),
+      page.getByRole("heading", { name: "Waiting for the seller" }),
     ).toBeVisible();
     await accessible(page);
     await seller.goto(`/sell/${id}?section=agreement`);
     await expect(
-      seller.getByText("Awaiting your decision", { exact: true }),
+      seller.getByRole("heading", { name: "Review your sale proposal" }),
     ).toBeVisible();
-    await expect(seller.getByLabel("Decision note")).toBeVisible();
+    // Declining asks first, and its reason is optional.
+    await seller.getByRole("button", { name: "Decline", exact: true }).click();
+    await expect(seller.getByLabel("Reason (optional)")).toBeVisible();
+    await accessible(seller);
+    await seller.getByRole("button", { name: "Keep proposal" }).click();
+    await expect(
+      seller.getByRole("button", { name: "Decline", exact: true }),
+    ).toBeFocused();
     await seller.screenshot({
       path: `.cache/seller-offer-${info.project.name}.png`,
       fullPage: true,
     });
     await seller
-      .getByLabel("Decision note")
-      .fill("I accept the exact synthetic agreement and timing.");
-    await seller
-      .getByLabel("I confirm these exact terms and this decision")
+      .getByLabel("I accept these terms and USD 10.57 when my account sells.")
       .check();
     // Acceptance is followed by an authoritative read. Wait for that read,
     // then assert the rendered result; a five-second DOM wait can end mid-fetch.
@@ -188,7 +207,7 @@ export async function resaleJourney(
           new URL(response.url()).pathname ===
             `/api/v1/submissions/${id}/offers`,
       ),
-      seller.getByRole("button", { name: "Accept offer" }).click(),
+      seller.getByRole("button", { name: "Accept proposal" }).click(),
     ]);
     expect(refreshedOffers.ok()).toBe(true);
 
@@ -252,7 +271,7 @@ export async function resaleJourney(
       .getByRole("link", { name: "Preview & publication", exact: true })
       .click();
     await page
-      .getByRole("button", { name: "Show listing preview", exact: true })
+      .getByRole("button", { name: "Preview saved listing", exact: true })
       .click();
     await page
       .getByLabel(
@@ -266,10 +285,10 @@ export async function resaleJourney(
     const item = listingSchema.parse(await (await publication).json());
     expect(item.state).toBe("published");
     await expect(
-      page.getByRole("status").filter({
+      page.locator(".listing-result").filter({
         hasText: "Published. Buyers can now find this account on the",
       }),
-    ).toBeVisible();
+    ).toBeFocused();
     await accessible(page);
     await buyer.goto("/accounts");
     await buyer.getByLabel("Game", { exact: true }).selectOption(slug);

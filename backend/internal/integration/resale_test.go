@@ -89,7 +89,7 @@ func resaleAgreementDB(t *testing.T, model string, handover, legacy bool) *resal
 	if err != nil {
 		t.Fatal(err)
 	}
-	offer, err = store.ChangeOffer(ctx, base.buyer, offer.ID, "accept", false, resale.OfferChange{Version: offer.Version, Accept: true, Note: "I accept these exact synthetic seller terms."})
+	offer, err = store.ChangeOffer(ctx, base.buyer, offer.ID, "accept", false, resale.OfferChange{Version: offer.Version, Accept: true})
 	if err != nil {
 		t.Fatal(err)
 	}

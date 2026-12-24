@@ -76,7 +76,9 @@
     "progressNamed": "تقدم رفع {{title}}",
     "checkProgressNamed": "تقدم فحص {{title}}",
     "viewNamed": "عرض {{title}}",
-    "addNamed": "{{title}}: {{action}}"
+    "addNamed": "{{title}}: {{action}}",
+    "chooseFile": "اختر ملفًا",
+    "tryAgain": "أعد المحاولة"
   },
   "viewer": {
     "zoom": "التكبير",

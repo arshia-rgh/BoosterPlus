@@ -1,0 +1,101 @@
+/* A sale's money and terms (card #571), on the seller's page and the staff
+   record: canvas boards Submission and AdmSubmission. */
+@layer features {
+  .sale-lines {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+  }
+  .sale-lines > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .sale-lines dt {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    font-weight: 400;
+  }
+  .sale-lines dd {
+    min-inline-size: 0;
+    margin: 0;
+    margin-inline-start: auto;
+    overflow-wrap: anywhere;
+    text-align: end;
+  }
+  /* 24 px for a pointer, 44 px where fingers are likely (DESIGN §4.5). */
+  .sale-lines dd > a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 24px;
+  }
+  @media (width < 1024px) {
+    .sale-lines dd > a {
+      min-block-size: 44px;
+    }
+  }
+  .sale-lines [data-large] .money {
+    font-size: var(--fs-h3);
+  }
+  .sale-lines s {
+    margin-inline-end: var(--space-2);
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+    font-weight: 400;
+  }
+  .agreement-meta {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+    overflow-wrap: anywhere;
+  }
+  .agreement-terms,
+  .agreement-history,
+  .agreement-history > ol,
+  .agreement-earlier {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    font-size: var(--fs-small);
+    list-style: none;
+  }
+  /* Room for the focus ring of the row that opens them. */
+  .disclosure-panel > .agreement-terms {
+    padding-block-start: var(--space-2);
+  }
+  .agreement-terms dt {
+    font-weight: 600;
+  }
+  .agreement-terms dd,
+  .agreement-history p {
+    margin: 0;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+  .agreement-history {
+    margin-block-start: var(--space-4);
+  }
+  .agreement-earlier {
+    gap: var(--space-2);
+  }
+  .agreement-earlier > li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .agreement-earlier .disclosure {
+    margin-block-start: var(--space-1);
+    border: 0;
+  }
+  .agreement-earlier .disclosure-trigger {
+    font-size: var(--fs-small);
+  }
+  .agreement-earlier .disclosure-panel {
+    padding-block-end: 0;
+  }
+}

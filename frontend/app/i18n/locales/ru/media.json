@@ -76,7 +76,9 @@
     "progressNamed": "Прогресс загрузки {{title}}",
     "checkProgressNamed": "Прогресс проверки {{title}}",
     "viewNamed": "Посмотреть {{title}}",
-    "addNamed": "{{title}}: {{action}}"
+    "addNamed": "{{title}}: {{action}}",
+    "chooseFile": "Выбрать файл",
+    "tryAgain": "Повторить"
   },
   "viewer": {
     "zoom": "Масштаб",

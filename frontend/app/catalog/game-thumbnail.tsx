@@ -82,6 +82,16 @@ export function hasGameBanner(slug: string, approved: boolean | undefined) {
   return Boolean(approvedArt(slug, approved)?.banner);
 }
 
+/** The game's artwork for a tile up to 480 px wide: the 960 px banner file,
+ * whose height still covers 16:9 at twice that; the thumbnail stops at 320. */
+export function gameTilePicture(slug: string, approved: boolean | undefined) {
+  const art = approvedArt(slug, approved);
+  if (!art?.banner) return;
+  const file = (type: "avif" | "webp") =>
+    bannerFiles[`./banners/${art.name}-banner-960.${type}`] ?? "";
+  return { avif: file("avif"), src: file("webp") };
+}
+
 export function GameBanner({
   slug,
   approved,

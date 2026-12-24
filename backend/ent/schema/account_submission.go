@@ -27,6 +27,7 @@ func (AccountSubmission) Fields() []ent.Field {
 		field.JSON("snapshot", map[string]any{}).Immutable(),
 		field.String("ownership_notes"),
 		field.Bool("ownership_declared").Default(false),
+		field.String("ownership_statement").MaxLen(16).Default("authority").Immutable(),
 		field.String("current_note"),
 		field.String("request_key").MaxLen(36).Immutable(),
 		field.String("request_hash").MaxLen(64).Immutable(),

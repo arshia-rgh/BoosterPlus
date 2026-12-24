@@ -247,6 +247,8 @@ export function fieldError(
  * Shows a trailing required/optional flag without changing the accessible
  * name. One convention per form (DESIGN §6.3): only "(optional)" is shown;
  * "(required)" stays in the name for assistive technology but is not drawn.
+ * The words can be staff-authored (intake questions), so they are isolated: an
+ * English question keeps its mark at its own end on an Arabic page (#617).
  */
 export function FlaggedLabel({ text }: { text: string }) {
   const { t } = useI18n("ui");
@@ -268,10 +270,10 @@ export function FlaggedLabel({ text }: { text: string }) {
       ]),
     )
     .find((entry) => text.endsWith(entry.suffix));
-  if (!flag) return <>{text}</>;
+  if (!flag) return <bdi>{text}</bdi>;
   return (
     <>
-      {text.slice(0, -flag.suffix.length).trimEnd()}{" "}
+      <bdi>{text.slice(0, -flag.suffix.length).trimEnd()}</bdi>{" "}
       <span className="field-flag" data-flag={flag.name}>
         ({flag.label})
       </span>

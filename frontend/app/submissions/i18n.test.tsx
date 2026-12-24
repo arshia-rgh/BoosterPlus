@@ -22,8 +22,7 @@ it.each(SUPPORTED_LOCALES)(
     );
     expect(html).toContain(t("sellMedia.slot.video"));
     expect(html).toContain(t("sellMedia.notProvided"));
-    if (locale !== "en")
-      expect(html).not.toContain("Video of Elite and higher skins");
+    if (locale !== "en") expect(html).not.toContain("Skins video");
     expect(sellSlots).toEqual(before);
     const labels = localizedSellSlots(t, locale);
     expect(

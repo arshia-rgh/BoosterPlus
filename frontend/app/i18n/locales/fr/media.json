@@ -76,7 +76,9 @@
     "progressNamed": "Progression du téléversement de {{title}}",
     "checkProgressNamed": "Progression de vérification de {{title}}",
     "viewNamed": "Voir {{title}}",
-    "addNamed": "{{title}} : {{action}}"
+    "addNamed": "{{title}} : {{action}}",
+    "chooseFile": "Choisir un fichier",
+    "tryAgain": "Réessayer"
   },
   "viewer": {
     "zoom": "Zoom",

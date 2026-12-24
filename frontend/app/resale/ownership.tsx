@@ -3,13 +3,16 @@ import type { Translator } from "../i18n/runtime";
 const copy = (t: Translator | undefined, key: string, value: string) =>
   t ? t(key, { defaultValue: value }) : value;
 import { useI18n } from "../i18n/provider";
-import { useEffect, useRef, useState } from "react";
-import { Action, ErrorNotice, Select, Text } from "../catalog/controls";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ErrorNotice, Select, Text } from "../catalog/controls";
 import { listingSchema as gamesSchema } from "../catalog/model";
 import { APIError, post } from "../identity/api";
 import { useResource } from "../orders/resource";
-import { useBlocker, useNavigate } from "../portal-router";
+import { useNavigate } from "../portal-router";
 import { ActionFields, rejectInvalidFields } from "../ui/action-fields";
+import { Note } from "../ui/note";
+import { Button } from "../ui/primitives";
+import { Dialog } from "../ui/primitives/dialog";
 import { listingSchema, type Listing, type Origin } from "./model";
 import "./ownership.css";
 
@@ -44,41 +47,23 @@ export const saleOutcome = (origin: Origin, t?: Translator) =>
           "The seller is paid after the buyer's delivery and inspection.",
         );
 
-export function OwnershipChip({ row }: { row: Listing }) {
-  const { t } = useI18n("resale");
-  return (
-    <span className="ownership-chip" data-ownership={row.ownership}>
-      {ownershipLabel(row.ownership, t)}
-    </span>
+const EDITABLE = "(min-width: 768px)";
+/** R-088: staff add nothing on a phone, even from a ?new=1 link. */
+export function useEditable() {
+  return useSyncExternalStore(
+    (changed) => {
+      const media = window.matchMedia(EDITABLE);
+      media.addEventListener("change", changed);
+      return () => {
+        media.removeEventListener("change", changed);
+      };
+    },
+    () => window.matchMedia(EDITABLE).matches,
+    () => false,
   );
 }
 
-export function OwnershipPanel({ row }: { row: Listing }) {
-  const { t } = useI18n("resale");
-  return (
-    <dl className="ownership-panel">
-      <div>
-        <dt>{t("ownership.ownership", { defaultValue: "Ownership" })}</dt>
-        <dd>
-          <OwnershipChip row={row} /> <span>{sourceLabel(row.origin, t)}</span>
-        </dd>
-      </div>
-      <div>
-        <dt>{t("ownership.whenItSells", { defaultValue: "When it sells" })}</dt>
-        <dd>
-          {saleOutcome(row.origin, t)}
-          {row.origin === "buy_first" &&
-            row.seller_payout_confirmed === false &&
-            t("ownership.unconfirmedPayout", {
-              defaultValue:
-                " The seller payout is not confirmed yet, so this account can’t be published.",
-            })}
-        </dd>
-      </div>
-    </dl>
-  );
-}
-
+/** Add a PLAYORA account (card #571; canvas AdmAccounts, picture 571-6). */
 export function CreatePlayoraListing({
   search,
   close,
@@ -93,7 +78,7 @@ export function CreatePlayoraListing({
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null),
     [uncertain, setUncertain] = useState(false),
-    [cancel, setCancel] = useState(false);
+    [asking, setAsking] = useState(false);
   const games = useResource(
     `/admin/catalog/games?after=${encodeURIComponent(after)}`,
     gamesSchema,
@@ -101,34 +86,24 @@ export function CreatePlayoraListing({
   const navigate = useNavigate();
   const lock = useRef(false),
     committed = useRef(false),
-    // One request key per panel: a retry after an uncertain result returns the
-    // same draft instead of creating a second one.
+    // One request key per dialog: a retry after an uncertain result returns
+    // the same draft instead of creating a second one.
     requestKey = useRef(crypto.randomUUID()),
-    prompt = useRef<HTMLElement>(null),
-    heading = useRef<HTMLLegendElement>(null),
-    first = useRef<HTMLDivElement>(null);
+    dialog = useRef<HTMLDialogElement>(null),
+    prompt = useRef<HTMLElement>(null);
   const dirty = !!game || !!title;
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      !committed.current &&
-      (dirty || busy) &&
-      currentLocation.pathname !== nextLocation.pathname,
-  );
-  useEffect(() => {
-    heading.current?.focus();
-  }, []);
   const focused = useRef(false);
   useEffect(() => {
     // The game list is disabled until its choices load; move there once ready
-    // unless the user has already moved on from the panel heading.
+    // unless the person has already moved on from the heading.
     if (focused.current || !games.data) return;
     focused.current = true;
-    if (document.activeElement === heading.current)
-      first.current?.querySelector<HTMLSelectElement>("select")?.focus();
+    if (document.activeElement === dialog.current?.querySelector("h2"))
+      dialog.current.querySelector("select")?.focus();
   }, [games.data]);
   useEffect(() => {
-    if (cancel || blocker.state === "blocked") prompt.current?.focus();
-  }, [cancel, blocker.state]);
+    if (asking) prompt.current?.focus();
+  }, [asking]);
   useEffect(() => {
     if (!dirty && !busy) return;
     const prevent = (event: BeforeUnloadEvent) => {
@@ -139,6 +114,20 @@ export function CreatePlayoraListing({
       window.removeEventListener("beforeunload", prevent);
     };
   }, [dirty, busy]);
+  function keep() {
+    setAsking(false);
+    requestAnimationFrame(() =>
+      dialog.current
+        ?.querySelector<HTMLInputElement>('input[name="title"]')
+        ?.focus(),
+    );
+  }
+  function leave() {
+    if (busy) return;
+    if (dirty && !asking) setAsking(true);
+    else if (asking) keep();
+    else close();
+  }
   async function create() {
     if (lock.current || games.loading || games.error) return;
     lock.current = true;
@@ -157,7 +146,7 @@ export function CreatePlayoraListing({
                 }),
               },
             ]),
-        ...(title.trim() && title.length <= 120
+        ...(title.trim() && Array.from(title).length <= 120
           ? []
           : [
               {
@@ -193,81 +182,85 @@ export function CreatePlayoraListing({
     (row) => !row.archived && row.published,
   );
   return (
-    <ActionFields error={error} busy={busy}>
+    <Dialog
+      ref={dialog}
+      size="md"
+      className="staff-dialog"
+      title={t("inventory.addAPLAYORAAccount", {
+        defaultValue: "Add a PLAYORA account",
+      })}
+      closeLabel={t("ui:detailDialog.close", { defaultValue: "Close" })}
+      closeDisabled={busy}
+      initialFocus="heading"
+      returnFocus={() =>
+        document.getElementById("account-inventory-add")?.focus()
+      }
+      onCancel={leave}
+    >
+      {asking && (
+        <section
+          role="alert"
+          ref={prompt}
+          tabIndex={-1}
+          className="staff-dialog-actions"
+        >
+          <h3 className="staff-h4">
+            {t("ownership.discardThisNewListing", {
+              defaultValue: "Discard this new listing?",
+            })}
+          </h3>
+          <p className="staff-muted">
+            {uncertain
+              ? t("ownership.theDraftMayExist", {
+                  defaultValue:
+                    "The draft may already exist. Check the inventory before you add this account again.",
+                })
+              : t("ownership.theGameAndTitleHaveNotBeen", {
+                  defaultValue: "The game and title have not been saved.",
+                })}
+          </p>
+          <div className="staff-dialog-foot">
+            <Button variant="destructive" onClick={close}>
+              {t("ownership.discardNewListing", {
+                defaultValue: "Discard new listing",
+              })}
+            </Button>
+            <Button variant="primary" onClick={keep}>
+              {t("ownership.keepNewListing", {
+                defaultValue: "Keep new listing",
+              })}
+            </Button>
+          </div>
+        </section>
+      )}
       <form
-        className="ownership-new"
-        aria-label={t("ownership.newPLAYORAOwnedListing", {
-          defaultValue: "New PLAYORA-owned listing",
-        })}
+        className="staff-dialog-form"
+        hidden={asking}
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
           void create();
         }}
       >
-        {(cancel || blocker.state === "blocked") && (
-          <section role="alert" ref={prompt} tabIndex={-1}>
-            <h3>
-              {t("ownership.discardThisNewListing", {
-                defaultValue: "Discard this new listing?",
-              })}
-            </h3>
-            <p>
-              {t("ownership.theGameAndTitleHaveNotBeen", {
-                defaultValue: "The game and title have not been saved.",
-              })}
-            </p>
-            <div className="catalog-actions">
-              <Action
-                onClick={() => {
-                  setCancel(false);
-                  if (blocker.state === "blocked") blocker.reset();
-                }}
-              >
-                {t("ownership.keepNewListing", {
-                  defaultValue: "Keep new listing",
-                })}
-              </Action>
-              <Action
-                variant="destructive"
-                disabled={busy}
-                onClick={() => {
-                  if (blocker.state === "blocked") blocker.proceed();
-                  else close();
-                }}
-              >
-                {t("ownership.discardNewListing", {
-                  defaultValue: "Discard new listing",
-                })}
-              </Action>
-            </div>
-          </section>
+        <p className="staff-muted">
+          {t("ownership.pLAYORAMustOwnThisAccountTheDraft", {
+            defaultValue:
+              "PLAYORA must own this account. The draft stays private until you publish it.",
+          })}
+        </p>
+        <ErrorNotice error={games.error} />
+        {!!games.error && (
+          <Button variant="secondary" data-size="sm" onClick={games.reload}>
+            {t("ownership.retryGameChoices", {
+              defaultValue: "Retry game choices",
+            })}
+          </Button>
         )}
-        <fieldset disabled={busy}>
-          <legend tabIndex={-1} ref={heading}>
-            {t("ownership.newPLAYORAOwnedListing", {
-              defaultValue: "New PLAYORA-owned listing",
-            })}
-          </legend>
-          <p>
-            {t("ownership.pLAYORAMustOwnThisAccountTheDraft", {
-              defaultValue:
-                "PLAYORA must own this account. The draft stays private until you publish it.",
-            })}
-          </p>
-          <ErrorNotice error={games.error} />
-          {!!games.error && (
-            <Action onClick={games.reload}>
-              {t("ownership.retryGameChoices", {
-                defaultValue: "Retry game choices",
-              })}
-            </Action>
-          )}
-          <div ref={first} className="ownership-new-fields">
+        <ActionFields error={error} busy={busy}>
+          <fieldset className="listing-form" disabled={busy}>
             <Select
               name="game_id"
-              label={t("ownership.gameRequired", {
-                defaultValue: "Game (required)",
-              })}
+              label={t("inventory.game", { defaultValue: "Game" })}
               value={game}
               change={setGame}
               // An uncertain create may already exist for this game; keep it
@@ -292,72 +285,83 @@ export function CreatePlayoraListing({
                 ) ?? []),
               ]}
             />
+            {(!!games.data?.next || after) && !uncertain && (
+              <div className="listing-games">
+                {!!games.data?.next && (
+                  <Button
+                    variant="secondary"
+                    data-size="sm"
+                    onClick={() => {
+                      setAfter(games.data?.next ?? "");
+                      setGame("");
+                    }}
+                  >
+                    {t("ownership.moreGames", { defaultValue: "More games" })}
+                  </Button>
+                )}
+                {after && (
+                  <Button
+                    variant="secondary"
+                    data-size="sm"
+                    onClick={() => {
+                      setAfter("");
+                      setGame("");
+                    }}
+                  >
+                    {t("ownership.firstGames", {
+                      defaultValue: "First games",
+                    })}
+                  </Button>
+                )}
+              </div>
+            )}
             <Text
               name="title"
-              label={t("ownership.publicAccountTitleRequired", {
-                defaultValue: "Public account title (required)",
+              label={t("inventoryFields.title", {
+                defaultValue: "Public account title",
+              })}
+              help={t("ownership.titleHelp", {
+                defaultValue: "1–120 characters. You can change it later.",
               })}
               value={title}
               change={setTitle}
             />
-          </div>
-          {(!!games.data?.next || after) && (
-            <div className="catalog-actions">
-              {!!games.data?.next && (
-                <Action
-                  onClick={() => {
-                    setAfter(games.data?.next ?? "");
-                    setGame("");
-                  }}
-                >
-                  {t("ownership.moreGames", { defaultValue: "More games" })}
-                </Action>
-              )}
-              {after && (
-                <Action
-                  onClick={() => {
-                    setAfter("");
-                    setGame("");
-                  }}
-                >
-                  {t("ownership.firstGames", { defaultValue: "First games" })}
-                </Action>
-              )}
-            </div>
-          )}
+          </fieldset>
           {uncertain && !!error ? (
-            <p role="alert" className="ownership-warning">
-              {t("ownership.weCouldnTConfirmTheDraftWasCreated", {
+            <Note tone="warning" urgent>
+              {t("ownership.draftNotConfirmed", {
                 defaultValue:
-                  "We couldn't confirm the draft was created. Try again; the same request won't create a second draft. To choose another game, cancel and start a new listing.",
+                  "We couldn’t confirm the draft was created. Try again; the same request won’t create a second draft.",
               })}
-            </p>
+            </Note>
           ) : (
             <ErrorNotice error={error} hideIssues />
           )}
-          <div className="catalog-actions">
-            <button type="submit" className="button compact">
-              {busy
-                ? t("ownership.creatingDraft", {
-                    defaultValue: "Creating draft…",
-                  })
-                : t("ownership.createPrivateDraft", {
-                    defaultValue: "Create private draft",
-                  })}
-            </button>
-            <button
-              type="button"
-              className="button secondary"
-              onClick={() => {
-                if (dirty) setCancel(true);
-                else close();
-              }}
-            >
-              {t("ownership.cancel", { defaultValue: "Cancel" })}
-            </button>
-          </div>
-        </fieldset>
+        </ActionFields>
+        <div className="staff-dialog-foot">
+          <button
+            type="button"
+            className="btn"
+            data-variant="quiet"
+            disabled={busy}
+            onClick={leave}
+          >
+            {t("ownership.cancel", { defaultValue: "Cancel" })}
+          </button>
+          <Button
+            type="submit"
+            variant="primary"
+            busy={busy}
+            busyLabel={t("ownership.creatingDraft", {
+              defaultValue: "Creating draft…",
+            })}
+          >
+            {t("ownership.createPrivateDraft", {
+              defaultValue: "Create private draft",
+            })}
+          </Button>
+        </div>
       </form>
-    </ActionFields>
+    </Dialog>
   );
 }

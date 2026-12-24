@@ -5,8 +5,11 @@ import { createRoot } from "react-dom/client";
 import { StaffSlotsContext } from "../../../app/portal/staff-slots";
 import { staffSlots } from "../../../app/admin/staff-slots";
 import { createBrowserRouter, RouterProvider, Outlet } from "react-router";
+import { AdminSubmissionRecord } from "../../../app/submissions/admin-record";
+import { SaleHead, SellerRecord } from "../../../app/submissions/seller-record";
 import SubmissionWorkspace from "../../../app/submissions/workspace";
-import { SubmissionList, NewSubmission } from "../../../app/submissions/pages";
+import SubmissionList from "../../../app/submissions/list";
+import { NewSubmission } from "../../../app/submissions/pages";
 import AdminSubmissionList from "../../../app/submissions/admin-list";
 import { InventoryDetail } from "../../../app/resale/inventory";
 import SellerPayoutQueue from "../../../app/resale/payout-queue";
@@ -92,6 +95,7 @@ const submission: Submission = {
     version: 1,
     title: "My Mythic account",
     game: "Mobile Legends",
+    slug: "mobile-legends",
     state: initialState,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
@@ -111,6 +115,7 @@ const submission: Submission = {
   },
   ownership_notes: "",
   ownership_declared: false,
+  ownership_statement: "authority",
   note:
     stage === "needs_information"
       ? "Please add your current rank and a screenshot of the skins."
@@ -593,9 +598,12 @@ const router = createBrowserRouter([
     children: [
       {
         path: "/admin/submissions/:id",
-        element: <SubmissionWorkspace admin />,
+        element: <SubmissionWorkspace admin record={AdminSubmissionRecord} />,
       },
-      { path: "/sell/:id", element: <SubmissionWorkspace /> },
+      {
+        path: "/sell/:id",
+        element: <SubmissionWorkspace record={SellerRecord} head={SaleHead} />,
+      },
       { path: "/admin/accounts/:id", element: <InventoryDetail /> },
       { path: "/admin/submissions", element: <AdminSubmissionList /> },
       { path: "/admin/payout-review", element: <SellerPayoutQueue /> },

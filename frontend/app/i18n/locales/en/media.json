@@ -76,7 +76,9 @@
     "progressNamed": "{{title}} upload progress",
     "checkProgressNamed": "{{title}} check progress",
     "viewNamed": "View {{title}}",
-    "addNamed": "{{title}}: {{action}}"
+    "addNamed": "{{title}}: {{action}}",
+    "chooseFile": "Choose file",
+    "tryAgain": "Try again"
   },
   "viewer": {
     "zoom": "Zoom",

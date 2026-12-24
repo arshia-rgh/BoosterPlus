@@ -1,8 +1,10 @@
 import { useI18n } from "../i18n/provider";
 import { useCallback, useContext, useId, useState } from "react";
+import { Disclosure } from "../ui/primitives/disclosure";
 import { FieldValidation, fieldError } from "../ui/form-validation";
 import { listingSkinCollection, namedSkins } from "./account-summary";
-import { Action, Text } from "../catalog/controls";
+import { Text } from "../catalog/controls";
+import { Button } from "../ui/primitives";
 import CosmeticsInput from "../catalog/cosmetics-input";
 import {
   cosmeticsSchema,
@@ -116,15 +118,12 @@ export default function SummaryFields({
   product,
   submission,
   change,
-  staff = false,
 }: {
   product: Product;
   submission: Submission | undefined;
   change: (value: Product) => void;
-  /** PLAYORA-created listings have no seller claims to check. */
-  staff?: boolean;
 }) {
-  const { t, locale } = useI18n("resale");
+  const { t, locale, formatNumber } = useI18n("resale");
   const claimed = submission ? sellerSummary(submission) : {};
   const config = submission?.offer.configuration ?? emptyConfiguration("");
   const validation = useContext(FieldValidation),
@@ -158,36 +157,52 @@ export default function SummaryFields({
     ? listingSkinCollection(product.skin_collection)
     : undefined;
   const named = namedSkins(skinGroups);
-  const namedOfTotal =
-    named === undefined
-      ? t("summaryFields.checkQuantities", { defaultValue: "check quantities" })
-      : product.skin_count === undefined || Number.isNaN(product.skin_count)
-        ? String(named)
-        : t("summaryFields.of", {
-            defaultValue: "{{value}} of {{value1}}",
-            value: String(named),
-            value1: String(product.skin_count),
-          });
-  return (
-    <section className="catalog-section">
-      <h2 className="section-heading">
-        {t("summaryFields.accountCardSummary", {
-          defaultValue: "Account card summary",
-        })}
-      </h2>
-      <p>
-        {staff
-          ? t("summaryFields.customersSeeTheseFactsBeforeOpeningThe", {
-              defaultValue:
-                "Customers see these facts before opening the listing. Check each fact against the account before publication.",
+  const [open, setOpen] = useState(false);
+  // An answer to correct inside the collection must be in view.
+  const skinsIssue = !!validation?.issues.some((issue) =>
+    issue.path.startsWith("product.skin_collection"),
+  );
+  const skinsSummary = !product.skin_collection
+    ? t("summaryFields.skinsNotKnown", {
+        defaultValue: "Public skin collection · not known",
+      })
+    : !product.skin_collection.groups.length
+      ? t("summaryFields.noSkins", {
+          defaultValue: "Public skin collection · no skins",
+        })
+      : named === undefined
+        ? t("summaryFields.skinsCheckQuantities", {
+            defaultValue: "Public skin collection · check quantities",
+          })
+        : product.skin_count === undefined || Number.isNaN(product.skin_count)
+          ? t("summaryFields.skinsNamed", {
+              defaultValue: "Public skin collection · {{named}} named",
+              named: formatNumber(named),
             })
-          : t("summaryFields.customersSeeTheseFactsBeforeOpeningThe2", {
+          : t("summaryFields.skinsNamedOfTotal", {
               defaultValue:
-                "Customers see these facts before opening the listing. Check the seller’s claims before publication.",
-            })}
-      </p>
+                "Public skin collection · {{named}} of {{total}} named",
+              named: formatNumber(named),
+              total: formatNumber(product.skin_count),
+            });
+  return (
+    <section className="listing-form">
+      <div className="listing-part">
+        <h3 className="staff-h4">
+          {t("summaryFields.accountCardSummary", {
+            defaultValue: "Account card summary",
+          })}
+        </h3>
+        <p className="staff-small staff-subtle">
+          {t("summaryFields.customersSeeTheseFacts", {
+            defaultValue:
+              "Customers see these facts before opening the listing.",
+          })}
+        </p>
+      </div>
       {Object.keys(claimed).length > 0 && (
-        <Action
+        <Button
+          data-size="sm"
           variant="secondary"
           onClick={() => {
             change({ ...product, ...claimed });
@@ -197,44 +212,45 @@ export default function SummaryFields({
           {t("summaryFields.useSellerSSummaryForReview", {
             defaultValue: "Use seller’s summary for review",
           })}
-        </Action>
+        </Button>
       )}
-      <CountField
-        name="product.hero_count"
-        label={t("summaryFields.heroCount", { defaultValue: "Hero count" })}
-        help={t("summaryFields.010000LeaveBlankOnlyWhenNotKnown", {
-          defaultValue: "0–10,000. Leave blank only when not known.",
-        })}
-        value={product.hero_count}
-        change={(value) => {
-          const next = { ...product };
-          if (value === undefined) delete next.hero_count;
-          else next.hero_count = value;
-          change(next);
-        }}
-      />
-      <CountField
-        name="product.skin_count"
-        label={t("summaryFields.totalSkins", { defaultValue: "Total skins" })}
-        help={t("summaryFields.010000IncludingSkinsNotListedBelowLeave", {
-          defaultValue:
-            "0–10,000, including skins not listed below. Leave blank only when not known.",
-        })}
-        value={product.skin_count}
-        error={
-          named !== undefined &&
-          product.skin_count !== undefined &&
-          product.skin_count < named
-            ? lowerSkinTotal(named, t)
-            : undefined
-        }
-        change={(value) => {
-          const next = { ...product };
-          if (value === undefined) delete next.skin_count;
-          else next.skin_count = value;
-          change(next);
-        }}
-      />
+      <div className="listing-pair">
+        <CountField
+          name="product.hero_count"
+          label={t("summaryFields.heroCount", { defaultValue: "Hero count" })}
+          help={t("summaryFields.leaveBlank", {
+            defaultValue: "Leave blank only when not known.",
+          })}
+          value={product.hero_count}
+          change={(value) => {
+            const next = { ...product };
+            if (value === undefined) delete next.hero_count;
+            else next.hero_count = value;
+            change(next);
+          }}
+        />
+        <CountField
+          name="product.skin_count"
+          label={t("summaryFields.totalSkins", { defaultValue: "Total skins" })}
+          help={t("summaryFields.leaveBlank", {
+            defaultValue: "Leave blank only when not known.",
+          })}
+          value={product.skin_count}
+          error={
+            named !== undefined &&
+            product.skin_count !== undefined &&
+            product.skin_count < named
+              ? lowerSkinTotal(named, t)
+              : undefined
+          }
+          change={(value) => {
+            const next = { ...product };
+            if (value === undefined) delete next.skin_count;
+            else next.skin_count = value;
+            change(next);
+          }}
+        />
+      </div>
       <Text
         name="product.selling_point"
         label={t("summaryFields.whyChooseThisAccount", {
@@ -244,9 +260,9 @@ export default function SummaryFields({
         change={(selling_point) => {
           change({ ...product, selling_point });
         }}
-        help={t("summaryFields.oneSpecificReasonUpTo180Characters", {
+        help={t("summaryFields.upTo180Characters", {
           defaultValue:
-            "One specific reason, up to 180 characters. Keep credentials and contact details private.",
+            "Up to 180 characters. Keep credentials and contact details private.",
         })}
       />
       <div>
@@ -267,85 +283,87 @@ export default function SummaryFields({
             </p>
           )}
         </div>
-        {product.skin_collection ? (
-          <>
-            {product.skin_collection.groups.length > 0 && (
-              <p>
-                {t("summaryFields.skinsNamedBelow", {
-                  defaultValue: "Skins named below: {{namedOfTotal}}",
-                  namedOfTotal: namedOfTotal,
+        <Disclosure
+          className="listing-skins"
+          summary={skinsSummary}
+          open={open || skinsIssue}
+          onToggle={setOpen}
+        >
+          {product.skin_collection ? (
+            <>
+              <CosmeticsInput
+                name="product.skin_collection"
+                label={t("summaryFields.publicSkinCollection", {
+                  defaultValue: "Public skin collection",
                 })}
-              </p>
-            )}
-            <CosmeticsInput
-              name="product.skin_collection"
-              label={t("summaryFields.publicSkinCollection", {
-                defaultValue: "Public skin collection",
-              })}
-              field={{ ...emptyField("skins"), type: "cosmetics" }}
-              config={config}
-              value={product.skin_collection}
-              change={(value) => {
-                const parsed = cosmeticsSchema.safeParse(value);
-                if (parsed.success)
-                  change({ ...product, skin_collection: parsed.data });
-                validation?.correct("product.skin_collection");
-                correctTotal();
-              }}
-              invalid={!!skinsError}
-              describedBy={skinsError ? skinsID + "-error" : undefined}
-              publicReview
-            />
-            <Action
-              variant="secondary"
-              onClick={() => {
-                const next = { ...product };
-                delete next.skin_collection;
-                // A total of 0 would still tell buyers the account has no skins.
-                if (next.skin_count === 0) delete next.skin_count;
-                change(next);
-                correctTotal();
-              }}
-            >
-              {t("summaryFields.markSkinDetailsAsNotKnown", {
-                defaultValue: "Mark skin details as not known",
-              })}
-            </Action>
-          </>
-        ) : (
-          <div className="actions">
-            <Action
-              variant="secondary"
-              onClick={() => {
-                change({
-                  ...product,
-                  skin_collection: {
-                    groups: [{ category: "", count: "", names: [] }],
-                  },
-                });
-              }}
-            >
-              {t("summaryFields.addSkinDetails", {
-                defaultValue: "Add skin details",
-              })}
-            </Action>
-            <Action
-              variant="secondary"
-              onClick={() => {
-                change({
-                  ...product,
-                  skin_collection: { groups: [] },
-                  skin_count: 0,
-                });
-                correctTotal();
-              }}
-            >
-              {t("summaryFields.confirmThisAccountHasNoSkins", {
-                defaultValue: "Confirm this account has no skins",
-              })}
-            </Action>
-          </div>
-        )}
+                field={{ ...emptyField("skins"), type: "cosmetics" }}
+                config={config}
+                value={product.skin_collection}
+                change={(value) => {
+                  const parsed = cosmeticsSchema.safeParse(value);
+                  if (parsed.success)
+                    change({ ...product, skin_collection: parsed.data });
+                  validation?.correct("product.skin_collection");
+                  correctTotal();
+                }}
+                invalid={!!skinsError}
+                describedBy={skinsError ? skinsID + "-error" : undefined}
+                publicReview
+              />
+              <Button
+                data-size="sm"
+                variant="secondary"
+                onClick={() => {
+                  const next = { ...product };
+                  delete next.skin_collection;
+                  // A total of 0 would still tell buyers the account has no skins.
+                  if (next.skin_count === 0) delete next.skin_count;
+                  change(next);
+                  correctTotal();
+                }}
+              >
+                {t("summaryFields.markSkinDetailsAsNotKnown", {
+                  defaultValue: "Mark skin details as not known",
+                })}
+              </Button>
+            </>
+          ) : (
+            <div className="listing-actions">
+              <Button
+                data-size="sm"
+                variant="secondary"
+                onClick={() => {
+                  change({
+                    ...product,
+                    skin_collection: {
+                      groups: [{ category: "", count: "", names: [] }],
+                    },
+                  });
+                }}
+              >
+                {t("summaryFields.addSkinDetails", {
+                  defaultValue: "Add skin details",
+                })}
+              </Button>
+              <Button
+                data-size="sm"
+                variant="secondary"
+                onClick={() => {
+                  change({
+                    ...product,
+                    skin_collection: { groups: [] },
+                    skin_count: 0,
+                  });
+                  correctTotal();
+                }}
+              >
+                {t("summaryFields.confirmThisAccountHasNoSkins", {
+                  defaultValue: "Confirm this account has no skins",
+                })}
+              </Button>
+            </div>
+          )}
+        </Disclosure>
       </div>
     </section>
   );

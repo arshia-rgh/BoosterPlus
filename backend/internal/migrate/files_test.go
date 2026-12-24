@@ -15,14 +15,14 @@ func TestPackagedMigrations(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(files) != 67 || len(files[0].Checksum) != 64 {
+	if len(files) != 68 || len(files[0].Checksum) != 64 {
 		t.Fatalf("unexpected manifest: %+v", files)
 	}
 	if len(files) != database.SchemaVersion {
 		t.Fatal("runtime readiness version must match the packaged migration manifest")
 	}
 	// Every migration from 52 on is forward-only; 45-47 carry the same marker.
-	// A reversible migration after 67 must change this rule deliberately.
+	// A reversible migration after 68 must change this rule deliberately.
 	for _, file := range files {
 		want := file.Version >= 45 && file.Version <= 47 || file.Version >= 52
 		if (file.ForwardOnly != "") != want {

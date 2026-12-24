@@ -6,6 +6,7 @@ import {
   type ValidationCopy,
 } from "../i18n/message";
 import type { Locale } from "../i18n/locale";
+import type { Translator } from "../i18n/runtime";
 const copy = (
   t: ValidationCopy | undefined,
   key: LocalizedMessage["key"],
@@ -14,14 +15,34 @@ const copy = (
 import { useI18n } from "../i18n/provider";
 import { formatDate, useTimeZone } from "../ui/format";
 import { useEditorLock } from "../ui/editor-lock";
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
 import { Anchor, useNavigation, useSearchParams } from "../portal-router";
-import { Action, Check, ErrorNotice, Select, Text } from "../catalog/controls";
+import { Action, ErrorNotice, Select, Text } from "../catalog/controls";
 import { listingSchema } from "../catalog/model";
-import { APIError, post } from "../identity/api";
+import { APIError, errorMessage, post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { ActionFields, rejectInvalidFields } from "../ui/action-fields";
-import type { FieldIssue } from "../ui/form-validation";
+import {
+  FieldValidation,
+  fieldError,
+  type FieldIssue,
+} from "../ui/form-validation";
+import { RegionError } from "../ui/feedback";
+import { Icon } from "../ui/icon";
+import { Note } from "../ui/note";
+import { Button } from "../ui/primitives";
+import { Dialog } from "../ui/primitives/dialog";
+import { Switch } from "../ui/primitives/switch";
+import { CardHead, Pill } from "../admin/staff-page";
 import { z } from "../validation";
 import "./wanted-admin.css";
 
@@ -86,6 +107,64 @@ function updated(value: string, timeZone: string, locale: Locale) {
   return formatDate(value, { style: "date", timeZone, locale });
 }
 
+/** "Show on the site" (canvas AdmWanted): the setting, its switch, its reason. */
+function ShowSwitch({
+  value,
+  full,
+  busy,
+  change,
+}: {
+  value: boolean;
+  full: boolean;
+  busy: boolean;
+  change: (value: boolean) => void;
+}) {
+  const { t, locale } = useI18n("resale");
+  const id = useId();
+  const validation = useContext(FieldValidation);
+  const register = validation?.register;
+  const label = t("wantedAdmin.showOnTheSite", {
+    defaultValue: "Show on the site",
+  });
+  const field = useCallback(
+    (element: HTMLDivElement | null) => {
+      if (element && register) return register({ name: "visible", id, label });
+    },
+    [id, label, register],
+  );
+  const error = fieldError(validation, "visible", t, locale);
+  const hint = full
+    ? t("wantedAdmin.sixAlreadyShown", { defaultValue: "6 already shown." })
+    : "";
+  return (
+    <div className="wanted-switch" ref={field}>
+      <span className="wanted-switch-text">
+        <span className="wanted-switch-label">{label}</span>
+        {(hint || error) && (
+          <span
+            id={`${id}-why`}
+            className={error ? "field-error" : "staff-small staff-muted"}
+          >
+            {error || hint}
+          </span>
+        )}
+      </span>
+      <Switch
+        id={id}
+        invalid={!!error}
+        label={label}
+        checked={value}
+        disabled={full || busy}
+        describedBy={hint || error ? `${id}-why` : undefined}
+        onChange={(next) => {
+          change(next);
+          validation?.correct("visible");
+        }}
+      />
+    </div>
+  );
+}
+
 function WantedForm({
   legend,
   initial,
@@ -99,7 +178,7 @@ function WantedForm({
   save: (draft: Draft) => Promise<void>;
   cancel: () => void;
 }) {
-  const { t } = useI18n("resale");
+  const { t, locale } = useI18n("resale");
   const locked = useEditorLock();
   const [draft, setDraft] = useState(initial),
     [busy, setBusy] = useState(false),
@@ -136,16 +215,26 @@ function WantedForm({
           void submit();
         }}
       >
-        <fieldset data-editor-region disabled={busy || locked}>
+        <fieldset data-editor-region disabled={locked} aria-busy={busy}>
           <legend>{legend}</legend>
-          {!conflict(error) && <ErrorNotice error={error} />}
-          <div className="form-grid">
+          {/* Field issues keep the linked summary; any other failure is the
+              shared notice, with the text kept. */}
+          {error instanceof APIError && error.issues.length
+            ? !conflict(error) && <ErrorNotice error={error} />
+            : !!error &&
+              !conflict(error) && (
+                <Note tone="danger">{errorMessage(error, t, locale)}</Note>
+              )}
+          <div className="wanted-fields" inert={busy || undefined}>
             <Text
               name="title"
               label={t("wantedAdmin.titleRequired", {
                 defaultValue: "Title (required)",
               })}
               value={draft.title}
+              help={t("wantedAdmin.enterATitleOf180Characters", {
+                defaultValue: "Enter a title of 1–80 characters.",
+              })}
               maxLength={80}
               change={(title) => {
                 setDraft((old) => ({ ...old, title }));
@@ -158,39 +247,34 @@ function WantedForm({
               })}
               multiline
               maxLength={300}
+              help={t("wantedAdmin.useUpTo300CharactersAnd4", {
+                defaultValue: "Use up to 300 characters and 4 line breaks.",
+              })}
               value={draft.description}
               change={(description) => {
                 setDraft((old) => ({ ...old, description }));
               }}
             />
           </div>
-          <Check
-            name="visible"
-            label={t("wantedAdmin.showOnTheSite", {
-              defaultValue: "Show on the site",
-            })}
+          <ShowSwitch
             value={showLocked ? false : draft.visible}
-            disabled={showLocked}
-            hint={
-              showLocked
-                ? t("wantedAdmin.sixAlreadyShown", {
-                    defaultValue: "6 already shown.",
-                  })
-                : undefined
-            }
+            full={showLocked}
+            busy={busy}
             change={(visible) => {
               setDraft((old) => ({ ...old, visible }));
             }}
           />
-          <div className="form-actions">
-            <button type="submit" className="button compact">
-              {busy
-                ? t("wantedAdmin.saving", { defaultValue: "Saving…" })
-                : t("wantedAdmin.save", { defaultValue: "Save" })}
-            </button>
-            <Action variant="secondary" onClick={cancel}>
+          <div className="wanted-actions">
+            <Button
+              type="submit"
+              busy={busy}
+              busyLabel={t("wantedAdmin.saving", { defaultValue: "Saving…" })}
+            >
+              {t("wantedAdmin.save", { defaultValue: "Save" })}
+            </Button>
+            <Button variant="text" disabled={busy} onClick={cancel}>
               {t("wantedAdmin.cancel", { defaultValue: "Cancel" })}
-            </Action>
+            </Button>
           </div>
         </fieldset>
       </form>
@@ -234,81 +318,145 @@ export function WantedAccountsAdmin() {
   // A bookmarked game on a later catalog page loads the following pages.
   if (slug && !game && next && page === resource.data && after !== next)
     setAfter(next);
+  // The top card belongs to the page, so the game select keeps its focus
+  // while each game's workspace fills in its own lines.
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
-    <section className="wanted-admin">
-      <p>
-        {t("wantedAdmin.shownOnEachGameSAccountsPageUp", {
-          defaultValue: "Shown on each game's Accounts page. Up to 6 per game.",
-        })}
-      </p>
-      <ErrorNotice error={resource.error} />
-      {!!resource.error && (
-        <Action variant="secondary" onClick={resource.reload}>
-          {t("wantedAdmin.tryAgain", { defaultValue: "Try again" })}
-        </Action>
-      )}
-      <div className="wanted-game">
-        <Select
-          label={t("wantedAdmin.game", { defaultValue: "Game" })}
-          value={game ? slug : ""}
-          disabled={!known.length}
-          change={(value) => {
-            setParams({ game: value });
-          }}
-          options={[
-            ...(game
-              ? []
-              : [
-                  [
-                    "",
-                    known.length
-                      ? t("wantedAdmin.chooseGame", {
-                          defaultValue: "Choose game",
-                        })
-                      : t("wantedAdmin.loadingGames", {
-                          defaultValue: "Loading games…",
-                        }),
-                  ] as const,
-                ]),
-            ...known.map((row) => [row.slug, row.name] as const),
-          ]}
-        />
-        {!!next && !(slug && !game) && (
-          <Action
-            variant="secondary"
-            onClick={() => {
-              setAfter(next);
+    <div className="staff-page wanted-admin">
+      <section
+        className="ui-card"
+        aria-label={t("wantedAdmin.game", { defaultValue: "Game" })}
+      >
+        <div className="wanted-game">
+          <Select
+            label={t("wantedAdmin.game", { defaultValue: "Game" })}
+            value={game ? slug : ""}
+            disabled={!known.length}
+            change={(value) => {
+              setParams({ game: value });
             }}
-          >
-            {t("wantedAdmin.moreGames", { defaultValue: "More games" })}
-          </Action>
+            options={[
+              ...(game
+                ? []
+                : [
+                    [
+                      "",
+                      known.length
+                        ? t("wantedAdmin.chooseGame", {
+                            defaultValue: "Choose game",
+                          })
+                        : t("wantedAdmin.loadingGames", {
+                            defaultValue: "Loading games…",
+                          }),
+                    ] as const,
+                  ]),
+              ...known.map((row) => [row.slug, row.name] as const),
+            ]}
+          />
+          {!!next && !(slug && !game) && (
+            <Action
+              onClick={() => {
+                setAfter(next);
+              }}
+            >
+              {t("wantedAdmin.moreGames", { defaultValue: "More games" })}
+            </Action>
+          )}
+          {game && (
+            <Anchor
+              className="staff-card-link wanted-site"
+              href={`/games/${encodeURIComponent(game.slug)}/accounts#wanted-accounts`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <span>
+                {t("wantedAdmin.viewOnSite", {
+                  defaultValue: "View on site \u2197",
+                })}
+                <span className="sr-only">
+                  {" "}
+                  {t("wantedAdmin.opensInANewTab", {
+                    defaultValue: "(opens in a new tab)",
+                  })}
+                </span>
+              </span>
+            </Anchor>
+          )}
+          {/* Holds the link's place while the games load. */}
+          {!game && (!page || first) && (
+            <span className="wanted-site" aria-hidden="true" />
+          )}
+        </div>
+        <p className="wanted-summary staff-small staff-muted">
+          <span>
+            {t("wantedAdmin.shownOnEachGameSAccountsPageUp", {
+              defaultValue:
+                "Shown on each game's Accounts page. Up to 6 per game.",
+            })}
+          </span>
+          <span className="wanted-slot" ref={setSlot} />
+        </p>
+        {!!resource.error && (
+          <RegionError
+            error={resource.error}
+            message={t("submissions:pages.couldNotLoadGames", {
+              defaultValue: "We couldn’t load the games.",
+            })}
+            retry={resource.reload}
+            busy={resource.loading}
+          />
         )}
-      </div>
+      </section>
       {game ? (
-        <Workspace key={game.id} gameID={game.id} />
+        <Workspace key={game.id} gameID={game.id} slot={slot} />
       ) : (
         slug &&
-        !resource.error &&
-        (next || !page ? (
-          <p role="status">
-            {t("wantedAdmin.loadingWantedAccounts", {
-              defaultValue: "Loading wanted accounts…",
-            })}
-          </p>
-        ) : (
-          <p>
-            {t("wantedAdmin.thisGameIsNotAvailable", {
-              defaultValue: "This game is not available.",
-            })}
-          </p>
-        ))
+        !resource.error && (
+          <section className="ui-card" aria-labelledby="wanted-list">
+            <CardHead id="wanted-list" title={listTitle(t)} />
+            {next || !page ? (
+              <LoadingList />
+            ) : (
+              <p className="staff-panel-line">
+                {t("wantedAdmin.thisGameIsNotAvailable", {
+                  defaultValue: "This game is not available.",
+                })}
+              </p>
+            )}
+          </section>
+        )
       )}
-    </section>
+    </div>
   );
 }
 
-function Workspace({ gameID }: { gameID: string }) {
-  const { t, locale } = useI18n("resale");
+const listTitle = (t: Translator) =>
+  t("resale:wantedAdmin.wantedAccountsInOrder", {
+    defaultValue: "Wanted accounts in order",
+  });
+
+function LoadingList() {
+  const { t } = useI18n("resale");
+  return (
+    <p className="staff-panel-line wanted-loading" role="status">
+      <Icon name="hourglass-medium" />
+      <span>
+        {t("wantedAdmin.loadingWantedAccounts", {
+          defaultValue: "Loading wanted accounts…",
+        })}
+      </span>
+    </p>
+  );
+}
+
+function Workspace({
+  gameID,
+  slot,
+}: {
+  gameID: string;
+  slot: HTMLElement | null;
+}) {
+  const { t, locale, formatNumber } = useI18n("resale");
   const locked = useEditorLock();
   const timeZone = useTimeZone();
   const resource = useResource(
@@ -341,6 +489,8 @@ function Workspace({ gameID }: { gameID: string }) {
     }
   }
   const root = useRef<HTMLDivElement>(null);
+  const keep = useRef<HTMLButtonElement>(null);
+  const about = useId();
   // A new object each time refocuses even the same control after a change.
   const setFocus = (key: string) => {
     setFocusTarget({ key });
@@ -355,23 +505,24 @@ function Workspace({ gameID }: { gameID: string }) {
       ) ?? root.current?.querySelector<HTMLElement>('[data-focus="heading"]');
     target?.focus();
   }, [focus]);
+  const frame = (children: ReactNode) => (
+    <section className="ui-card" aria-labelledby="wanted-list">
+      <CardHead id="wanted-list" title={listTitle(t)} />
+      {children}
+    </section>
+  );
   if (resource.error)
-    return (
-      <>
-        <ErrorNotice error={resource.error} />
-        <Action variant="secondary" onClick={resource.reload}>
-          {t("wantedAdmin.tryAgain", { defaultValue: "Try again" })}
-        </Action>
-      </>
-    );
-  if (!list)
-    return (
-      <p role="status">
-        {t("wantedAdmin.loadingWantedAccounts", {
-          defaultValue: "Loading wanted accounts…",
+    return frame(
+      <RegionError
+        error={resource.error}
+        message={t("wantedAdmin.couldNotLoad", {
+          defaultValue: "We couldn’t load the wanted accounts.",
         })}
-      </p>
+        retry={resource.reload}
+        busy={resource.loading}
+      />,
     );
+  if (!list) return frame(<LoadingList />);
   const shown = list.items.filter((item) => item.visible).length;
   const full = list.items.length >= list.limit;
   // Keyboard users keep their place: a conflict focuses its recovery action,
@@ -381,7 +532,10 @@ function Workspace({ gameID }: { gameID: string }) {
     setFocus("reload");
   }
   function failed(cause: unknown) {
-    if (conflict(cause)) stale409();
+    if (conflict(cause)) {
+      setConfirming(null);
+      stale409();
+    } else if (confirming) setError(cause);
     else {
       setError(cause);
       setFocus("error");
@@ -455,331 +609,302 @@ function Workspace({ gameID }: { gameID: string }) {
     );
     setFocus(`title:${saved.id}`);
   }
+  // Below 768 the list is for reading (DESIGN §7.4).
+  const blocked = (key: string) =>
+    (busy !== null && busy !== key) || locked || !!editing;
+  const deleting = list.items.find((entry) => entry.id === confirming);
+  async function remove(entry: Entry) {
+    const index = list?.items.indexOf(entry) ?? -1;
+    const next = list?.items[index + 1] ?? list?.items[index - 1];
+    await post(
+      `/admin/wanted-accounts/${entry.id}/delete`,
+      { version: entry.version },
+      deletedSchema,
+    );
+    setList((old) =>
+      old
+        ? { ...old, items: old.items.filter((item) => item.id !== entry.id) }
+        : old,
+    );
+    setConfirming(null);
+    setStatus(
+      localizedText("resale:wantedAdmin.deleted", {
+        defaultValue: "Deleted.",
+      }),
+    );
+    setFocus(next ? `title:${next.id}` : "heading");
+  }
+  const said = resolveLocalizedText(status, t, locale);
   return (
     <div className="wanted-workspace" ref={root}>
-      <h2 data-focus="heading" tabIndex={-1}>
-        {list.game_name}
-      </h2>
+      {slot &&
+        createPortal(
+          <Pill tone="closed">
+            {t("wantedAdmin.ofShown", {
+              defaultValue: "{{shown}} of {{shownLimit}} shown",
+              shown: formatNumber(shown),
+              shownLimit: formatNumber(list.shown_limit),
+            })}
+          </Pill>,
+          slot,
+        )}
       {!list.accepting_sales && (
-        <p className="wanted-closed" role="note">
+        <Note tone="warning">
           {t("wantedAdmin.notShownOnTheSiteThisGame", {
             defaultValue:
               "Not shown on the site: this game isn't accepting account sales.",
           })}
-        </p>
+        </Note>
       )}
-      <p className="wanted-summary">
-        <span>
-          {t("wantedAdmin.ofShown", {
-            defaultValue: "{{shown}} of {{shownLimit}} shown",
-            shown: shown,
-            shownLimit: list.shown_limit,
-          })}
-        </span>
-        <Anchor
-          href={`/games/${encodeURIComponent(list.game_slug)}/accounts#wanted-accounts`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {t("wantedAdmin.viewOnSite", { defaultValue: "View on site \u2197" })}
-          <span className="sr-only">
-            {" "}
-            {t("wantedAdmin.opensInANewTab", {
-              defaultValue: "(opens in a new tab)",
-            })}
-          </span>
-        </Anchor>
-      </p>
-      <p className="wanted-live" role="status" aria-live="polite">
-        {resolveLocalizedText(status, t, locale)}
-      </p>
       {stale && (
-        <div className="wanted-stale" role="alert">
-          <p>
-            {t("wantedAdmin.thisListChangedInAnotherSession", {
-              defaultValue: "This list changed in another session.",
+        <Note
+          tone="warning"
+          urgent
+          action={
+            <Button
+              variant="secondary"
+              data-size="sm"
+              data-focus="reload"
+              busy={reloading && resource.loading}
+              onClick={() => {
+                setStatus("");
+                setReloading(true);
+                resource.reload();
+              }}
+            >
+              {t("wantedAdmin.reloadList", { defaultValue: "Reload list" })}
+            </Button>
+          }
+        >
+          {t("wantedAdmin.thisListChangedInAnotherSession", {
+            defaultValue: "This list changed in another session.",
+          })}
+        </Note>
+      )}
+      <section className="ui-card" aria-labelledby="wanted-list">
+        <div className="staff-card-head">
+          <h2
+            id="wanted-list"
+            className="staff-h3"
+            data-focus="heading"
+            tabIndex={-1}
+          >
+            {listTitle(t)}
+          </h2>
+          <div className="staff-card-tools wanted-add" data-edit-entry>
+            <Button
+              data-size="sm"
+              data-focus="add"
+              disabled={full || !!editing || locked}
+              onClick={() => {
+                setStatus("");
+                setEditing("new");
+              }}
+            >
+              <Icon name="plus" size="sm" />
+              {t("wantedAdmin.addWantedAccount", {
+                defaultValue: "Add wanted account",
+              })}
+            </Button>
+          </div>
+        </div>
+        {full && (
+          <Note tone="info">
+            {t("wantedAdmin.upTo20PerGameDeleteOne", {
+              defaultValue: "Up to 20 per game. Delete one to add another.",
+            })}
+          </Note>
+        )}
+        <p className="wanted-live" role="status" aria-live="polite">
+          {said && (
+            <>
+              <Icon name="check" size="sm" />
+              <span>{said}</span>
+            </>
+          )}
+        </p>
+        {!!error && !confirming && (
+          <div data-focus="error" tabIndex={-1} className="wanted-error">
+            <Note tone="danger">{errorMessage(error, t, locale)}</Note>
+          </div>
+        )}
+        {editing === "new" && (
+          <div className="wanted-panel wanted-new" data-edit-entry>
+            <WantedForm
+              legend={t("wantedAdmin.addWantedAccount", {
+                defaultValue: "Add wanted account",
+              })}
+              initial={{ title: "", description: "", visible: shown < 6 }}
+              shownFull={shown >= list.shown_limit}
+              save={create}
+              cancel={() => {
+                setEditing(null);
+                setFocus("add");
+              }}
+            />
+          </div>
+        )}
+        {!list.items.length && editing !== "new" && (
+          <p className="staff-panel-line">
+            {t("wantedAdmin.noWantedAccountsForYet", {
+              defaultValue: "No wanted accounts for {{gameName}} yet.",
+              gameName: list.game_name,
             })}
           </p>
-          <button
-            type="button"
-            className="button compact"
-            data-focus="reload"
-            onClick={() => {
-              setStatus("");
-              setReloading(true);
-              resource.reload();
-            }}
-          >
-            {t("wantedAdmin.reloadList", { defaultValue: "Reload list" })}
-          </button>
-        </div>
-      )}
-      {!!error && (
-        <div data-focus="error" tabIndex={-1} className="wanted-error">
-          <ErrorNotice error={error} />
-        </div>
-      )}
-      {editing === "new" ? (
-        <div className="wanted-new" data-edit-entry>
-          <WantedForm
-            legend={t("wantedAdmin.addWantedAccount", {
-              defaultValue: "Add wanted account",
+        )}
+        {list.items.length > 0 && (
+          <ol
+            className="wanted-admin-list"
+            aria-label={t("wantedAdmin.wantedAccountsInOrder", {
+              defaultValue: "Wanted accounts in order",
             })}
-            initial={{ title: "", description: "", visible: shown < 6 }}
-            shownFull={shown >= list.shown_limit}
-            save={create}
-            cancel={() => {
-              setEditing(null);
-              setFocus("add");
-            }}
-          />
-        </div>
-      ) : (
-        <div className="wanted-add" data-edit-entry>
-          <button
-            type="button"
-            className="button compact"
-            data-focus="add"
-            disabled={full || !!editing || locked}
-            onClick={() => {
-              setStatus("");
-              setConfirming(null);
-              setEditing("new");
-            }}
           >
-            {t("wantedAdmin.addWantedAccount", {
-              defaultValue: "Add wanted account",
-            })}
-          </button>
-          {full && (
-            <p>
-              {t("wantedAdmin.upTo20PerGameDeleteOne", {
-                defaultValue: "Up to 20 per game. Delete one to add another.",
-              })}
-            </p>
-          )}
-        </div>
-      )}
-      {!list.items.length && editing !== "new" && (
-        <p>
-          {t("wantedAdmin.noWantedAccountsForYet", {
-            defaultValue: "No wanted accounts for {{gameName}} yet.",
-            gameName: list.game_name,
-          })}
-        </p>
-      )}
-      {list.items.length > 0 && (
-        <ol
-          className="wanted-admin-list"
-          aria-label={t("wantedAdmin.wantedAccountsInOrder", {
-            defaultValue: "Wanted accounts in order",
-          })}
-        >
-          {list.items.map((entry, index) => {
-            const last = index === list.items.length - 1;
-            // Below 768 the list is for reading (DESIGN §7.4).
-            const working = busy !== null || locked;
-            const moveTo = async (direction: "up" | "down") => {
-              const moved = await post(
-                `/admin/wanted-accounts/${entry.id}/move`,
-                { version: entry.version, direction },
-                listSchema,
-              );
-              setList(moved);
-              const position = moved.items.findIndex(
-                (item) => item.id === entry.id,
-              );
-              const atEdge =
-                (direction === "up" && position === 0) ||
-                (direction === "down" && position === moved.items.length - 1);
-              setFocus(
-                `${atEdge ? (direction === "up" ? "down" : "up") : direction}:${entry.id}`,
-              );
-              setStatus(
-                localizedText("resale:wantedAdmin.movedToPositionOf", {
-                  defaultValue: "Moved to position {{value}} of {{value1}}.",
-                  value: position + 1,
-                  value1: moved.items.length,
-                }),
-              );
-            };
-            if (editing === entry.id)
-              return (
-                <li key={entry.id} className="wanted-row is-editing">
-                  <WantedForm
-                    legend={t("wantedAdmin.editWantedAccount", {
-                      defaultValue: "Edit wanted account",
-                    })}
-                    initial={{
-                      title: entry.title,
-                      description: entry.description,
-                      visible: entry.visible,
-                    }}
-                    shownFull={shown >= list.shown_limit}
-                    save={(draft) => update(entry, draft)}
-                    cancel={() => {
-                      setEditing(null);
-                      setFocus(`title:${entry.id}`);
-                    }}
-                  />
-                </li>
-              );
-            return (
-              <li
-                key={entry.id}
-                className="wanted-row"
-                data-state={entry.visible ? "shown" : "hidden"}
-              >
-                <div className="wanted-row-text">
-                  <p className="wanted-row-heading">
-                    <strong data-focus={`title:${entry.id}`} tabIndex={-1}>
-                      {entry.title}
-                    </strong>
-                    <span
-                      className="wanted-chip"
-                      data-state={entry.visible ? "shown" : "hidden"}
-                    >
-                      {entry.visible
-                        ? t("wantedAdmin.shown", { defaultValue: "Shown" })
-                        : t("wantedAdmin.hidden", { defaultValue: "Hidden" })}
-                    </span>
-                  </p>
-                  {entry.description && (
-                    <p className="wanted-row-description">
-                      {entry.description}
-                    </p>
-                  )}
-                  {updated(entry.updated_at, timeZone, locale) && (
-                    <p className="wanted-row-date">
-                      {t("wantedAdmin.updated", {
-                        defaultValue: "Updated {{value}}",
-                        value: updated(entry.updated_at, timeZone, locale),
+            {list.items.map((entry, index) => {
+              const last = index === list.items.length - 1;
+              const moveTo = async (direction: "up" | "down") => {
+                const moved = await post(
+                  `/admin/wanted-accounts/${entry.id}/move`,
+                  { version: entry.version, direction },
+                  listSchema,
+                );
+                setList(moved);
+                const position = moved.items.findIndex(
+                  (item) => item.id === entry.id,
+                );
+                const atEdge =
+                  (direction === "up" && position === 0) ||
+                  (direction === "down" && position === moved.items.length - 1);
+                setFocus(
+                  `${atEdge ? (direction === "up" ? "down" : "up") : direction}:${entry.id}`,
+                );
+                setStatus(
+                  localizedText("resale:wantedAdmin.movedToPositionOf", {
+                    defaultValue: "Moved to position {{value}} of {{value1}}.",
+                    value: position + 1,
+                    value1: moved.items.length,
+                  }),
+                );
+              };
+              if (editing === entry.id)
+                return (
+                  <li key={entry.id} className="wanted-panel is-editing">
+                    <WantedForm
+                      legend={t("wantedAdmin.editWantedAccount", {
+                        defaultValue: "Edit wanted account",
                       })}
-                    </p>
-                  )}
-                </div>
-                {confirming === entry.id ? (
-                  <div
-                    className="wanted-confirm"
-                    data-edit-entry
-                    role="group"
-                    aria-label={t("wantedAdmin.confirmDelete", {
-                      defaultValue: "Confirm delete",
-                    })}
-                  >
-                    <p>
-                      {t("wantedAdmin.deleteThisCanAposTBeUndone", {
-                        defaultValue:
-                          "Delete “{{title}}”? This can’t be undone.",
+                      initial={{
                         title: entry.title,
-                      })}
+                        description: entry.description,
+                        visible: entry.visible,
+                      }}
+                      shownFull={shown >= list.shown_limit}
+                      save={(draft) => update(entry, draft)}
+                      cancel={() => {
+                        setEditing(null);
+                        setFocus(`title:${entry.id}`);
+                      }}
+                    />
+                  </li>
+                );
+              return (
+                <li
+                  key={entry.id}
+                  className="wanted-panel wanted-row"
+                  data-state={entry.visible ? "shown" : "hidden"}
+                >
+                  <div className="wanted-row-text">
+                    <strong data-focus={`title:${entry.id}`} tabIndex={-1}>
+                      <bdi>{entry.title}</bdi>
+                    </strong>
+                    {entry.description && (
+                      <p className="wanted-row-description staff-small staff-muted">
+                        <bdi>{entry.description}</bdi>
+                      </p>
+                    )}
+                    <p className="wanted-row-meta staff-small staff-subtle">
+                      <Pill tone={entry.visible ? "done" : "closed"}>
+                        {entry.visible
+                          ? t("wantedAdmin.shown", { defaultValue: "Shown" })
+                          : t("wantedAdmin.hidden", { defaultValue: "Hidden" })}
+                      </Pill>
+                      {updated(entry.updated_at, timeZone, locale) && (
+                        <span>
+                          {t("wantedAdmin.updated", {
+                            defaultValue: "Updated {{value}}",
+                            value: updated(entry.updated_at, timeZone, locale),
+                          })}
+                        </span>
+                      )}
                     </p>
-                    <div className="form-actions">
-                      <button
-                        type="button"
-                        className="button compact"
-                        data-variant="destructive"
-                        disabled={working}
-                        onClick={() => {
-                          void run(`delete:${entry.id}`, async () => {
-                            await post(
-                              `/admin/wanted-accounts/${entry.id}/delete`,
-                              { version: entry.version },
-                              deletedSchema,
-                            );
-                            const next =
-                              list.items[index + 1] ?? list.items[index - 1];
-                            setList((old) =>
-                              old
-                                ? {
-                                    ...old,
-                                    items: old.items.filter(
-                                      (item) => item.id !== entry.id,
-                                    ),
-                                  }
-                                : old,
-                            );
-                            setConfirming(null);
-                            setStatus(
-                              localizedText("resale:wantedAdmin.deleted", {
-                                defaultValue: "Deleted.",
-                              }),
-                            );
-                            setFocus(next ? `title:${next.id}` : "heading");
-                          });
-                        }}
-                      >
-                        {t("wantedAdmin.delete", { defaultValue: "Delete" })}
-                      </button>
-                      <button
-                        type="button"
-                        className="button compact secondary"
-                        data-focus={`keep:${entry.id}`}
-                        onClick={() => {
-                          setConfirming(null);
-                          setFocus(`delete:${entry.id}`);
-                        }}
-                      >
-                        {t("wantedAdmin.keep", { defaultValue: "Keep" })}
-                      </button>
-                    </div>
                   </div>
-                ) : (
                   <div className="wanted-row-actions" data-edit-entry>
-                    <button
-                      type="button"
-                      className="button compact secondary"
+                    {/* Every action sends once: a held Enter is ignored and the
+                      pressed button stays focused while it works. */}
+                    <Button
+                      variant="text"
+                      data-size="sm"
                       data-focus={`up:${entry.id}`}
                       aria-label={t("wantedAdmin.moveUp2", {
                         defaultValue: "Move up: {{title}}",
                         title: entry.title,
                       })}
-                      disabled={index === 0 || working || !!editing}
+                      busy={busy === `up:${entry.id}`}
+                      disabled={index === 0 || blocked(`up:${entry.id}`)}
                       onClick={() => {
                         void run(`up:${entry.id}`, () => moveTo("up"));
                       }}
                     >
                       {t("wantedAdmin.moveUp", { defaultValue: "Move up" })}
-                    </button>
-                    <button
-                      type="button"
-                      className="button compact secondary"
+                    </Button>
+                    <Button
+                      variant="text"
+                      data-size="sm"
                       data-focus={`down:${entry.id}`}
                       aria-label={t("wantedAdmin.moveDown2", {
                         defaultValue: "Move down: {{title}}",
                         title: entry.title,
                       })}
-                      disabled={last || working || !!editing}
+                      busy={busy === `down:${entry.id}`}
+                      disabled={last || blocked(`down:${entry.id}`)}
                       onClick={() => {
                         void run(`down:${entry.id}`, () => moveTo("down"));
                       }}
                     >
                       {t("wantedAdmin.moveDown", { defaultValue: "Move down" })}
-                    </button>
-                    <button
-                      type="button"
-                      className="button compact secondary"
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      data-size="sm"
                       aria-label={t("wantedAdmin.editAccount", {
                         defaultValue: "Edit: {{title}}",
                         title: entry.title,
                       })}
-                      disabled={working || !!editing}
+                      disabled={blocked("")}
                       onClick={() => {
                         setStatus("");
-                        setConfirming(null);
                         setEditing(entry.id);
                       }}
                     >
                       {t("wantedAdmin.edit", { defaultValue: "Edit" })}
-                    </button>
-                    <button
-                      type="button"
-                      className="button compact secondary wanted-visibility"
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      data-size="sm"
                       data-focus={`visible:${entry.id}`}
-                      aria-label={`${entry.visible ? t("wantedAdmin.hide", { defaultValue: "Hide" }) : t("wantedAdmin.show", { defaultValue: "Show" })}: ${entry.title}`}
+                      aria-label={
+                        entry.visible
+                          ? t("wantedAdmin.hideAccount", {
+                              defaultValue: "Hide: {{title}}",
+                              title: entry.title,
+                            })
+                          : t("wantedAdmin.showAccount", {
+                              defaultValue: "Show: {{title}}",
+                              title: entry.title,
+                            })
+                      }
+                      busy={busy === `visible:${entry.id}`}
                       disabled={
-                        working ||
-                        !!editing ||
+                        blocked(`visible:${entry.id}`) ||
                         (!entry.visible && shown >= list.shown_limit)
                       }
                       onClick={() => {
@@ -811,30 +936,80 @@ function Workspace({ gameID }: { gameID: string }) {
                       {entry.visible
                         ? t("wantedAdmin.hide", { defaultValue: "Hide" })
                         : t("wantedAdmin.show", { defaultValue: "Show" })}
-                    </button>
-                    <button
-                      type="button"
-                      className="button compact secondary"
-                      data-focus={`delete:${entry.id}`}
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      data-size="sm"
                       aria-label={t("wantedAdmin.deleteAccount", {
                         defaultValue: "Delete: {{title}}",
                         title: entry.title,
                       })}
-                      disabled={working || !!editing}
+                      disabled={blocked("")}
                       onClick={() => {
                         setStatus("");
+                        setError(null);
                         setConfirming(entry.id);
-                        setFocus(`keep:${entry.id}`);
                       }}
                     >
                       {t("wantedAdmin.delete", { defaultValue: "Delete" })}
-                    </button>
+                    </Button>
                   </div>
-                )}
-              </li>
-            );
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </section>
+      {deleting && (
+        <Dialog
+          role="alertdialog"
+          aria-describedby={about}
+          size="md"
+          className="staff-dialog"
+          title={t("wantedAdmin.confirmDelete", {
+            defaultValue: "Confirm delete",
           })}
-        </ol>
+          closeLabel={t("ui:detailDialog.close", { defaultValue: "Close" })}
+          closeDisabled={busy !== null}
+          initialFocus={keep}
+          returnFocus
+          onCancel={() => {
+            if (!busy) setConfirming(null);
+          }}
+        >
+          <p className="staff-muted" id={about}>
+            {t("wantedAdmin.deleteThisCanAposTBeUndone", {
+              defaultValue: "Delete “{{title}}”? This can’t be undone.",
+              title: deleting.title,
+            })}
+          </p>
+          {!!error && (
+            <Note tone="danger">{errorMessage(error, t, locale)}</Note>
+          )}
+          <div className="staff-dialog-foot">
+            <button
+              ref={keep}
+              type="button"
+              className="btn"
+              data-variant="quiet"
+              disabled={busy !== null}
+              onClick={() => {
+                setConfirming(null);
+              }}
+            >
+              {t("wantedAdmin.keep", { defaultValue: "Keep" })}
+            </button>
+            <Button
+              variant="destructive"
+              busy={busy !== null}
+              onClick={() => {
+                void run(`delete:${deleting.id}`, () => remove(deleting));
+              }}
+            >
+              {t("wantedAdmin.delete", { defaultValue: "Delete" })}
+            </Button>
+          </div>
+        </Dialog>
       )}
     </div>
   );

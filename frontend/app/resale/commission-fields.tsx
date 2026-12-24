@@ -1,17 +1,9 @@
-import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
-import { isAmount } from "../ui/money";
 import { useState } from "react";
-import { LocalTime } from "../ui/local-time";
 import "../ui/price.css";
 import type { PublicListing } from "./model";
 import { Text } from "../catalog/controls";
-import {
-  buyerCommission,
-  sellerCommission,
-  type BuyerCommission,
-  type SellerCommission,
-} from "./commissions";
+import { buyerCommission, type BuyerCommission } from "./commissions";
 import { maximumDisplay, maximumMinor } from "./market-price";
 import { percentLabel } from "../ui/price";
 
@@ -130,107 +122,6 @@ export function BuyerBreakdown({
   );
 }
 
-export function SellerBreakdown({
-  price,
-  asset,
-  showNet = true,
-}: {
-  price: SellerCommission;
-  asset: string;
-  /** The offer heading already shows the net wallet proceeds. */
-  showNet?: boolean;
-}) {
-  const { t, i18n, formatMoney, formatDecimal, locale } = useI18n("resale");
-  return (
-    <section
-      aria-label={t("commissionFields.sellerPriceBreakdown", {
-        defaultValue: "Seller price breakdown",
-      })}
-    >
-      <dl className="account-price-breakdown">
-        <div>
-          <dt>
-            {t("commissionFields.accountBasePrice", {
-              defaultValue: "Account base price",
-            })}
-          </dt>
-          <dd>{formatMoney(price.base_minor)}</dd>
-        </div>
-        <div>
-          <dt>
-            {t("commissionFields.sellerCommission10", {
-              defaultValue: "Seller commission (10%)",
-            })}
-          </dt>
-          <dd>
-            {locale === "en"
-              ? "− " + formatMoney(price.fee_minor)
-              : formatMoney("-" + price.fee_minor)}
-          </dd>
-        </div>
-        {showNet && (
-          <div>
-            <dt>
-              {t("commissionFields.yourNetProceeds", {
-                defaultValue: "Your net proceeds",
-              })}
-            </dt>
-            <dd>{formatMoney(price.net_minor)}</dd>
-          </div>
-        )}
-        {asset !== "usd" && (
-          <div>
-            <dt>
-              {t("commissionFields.exactCryptoYouReceive", {
-                defaultValue: "Exact crypto you receive",
-              })}
-            </dt>
-            {/* AB2 (D1): text that is not a number is not money. */}
-            <dd data-unpriced={isAmount(price.net_amount) ? undefined : ""}>
-              <strong>
-                {formatDecimal(price.net_amount)} {asset.toUpperCase()}
-              </strong>
-            </dd>
-          </div>
-        )}
-      </dl>
-      {asset === "usd" ? (
-        showNet && (
-          <p>
-            {t("commissionFields.theseProceedsAreCreditedToYourPLAYORA", {
-              defaultValue:
-                "These proceeds are credited to your PLAYORA wallet once eligible and approved.",
-            })}
-          </p>
-        )
-      ) : (
-        <>
-          <p>
-            <Trans
-              i18n={i18n}
-              t={t}
-              i18nKey="commissionFields.conversionPerUSDSourceQuoted"
-              defaults="Conversion: {{rate}} {{value}} per USD. Source: {{rateSource}}. Quoted <time/>."
-              values={{
-                rate: formatDecimal(price.rate),
-                value: asset.toUpperCase(),
-                rateSource: price.rate_source,
-              }}
-              components={{ time: <LocalTime value={price.quoted_at} /> }}
-            />
-          </p>
-          <p>
-            {t("commissionFields.cryptoIsRoundedUpwardToSixDecimal", {
-              defaultValue:
-                "Crypto is rounded upward to six decimal places. PLAYORA pays outgoing fees; your accepted net stays fixed.",
-            })}
-          </p>
-        </>
-      )}
-    </section>
-  );
-}
-
 export function BuyerPriceInput({
   price,
   change,
@@ -244,7 +135,7 @@ export function BuyerPriceInput({
   const { t } = useI18n("resale");
   const [base, setBase] = useState(maximumDisplay(price?.base_minor ?? ""));
   return (
-    <>
+    <div className="listing-pair">
       <Text
         name="product.commission.base_minor"
         label={t("commissionFields.accountBasePriceUSD", {
@@ -253,13 +144,12 @@ export function BuyerPriceInput({
         value={base}
         help={
           consignment
-            ? t("commissionFields.enterDollarsForExample10000TheBuyer", {
+            ? t("commissionFields.buyerPaysMoreAgreed", {
                 defaultValue:
-                  "Enter dollars, for example 100.00. The buyer pays 5% more. A consignment base must match the accepted seller agreement.",
+                  "The buyer pays 5% more. The base must match the accepted seller agreement.",
               })
-            : t("commissionFields.enterDollarsForExample10000TheBuyer2", {
-                defaultValue:
-                  "Enter dollars, for example 100.00. The buyer pays 5% more.",
+            : t("commissionFields.buyerPaysMore", {
+                defaultValue: "The buyer pays 5% more.",
               })
         }
         change={(value) => {
@@ -276,69 +166,10 @@ export function BuyerPriceInput({
         }}
       />
       {price && buyerCommission(price.base_minor) && (
-        <BuyerBreakdown price={price} />
+        <div className="listing-price">
+          <BuyerBreakdown price={price} />
+        </div>
       )}
-    </>
-  );
-}
-
-export function SellerPriceInput({
-  price,
-  asset,
-  change,
-}: {
-  price: SellerCommission | undefined;
-  asset: string;
-  change: (price: SellerCommission) => void;
-}) {
-  const { t } = useI18n("resale");
-  const [base, setBase] = useState(maximumDisplay(price?.base_minor ?? ""));
-  function updateBase(value: string) {
-    setBase(value);
-    const minor = maximumMinor(value) ?? "";
-    const quoted = new Date().toISOString();
-    change(
-      sellerCommission(
-        minor,
-        "1",
-        t("commissionFields.pLAYORAUSDWallet", {
-          defaultValue: "PLAYORA USD wallet",
-        }),
-        quoted,
-      ) ?? {
-        version: "account_commission_v1",
-        base_minor: minor,
-        rate: "1",
-        rate_source: t("commissionFields.pLAYORAUSDWallet", {
-          defaultValue: "PLAYORA USD wallet",
-        }),
-        quoted_at: quoted,
-        fee_minor: "",
-        net_minor: "",
-        net_amount: "",
-      },
-    );
-  }
-  return (
-    <fieldset className="account-commission-editor">
-      <legend>
-        {t("commissionFields.sellerWalletProceeds", {
-          defaultValue: "Seller wallet proceeds",
-        })}
-      </legend>
-      <Text
-        name="terms.commission.base_minor"
-        label={t("commissionFields.agreedAccountBasePriceUSD", {
-          defaultValue: "Agreed account base price (USD)",
-        })}
-        value={base}
-        help={t("commissionFields.theSellerReceivesTheBasePriceLess", {
-          defaultValue:
-            "The seller receives the base price less the 10% seller commission.",
-        })}
-        change={updateBase}
-      />
-      {price?.net_amount && <SellerBreakdown price={price} asset={asset} />}
-    </fieldset>
+    </div>
   );
 }

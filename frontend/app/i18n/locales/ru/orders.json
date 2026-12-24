@@ -644,7 +644,6 @@
     "review": "Проверка",
     "choose": "Выбор",
     "pay": "Оплата",
-    "goBack": "{{label}} (назад)",
     "checkoutSteps": "Этапы оформления",
     "configureYourBoost": "Настройте буст"
   },

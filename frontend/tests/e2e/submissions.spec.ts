@@ -25,6 +25,13 @@ async function api(page: Page, path: string, body: unknown) {
   return response.json() as Promise<unknown>;
 }
 async function accessible(page: Page) {
+  // A window fades in: axe must read the settled frame (as news.spec.ts).
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => {
+      const end = Number(a.effect?.getComputedTiming().endTime ?? 0);
+      return a.playState !== "running" || !(end <= 1000);
+    }),
+  );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(
     await page.evaluate(
@@ -38,9 +45,6 @@ async function action(page: Page, label: string, path: string) {
   );
   await page.getByRole("button", { name: label, exact: true }).click();
   expect((await response).status()).toBe(200);
-  await expect(
-    page.getByText("Refreshing submission…", { exact: true }),
-  ).toHaveCount(0);
 }
 test("seller drafts, clarification and review stay private and create no commercial agreement", async ({
   page,
@@ -98,15 +102,13 @@ test("seller drafts, clarification and review stay private and create no commerc
       .getByRole("link", { name: "Sell an account", exact: true })
       .click();
     await seller
-      .getByRole("button", { name: `Intake ${info.project.name}`, exact: true })
+      .getByRole("button", { name: new RegExp(`^Intake ${info.project.name}`) })
       .click();
-    // MEDIA202 UX §2: the stepped sell form is a page at /sell/new (a named
-    // region, as selling-flow.spec); "Edit and resubmit" opens the same form
-    // as a modal dialog.
-    const formName = `Sell your Intake ${info.project.name} account`;
-    const dialog = seller
-      .getByRole("region", { name: formName })
-      .or(seller.getByRole("dialog", { name: formName }));
+    // The stepped sell form is a page (a named region), also for "Edit and
+    // resubmit".
+    const dialog = seller.getByRole("region", {
+      name: `Sell your Intake ${info.project.name} account`,
+    });
     const draftPosts: string[] = [];
     seller.on("request", (request) => {
       if (
@@ -115,7 +117,7 @@ test("seller drafts, clarification and review stay private and create no commerc
       )
         draftPosts.push(request.url());
     });
-    await dialog.getByLabel("Account title").fill(privateTitle);
+    await dialog.getByLabel(/^Title for your listing/).fill(privateTitle);
     await accessible(seller);
     await dialog
       .getByRole("button", { name: "Save and add photos", exact: true })
@@ -160,25 +162,23 @@ test("seller drafts, clarification and review stay private and create no commerc
     });
     // Both required uploads must be ready before this persisted submission.
     await reviewButton.click();
-    const profileInput = dialog.getByLabel("Profile: Add picture");
+    const profileInput = dialog.getByLabel("Profile screenshot: Choose file");
     await expect(profileInput).toBeFocused();
     await profileInput.setInputFiles("tests/fixtures/proof.png");
     await expect(
       dialog
-        .getByRole("article", { name: "Profile", exact: true })
+        .getByRole("article", { name: "Profile screenshot", exact: true })
         .getByText("Ready ✓", { exact: true }),
     ).toBeVisible({ timeout: 60000 });
     await reviewButton.click();
-    const skinsVideo = dialog.getByLabel(
-      "Video of Elite and higher skins: Add video",
-    );
+    const skinsVideo = dialog.getByLabel("Skins video: Choose file");
     await expect(skinsVideo).toBeFocused();
     expect(submitRequests).toHaveLength(0);
     await skinsVideo.setInputFiles("tests/fixtures/media/sample-h264.mp4");
     await expect(
       dialog
         .getByRole("article", {
-          name: "Video of Elite and higher skins",
+          name: "Skins video",
           exact: true,
         })
         .getByText("Ready ✓", { exact: true }),
@@ -190,25 +190,23 @@ test("seller drafts, clarification and review stay private and create no commerc
     });
     await submit.click();
     const authority = dialog.getByLabel(
-      "I control this account and have authority to submit it for review",
+      "I own this account and can transfer it.",
     );
     await expect(authority).toBeFocused();
     await expect(authority).toHaveAccessibleDescription(
-      "Confirm you control this account.",
+      "Tick this box to continue.",
     );
     await expect(authority).toHaveAttribute("aria-invalid", "true");
     expect(submitRequests).toHaveLength(0);
     await authority.check();
     await action(seller, "Submit for review", `/submissions/${id}/submit`);
-    await expect(seller).toHaveURL(
-      new RegExp(`/sell/${id}\\?section=overview$`),
-    );
+    await expect(seller).toHaveURL((url) => url.pathname === `/sell/${id}`);
     await expect(
-      seller.getByText("Submitted for review.", { exact: true }),
+      seller.locator(".sale-done", { hasText: "Submitted for review." }),
     ).toBeFocused();
-    await expect(seller.locator(".record-status .status")).toHaveText(
-      "Awaiting review",
-    );
+    await expect(
+      seller.getByRole("heading", { name: "Your account is in review" }),
+    ).toBeVisible();
     await accessible(seller);
     await page.goto("/admin/submissions");
     if ((page.viewportSize()?.width ?? 1280) < 768) {
@@ -245,34 +243,34 @@ test("seller drafts, clarification and review stay private and create no commerc
     ).toBeVisible();
     await expect(
       page
-        .getByRole("article", { name: "Profile", exact: true })
+        .getByRole("article", { name: "Profile screenshot", exact: true })
         .first()
-        .getByRole("button", { name: "Download Profile", exact: true }),
+        .getByRole("button", {
+          name: "Download Profile screenshot",
+          exact: true,
+        }),
     ).toBeVisible();
     await accessible(page);
+    // The page reads the sale again by itself when the seller comes back.
+    await seller.evaluate(() => window.dispatchEvent(new Event("focus")));
     await seller
-      .getByRole("button", { name: "Refresh account sale", exact: true })
-      .click();
-    await seller
-      .getByRole("button", { name: "Edit and resubmit", exact: true })
+      .getByRole("link", { name: "Edit and resubmit", exact: true })
       .click();
     await expect(
       dialog.getByRole("region", { name: "Requested changes" }),
     ).toContainText("Please explain account restrictions.");
     await dialog
-      .getByLabel("Notes (optional)")
+      .getByLabel("Seller notes (optional)")
       .fill("Synthetic account has no restrictions.");
     await dialog
       .getByRole("button", { name: "Save and add photos", exact: true })
       .click();
     await reviewButton.click();
     await action(seller, "Resubmit for review", `/submissions/${id}/submit`);
-    await expect(seller).toHaveURL(
-      new RegExp(`/sell/${id}\\?section=overview$`),
-    );
-    await expect(seller.locator(".record-status .status")).toHaveText(
-      "Awaiting review",
-    );
+    await expect(seller).toHaveURL((url) => url.pathname === `/sell/${id}`);
+    await expect(
+      seller.getByRole("heading", { name: "Your account is in review" }),
+    ).toBeVisible();
     await page
       .getByRole("button", { name: "Refresh submission", exact: true })
       .click();
@@ -287,12 +285,10 @@ test("seller drafts, clarification and review stay private and create no commerc
     await expect(
       page.getByRole("button", { name: "Approve review pending terms" }),
     ).toHaveCount(0);
-    await seller
-      .getByRole("button", { name: "Refresh account sale", exact: true })
-      .click();
-    await expect(seller.locator(".record-status .status")).toHaveText(
-      "Review approved · agreement pending",
-    );
+    await seller.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(
+      seller.getByRole("heading", { name: "Your account review is approved" }),
+    ).toBeVisible();
     const accepted = submissionSchema.parse(
       await (await seller.request.get(`/api/v1/submissions/${id}`)).json(),
     );
@@ -302,36 +298,44 @@ test("seller drafts, clarification and review stay private and create no commerc
       path: `test-results/intake-${info.project.name}.png`,
       fullPage: true,
     });
-    const messages = seller
-      .getByRole("navigation", { name: "Account sale sections" })
-      .getByRole("link", { name: "Messages", exact: true });
+    const messages = seller.getByRole("link", { name: "Message the team" });
     await expect(messages).toHaveAttribute(
       "href",
-      `/sell/${id}?section=messages`,
+      `/support/${accepted.conversation_id}`,
     );
     await messages.click();
-    const title = seller.locator(".chat-title");
     await expect(
-      title.getByRole("heading", { name: "Account submission review" }),
+      seller.getByRole("heading", {
+        name: "Account submission review",
+        level: 1,
+      }),
     ).toBeVisible();
-    await expect(title).not.toContainText("Needs staff reply");
+    const conversation = seller.getByRole("region", {
+      name: "Account submission review",
+    });
+    await expect(conversation).toBeVisible();
+    await expect(conversation).not.toContainText("Needs staff reply");
     await accessible(seller);
     await seller.goto(`/sell/${id}`);
-    await seller.getByText("Submission options", { exact: true }).click();
     await seller
-      .getByRole("button", { name: "Withdraw account submission", exact: true })
+      .getByRole("button", { name: "Withdraw submission", exact: true })
       .click();
-    await expect(
-      seller.getByRole("button", { name: "Confirm account withdrawal" }),
-    ).toBeVisible();
-    await action(
-      seller,
-      "Confirm account withdrawal",
-      `/submissions/${id}/withdraw`,
+    const withdrawn = seller.waitForResponse(
+      (r) =>
+        r.request().method() === "POST" &&
+        r.url().endsWith(`/submissions/${id}/withdraw`),
     );
+    await seller
+      .getByRole("alertdialog", { name: "Withdraw this submission?" })
+      .getByRole("button", { name: "Withdraw submission", exact: true })
+      .click();
+    expect((await withdrawn).status()).toBe(200);
     await expect(
-      seller.getByRole("button", { name: "Withdraw account submission" }),
+      seller.getByRole("button", { name: "Withdraw submission" }),
     ).toHaveCount(0);
+    await expect(
+      seller.locator('.sale-card[data-raised="true"]'),
+    ).toBeFocused();
     const strangerContext = await browser.newContext({
       baseURL: "http://127.0.0.1:4173",
     });

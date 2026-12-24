@@ -354,20 +354,26 @@ func init() {
 	accountsubmissionDescOwnershipDeclared := accountsubmissionFields[11].Descriptor()
 	// accountsubmission.DefaultOwnershipDeclared holds the default value on creation for the ownership_declared field.
 	accountsubmission.DefaultOwnershipDeclared = accountsubmissionDescOwnershipDeclared.Default.(bool)
+	// accountsubmissionDescOwnershipStatement is the schema descriptor for ownership_statement field.
+	accountsubmissionDescOwnershipStatement := accountsubmissionFields[12].Descriptor()
+	// accountsubmission.DefaultOwnershipStatement holds the default value on creation for the ownership_statement field.
+	accountsubmission.DefaultOwnershipStatement = accountsubmissionDescOwnershipStatement.Default.(string)
+	// accountsubmission.OwnershipStatementValidator is a validator for the "ownership_statement" field. It is called by the builders before save.
+	accountsubmission.OwnershipStatementValidator = accountsubmissionDescOwnershipStatement.Validators[0].(func(string) error)
 	// accountsubmissionDescRequestKey is the schema descriptor for request_key field.
-	accountsubmissionDescRequestKey := accountsubmissionFields[13].Descriptor()
+	accountsubmissionDescRequestKey := accountsubmissionFields[14].Descriptor()
 	// accountsubmission.RequestKeyValidator is a validator for the "request_key" field. It is called by the builders before save.
 	accountsubmission.RequestKeyValidator = accountsubmissionDescRequestKey.Validators[0].(func(string) error)
 	// accountsubmissionDescRequestHash is the schema descriptor for request_hash field.
-	accountsubmissionDescRequestHash := accountsubmissionFields[14].Descriptor()
+	accountsubmissionDescRequestHash := accountsubmissionFields[15].Descriptor()
 	// accountsubmission.RequestHashValidator is a validator for the "request_hash" field. It is called by the builders before save.
 	accountsubmission.RequestHashValidator = accountsubmissionDescRequestHash.Validators[0].(func(string) error)
 	// accountsubmissionDescCreatedAt is the schema descriptor for created_at field.
-	accountsubmissionDescCreatedAt := accountsubmissionFields[15].Descriptor()
+	accountsubmissionDescCreatedAt := accountsubmissionFields[16].Descriptor()
 	// accountsubmission.DefaultCreatedAt holds the default value on creation for the created_at field.
 	accountsubmission.DefaultCreatedAt = accountsubmissionDescCreatedAt.Default.(func() time.Time)
 	// accountsubmissionDescUpdatedAt is the schema descriptor for updated_at field.
-	accountsubmissionDescUpdatedAt := accountsubmissionFields[16].Descriptor()
+	accountsubmissionDescUpdatedAt := accountsubmissionFields[17].Descriptor()
 	// accountsubmission.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	accountsubmission.DefaultUpdatedAt = accountsubmissionDescUpdatedAt.Default.(func() time.Time)
 	// accountsubmissionDescID is the schema descriptor for id field.

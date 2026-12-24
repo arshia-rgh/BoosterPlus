@@ -36,6 +36,8 @@ export function Text({
   autoComplete,
   dir,
   placeholder,
+  min,
+  max,
 }: {
   name?: string | undefined;
   label: string;
@@ -51,6 +53,9 @@ export function Text({
   autoComplete?: string;
   dir?: "ltr" | "rtl" | "auto" | undefined;
   placeholder?: string;
+  /** The range a date field offers. */
+  min?: string;
+  max?: string;
 }) {
   const { t, locale } = useI18n("ui");
   const id = useId();
@@ -102,6 +107,8 @@ export function Text({
           type={type}
           inputMode={inputMode}
           step={step}
+          min={min}
+          max={max}
           value={value}
           onChange={(event) => {
             change(event.target.value);

@@ -14,6 +14,10 @@ export function roleLabel(
       ["owner", t("ui:roles.owner", { defaultValue: "owner" })],
       ["support", t("ui:roles.support", { defaultValue: "support" })],
       ["media", t("ui:roles.media", { defaultValue: "media" })],
+      // Sales name the side that acted, not the account's role.
+      ["seller", t("ui:roles.seller", { defaultValue: "seller" })],
+      ["staff", t("ui:roles.staff", { defaultValue: "staff" })],
+      ["system", t("ui:roles.system", { defaultValue: "system" })],
     ]).get(value) ?? t("ui:unknown", { defaultValue: "Unknown" })
   );
 }

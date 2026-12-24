@@ -15,7 +15,7 @@ const t = createTranslator(
         validation: {
           lowerSkinTotal:
             "Le total ne peut pas être inférieur aux {{count}} skins nommés.",
-          addAThumbnail: "Ajoutez une miniature.",
+          addACardPicture: "Ajoutez une image de carte.",
         },
       },
     },
@@ -36,6 +36,6 @@ it("localizes validation copy while preserving media requirements and field path
     picture_ids: ["11111111-1111-4111-8111-111111111111"],
   } as unknown as Product;
   expect(listingMediaIssues(product, t)).toEqual([
-    { path: "product.thumbnail_id", message: "Ajoutez une miniature." },
+    { path: "product.thumbnail_id", message: "Ajoutez une image de carte." },
   ]);
 });

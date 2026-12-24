@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
 import { emptyConfiguration } from "../catalog/model";
 import type { Submission } from "./model";
-import { ReviewActions } from "./record-parts";
+import { ReviewDecision } from "./admin-record";
 
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
@@ -16,6 +16,7 @@ const value: Submission = {
     version: 2,
     title: "Mythic account",
     game: "Mobile Legends",
+    slug: "mobile-legends",
     state: "submitted",
     created_at: "2026-10-29T00:00:00Z",
     updated_at: "2026-10-29T00:00:00Z",
@@ -32,6 +33,7 @@ const value: Submission = {
   answers: {},
   ownership_notes: "",
   ownership_declared: false,
+  ownership_statement: "authority",
   note: "Add your current rank.",
   conversation_id: "thread",
   media: [],
@@ -40,7 +42,7 @@ const value: Submission = {
 it("offers no review decision on an admin phone, only the notice and a read-only summary (round 11, J2)", () => {
   const { container } = render(
     <MemoryRouter>
-      <ReviewActions value={value} admin reload={vi.fn()} />
+      <ReviewDecision value={value} decided={vi.fn()} />
     </MemoryRouter>,
   );
   // Every decision control and the reason field sit in the region the admin
@@ -55,21 +57,11 @@ it("offers no review decision on an admin phone, only the notice and a read-only
     ).not.toBeNull();
   for (const field of container.querySelectorAll("textarea, input, select"))
     expect(field.closest("[data-edit-entry]")).not.toBeNull();
-  // The phone summary: the notice card, the status and the reason given.
+  // The phone summary: the notice card and the status. The reason given has
+  // its own card on the page (admin-record.test.tsx).
   const summary = container.querySelector("[data-phone-only]");
   expect(summary).not.toBeNull();
   expect(summary).toHaveTextContent("Editing needs a larger screen.");
   expect(summary).toHaveTextContent("Status:");
-  expect(summary).toHaveTextContent("Reason given: Add your current rank.");
   expect(summary?.querySelector("button, textarea, input, select")).toBeNull();
-});
-
-it("keeps the seller's own actions as they are", () => {
-  const { container } = render(
-    <MemoryRouter>
-      <ReviewActions value={value} admin={false} reload={vi.fn()} />
-    </MemoryRouter>,
-  );
-  expect(container.querySelector("[data-phone-only]")).toBeNull();
-  expect(container.querySelector("[data-edit-entry]")).toBeNull();
 });

@@ -12,6 +12,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/accountsubmission"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/conversation"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/submissionevent"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/media"
@@ -83,6 +84,13 @@ type CreateInput struct {
 	Title      string `json:"title"`
 }
 
+// statementTransfer is what submissions created since card #571 declare; earlier
+// ones keep the column default, "authority".
+const (
+	statementAuthority = "authority"
+	statementTransfer  = "transfer"
+)
+
 // Edit contains ordinary private data; pictures and the video are bound to fixed
 // media slots through MediaInput, never through this versioned form.
 type Edit struct {
@@ -91,6 +99,9 @@ type Edit struct {
 	Answers           catalog.Answers `json:"answers"`
 	OwnershipNotes    string          `json:"ownership_notes"`
 	OwnershipDeclared bool            `json:"ownership_declared"`
+	// OwnershipStatement is the sentence the form showed next to the tick. It is
+	// only compared with the record, never stored; a form that predates it sends none.
+	OwnershipStatement string `json:"ownership_statement"`
 }
 
 // MediaInput binds, replaces or (with an empty media ID) clears one fixed seller slot.
@@ -111,9 +122,19 @@ type Summary struct {
 	Version   int       `json:"version"`
 	Title     string    `json:"title"`
 	Game      string    `json:"game"`
+	Slug      string    `json:"slug"`
 	State     string    `json:"state"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
+	// OfferState and ListingState are set only in the seller's own list.
+	OfferState   string `json:"offer_state,omitempty"`
+	ListingState string `json:"listing_state,omitempty"`
+}
+
+// Seller names the customer on the staff record.
+type Seller struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }
 
 // View is private to the seller and authenticated administrators, never assigned boosters.
@@ -123,15 +144,20 @@ type View struct {
 	Answers           catalog.Answers `json:"answers"`
 	OwnershipNotes    string          `json:"ownership_notes"`
 	OwnershipDeclared bool            `json:"ownership_declared"`
-	Note              string          `json:"note"`
-	ConversationID    string          `json:"conversation_id"`
+	// OwnershipStatement names the sentence this seller ticks: "authority" or "transfer".
+	OwnershipStatement string `json:"ownership_statement"`
+	Note               string `json:"note"`
+	ConversationID     string `json:"conversation_id"`
 	// Media lists bound slot files: the seller sees current files, administrators
 	// see every bound file once the submission has left draft.
 	Media []media.SlotMedia `json:"media"`
+	// Seller and SubmittedAt, the latest time they sent it, are present for administrators only.
+	Seller      *Seller    `json:"seller,omitempty"`
+	SubmittedAt *time.Time `json:"submitted_at,omitempty"`
 }
 
 func summary(row *ent.AccountSubmission) Summary {
-	return Summary{row.ID, row.Version, row.Title, row.GameName, string(row.State), row.CreatedAt, row.UpdatedAt}
+	return Summary{ID: row.ID, Version: row.Version, Title: row.Title, Game: row.GameName, Slug: row.Slug, State: string(row.State), CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt}
 }
 func view(ctx context.Context, c *ent.Client, row *ent.AccountSubmission, admin bool) (View, error) {
 	release, err := decode[catalog.Release](row.Snapshot)
@@ -153,7 +179,22 @@ func view(ctx context.Context, c *ent.Client, row *ent.AccountSubmission, admin 
 	if files == nil {
 		files = []media.SlotMedia{}
 	}
-	return View{summary(row), release, answers, row.OwnershipNotes, row.OwnershipDeclared, row.CurrentNote, thread.ID, files}, nil
+	result := View{summary(row), release, answers, row.OwnershipNotes, row.OwnershipDeclared, row.OwnershipStatement, row.CurrentNote, thread.ID, files, nil, nil}
+	if admin {
+		seller, err := c.User.Get(ctx, row.UserID)
+		if err != nil {
+			return View{}, err
+		}
+		result.Seller = &Seller{seller.ID, strings.Join(strings.Fields(seller.DisplayName), " ")}
+		sent, err := c.SubmissionEvent.Query().Where(submissionevent.SubmissionIDEQ(row.ID), submissionevent.ActionEQ("submit")).Order(ent.Desc(submissionevent.FieldVersion)).First(ctx)
+		if err != nil && !ent.IsNotFound(err) {
+			return View{}, err
+		}
+		if sent != nil {
+			result.SubmittedAt = &sent.CreatedAt
+		}
+	}
+	return result, nil
 }
 
 // Get rechecks current account authority inside the read transaction.

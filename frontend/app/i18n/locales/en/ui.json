@@ -258,7 +258,10 @@
     "administrator": "administrator",
     "owner": "owner",
     "support": "support",
-    "media": "media"
+    "media": "media",
+    "seller": "seller",
+    "staff": "staff",
+    "system": "system"
   },
   "unknown": "Unknown",
   "identityRef": {
@@ -319,5 +322,8 @@
     "reconnect": "Reconnect",
     "trying": "Trying…",
     "dismiss": "Dismiss"
+  },
+  "stepList": {
+    "goBack": "{{label}} (go back)"
   }
 }

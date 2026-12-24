@@ -1,0 +1,100 @@
+/* Account sales in the admin (card #571; canvas AdmSubmissions, AdmAccounts):
+   a queue in one card, each account with its game's picture. */
+@layer features {
+  .sales-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-4);
+  }
+  .sales-queue .sales-filters > .segmented-control {
+    margin: 0;
+  }
+  .sales-filters-end {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: flex-start;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+  .sales-filters-end > .staff-filters {
+    flex: 1 1 100%;
+  }
+  .sales-account {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+  .sales-account .staff-cell {
+    align-items: flex-start;
+  }
+  /* As cards, each row starts with its title. */
+  @media (width < 1280px) {
+    .sales-account .staff-cell > a {
+      font-weight: 600;
+    }
+  }
+  /* Full-height targets on a phone. */
+  @media (width < 768px) {
+    .sales-queue .segmented-control > button {
+      min-block-size: 44px;
+    }
+  }
+  .sales-thumb {
+    flex: none;
+    inline-size: 64px;
+    block-size: 40px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-sunken);
+    overflow: hidden;
+  }
+  .sales-thumb-art img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  .sales-thumb :is(.sales-thumb-art, picture) {
+    display: block;
+    block-size: 100%;
+  }
+  .sales-loading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .sales-updated,
+  .sales-queue .ui-game-tag {
+    white-space: nowrap;
+  }
+  .sales-discount:empty::before {
+    content: "—";
+  }
+  .sales-show-all {
+    align-self: flex-start;
+  }
+  @media (min-width: 768px) {
+    .sales-filters-end > .staff-filters {
+      flex: 0 0 auto;
+    }
+    .sales-filters-end .staff-filter-select {
+      flex-basis: 220px;
+    }
+    /* The submission states are sentences: the board's 320 px select. */
+    .sales-queue[data-wide-filter] .staff-filter-select {
+      flex-basis: 320px;
+    }
+  }
+  @media (min-width: 1280px) {
+    .staff-t th[data-w="44"] {
+      inline-size: 44%;
+    }
+    .sales-filters-end {
+      flex: none;
+    }
+  }
+}

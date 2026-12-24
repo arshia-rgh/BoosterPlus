@@ -646,7 +646,6 @@
     "review": "راجع",
     "choose": "اختر",
     "pay": "ادفع",
-    "goBack": "{{label}} (رجوع)",
     "checkoutSteps": "خطوات الدفع",
     "configureYourBoost": "إعداد طلب رفع التصنيف"
   },

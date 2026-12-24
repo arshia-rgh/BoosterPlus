@@ -371,6 +371,9 @@ export function installNetwork(options: Options) {
     if (/^\/accounts\/[0-9a-f-]+$/.test(path) && options.account)
       return send(options.account);
     if (path === "/games") return send({ games: [], next: "" });
+    // The sell form reads the live game before it lets a draft be sent.
+    if (path.startsWith("/catalog/games/") && options.draft)
+      return send(options.draft.offer);
     return send({ code: "not_found" }, 404);
   };
   return original;

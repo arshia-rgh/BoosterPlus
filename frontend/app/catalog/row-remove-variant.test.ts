@@ -1,13 +1,16 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
-// The variant of the <Action> whose label uses this translation key.
+// The variant of the <Action> or <Button> whose label uses this translation key.
 function variantOf(path: string, key: string) {
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- constant paths from the tables below
   const source = readFileSync(path, "utf8");
   const label = source.indexOf(`"${key}"`);
   expect(label, `${path} ${key}`).toBeGreaterThan(-1);
-  const start = source.lastIndexOf("<Action", label);
+  const start = Math.max(
+    source.lastIndexOf("<Action", label),
+    source.lastIndexOf("<Button", label),
+  );
   // Up to the label, not the first ">": an arrow or comparison in an
   // attribute would cut the tag short and hide a later variant.
   const tag = source.slice(start, label);

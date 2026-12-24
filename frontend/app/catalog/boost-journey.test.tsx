@@ -172,7 +172,9 @@ it("requires validation before review and preserves private in-memory details th
   // R-061: the Goal step names a missing required answer itself, before
   // any request; the server still checks what is sent.
   fireEvent.click(button());
-  await screen.findByText("Choose an option.", { selector: ".field-error" });
+  await screen.findByText("Choose an option.", {
+    selector: ".field-error > span",
+  });
   expect(post).not.toHaveBeenCalled();
   expect(screen.queryByLabelText("Instructions")).toBeNull();
   expect(router.state.location.search).toBe("");

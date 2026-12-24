@@ -40,6 +40,8 @@ type AccountSubmission struct {
 	OwnershipNotes string `json:"ownership_notes,omitempty"`
 	// OwnershipDeclared holds the value of the "ownership_declared" field.
 	OwnershipDeclared bool `json:"ownership_declared,omitempty"`
+	// OwnershipStatement holds the value of the "ownership_statement" field.
+	OwnershipStatement string `json:"ownership_statement,omitempty"`
 	// CurrentNote holds the value of the "current_note" field.
 	CurrentNote string `json:"current_note,omitempty"`
 	// RequestKey holds the value of the "request_key" field.
@@ -64,7 +66,7 @@ func (*AccountSubmission) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case accountsubmission.FieldVersion:
 			values[i] = new(sql.NullInt64)
-		case accountsubmission.FieldID, accountsubmission.FieldUserID, accountsubmission.FieldGameID, accountsubmission.FieldGameName, accountsubmission.FieldSlug, accountsubmission.FieldState, accountsubmission.FieldTitle, accountsubmission.FieldOwnershipNotes, accountsubmission.FieldCurrentNote, accountsubmission.FieldRequestKey, accountsubmission.FieldRequestHash:
+		case accountsubmission.FieldID, accountsubmission.FieldUserID, accountsubmission.FieldGameID, accountsubmission.FieldGameName, accountsubmission.FieldSlug, accountsubmission.FieldState, accountsubmission.FieldTitle, accountsubmission.FieldOwnershipNotes, accountsubmission.FieldOwnershipStatement, accountsubmission.FieldCurrentNote, accountsubmission.FieldRequestKey, accountsubmission.FieldRequestHash:
 			values[i] = new(sql.NullString)
 		case accountsubmission.FieldCreatedAt, accountsubmission.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -158,6 +160,12 @@ func (_m *AccountSubmission) assignValues(columns []string, values []any) error 
 				return fmt.Errorf("unexpected type %T for field ownership_declared", values[i])
 			} else if value.Valid {
 				_m.OwnershipDeclared = value.Bool
+			}
+		case accountsubmission.FieldOwnershipStatement:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field ownership_statement", values[i])
+			} else if value.Valid {
+				_m.OwnershipStatement = value.String
 			}
 		case accountsubmission.FieldCurrentNote:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -257,6 +265,9 @@ func (_m *AccountSubmission) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("ownership_declared=")
 	builder.WriteString(fmt.Sprintf("%v", _m.OwnershipDeclared))
+	builder.WriteString(", ")
+	builder.WriteString("ownership_statement=")
+	builder.WriteString(_m.OwnershipStatement)
 	builder.WriteString(", ")
 	builder.WriteString("current_note=")
 	builder.WriteString(_m.CurrentNote)

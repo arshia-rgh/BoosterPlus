@@ -1,175 +1,142 @@
-/* ACCOUNTS175: inventory ownership separation (designer decisions D1–D21). */
-/* stylelint-disable playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
-@layer legacy {
-  .ownership-chip {
-    display: inline-block;
-    padding: 0.1rem 0.6rem;
-    border: 1px solid var(--line-control);
-    border-radius: 999px;
-    color: var(--text-muted);
-    font-size: 0.8rem;
-    line-height: 1.5;
-    white-space: nowrap;
-  }
-  .ownership-chip[data-ownership="playora"] {
-    border-color: var(--text-muted);
-    color: var(--text-muted);
-  }
-  .account-inventory {
+/* Account listing and "Add a PLAYORA account" (card #571; canvas AdmAccount
+   and AdmAccounts). */
+@layer features {
+  .listing-form {
     display: grid;
-    /* A track that can shrink, so the tab row scrolls inside it at 320. */
     grid-template-columns: minmax(0, 1fr);
-    gap: 1rem;
-  }
-  .account-inventory > p,
-  .account-inventory-intro {
-    margin: 0;
-    max-width: 70ch;
-  }
-  .account-inventory-filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    gap: 0.75rem 1.5rem;
-  }
-  .account-inventory-filters .ownership-filter {
-    flex: 1 1 100%;
-  }
-  .account-inventory-tools {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    gap: 0.75rem 1rem;
-  }
-  .account-inventory-tools .button {
-    margin: 0;
-  }
-  @media (min-width: 1200px) {
-    .account-inventory-filters .ownership-filter {
-      flex: 0 1 auto;
-    }
-  }
-  /* The ownership tabs take the admin tab style (§6.5); the count stays
-     quiet beside each name. */
-  .ownership-filter .count {
-    color: var(--text-muted);
-    font-variant-numeric: tabular-nums;
-  }
-  .account-inventory-status .catalog-label {
-    min-width: 12rem;
-    margin: 0;
-  }
-  .account-inventory-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem 0.5rem;
-    color: var(--text-muted);
-  }
-  .account-inventory-outcome {
-    color: var(--text-muted);
-    font-size: 0.92rem;
-  }
-  .ownership-new {
-    padding: 1rem 1.25rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    background: var(--surface-2);
-  }
-  .ownership-new fieldset {
-    min-width: 0;
+    gap: var(--space-4);
+    min-inline-size: 0;
     margin: 0;
     padding: 0;
     border: 0;
   }
-  .ownership-new legend {
-    margin-bottom: 0.5rem;
-    padding: 0;
-    font-size: 1rem;
-    font-weight: 600;
+  .listing-form[hidden] {
+    display: none;
   }
-  .ownership-new p {
-    margin: 0 0 0.75rem;
+  .listing-form > :is(.btn, .ui-button) {
+    justify-self: start;
   }
-  .ownership-new-fields {
-    display: grid;
-    gap: 0.75rem 1rem;
-  }
-  @media (min-width: 768px) {
-    .ownership-new-fields {
-      grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
-      align-items: start;
-    }
-  }
-  .ownership-new .button.secondary,
-  .account-inventory .button.secondary,
-  .ownership-record .button.secondary {
-    border: 1px solid var(--line-control);
-    background: transparent;
-    color: var(--accent);
-  }
-  .ownership-panel {
-    display: grid;
-    gap: 0.5rem 2rem;
-    margin: 0 0 1rem;
-    padding: 0.85rem 1.1rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    background: var(--surface-2);
-  }
-  .ownership-panel div {
-    display: grid;
-    gap: 0.15rem;
-  }
-  .ownership-panel dt {
-    color: var(--text-muted);
-    font-size: 0.82rem;
-  }
-  .ownership-panel dd {
+  .listing-form :is(p, h3) {
     margin: 0;
   }
-  @media (min-width: 768px) {
-    .ownership-panel {
-      grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
-    }
+  :is(.listing-form, .listing-media, .listing-checklist) .staff-h4 {
+    font-size: var(--fs-body);
   }
-  .account-inventory
-    .button.secondary:hover:not(:disabled, [aria-disabled="true"]),
-  .ownership-record
-    .button.secondary:hover:not(:disabled, [aria-disabled="true"]) {
-    background: var(--line);
-    color: var(--text);
+  .listing-pair,
+  .listing-hours,
+  .listing-characteristic {
+    display: grid;
+    gap: var(--space-4);
+    align-items: start;
   }
-  .ownership-warning {
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--line);
+  .listing-price,
+  .listing-row {
+    padding: var(--space-4);
     border-radius: var(--radius-md);
-    background: var(--surface-2);
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--line);
   }
-}
-/* stylelint-enable playora/token-values, selector-max-specificity */
-
-/* Account inventory as a queue list (04 §14.1 A, §14.2): buyer prices are
-   money; the ownership chip and source share one cell. */
-@layer features {
-  .account-inventory-price {
-    font-variant-numeric: tabular-nums;
+  .listing-price .account-price-breakdown {
+    gap: var(--space-2);
+    max-inline-size: none;
+    margin: 0;
   }
-  .account-inventory-outcome {
+  /* The shop's narrow summary stacks its large total; this small one fits. */
+  .listing-price .account-price-breakdown > :nth-child(n) {
+    flex-flow: row nowrap;
+    align-items: baseline;
+    gap: var(--space-3);
+  }
+  .listing-price > :last-child > :last-child {
+    padding: 0;
+    border: 0;
+  }
+  .listing-price dt {
+    color: var(--text-muted);
     font-size: var(--fs-small);
   }
-  /* Round 29: from 1280 the table must fit its column (data-table.css), and
-     the "Buyer pays" header already names the value; the cell's label stays
-     for screen readers. */
-  @media (min-width: 1280px) {
-    .account-inventory-price-label {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      margin: -1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
+  .listing-price .account-money {
+    font-size: var(--fs-body);
+  }
+  .listing-skins {
+    border-block: 1px solid var(--line);
+  }
+  .listing-part {
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--line);
+  }
+  .listing-skins .disclosure-trigger {
+    font-size: var(--fs-small);
+    font-weight: 500;
+  }
+  .listing-skins > .disclosure-panel {
+    display: grid;
+    gap: var(--space-4);
+    justify-items: start;
+  }
+  .listing-skins > .disclosure-panel[hidden] {
+    display: none;
+  }
+  .listing-template {
+    display: grid;
+    gap: var(--space-2);
+    justify-items: start;
+  }
+  .listing-template > p:empty {
+    display: none;
+  }
+  .listing-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+  }
+  .listing-row-main {
+    display: grid;
+    flex: 1;
+    gap: 2px;
+    justify-items: start;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .listing-row-price {
+    display: grid;
+    gap: 2px;
+    justify-items: end;
+  }
+  .listing-form .catalog-label textarea {
+    font-weight: 400;
+  }
+  .listing-form .catalog-check {
+    /* The box's own width, so the gap is clear of it. */
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+  .listing-result {
+    border-radius: var(--radius-md);
+  }
+  .listing-actions,
+  .listing-games {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+  @media (min-width: 768px) {
+    .listing-pair {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ownership-facts {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .listing-hours {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .listing-characteristic {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    }
+    /* Level with the two fields, whose labels stand above them. */
+    .listing-characteristic > .btn {
+      margin-block-start: var(--space-8);
     }
   }
 }

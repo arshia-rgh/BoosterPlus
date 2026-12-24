@@ -724,9 +724,9 @@ for (const seller of [
         page.getByText(labels[seller] ?? "Waiting for review", { exact: true }),
       ).toBeVisible();
       if (["live", "live-pending"].includes(seller))
-        await expect(page.locator(".seller-discount-facts")).toContainText(
-          "Discounted price, USD 189.00",
-        );
+        await expect(
+          page.getByRole("region", { name: "Price and discount" }),
+        ).toContainText("Buyer paysBefore your discount USD 210.00USD 189.00");
     }
     await review(page, `seller-${seller || "form"}`);
   });
@@ -766,9 +766,11 @@ test("seller discount request keeps the confirmed payout locked until saved", as
     });
     for (const width of [320, 390, 768, 1280]) {
       await page.setViewportSize({ width, height: 844 });
-      await expect(page.getByLabel("Discount", { exact: true })).toBeDisabled();
       await expect(
-        page.getByRole("radio", { name: "On a date" }),
+        page.getByRole("textbox", { name: "Discount percentage" }),
+      ).toBeDisabled();
+      await expect(
+        page.getByRole("button", { name: "On a date" }),
       ).toBeDisabled();
       await expect(consent).toBeChecked();
       await expect(consent).toBeDisabled();
@@ -789,6 +791,7 @@ test("seller discount request keeps the confirmed payout locked until saved", as
     release();
   }
   await expect(page.getByText("Request sent for review.")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(writes).toHaveLength(1);
   expect(unexpected).toEqual([]);
 });
@@ -804,8 +807,10 @@ test("reserved removal preserves a separate pending request and restores focus",
   });
   await expect(remove).toBeEnabled();
   await remove.click();
-  const dialog = page.getByRole("dialog", { name: "Remove discount?" });
-  await expect(dialog.getByRole("heading")).toBeFocused();
+  const dialog = page.getByRole("alertdialog", { name: "Remove discount?" });
+  await expect(
+    dialog.getByRole("button", { name: "Keep discount" }),
+  ).toBeFocused();
   await expect(dialog).toContainText(
     "The current reservation keeps its agreed price and payout.",
   );
@@ -817,12 +822,11 @@ test("reserved removal preserves a separate pending request and restores focus",
   await dialog
     .getByRole("button", { name: "Remove discount", exact: true })
     .click();
-  await expect(
-    page.getByRole("region", { name: "Current discount" }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("heading", { name: "Request awaiting review" }),
-  ).toBeVisible();
+  await expect(remove).toHaveCount(0);
+  const card = page.getByRole("region", { name: "Price and discount" });
+  await expect(card).toBeFocused();
+  await expect(card.getByText("10% off request")).toBeVisible();
+  await expect(card.getByText("On hold", { exact: true })).toBeVisible();
   expect(unexpected).toEqual([]);
 });
 
@@ -844,7 +848,9 @@ test("seller preview failure keeps inputs and retries with fresh consent", async
   await expect(
     page.getByRole("checkbox", { name: preview.consent_text }),
   ).not.toBeChecked();
-  await expect(page.getByLabel("Discount", { exact: true })).toHaveValue("10");
+  await expect(
+    page.getByRole("textbox", { name: "Discount percentage" }),
+  ).toHaveValue("10");
 });
 
 test("positive cent savings remain visible below one percent", async ({

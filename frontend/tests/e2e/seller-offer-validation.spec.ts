@@ -88,7 +88,7 @@ for (const width of [320, 390, 768, 1280]) {
     await page
       .getByRole("button", { name: "Use approved consignment terms" })
       .click();
-    const picker = page.getByLabel("Agreed account base price (USD)");
+    const picker = page.getByLabel("USD base price");
     await picker.fill("100");
     const submit = page.getByRole("button", {
       name: "Propose exact seller terms",
@@ -112,9 +112,7 @@ for (const width of [320, 390, 768, 1280]) {
     }
     expect(requests[0]).toEqual(requests[1]);
     expect(requests[1]).toEqual(requests[2]);
-    await expect(
-      page.getByLabel("Agreed account base price (USD)"),
-    ).toHaveValue("100");
+    await expect(page.getByLabel("USD base price")).toHaveValue("100");
     await page.screenshot({
       path: info.outputPath(`bare-${String(width)}.png`),
       fullPage: true,
@@ -129,8 +127,7 @@ for (const width of [320, 390, 768, 1280]) {
     failure = "success";
     await submit.click();
     await expect(
-      // Status pills are sentence case (pillText, list-rows.tsx).
-      page.getByText("Offer: Offered", { exact: true }),
+      page.getByText("Waiting for the seller", { exact: true }),
     ).toBeVisible();
     expect(calls).toBe(4);
     await page.screenshot({

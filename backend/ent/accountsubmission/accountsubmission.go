@@ -36,6 +36,8 @@ const (
 	FieldOwnershipNotes = "ownership_notes"
 	// FieldOwnershipDeclared holds the string denoting the ownership_declared field in the database.
 	FieldOwnershipDeclared = "ownership_declared"
+	// FieldOwnershipStatement holds the string denoting the ownership_statement field in the database.
+	FieldOwnershipStatement = "ownership_statement"
 	// FieldCurrentNote holds the string denoting the current_note field in the database.
 	FieldCurrentNote = "current_note"
 	// FieldRequestKey holds the string denoting the request_key field in the database.
@@ -64,6 +66,7 @@ var Columns = []string{
 	FieldSnapshot,
 	FieldOwnershipNotes,
 	FieldOwnershipDeclared,
+	FieldOwnershipStatement,
 	FieldCurrentNote,
 	FieldRequestKey,
 	FieldRequestHash,
@@ -96,6 +99,10 @@ var (
 	TitleValidator func(string) error
 	// DefaultOwnershipDeclared holds the default value on creation for the "ownership_declared" field.
 	DefaultOwnershipDeclared bool
+	// DefaultOwnershipStatement holds the default value on creation for the "ownership_statement" field.
+	DefaultOwnershipStatement string
+	// OwnershipStatementValidator is a validator for the "ownership_statement" field. It is called by the builders before save.
+	OwnershipStatementValidator func(string) error
 	// RequestKeyValidator is a validator for the "request_key" field. It is called by the builders before save.
 	RequestKeyValidator func(string) error
 	// RequestHashValidator is a validator for the "request_hash" field. It is called by the builders before save.
@@ -192,6 +199,11 @@ func ByOwnershipNotes(opts ...sql.OrderTermOption) OrderOption {
 // ByOwnershipDeclared orders the results by the ownership_declared field.
 func ByOwnershipDeclared(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldOwnershipDeclared, opts...).ToFunc()
+}
+
+// ByOwnershipStatement orders the results by the ownership_statement field.
+func ByOwnershipStatement(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOwnershipStatement, opts...).ToFunc()
 }
 
 // ByCurrentNote orders the results by the current_note field.

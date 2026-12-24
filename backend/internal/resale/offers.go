@@ -45,7 +45,12 @@ func (s *Store) offerEvent(ctx context.Context, tx *ent.Tx, p *identity.Principa
 	if !version(parent.Version) {
 		return ErrConflict
 	}
-	update := tx.AccountSubmission.UpdateOneID(parent.ID).AddVersion(1).SetUpdatedAt(s.instant()).SetCurrentNote("Commercial offer updated. Review the private offer and its accepted terms.")
+	const message = "Commercial offer updated. Review the private offer and its accepted terms."
+	update := tx.AccountSubmission.UpdateOneID(parent.ID).AddVersion(1).SetUpdatedAt(s.instant())
+	if parent.State == accountsubmission.StateApprovedPendingTerms {
+		// Elsewhere the note is what staff asked for, or why they said no.
+		update.SetCurrentNote(message)
+	}
 	if action == "offer_accept" {
 		update.SetState(accountsubmission.StateAccepted)
 	}
@@ -62,7 +67,7 @@ func (s *Store) offerEvent(ctx context.Context, tx *ent.Tx, p *identity.Principa
 	if err != nil {
 		return err
 	}
-	event, err := tx.SubmissionEvent.Create().SetSubmissionID(parent.ID).SetVersion(parent.Version).SetState(string(parent.State)).SetAction(action).SetMessage(parent.CurrentNote).SetActorRole(role).SetCreatedAt(s.instant()).Save(ctx)
+	event, err := tx.SubmissionEvent.Create().SetSubmissionID(parent.ID).SetVersion(parent.Version).SetState(string(parent.State)).SetAction(action).SetMessage(message).SetActorRole(role).SetCreatedAt(s.instant()).Save(ctx)
 	if err != nil {
 		return err
 	}
@@ -122,12 +127,21 @@ func (s *Store) ProposeOffer(ctx context.Context, p *identity.Principal, id stri
 		if count >= 100 {
 			return ErrConflict
 		}
-		active, e := tx.SellerOffer.Query().Where(selleroffer.ActiveSubmissionIDEQ(id)).Exist(ctx)
-		if e != nil {
+		active, e := tx.SellerOffer.Query().Where(selleroffer.ActiveSubmissionIDEQ(id)).Only(ctx)
+		if e != nil && !ent.IsNotFound(e) {
 			return e
 		}
-		if active {
-			return ErrConflict
+		if active != nil {
+			// A new proposal takes the place of one the seller let expire.
+			if active.State != "offered" || active.ExpiresAt.After(s.instant()) {
+				return ErrConflict
+			}
+			if e = tx.SellerOffer.UpdateOneID(active.ID).SetState("expired").ClearActiveSubmissionID().AddVersion(1).SetUpdatedAt(s.instant()).Exec(ctx); e != nil {
+				return e
+			}
+			if e = s.audit(ctx, tx, current, "offer_expired", active.ID); e != nil {
+				return e
+			}
 		}
 		row, e := tx.SellerOffer.Create().SetID(input.RequestKey).SetSubmissionID(id).SetActiveSubmissionID(id).SetSellerID(parent.UserID).SetRequestHash(digest).SetData(data).SetExpiresAt(input.ExpiresAt.UTC()).SetCreatedAt(s.instant()).SetUpdatedAt(s.instant()).Save(ctx)
 		if e != nil {
@@ -162,7 +176,7 @@ func (s *Store) Offers(ctx context.Context, p *identity.Principal, id string, ad
 		}
 		result = []OfferView{}
 		for _, row := range rows {
-			v, e := offerView(row)
+			v, e := endedOfferView(ctx, tx, row)
 			if e != nil {
 				return e
 			}
@@ -175,12 +189,14 @@ func (s *Store) Offers(ctx context.Context, p *identity.Principal, id string, ad
 
 // ChangeOffer cannot rewrite an accepted agreement or bypass seller acceptance.
 func (s *Store) ChangeOffer(ctx context.Context, p *identity.Principal, id, action string, admin bool, input OfferChange) (OfferView, error) {
-	if !validID(id) || !version(input.Version) || !text(input.Note, 10, 2000) {
-		return OfferView{}, ErrInvalid
-	}
-	capability := "account"
+	// A seller accepts without a note and may decline with an optional reason
+	// (owner, 23 December 2026); a staff withdrawal is always explained.
+	capability, minimum := "account", 0
 	if admin {
-		capability = "owner"
+		capability, minimum = "owner", 10
+	}
+	if !validID(id) || !version(input.Version) || !text(input.Note, minimum, 2000) {
+		return OfferView{}, ErrInvalid
 	}
 	var result OfferView
 	err := s.auth.AuthorizedTransaction(ctx, p, capability, admin, func(tx *ent.Tx, current *identity.Principal) error {
@@ -236,7 +252,7 @@ func (s *Store) ChangeOffer(ctx context.Context, p *identity.Principal, id, acti
 		if e = s.offerEvent(ctx, tx, current, row, "offer_"+action, input.Note); e != nil {
 			return e
 		}
-		result, e = offerView(row)
+		result, e = endedOfferView(ctx, tx, row)
 		return e
 	})
 	return result, err

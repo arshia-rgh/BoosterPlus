@@ -76,7 +76,9 @@
     "progressNamed": "Progres unggahan {{title}}",
     "checkProgressNamed": "Progres pemeriksaan {{title}}",
     "viewNamed": "Lihat {{title}}",
-    "addNamed": "{{title}}: {{action}}"
+    "addNamed": "{{title}}: {{action}}",
+    "chooseFile": "Pilih file",
+    "tryAgain": "Coba lagi"
   },
   "viewer": {
     "zoom": "Perbesaran",

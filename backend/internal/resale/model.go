@@ -16,6 +16,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/accountpricing"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/sellerofferevent"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/payments/nowpayments"
@@ -142,11 +143,50 @@ type OfferView struct {
 	AcceptedAt        *time.Time  `json:"accepted_at"`
 	ControlVerifiedAt *time.Time  `json:"control_verified_at"`
 	CreatedAt         time.Time   `json:"created_at"`
+	// EndedAt and EndedNote say when, and why, a proposal was declined or withdrawn.
+	EndedAt   *time.Time `json:"ended_at,omitempty"`
+	EndedNote string     `json:"ended_note,omitempty"`
 }
 
 func offerView(row *ent.SellerOffer) (OfferView, error) {
 	terms, err := decode[SellerTerms](row.Data)
-	return OfferView{row.ID, row.SubmissionID, row.Version, terms, row.State, row.ExpiresAt, row.AcceptedAt, row.ControlVerifiedAt, row.CreatedAt}, err
+	return OfferView{ID: row.ID, SubmissionID: row.SubmissionID, Version: row.Version, Terms: terms, State: row.State, ExpiresAt: row.ExpiresAt, AcceptedAt: row.AcceptedAt, ControlVerifiedAt: row.ControlVerifiedAt, CreatedAt: row.CreatedAt}, err
+}
+
+// offerEnd finds the decision that ended a proposal. A seller's decline and a
+// staff withdrawal share the stored state "withdrawn"; the event tells them apart.
+func offerEnd(ctx context.Context, tx *ent.Tx, row *ent.SellerOffer) (string, *ent.SellerOfferEvent, error) {
+	if row.State != "withdrawn" {
+		return row.State, nil, nil
+	}
+	event, err := tx.SellerOfferEvent.Query().Where(sellerofferevent.OfferIDEQ(row.ID), sellerofferevent.ActionIn("offer_decline", "offer_withdraw")).Order(ent.Desc(sellerofferevent.FieldVersion)).First(ctx)
+	if ent.IsNotFound(err) {
+		return row.State, nil, nil
+	}
+	if err != nil {
+		return "", nil, err
+	}
+	if event.Action == "offer_decline" {
+		return "declined", event, nil
+	}
+	return row.State, event, nil
+}
+
+// endedOfferView is offerView with the end of a declined or withdrawn proposal.
+func endedOfferView(ctx context.Context, tx *ent.Tx, row *ent.SellerOffer) (OfferView, error) {
+	view, err := offerView(row)
+	if err != nil {
+		return view, err
+	}
+	state, event, err := offerEnd(ctx, tx, row)
+	if err != nil {
+		return view, err
+	}
+	view.State = state
+	if event != nil {
+		view.EndedAt, view.EndedNote = &event.CreatedAt, event.Note
+	}
+	return view, nil
 }
 
 // Product contains only material explicitly reviewed for public account resale.
@@ -284,7 +324,7 @@ func listingMediaIssues(v Product) []catalog.Issue {
 	seen := map[string]bool{}
 	switch {
 	case v.ThumbnailID == "":
-		add("thumbnail_id", "Add a thumbnail.")
+		add("thumbnail_id", "Add a card picture.")
 	case !validID(v.ThumbnailID):
 		add("thumbnail_id", "Choose a valid uploaded thumbnail.")
 	default:
@@ -292,7 +332,7 @@ func listingMediaIssues(v Product) []catalog.Issue {
 	}
 	for _, id := range v.PictureIDs {
 		if !validID(id) || seen[id] {
-			add("picture_ids", "Choose valid pictures that differ from each other and the thumbnail.")
+			add("picture_ids", "Choose valid pictures that differ from each other and the card picture.")
 			break
 		}
 		seen[id] = true

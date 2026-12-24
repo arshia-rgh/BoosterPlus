@@ -224,7 +224,9 @@ test("admin manages wanted accounts by keyboard with announcements", async ({
   await page.getByLabel(/^Description/).fill("Any region.\n<b>Plain</b> text.");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(live).toHaveText("Saved.");
-  const created = page.getByText("Epic account with 50 skins", { exact: true });
+  const created = page
+    .locator(".wanted-row-text > strong")
+    .filter({ hasText: "Epic account with 50 skins" });
   await expect(created).toBeFocused();
   await expect(page.getByText("3 of 6 shown")).toBeVisible();
   await expect(page.locator(".wanted-row-description").last()).toHaveText(
@@ -252,11 +254,9 @@ test("admin manages wanted accounts by keyboard with announcements", async ({
     .click();
   const keep = page.getByRole("button", { name: "Keep" });
   await expect(keep).toBeFocused();
-  await expect(
-    page.getByText(
-      "Delete “Epic account with 50 skins”? This can’t be undone.",
-    ),
-  ).toBeVisible();
+  await expect(page.getByRole("alertdialog")).toHaveAccessibleDescription(
+    "Delete “Epic account with 50 skins”? This can’t be undone.",
+  );
   await keep.press("Enter");
   await expect(
     page.getByRole("button", { name: "Delete: Epic account with 50 skins" }),
@@ -287,23 +287,11 @@ test("admin limits, closed games and conflicts keep drafts", async ({
   await expect(
     page.getByRole("button", { name: "Show: Synthetic request 7" }),
   ).toBeDisabled();
-  // W2-03: the limit hint sits directly under the checkbox text.
+  // W2-03: the limit says itself beside the switch it holds back.
   await page.getByRole("button", { name: "Edit: Synthetic request 8" }).click();
-  const gap = await page.locator(".wanted-form").evaluate((element) => {
-    const label = element.querySelector(".catalog-check");
-    const hint = element.querySelector(".check-hint");
-    if (!label || !hint) return -1;
-    const range = document.createRange();
-    range.selectNodeContents(label);
-    const text = Math.max(
-      ...[...range.getClientRects()]
-        .filter((rect) => rect.width > 20)
-        .map((rect) => rect.bottom),
-    );
-    return hint.getBoundingClientRect().top - text;
-  });
-  expect(gap).toBeGreaterThanOrEqual(0);
-  expect(gap).toBeLessThanOrEqual(8);
+  const show = page.getByRole("switch", { name: "Show on the site" });
+  await expect(show).toBeDisabled();
+  await expect(show).toHaveAccessibleDescription("6 already shown.");
   await page.getByRole("button", { name: "Cancel" }).click();
 
   await page.goto(`${admin}/admin/wanted-accounts?stage=closed`);
@@ -337,16 +325,17 @@ test("admin limits, closed games and conflicts keep drafts", async ({
   await expect(page.getByLabel(/^Title/)).toHaveValue("My unsaved title");
   expect(await noOverflow(page)).toBe(true);
 
-  // A server-side shown limit focuses the checkbox it concerns.
+  // A server-side shown limit focuses the switch it concerns.
   await page.goto(`${admin}/admin/wanted-accounts?stage=race`);
   await page.getByRole("button", { name: "Add wanted account" }).click();
   await page.getByLabel(/^Title/).fill("Race");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByLabel("Show on the site")).toBeFocused();
-  await expect(page.getByLabel("Show on the site")).toHaveAttribute(
-    "aria-invalid",
-    "true",
-  );
+  await expect(
+    page.getByRole("switch", { name: "Show on the site" }),
+  ).toBeFocused();
+  await expect(
+    page.getByRole("switch", { name: "Show on the site" }),
+  ).toHaveAttribute("aria-invalid", "true");
   // W2-01/W2-02: the real validation message follows the form's legend.
   // DESIGN §8.1: with field issues the summary carries the message once,
   // followed by a link to each field to check.

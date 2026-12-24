@@ -610,14 +610,14 @@ function DecisionForm({
           variant="primary"
           onClick={() => void submit()}
           disabled={!confirmed}
+          busy={busy}
+          busyLabel={t("sellerSettlement.recordingDecision", {
+            defaultValue: "Recording decision…",
+          })}
         >
-          {busy
-            ? t("sellerSettlement.recordingDecision", {
-                defaultValue: "Recording decision…",
-              })
-            : t("sellerSettlement.recordSettlementDecision", {
-                defaultValue: "Record settlement decision",
-              })}
+          {t("sellerSettlement.recordSettlementDecision", {
+            defaultValue: "Record settlement decision",
+          })}
         </Action>
       </fieldset>
     </FieldValidation>

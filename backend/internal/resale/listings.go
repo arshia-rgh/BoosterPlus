@@ -1,7 +1,9 @@
 package resale
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"strconv"
 
@@ -45,8 +47,12 @@ type ListingView struct {
 	// account by agreement, but resale waits for the confirmed purchase payment.
 	SellerPayoutConfirmed *bool `json:"seller_payout_confirmed,omitempty"`
 	// Blockers are listing-scoped readiness facts for PLAYORA-created rows,
-	// which have no seller selling progress.
+	// which have no seller selling progress. The inventory list sets only
+	// "game_unavailable", on any published row whose game sells no accounts now.
 	Blockers []string `json:"blockers,omitempty"`
+	// UnpublishedChanges tells staff that a published row's saved draft differs
+	// from what buyers see. Only the single reads and changes set it.
+	UnpublishedChanges bool `json:"unpublished_changes,omitempty"`
 	// Video is the processing state of the draft's listing video, if any.
 	Video *VideoSummary `json:"video,omitempty"`
 }
@@ -336,8 +342,44 @@ func (s *Store) detailView(ctx context.Context, tx *ent.Tx, row *ent.AccountList
 			return result, err
 		}
 	}
+	if row.State == "published" {
+		if result.UnpublishedChanges, err = unpublishedChanges(ctx, tx, row, result.Draft); err != nil {
+			return result, err
+		}
+	}
 	result.Video, err = draftVideo(ctx, tx, result.Draft.VideoID)
 	return result, err
+}
+
+func unpublishedChanges(ctx context.Context, tx *ent.Tx, row *ent.AccountListing, draft Product) (bool, error) {
+	release, err := tx.AccountListingRelease.Get(ctx, row.CurrentRelease)
+	if err != nil {
+		return false, err
+	}
+	public, err := decode[Product](release.Data)
+	if err != nil {
+		return false, err
+	}
+	return productsDiffer(draft, public)
+}
+
+// productsDiffer compares two products as they are stored, so an empty list and
+// a missing one count as the same.
+func productsDiffer(a, b Product) (bool, error) {
+	for _, product := range []*Product{&a, &b} {
+		if len(product.Attributes) == 0 {
+			product.Attributes = []Attribute{}
+		}
+		if len(product.MediaIDs) == 0 {
+			product.MediaIDs = []string{}
+		}
+	}
+	first, err := json.Marshal(a)
+	if err != nil {
+		return false, err
+	}
+	second, err := json.Marshal(b)
+	return !bytes.Equal(first, second), err
 }
 
 // Listing reads only the staff editing projection inside live authorization.
@@ -397,12 +439,25 @@ func (s *Store) Inventory(ctx context.Context, p *identity.Principal, filter Inv
 			next = rows[49].ID
 			rows = rows[:50]
 		}
+		published := []string{}
 		for _, row := range rows {
 			v, viewErr := listingView(row)
 			if viewErr != nil {
 				return viewErr
 			}
 			result = append(result, v)
+			if row.State == "published" {
+				published = append(published, row.GameID)
+			}
+		}
+		closed, e := catalog.ClosedGames(ctx, tx.Client(), published, "accounts")
+		if e != nil {
+			return e
+		}
+		for i, row := range rows {
+			if row.State == "published" && closed[row.GameID] {
+				result[i].Blockers = []string{"game_unavailable"}
+			}
 		}
 		if e = payoutFacts(ctx, tx, rows, result); e != nil {
 			return e

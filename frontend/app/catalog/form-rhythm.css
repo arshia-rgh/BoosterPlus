@@ -68,14 +68,7 @@
   fieldset {
     min-inline-size: 0;
   }
-  :is(
-    .admin-record-content,
-    .order-task-controls,
-    .seller-image-step fieldset,
-    .sale-workspace fieldset,
-    .account-listing-editor,
-    .account-listing-editor fieldset
-  ) {
+  :is(.admin-record-content, .order-task-controls) {
     border: 0;
     padding: 0;
   }

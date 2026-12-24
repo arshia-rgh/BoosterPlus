@@ -299,13 +299,10 @@ async function keyboardFocus(page: Page, target: Locator) {
 }
 const focusVisible = (target: Locator) =>
   target.evaluate((element) => element.matches(":focus-visible"));
-const loaded = (page: Page, name: string) =>
+const loaded = (image: Locator) =>
   expect
     .poll(() =>
-      page
-        .getByRole("img", { name, exact: true })
-        .first()
-        .evaluate((image: HTMLImageElement) => image.naturalWidth),
+      image.evaluate((node) => (node as HTMLImageElement).naturalWidth),
     )
     .toBeGreaterThan(0);
 /** Whether this engine decodes the H.264 sample (Playwright Chromium may not). */
@@ -439,7 +436,9 @@ const surfaces: Surface[] = [
           "empty",
         );
       await expect(
-        page.locator('[data-group="empty"]').getByLabel("Profile: Add picture"),
+        page
+          .locator('[data-group="empty"]')
+          .getByLabel("Profile screenshot: Add picture"),
       ).toBeAttached();
       // Profile and the skins video are both required uploads.
       const required = page
@@ -523,7 +522,7 @@ const surfaces: Surface[] = [
       if (await h264(page))
         await expect(
           ready.getByRole("button", {
-            name: "Play Video of Elite and higher skins",
+            name: "Play Skins video",
           }),
         ).toBeVisible();
       else await expect(ready.locator(".media-slot-play")).toBeVisible();
@@ -581,9 +580,9 @@ const surfaces: Surface[] = [
     view: "seller-media",
     async check(page) {
       const section = page.getByRole("region", { name: "Seller media" });
-      // R1-06: current slots are cards; replaced files sit in one closed
+      // R1-06: current slots are tiles; replaced files sit in one closed
       // disclosure of compact rows.
-      await expect(section.locator(".sell-media-card")).toHaveCount(4);
+      await expect(section.locator(".seller-tile")).toHaveCount(4);
       const replaced = section.locator(".disclosure.sell-replaced");
       await expect(replaced.locator(":scope > .disclosure-trigger")).toHaveText(
         "Replaced files (2)",
@@ -594,35 +593,38 @@ const surfaces: Surface[] = [
       // R1-08: no Ready chips in read-only seller panels.
       await expect(section.getByText("Ready ✓")).toHaveCount(0);
       await expect(
-        section.getByRole("button", { name: "View Profile", exact: true }),
+        section.getByRole("button", {
+          name: "View Profile screenshot",
+          exact: true,
+        }),
       ).toBeVisible();
       await expect(
         replaced.getByRole("button", {
-          name: "Download Profile (replaced)",
+          name: "Download Profile screenshot (replaced)",
           includeHidden: true,
         }),
       ).toHaveCount(1);
-      // R1-05: seller screenshots are contained, not cropped.
+      // R1-05: seller screenshots are contained, not cropped. The tile's
+      // button names the file, so its picture has no name of its own.
+      const picture = section
+        .getByRole("button", { name: "View Profile screenshot", exact: true })
+        .locator("img");
       expect(
-        await section
-          .getByRole("img", { name: "Profile — seller picture" })
-          .evaluate((image) => getComputedStyle(image).objectFit),
+        await picture.evaluate((image) => getComputedStyle(image).objectFit),
       ).toBe("contain");
-      // Inline seller video plays, or shows the designed private-video failure.
-      if (await h264(page))
-        await expect(
-          section.getByLabel("Video of Elite and higher skins — seller video"),
-        ).toBeVisible();
-      else
-        await expect(section.getByText("Video can’t play here.")).toBeVisible();
-      await loaded(page, "Profile — seller picture");
+      // The video plays in the viewer; the tile only opens it.
+      await expect(section.locator("video")).toHaveCount(0);
+      await expect(
+        section.getByRole("button", { name: "View Skins video", exact: true }),
+      ).toBeVisible();
+      await loaded(picture);
     },
     async findings(page, width, take) {
       if (width !== 1280) return;
       const section = page.getByRole("region", { name: "Seller media" });
       await take(
         "r1-05-seller-media-contain",
-        section.locator(".sell-media-grid"),
+        section.locator(".seller-tiles").first(),
       );
       await section
         .locator(".disclosure.sell-replaced > .disclosure-trigger")
@@ -656,22 +658,19 @@ const surfaces: Surface[] = [
   },
   {
     view: "listing-empty",
-    async check(page, width) {
+    async check(page) {
       await expect(
-        page.getByRole("heading", { name: "Listing media", exact: true }),
+        page.getByRole("heading", { name: "Pictures", exact: true }),
       ).toBeVisible();
-      await expect(page.getByLabel("Thumbnail: Add picture")).toBeAttached();
-      await expect(page.getByLabel("Picture 1: Add picture")).toBeAttached();
+      await expect(page.getByLabel("Card picture: Add picture")).toBeAttached();
+      await expect(
+        page.getByRole("button", { name: "Upload images" }),
+      ).toBeEnabled();
       await expect(page.getByLabel("Video: Add video")).toBeAttached();
-      if (width >= 1024)
-        await expect(
-          page.getByRole("complementary", { name: "Seller originals" }),
-        ).toBeVisible();
-      else
-        // R1-06: the count is the current provided files only.
-        await expect(
-          page.locator(".disclosure.listing-originals > .disclosure-trigger"),
-        ).toHaveText("Seller originals (3)");
+      // R1-06: the count is the current provided files only.
+      await expect(
+        page.locator(".disclosure.listing-originals > .disclosure-trigger"),
+      ).toHaveText("Seller originals (3)");
     },
   },
   {
@@ -681,27 +680,31 @@ const surfaces: Surface[] = [
         page.locator("ol.listing-media-pictures > li[data-picture-id]"),
       ).toHaveCount(4);
       await expect(
-        page.getByRole("button", { name: "Move picture 1 up" }),
+        page.getByRole("button", { name: "Move picture 1 earlier" }),
       ).toBeDisabled();
       await expect(
-        page.getByRole("button", { name: "Move picture 4 down" }),
+        page.getByRole("button", { name: "Move picture 4 later" }),
       ).toBeDisabled();
-      await expect(page.getByLabel("Replace Thumbnail")).toBeAttached();
-      await expect(page.getByLabel("Picture 5: Add picture")).toHaveCount(0);
-      const video = page.locator(".listing-media-staff .media-slot").last();
+      await expect(page.getByLabel("Replace Card picture")).toBeAttached();
+      await expect(
+        page.getByRole("button", { name: "Upload images" }),
+      ).toHaveAttribute("aria-disabled", "true");
+      const video = page.getByRole("article", { name: "Video", exact: true });
       await expect(video).toContainText("Ready ✓");
       await expect(video).toContainText("2:41");
     },
     async findings(page, width, take) {
       if (width === 1280) {
-        await take("r1-04-listing-video", page.locator(".listing-media-video"));
+        await take(
+          "r1-04-listing-video",
+          page.getByRole("article", { name: "Video", exact: true }),
+        );
         await take(
           "r1-11-pictures-grid",
           page.locator("ol.listing-media-pictures"),
         );
-        const aside = page.getByRole("complementary", {
-          name: "Seller originals",
-        });
+        const aside = page.locator(".disclosure.listing-originals");
+        await aside.locator(":scope > .disclosure-trigger").click();
         await take("r1-08-originals-meta", aside);
         await aside
           .locator(".disclosure.sell-replaced > .disclosure-trigger")
@@ -765,12 +768,11 @@ const surfaces: Surface[] = [
     view: "listing-blocked",
     async check(page) {
       await expect(
-        page.getByRole("link", { name: "Thumbnail: Add a thumbnail." }),
+        page.getByRole("link", { name: "Card picture: Add a card picture." }),
       ).toBeVisible();
-      await expect(page.getByLabel("Thumbnail: Add picture")).toHaveAttribute(
-        "aria-invalid",
-        "true",
-      );
+      await expect(
+        page.getByLabel("Card picture: Add picture"),
+      ).toHaveAttribute("aria-invalid", "true");
     },
   },
   {
@@ -793,11 +795,12 @@ const surfaces: Surface[] = [
       await expect(
         video.getByLabel("Replace Video"),
       ).toHaveAccessibleDescription(/This video isn’t H\.264/);
-      await expect(page.getByText(/isn’t H\.264/)).toHaveCount(0);
+      // Said once: not again above or below the cards.
+      await expect(page.getByText(/isn’t H\.264/)).toHaveCount(1);
     },
     async findings(page, width, take) {
       if (width !== 1280) return;
-      const video = page.locator(".listing-media-video");
+      const video = page.getByRole("article", { name: "Video", exact: true });
       await take("r1-04-listing-codec-video", video);
       await take("r1-10-codec-warning-in-card", video);
     },
@@ -805,7 +808,7 @@ const surfaces: Surface[] = [
   {
     view: "listing-uploading",
     async check(page) {
-      const video = page.locator(".listing-media-staff .media-slot").last();
+      const video = page.getByRole("article", { name: "Video", exact: true });
       await expect(video).toContainText("Uploading 42%");
       await expect(video.getByRole("button", { name: "Pause" })).toBeVisible();
     },
@@ -813,7 +816,7 @@ const surfaces: Surface[] = [
       if (width === 320)
         await take(
           "r1-01-video-no-frame-listing-uploading",
-          page.locator(".listing-media-video"),
+          page.getByRole("article", { name: "Video", exact: true }),
         );
     },
   },
@@ -1313,7 +1316,7 @@ for (const viewport of viewports)
     await load(page, "seller-media");
     const section = page.getByRole("region", { name: "Seller media" });
     const view = section.getByRole("button", {
-      name: "View Profile",
+      name: "View Profile screenshot",
       exact: true,
     });
     await view.click();
@@ -1336,18 +1339,22 @@ for (const viewport of viewports)
 
     const download = page.waitForEvent("download");
     await section
-      .getByRole("button", { name: "Download Profile", exact: true })
+      .getByRole("button", { name: "Download Profile screenshot", exact: true })
       .click();
     await download;
     await expect(
-      section.getByRole("button", { name: "Download Profile", exact: true }),
+      section.getByRole("button", {
+        name: "Download Profile screenshot",
+        exact: true,
+      }),
     ).toBeEnabled();
 
     await load(page, "seller-media", "&download=hang");
-    await page
-      .getByRole("button", { name: "Download Video of Elite and higher skins" })
-      .click();
-    const preparing = page.getByRole("button", { name: "Preparing…" });
+    // An icon button keeps its name while it is busy.
+    const preparing = page.getByRole("button", {
+      name: "Download Skins video",
+    });
+    await preparing.click();
     await expect(preparing).toBeDisabled();
     await expect(preparing).toHaveAttribute("aria-busy", "true");
     await shot(
@@ -1360,7 +1367,7 @@ for (const viewport of viewports)
 
     await load(page, "seller-media", "&download=fail");
     const video = page.getByRole("button", {
-      name: "Download Video of Elite and higher skins",
+      name: "Download Skins video",
     });
     await video.click();
     await expect(page.getByRole("alert")).toHaveText(
@@ -1377,7 +1384,7 @@ for (const viewport of viewports)
   });
 
 /* ------------------------------------------------------------------------ */
-/* Listing media: ordering keeps focus; seller originals column vs disclosure. */
+/* Listing media: ordering keeps focus; seller originals stay closed until asked for. */
 
 for (const viewport of viewports)
   test(`listing media ordering and seller originals at ${String(viewport.width)}px`, async ({
@@ -1391,25 +1398,17 @@ for (const viewport of viewports)
       "ol.listing-media-pictures > li[data-picture-id]",
     );
     const second = await items.nth(1).getAttribute("data-picture-id");
-    await page.getByRole("button", { name: "Move picture 2 up" }).click();
+    await page.getByRole("button", { name: "Move picture 2 earlier" }).click();
     await expect(items.first()).toHaveAttribute(
       "data-picture-id",
       second ?? "",
     );
     // The moved picture is now first: focus stays on its remaining move action.
     await expect(
-      page.getByRole("button", { name: "Move picture 1 down" }),
+      page.getByRole("button", { name: "Move picture 1 later" }),
     ).toBeFocused();
     await shot(page, info, browserName, "listing-reordered", viewport.width);
 
-    if (viewport.width >= 1024) {
-      const column = page.getByRole("complementary", {
-        name: "Seller originals",
-      });
-      await expect(column).toBeVisible();
-      await expect(column.getByText("Not provided")).toBeVisible();
-      return;
-    }
     const disclosure = page.locator(".disclosure.listing-originals");
     await expect(disclosure).not.toHaveAttribute("data-open", /.*/);
     // Its own summary: the nested "Replaced files" disclosure has one too.
@@ -1426,7 +1425,10 @@ for (const viewport of viewports)
     ).toBeVisible();
     // Every View names its slot, matching the submission panel.
     await expect(
-      disclosure.getByRole("button", { name: "View Profile", exact: true }),
+      disclosure.getByRole("button", {
+        name: "View Profile screenshot",
+        exact: true,
+      }),
     ).toBeVisible();
     expect(await noOverflow(page)).toBe(true);
     await accessible(page);
@@ -1601,7 +1603,9 @@ const dialogScenes: {
   {
     scene: "uploading",
     async check(dialog) {
-      const profile = dialog.getByRole("article", { name: "Profile" });
+      const profile = dialog.getByRole("article", {
+        name: "Profile screenshot",
+      });
       await expect(profile.locator(".media-slot-status")).toHaveText(
         "Uploading 42%",
       );
@@ -1621,7 +1625,7 @@ const dialogScenes: {
         dialog.getByRole("article", { name: "Any other" }),
       ).toContainText("Checking file");
       const video = dialog.getByRole("article", {
-        name: "Video of Elite and higher skins",
+        name: "Skins video",
       });
       await expect(video.locator(".media-slot-status")).toHaveText(
         "Uploading 42% · 5.3 of 12.5 MB",
@@ -1646,7 +1650,7 @@ const dialogScenes: {
         dialog.getByRole("article", { name: "Any other" }),
       ).toContainText("Not accepted.");
       const video = dialog.getByRole("article", {
-        name: "Video of Elite and higher skins",
+        name: "Skins video",
       });
       await expect(video.locator(".media-slot-status")).toHaveText(
         "Paused · 42% · 4 of 9.5 MB",
@@ -1666,7 +1670,7 @@ const dialogScenes: {
       ).toBeVisible();
       await expect(
         dialog.getByRole("article", {
-          name: "Video of Elite and higher skins",
+          name: "Skins video",
         }),
       ).toContainText("Waiting for connection · 42%");
     },
@@ -1675,10 +1679,12 @@ const dialogScenes: {
     scene: "stopped",
     async check(dialog) {
       const video = dialog.getByRole("article", {
-        name: "Video of Elite and higher skins",
+        name: "Skins video",
       });
       await expect(video).toContainText("Upload stopped at 42%.");
-      await expect(video.getByRole("button", { name: "Retry" })).toBeVisible();
+      await expect(
+        video.getByRole("button", { name: "Try again" }),
+      ).toBeVisible();
     },
   },
   {
@@ -1686,7 +1692,7 @@ const dialogScenes: {
     async check(dialog) {
       await expect(
         dialog
-          .getByRole("article", { name: "Video of Elite and higher skins" })
+          .getByRole("article", { name: "Skins video" })
           .locator(".media-slot-status"),
       ).toHaveText(
         "Too many uploads. Continuing shortly · 42% · 5.3 of 12.5 MB",
@@ -1703,7 +1709,7 @@ const dialogScenes: {
         }),
       ).toHaveCount(1);
       const video = dialog.getByRole("article", {
-        name: "Video of Elite and higher skins",
+        name: "Skins video",
       });
       await expect(video).toContainText("Not accepted. Too long.");
       await expect(video.getByText("Choose another")).toBeVisible();
@@ -1717,7 +1723,7 @@ const dialogScenes: {
       ).toHaveCount(4);
       await expect(
         dialog.getByRole("article", {
-          name: "Video of Elite and higher skins",
+          name: "Skins video",
         }),
       ).toContainText("2:41");
     },
@@ -1726,13 +1732,11 @@ const dialogScenes: {
     scene: "reopened",
     async check(dialog) {
       await expect(
-        dialog.getByLabel(
-          "Choose the same file for Video of Elite and higher skins",
-        ),
+        dialog.getByLabel("Choose the same file for Skins video"),
       ).toBeEnabled();
       await expect(
         dialog.getByRole("article", {
-          name: "Video of Elite and higher skins",
+          name: "Skins video",
         }),
       ).toContainText("Upload stopped at 42%.");
     },
@@ -1741,7 +1745,7 @@ const dialogScenes: {
     scene: "reopened-resumed",
     async check(dialog) {
       const video = dialog.getByRole("article", {
-        name: "Video of Elite and higher skins",
+        name: "Skins video",
       });
       // The same file continues from the confirmed offset, not from 0 %.
       await expect(video.locator(".media-slot-status")).toHaveText(
@@ -1753,9 +1757,13 @@ const dialogScenes: {
   {
     scene: "needs-information",
     async check(dialog) {
-      const profile = dialog.getByRole("article", { name: "Profile" });
+      const profile = dialog.getByRole("article", {
+        name: "Profile screenshot",
+      });
       await expect(profile.getByText("Replace", { exact: true })).toBeVisible();
-      await expect(profile.getByLabel("Replace Profile")).toBeEnabled();
+      await expect(
+        profile.getByLabel("Replace Profile screenshot"),
+      ).toBeEnabled();
       await expect(profile.getByRole("button", { name: "Remove" })).toHaveCount(
         0,
       );
@@ -1776,38 +1784,18 @@ for (const width of [320, 1280] as const)
       test.setTimeout(120000);
       await page.setViewportSize({ width, height: 800 });
       await load(page, "sell-dialog", `&scene=${scene}`);
-      const dialog = page.getByRole("dialog", {
+      const dialog = page.getByRole("region", {
         name: "Sell your Mobile Legends account",
       });
       await expect(dialog).toBeVisible();
       await expect(
-        dialog.getByRole("heading", { name: "Photos & video", exact: true }),
+        dialog.getByRole("heading", { name: "Required uploads", exact: true }),
       ).toBeAttached();
       await check(dialog);
-      // Measure the settled frame, not a frame of the dialog's open motion.
-      await dialog.evaluate((element) =>
-        Promise.all(
-          element
-            .getAnimations({ subtree: true })
-            .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
-            .map((a) => a.finished),
-        ),
-      );
-      // R1-02: compact sticky header and footer; Close on the title row.
-      const head = await dialog.locator(".form-dialog-head").boundingBox();
-      const foot = await dialog.locator(".form-dialog-foot").boundingBox();
-      const title = await dialog.locator(".form-dialog-title h2").boundingBox();
-      const close = await dialog
-        .getByRole("button", { name: "Close form" })
-        .boundingBox();
-      if (!head || !foot || !title || !close)
-        throw new Error("Missing dialog frame");
-      if (width === 320)
-        expect(head.height + foot.height).toBeLessThanOrEqual(200);
-      expect(close.y).toBeLessThan(title.y + title.height);
-      expect(close.height).toBeGreaterThanOrEqual(44);
-      // Close sits at the header's top-right.
-      expect(head.x + head.width - (close.x + close.width)).toBeLessThan(32);
+      // R-081: the form is a page. It has no window frame and no Close.
+      await expect(
+        dialog.getByRole("button", { name: "Close form" }),
+      ).toHaveCount(0);
       const back = await dialog
         .getByRole("button", { name: "Back", exact: true })
         .boundingBox();
@@ -1815,8 +1803,12 @@ for (const width of [320, 1280] as const)
         .getByRole("button", { name: "Review submission", exact: true })
         .boundingBox();
       if (!back || !next) throw new Error("Missing footer actions");
-      expect(Math.abs(back.y - next.y)).toBeLessThan(2);
-      if (width === 320) expect(next.width).toBeGreaterThan(back.width);
+      for (const box of [back, next])
+        expect(box.height).toBeGreaterThanOrEqual(44);
+      // At 320 the two stack, Back first; otherwise they share a row.
+      if (width === 320)
+        expect(next.y).toBeGreaterThanOrEqual(back.y + back.height);
+      else expect(Math.abs(back.y - next.y)).toBeLessThan(2);
       expect(await noOverflow(page)).toBe(true);
       await accessible(page);
       await shot(page, info, browserName, `sell-dialog-${scene}`, width, {
@@ -1826,48 +1818,10 @@ for (const width of [320, 1280] as const)
         await shot(page, info, browserName, "r1-02-sell-dialog-compact", 320, {
           fullPage: false,
         });
-      if (scene === "uploading" && width === 1280)
-        await shotOf(
-          dialog.locator(".form-dialog-head"),
-          info,
-          browserName,
-          "r1-02-sell-dialog-close",
-          1280,
-        );
       if (scene !== "uploading") return;
 
-      // Closing while bytes are still being sent asks first.
-      await dialog.getByRole("button", { name: "Close form" }).click();
-      await expect(
-        dialog.getByRole("heading", { name: "Upload in progress" }),
-      ).toBeFocused();
-      await expect(
-        dialog.getByText(
-          "Closing stops it. You can continue later by choosing the same file.",
-        ),
-      ).toBeVisible();
-      // R2-05: the prompt's buttons are the only actions; the step footer
-      // (Back / Continue) is hidden while it shows.
-      await expect(dialog.locator(".form-dialog-foot")).toBeHidden();
-      await expect(
-        dialog.getByRole("button", { name: "Back", exact: true }),
-      ).toHaveCount(0);
-      await expect(
-        dialog.getByRole("button", { name: "Review submission", exact: true }),
-      ).toHaveCount(0);
-      await shot(page, info, browserName, "sell-close-uploading", width, {
-        fullPage: false,
-      });
-      await shot(page, info, browserName, "r2-05-close-uploading", width, {
-        fullPage: false,
-      });
-      await dialog.getByRole("button", { name: "Keep uploading" }).click();
-      await expect(
-        dialog
-          .getByRole("article", { name: "Video of Elite and higher skins" })
-          .locator(".media-slot-status"),
-      ).toContainText("Uploading 42%");
-
+      // Leaving while bytes are still being sent asks first: unit tested in
+      // workspace-media-refresh.test.tsx, where the page has its leave guard.
       // Review with blocking problems: summary receives focus.
       await dialog
         .getByRole("button", { name: "Review submission", exact: true })
@@ -1881,33 +1835,11 @@ for (const width of [320, 1280] as const)
       const blockers = dialog.locator(".sell-blockers");
       await expect(blockers).toBeFocused();
       await expect(blockers).toContainText("Wait for uploads to finish.");
-      await expect(blockers).toContainText("Confirm you control this account.");
-      // R1-03: the strip is a 2 × 2 grid of compact thumbnails below 34 rem.
-      const strip = dialog.locator(".sell-review-media > li");
-      await expect(strip).toHaveCount(4);
-      const [first, second, third] = await Promise.all(
-        [0, 1, 2].map((i) => strip.nth(i).boundingBox()),
-      );
-      if (!first || !second || !third) throw new Error("Missing strip items");
-      if (width === 320) {
-        expect(Math.abs(first.y - second.y)).toBeLessThan(2);
-        expect(third.y).toBeGreaterThan(first.y + first.height - 1);
-        expect(
-          (await strip.nth(0).locator(".sell-review-thumb").boundingBox())
-            ?.height ?? 0,
-        ).toBeLessThanOrEqual(96);
-      } else expect(Math.abs(first.y - third.y)).toBeLessThan(2);
+      await expect(blockers).toContainText("Tick this box to continue.");
       await accessible(page);
       await shot(page, info, browserName, "sell-dialog-review-blocked", width, {
         fullPage: false,
       });
-      await shotOf(
-        dialog.locator(".sell-review-block").nth(1),
-        info,
-        browserName,
-        "sell-dialog-review-strip-uploading",
-        width,
-      );
     });
 
 for (const width of [320, 1280] as const)
@@ -1918,7 +1850,7 @@ for (const width of [320, 1280] as const)
     test.skip(info.project.name !== "desktop", "desktop widths");
     await page.setViewportSize({ width, height: 800 });
     await load(page, "sell-dialog", "&scene=needs-information");
-    const dialog = page.getByRole("dialog", {
+    const dialog = page.getByRole("region", {
       name: "Sell your Mobile Legends account",
     });
     await shot(
@@ -1931,7 +1863,7 @@ for (const width of [320, 1280] as const)
     );
     await dialog.getByRole("button", { name: "Back", exact: true }).click();
     await expect(
-      dialog.getByRole("heading", { name: "Account", exact: true }),
+      dialog.getByRole("heading", { name: "Account details", exact: true }),
     ).toBeFocused();
     await expect(
       dialog.getByRole("region", { name: "Requested changes" }),
@@ -2176,7 +2108,7 @@ test("R2-04 a failed strip thumbnail shows the neutral glyph at 1280px", async (
   });
 });
 
-test("R2-02 and R2-06 sell dialog footer and requested changes at 320px", async ({
+test("R2-02 and R2-06 sell form footer and requested changes at 320px", async ({
   page,
   browserName,
 }, info) => {
@@ -2184,19 +2116,17 @@ test("R2-02 and R2-06 sell dialog footer and requested changes at 320px", async 
   await page.setViewportSize({ width: 320, height: 800 });
   // Footer on steps 2, 3 and 1 (ready scene: every file is ready).
   await load(page, "sell-dialog", "&scene=ready");
-  const dialog = page.getByRole("dialog", {
+  const dialog = page.getByRole("region", {
     name: "Sell your Mobile Legends account",
   });
-  const foot = dialog.locator(".form-dialog-foot");
+  const foot = dialog.locator(".sell-actions");
   const footer = async (primary: string, step: string, back = true) => {
     const button = foot.getByRole("button", { name: primary, exact: true });
     const frame = await foot.boundingBox();
     const next = await button.boundingBox();
     if (!frame || !next) throw new Error("Missing footer");
-    // The row is filled: the primary reaches the footer's right padding.
-    expect(
-      Math.abs(frame.x + frame.width - 16 - (next.x + next.width)),
-    ).toBeLessThan(2);
+    // The primary stays inside the footer.
+    expect(next.x + next.width).toBeLessThanOrEqual(frame.x + frame.width + 1);
     if (back) {
       const backButton = foot.getByRole("button", {
         name: "Back",
@@ -2208,9 +2138,10 @@ test("R2-02 and R2-06 sell dialog footer and requested changes at 320px", async 
       // DESIGN §9: a 44 px target (the older 96 px floor is not in the
       // redesigned button system).
       expect(previous.width).toBeGreaterThanOrEqual(44);
-      expect(Math.abs(previous.x - (frame.x + 16))).toBeLessThan(2);
-      expect(Math.abs(previous.y - next.y)).toBeLessThan(2);
-    } else expect(Math.abs(next.x - (frame.x + 16))).toBeLessThan(2);
+      expect(Math.abs(previous.x - frame.x)).toBeLessThan(2);
+      // Stacked at 320, Back first.
+      expect(next.y).toBeGreaterThanOrEqual(previous.y + previous.height);
+    } else expect(Math.abs(next.x - frame.x)).toBeLessThan(2);
     // Only "Submit for review" may take two lines, and only if it must.
     expect(await lineCount(button)).toBeLessThanOrEqual(
       primary === "Submit for review" ? 2 : 1,
@@ -2230,7 +2161,7 @@ test("R2-02 and R2-06 sell dialog footer and requested changes at 320px", async 
   await foot.getByRole("button", { name: "Back", exact: true }).click();
   await foot.getByRole("button", { name: "Back", exact: true }).click();
   await expect(
-    dialog.getByRole("heading", { name: "Account", exact: true }),
+    dialog.getByRole("heading", { name: "Account details", exact: true }),
   ).toBeFocused();
   await footer("Save and add photos", "step1", false);
 
@@ -2295,16 +2226,15 @@ for (const width of [320, 1280] as const)
     test.setTimeout(120000);
     await page.setViewportSize({ width, height: 800 });
     await load(page, "sell-dialog", "&scene=required");
-    const dialog = page.getByRole("dialog", {
+    const dialog = page.getByRole("region", {
       name: "Sell your Mobile Legends account",
     });
-    const head = dialog.locator(".form-dialog-head");
     // R-081: four or more failures add one compact count line, not a list.
     const summary = dialog.locator(".sell-issue-count");
     const next = dialog
-      .locator(".form-dialog-foot")
+      .locator(".sell-actions")
       .getByRole("button", { name: "Save and add photos", exact: true });
-    const title = dialog.getByLabel("Account title (required)");
+    const title = dialog.getByLabel("Title for your listing (required)");
     const region = dialog.getByLabel("Region (required)");
     // The choice group itself (the step's outer "Account details" fieldset
     // contains the same radios).
@@ -2313,20 +2243,19 @@ for (const width of [320, 1280] as const)
     const modes = dialog.getByRole("group", { name: /^Modes you play/ });
     const take = (name: string) =>
       shot(page, info, browserName, name, width, { fullPage: false });
-    const belowHeader = async (target: Locator) => {
-      const [bar, box] = await Promise.all([
-        head.boundingBox(),
-        target.boundingBox(),
-      ]);
-      if (!bar || !box) throw new Error("Missing header or field");
-      expect(box.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
+    // The page scrolls as a whole: the focused field is in full view.
+    const inView = async (target: Locator) => {
+      const box = await target.boundingBox();
+      if (!box) throw new Error("Missing field");
+      expect(box.y).toBeGreaterThanOrEqual(0);
       expect(box.y + box.height).toBeLessThanOrEqual(800);
     };
 
     // 5: several problems at once — all listed, focus on the first, visible.
     await title.fill("");
     await next.click();
-    await expect(title).toBeFocused();
+    // The game's own questions come before the title.
+    await expect(region).toBeFocused();
     await expect(summary).toHaveRole("alert");
     await expect(summary).toHaveText("5 fields need an answer");
     // Each of the five is marked on the field itself.
@@ -2336,9 +2265,9 @@ for (const width of [320, 1280] as const)
       await expect(
         group.locator('[aria-invalid="true"]').first(),
       ).toBeAttached();
-    await belowHeader(title);
+    await inView(region);
     await expect(
-      dialog.getByRole("heading", { name: "Account", exact: true }),
+      dialog.getByRole("heading", { name: "Account details", exact: true }),
     ).toBeVisible();
     await take("m203-5-several-problems");
 
@@ -2354,7 +2283,7 @@ for (const width of [320, 1280] as const)
     expect(regionNote.top).toBeGreaterThanOrEqual(
       regionBox.y + regionBox.height - 1,
     );
-    await belowHeader(region);
+    await inView(region);
     await take("m203-1-missing-select");
 
     // 6: right after fixing it — note and outline gone, summary updated.
@@ -2452,30 +2381,26 @@ test("MEDIA203 several problems at 200% text size at 1280px", async ({
   test.skip(info.project.name !== "desktop", "desktop width");
   await page.setViewportSize({ width: 1280, height: 800 });
   await load(page, "sell-dialog", "&scene=required");
-  const dialog = page.getByRole("dialog", {
+  const dialog = page.getByRole("region", {
     name: "Sell your Mobile Legends account",
   });
   // Text zoom (root font size), not page zoom.
   await page.evaluate(() => {
     document.documentElement.style.fontSize = "200%";
   });
-  const title = dialog.getByLabel("Account title (required)");
+  const title = dialog.getByLabel("Title for your listing (required)");
   await title.fill("");
   await dialog
-    .locator(".form-dialog-foot")
+    .locator(".sell-actions")
     .getByRole("button", { name: "Save and add photos", exact: true })
     .click();
-  await expect(title).toBeFocused();
+  const region = dialog.getByLabel("Region (required)");
+  await expect(region).toBeFocused();
   // R-081: the five failures give one compact count line.
   await expect(dialog.locator(".sell-issue-count")).toHaveText(
     "5 fields need an answer",
   );
-  const [bar, box] = await Promise.all([
-    dialog.locator(".form-dialog-head").boundingBox(),
-    title.boundingBox(),
-  ]);
-  if (!bar || !box) throw new Error("Missing header or field");
-  expect(box.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
+  await expect(region).toBeInViewport({ ratio: 1 });
   expect(await noOverflow(page)).toBe(true);
   await shot(page, info, browserName, "m203-8-several-problems-zoom200", 1280, {
     fullPage: false,

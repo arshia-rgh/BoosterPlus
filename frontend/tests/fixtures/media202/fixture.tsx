@@ -497,7 +497,7 @@ const listingViews: Record<
     seller: true,
   },
   "listing-full": {
-    title: "Seller listing · thumbnail, four pictures and video",
+    title: "Seller listing · card picture, four pictures and video",
     product: product(fullMedia),
     video: listingVideo(V_LISTING),
     seller: true,
@@ -543,7 +543,7 @@ function ListingEditorView({ name }: { name: string }) {
   const issues =
     config.issues ??
     (name === "listing-blocked"
-      ? [{ path: "product.thumbnail_id", message: "Add a thumbnail." }]
+      ? [{ path: "product.thumbnail_id", message: "Add a card picture." }]
       : []);
   return (
     <AdminFrame title={config.title}>
@@ -786,15 +786,15 @@ createRoot(root).render(<RouterProvider router={router} />);
 // dialog now lists the required uploads first (profile, video) and the
 // optional screenshots after them, so slots are found by their titles.
 const dialogSlotTitles = [
-  "Profile",
+  "Profile screenshot",
   "All seasons match & win rate",
   "Any other",
-  "Video of Elite and higher skins",
+  "Skins video",
 ];
 const dialogSlot = (index: number): HTMLElement => {
   const title = dialogSlotTitles.at(index);
   const card = [
-    ...document.querySelectorAll<HTMLElement>("dialog .media-slot"),
+    ...document.querySelectorAll<HTMLElement>(".sell-dialog .media-slot"),
   ].find(
     (slot) =>
       slot.querySelector(".media-slot-head strong")?.textContent === title,
@@ -813,7 +813,7 @@ const dialogSays = (index: number, value: string) => () =>
 /** Drives the dialog's four slots (profile, seasons, other, video). */
 async function scriptDialog() {
   await until(
-    () => document.querySelectorAll("dialog .media-slot").length === 4,
+    () => document.querySelectorAll(".sell-dialog .media-slot").length === 4,
     "dialog slots",
   );
   switch (scene) {
@@ -923,7 +923,7 @@ async function settle() {
     await until(
       () =>
         !!document
-          .querySelector(".listing-media-staff")
+          .querySelector(".listing-media")
           ?.textContent.includes("Uploading 42%"),
       "listing video uploading",
     );

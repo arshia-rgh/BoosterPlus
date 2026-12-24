@@ -1,4 +1,4 @@
-import { tableFitProblems } from "./table-fit";
+import { staffFitProblems, tableFitProblems } from "./table-fit";
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createServer, type Plugin, type ViteDevServer } from "vite";
@@ -63,8 +63,6 @@ test.afterAll(async () => {
 });
 const id = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-// The inventory table's display settings also label a "Status" column
-// checkbox (DataTable, DESIGN §8.2); the filter is the Status select.
 const statusFilter = (page: Page) =>
   page.getByRole("combobox", { name: "Status", exact: true });
 const noOverflow = (page: Page) =>
@@ -75,8 +73,8 @@ async function capture(page: Page, name: string) {
     await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true });
 }
 
-// D7 and round 29: from 1280 the accounts and orders tables fit their
-// region, keep the sticky header, and break no header or reference mid-word.
+// D7 and round 29: from 1280 the accounts and orders tables fit
+// their region and break no header or reference mid-word.
 for (const path of ["/admin/accounts", "/admin/orders"])
   for (const width of [1280, 1366, 1440])
     test(`${path} table fits its region at ${String(width)}px`, async ({
@@ -85,8 +83,14 @@ for (const path of ["/admin/accounts", "/admin/orders"])
       test.skip(info.project.name !== "desktop", "desktop widths");
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`${origin}${path}`);
-      await expect(page.locator(".data-table tbody tr").first()).toBeVisible();
-      expect(await tableFitProblems(page)).toEqual([]);
+      await expect(
+        page.locator(":is(.data-table, .staff-t) tbody tr").first(),
+      ).toBeVisible();
+      expect(
+        await (path === "/admin/orders" ? tableFitProblems : staffFitProblems)(
+          page,
+        ),
+      ).toEqual([]);
     });
 
 for (const width of [320, 390, 768, 1440]) {
@@ -96,47 +100,22 @@ for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${origin}/admin/accounts`);
     const group = page.getByRole("group", { name: "Ownership" });
-    await expect(group.getByRole("link", { name: /^All/ })).toHaveAttribute(
-      "aria-current",
-      "true",
-    );
-    await expect(group).toContainText("PLAYORA-owned5");
-    await expect(group).toContainText("Seller consignment2");
-    const rows = page.locator(".account-inventory tbody tr");
-    await expect(rows).toHaveCount(7);
-    await expect(group).toContainText("All7");
-    await expect(page.getByText("Created by staff")).toHaveCount(3);
-    await expect(page.getByText("Bought from seller")).toHaveCount(2);
-    await expect(page.getByText("Listed for a seller")).toHaveCount(2);
+    const choice = (name: string) =>
+      group.getByRole("button", { name, exact: true });
+    await expect(choice("All (7)")).toHaveAttribute("aria-pressed", "true");
+    await expect(choice("PLAYORA-owned (5)")).toBeVisible();
+    await expect(choice("Seller consignment (2)")).toBeVisible();
+    await expect(page.locator(".sales-queue tbody tr")).toHaveCount(7);
     await expect(
-      page.getByText(
-        "On sale: no seller payout. The seller is paid before publication. Seller payout not confirmed yet.",
-      ),
+      page.getByText("Seller payout not confirmed yet."),
     ).toBeVisible();
     await expect(page.getByText("Untitled reviewed account")).toBeVisible();
-    // Champagne is reserved for money (D1, DESIGN §3): the PLAYORA chip is
-    // set apart by a stronger --text-muted border than the --line-control
-    // border of a consignment chip.
-    const playora = rows
-      .first()
-      .locator(".ownership-chip[data-ownership=playora]");
-    await expect(playora).toHaveCSS("border-top-color", "rgb(169, 189, 177)");
-    const consignment = page
-      .locator(
-        ".account-inventory .ownership-chip:not([data-ownership=playora])",
-      )
-      .first();
-    expect(
-      await consignment.evaluate(
-        (chip) => getComputedStyle(chip).borderTopColor,
-      ),
-    ).not.toBe("rgb(169, 189, 177)");
     expect(await noOverflow(page)).toBe(true);
-    // Whole pills wrap; no label is broken inside a pill.
-    for (const pill of await group.getByRole("link").all()) {
-      const box = await pill.boundingBox();
-      expect(box?.height ?? 0).toBeLessThan(60);
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    // Whole choices wrap; no label is broken inside one.
+    for (const pill of await group.getByRole("button").all()) {
+      const height = (await pill.boundingBox())?.height ?? 0;
+      expect(height).toBeLessThan(60);
+      expect(height).toBeGreaterThanOrEqual(width < 768 ? 44 : 36);
     }
     // The create action is the page header's primary action (04 §14.1),
     // a full-height tap target. J2: below 768 creating is not offered.
@@ -149,7 +128,7 @@ for (const width of [320, 390, 768, 1440]) {
       expect((await add.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
     }
     const axe = await new AxeBuilder({ page })
-      .include(".account-inventory")
+      .include(".sales-queue")
       .analyze();
     expect(axe.violations).toEqual([]);
     await capture(page, `inventory-${info.project.name}-${String(width)}`);
@@ -166,8 +145,10 @@ async function phoneEditorLocked(page: Page) {
       hasText: "Editing needs a larger screen.",
     }),
   ).toBeVisible();
-  await expect(page.locator("h1.record-title")).toBeVisible();
-  await expect(page.locator(".record-sections")).toBeHidden();
+  await expect(
+    page.getByRole("heading", { name: "Account listing", level: 1 }),
+  ).toBeVisible();
+  await expect(page.locator("[data-editor-region]")).toBeHidden();
 }
 /**
  * Staff editing needs 768 px or more (R-088); the phone project runs these
@@ -179,6 +160,9 @@ async function editingViewport(page: Page) {
   if (size && size.width < 768)
     await page.setViewportSize({ width: 768, height: size.height });
 }
+/** The record's facts; they stay readable on a phone. */
+const facts = (page: Page) =>
+  page.getByRole("region", { name: "Seller agreement and sale progress" });
 /** The admin breadcrumb's parent link, which carries the list's filters. */
 function backToList(page: Page) {
   return page
@@ -192,24 +176,22 @@ test("ownership and status filters persist in the URL and through the editor", a
 }) => {
   await page.goto(`${origin}/admin/accounts`);
   const group = page.getByRole("group", { name: "Ownership" });
-  await group.getByRole("link", { name: /^Seller consignment/ }).click();
+  await group.getByRole("button", { name: /^Seller consignment/ }).click();
   await expect(page).toHaveURL(/\?owner=consignment$/);
-  await expect(page.locator(".account-inventory tbody tr")).toHaveCount(2);
+  await expect(page.locator(".sales-queue tbody tr")).toHaveCount(2);
   await expect(
-    group.getByRole("link", { name: /^Seller consignment/ }),
-  ).toHaveAttribute("aria-current", "true");
+    group.getByRole("button", { name: /^Seller consignment/ }),
+  ).toHaveAttribute("aria-pressed", "true");
   await statusFilter(page).selectOption("withdrawn");
   await expect(page).toHaveURL(/\?owner=consignment&state=withdrawn$/);
-  await expect(page.locator(".account-inventory tbody tr")).toHaveCount(1);
-  await expect(group).toContainText("PLAYORA-owned0");
+  await expect(page.locator(".sales-queue tbody tr")).toHaveCount(1);
+  await expect(group).toContainText("PLAYORA-owned (0)");
   await page.goBack();
   await expect(page).toHaveURL(/\?owner=consignment$/);
   await page.goForward();
   await expect(statusFilter(page)).toHaveValue("withdrawn");
   await page.getByRole("link", { name: "Grandmaster starter account" }).click();
-  await expect(page.locator(".ownership-panel")).toContainText(
-    "Listed for a seller",
-  );
+  await expect(facts(page)).toContainText("Listed for a seller");
   // The breadcrumb returns to the list with its filters (04 §14.2).
   await backToList(page).click();
   await expect(page).toHaveURL(/\?owner=consignment&state=withdrawn$/);
@@ -217,7 +199,7 @@ test("ownership and status filters persist in the URL and through the editor", a
   await page.goto(`${origin}/admin/accounts?owner=mine`);
   await expect(page).toHaveURL(`${origin}/admin/accounts`);
   await statusFilter(page).selectOption("sold");
-  await group.getByRole("link", { name: /^Seller consignment/ }).click();
+  await group.getByRole("button", { name: /^Seller consignment/ }).click();
   await expect(
     page.getByText("No seller consignment listings are sold."),
   ).toBeVisible();
@@ -230,7 +212,7 @@ test("empty and failed inventory states", async ({ page }, info) => {
   await expect(page.getByText("No account listings yet.")).toBeVisible();
   await page
     .getByRole("group", { name: "Ownership" })
-    .getByRole("link", { name: /^PLAYORA-owned/ })
+    .getByRole("button", { name: /^PLAYORA-owned/ })
     .click();
   await expect(
     page.getByText(
@@ -250,8 +232,10 @@ test("creates one private draft, recovering an uncertain result with the same re
   await page.goto(`${origin}/admin/accounts?stage=uncertain&owner=playora`);
   const add = page.getByRole("link", { name: "Add a PLAYORA account" });
   await add.click();
-  await expect(add).toHaveAttribute("aria-disabled", "true");
-  const game = page.getByLabel("Game (required)");
+  await expect(
+    page.getByRole("dialog", { name: "Add a PLAYORA account" }),
+  ).toBeVisible();
+  const game = page.getByLabel("Game");
   await expect(game).toBeFocused();
   await expect(
     game.locator("option", { hasText: "Honor of Kings (account sales off)" }),
@@ -271,10 +255,10 @@ test("creates one private draft, recovering an uncertain result with the same re
     .fill("Mythic account, 120 heroes");
   await page.getByRole("button", { name: "Create private draft" }).dblclick();
   const warning = page.getByRole("alert").filter({
-    hasText: /couldn't confirm the draft was created/,
+    hasText: /couldn’t confirm the draft was created/,
   });
   await expect(warning).toBeFocused();
-  await expect(page.getByLabel("Public account title (required)")).toHaveValue(
+  await expect(page.getByLabel("Public account title")).toHaveValue(
     "Mythic account, 120 heroes",
   );
   await capture(page, `create-uncertain-${info.project.name}`);
@@ -303,21 +287,39 @@ test("a typed new listing asks before it is discarded", async ({ page }) => {
   await expect(page.getByLabel("Public account title")).toHaveValue(
     "Typed but unsaved",
   );
-  // Below 1024 the admin menu is a sheet behind "Open navigation" (DESIGN §7.3).
-  const menu = page.getByRole("button", {
-    name: "Open navigation",
-    exact: true,
-  });
-  if (await menu.isVisible()) await menu.click();
-  await page
-    .getByRole("navigation", { name: "Admin navigation", exact: true })
-    .getByRole("link", { name: "Submissions", exact: true })
-    .click();
+  // The dialog covers the page: Escape and Back are the other ways out.
+  await page.keyboard.press("Escape");
   await expect(
     page.getByRole("heading", { name: "Discard this new listing?" }),
   ).toBeVisible();
+  // Only the question shows: one main button, no form behind it.
+  await expect(page.getByLabel("Public account title")).toBeHidden();
+  // Escape keeps the listing, like the button, and gives the focus back.
+  await page.keyboard.press("Escape");
+  await expect(page.getByLabel("Public account title")).toBeFocused();
+  // Browsers close a window on the second Escape in a row. This one asks,
+  // or goes back to the form, however often it is pressed.
+  for (const shown of ["Discard", "form", "Discard", "form"]) {
+    await page.keyboard.press("Escape");
+    // Long enough for a close by the browser to land.
+    await page.waitForTimeout(150);
+    await expect(
+      page.getByRole("heading", { name: "Discard this new listing?" }),
+    ).toBeVisible({ visible: shown === "Discard" });
+    await expect(page.getByLabel("Public account title")).toBeVisible({
+      visible: shown === "form",
+    });
+  }
+  await expect(page.getByLabel("Public account title")).toHaveValue(
+    "Typed but unsaved",
+  );
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.getByRole("button", { name: "Discard new listing" }).click();
-  await expect(page).toHaveURL(/\/admin\/submissions$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/admin\/accounts$/);
+  await expect(
+    page.getByRole("link", { name: "Add a PLAYORA account" }),
+  ).toBeFocused();
 });
 
 for (const width of [390, 1440]) {
@@ -328,22 +330,18 @@ for (const width of [390, 1440]) {
     await page.goto(`${origin}/admin/accounts/${id(1)}?section=details`);
     if (width < 768) {
       await phoneEditorLocked(page);
-      await expect(page.locator(".ownership-panel")).toBeHidden();
+      await expect(facts(page)).toContainText("PLAYORA-owned");
       expect(await noOverflow(page)).toBe(true);
       return;
     }
-    const panel = page.locator(".ownership-panel");
+    const panel = facts(page);
     await expect(panel).toContainText("PLAYORA-owned");
     await expect(panel).toContainText("Created by staff");
     await expect(panel).toContainText("No seller payout.");
-    await expect(
-      page.getByRole("link", { name: "Seller agreement and sale progress" }),
-    ).toHaveCount(0);
+    await expect(panel.getByRole("link")).toHaveCount(0);
     await expect(
       page.getByLabel("Account base price (USD)"),
-    ).toHaveAccessibleDescription(
-      "Enter dollars, for example 100.00. The buyer pays 5% more.",
-    );
+    ).toHaveAccessibleDescription("The buyer pays 5% more.");
     expect(await noOverflow(page)).toBe(true);
     await capture(
       page,
@@ -354,7 +352,7 @@ for (const width of [390, 1440]) {
       .first()
       .click();
     const readiness = page.getByRole("region", {
-      name: "Publication requirements",
+      name: "Before publishing",
     });
     await expect(
       readiness.getByRole("link", { name: "Complete listing details" }),
@@ -410,14 +408,14 @@ test("staff builds listing media from uploads and keeps the earlier gallery remo
   await expect(page.getByText("Shown on account cards.")).toBeVisible();
   await expect(page.getByText("Existing artwork path")).toHaveCount(0);
   await page
-    .getByLabel("Thumbnail: Add picture")
+    .getByLabel("Card picture: Add picture")
     .setInputFiles(`${fixture}/sample.png`);
   await expect(
-    page.getByRole("article", { name: "Thumbnail" }).getByText("Ready ✓"),
+    page.getByRole("article", { name: "Card picture" }).getByText("Ready ✓"),
   ).toBeVisible();
   for (const n of [1, 2]) {
     await page
-      .getByLabel(`Picture ${String(n)}: Add picture`)
+      .locator(".listing-media-upload input")
       .setInputFiles(`${fixture}/sample.png`);
     await expect(
       page
@@ -426,9 +424,9 @@ test("staff builds listing media from uploads and keeps the earlier gallery remo
     ).toBeVisible();
   }
   await expect(page.getByText("You have unsaved changes")).toBeVisible();
-  await page.getByRole("button", { name: "Move picture 2 up" }).click();
+  await page.getByRole("button", { name: "Move picture 2 earlier" }).click();
   await expect(
-    page.getByRole("button", { name: "Move picture 1 down" }),
+    page.getByRole("button", { name: "Move picture 1 later" }),
   ).toBeFocused();
   await capture(page, `editor-images-${info.project.name}`);
   await page.goto(
@@ -458,14 +456,16 @@ test("publishes a ready PLAYORA listing and explains closed account sales", asyn
     `${origin}/admin/accounts/${id(1)}?section=publication&stage=ready`,
   );
   await page.getByLabel(/I confirm PLAYORA owns this account/).check();
-  await page.getByRole("button", { name: "Show listing preview" }).click();
+  await page.getByRole("button", { name: "Preview saved listing" }).click();
   await page.getByRole("button", { name: "Publish account listing" }).click();
-  await expect(
-    page.getByText(
-      "Published. Buyers can now find this account on the Mobile Legends Accounts page.",
-    ),
-  ).toBeFocused();
+  await expect(page.locator(".listing-result")).toBeFocused();
+  await expect(page.locator(".listing-result")).toContainText(
+    "Published. Buyers can now find this account on the Mobile Legends Accounts page.",
+  );
   await expect(page.getByText(/This account is live/)).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Pause public listing" }),
+  ).toBeVisible();
   await capture(page, `editor-published-${info.project.name}`);
   await page.goto(
     `${origin}/admin/accounts/${id(1)}?section=publication&stage=unavailable`,
@@ -474,11 +474,15 @@ test("publishes a ready PLAYORA listing and explains closed account sales", asyn
     page.getByRole("link", { name: "Enable account sales for this game" }),
   ).toBeVisible();
   // Closed account sales block publication before any request is sent.
+  let sent = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/publish")) sent += 1;
+  });
   await page.getByLabel(/I confirm PLAYORA owns this account/).check();
-  await page.getByRole("button", { name: "Show listing preview" }).click();
-  await expect(
-    page.getByRole("button", { name: "Publish account listing" }),
-  ).toBeDisabled();
+  await page.getByRole("button", { name: "Preview saved listing" }).click();
+  await page.getByRole("button", { name: "Publish account listing" }).click();
+  await expect(page.getByText("Finish the items marked To do.")).toBeVisible();
+  expect(sent).toBe(0);
   await capture(page, `editor-unavailable-${info.project.name}`);
 });
 
@@ -495,11 +499,9 @@ for (const [n, origin_, wording] of [
   }, info) => {
     await editingViewport(page);
     await page.goto(`${origin}/admin/accounts/${id(n)}?section=details`);
-    const panel = page.locator(".ownership-panel");
+    const panel = facts(page);
     await expect(panel).toContainText(origin_);
-    await expect(
-      page.getByRole("link", { name: "Seller agreement and sale progress" }),
-    ).toBeVisible();
+    await expect(panel.locator('a[href*="/admin/submissions/"]')).toBeVisible();
     if (n === 6)
       await expect(panel).toContainText(
         "The seller payout is not confirmed yet",
@@ -520,7 +522,7 @@ for (const [n, origin_, wording] of [
   });
 }
 
-test("create panel focuses its heading while games load, then the game list", async ({
+test("the add dialog opens while games load, then focuses the game list", async ({
   page,
 }, info) => {
   await editingViewport(page);
@@ -528,21 +530,23 @@ test("create panel focuses its heading while games load, then the game list", as
   await page
     .getByRole("link", { name: "Add a PLAYORA account" })
     .click({ timeout: 10000 });
-  await expect(page.getByText("New PLAYORA-owned listing")).toBeFocused();
+  await expect(
+    page.getByRole("dialog", { name: "Add a PLAYORA account" }),
+  ).toBeVisible();
   await capture(page, `create-slow-${info.project.name}`);
-  await expect(page.getByLabel("Game (required)")).toBeFocused({
+  await expect(page.getByLabel("Game")).toBeFocused({
     timeout: 5000,
   });
 });
 
 for (const width of [320, 390, 768, 1440]) {
-  test(`toolbar, actions and meta line lay out cleanly at ${String(width)}px`, async ({
+  test(`toolbar lays out cleanly at ${String(width)}px`, async ({
     page,
   }, info) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${origin}/admin/accounts`);
     const refresh = page.getByRole("button", { name: "Refresh inventory" });
-    await expect(refresh).toHaveClass(/secondary/);
+    await expect(refresh).toHaveAttribute("data-variant", "secondary");
     const status = await statusFilter(page).boundingBox();
     const button = await refresh.boundingBox();
     if (width >= 768)
@@ -554,15 +558,12 @@ for (const width of [320, 390, 768, 1440]) {
             ((status?.y ?? 0) + (status?.height ?? 0)),
         ),
       ).toBeLessThan(12);
-    // Submissions is a sidebar module, not a button on this page.
+    // The board's link to the other side of account sales.
     await expect(
-      page.locator(".account-inventory").getByRole("link", {
-        name: "Seller submissions",
-      }),
-    ).toHaveCount(0);
-    await expect(
-      page.locator(".account-inventory-meta").first(),
-    ).not.toContainText("·");
+      page
+        .locator(".sales-queue")
+        .getByRole("link", { name: "Review seller submissions" }),
+    ).toHaveAttribute("href", "/admin/submissions");
     await capture(page, `toolbar-${info.project.name}-${String(width)}`);
   });
 }
@@ -572,18 +573,16 @@ test("record line, card summary and uploader use listing-specific wording", asyn
 }, info) => {
   await editingViewport(page);
   await page.goto(`${origin}/admin/accounts/${id(5)}?section=details`);
-  await expect(page.locator(".record-context-line span")).toHaveText("Paused");
+  await expect(facts(page).locator(".list-pill")).toHaveText("Paused");
   await expect(
-    page.getByText("Check the seller’s claims before publication.", {
+    page.getByText("Customers see these facts before opening the listing.", {
       exact: false,
     }),
   ).toBeVisible();
   await page.goto(`${origin}/admin/accounts/${id(1)}?section=details`);
   await expect(page.getByText(/uses its earlier price/)).toHaveCount(0);
   await expect(
-    page.getByText(
-      "Customers see these facts before opening the listing. Check each fact against the account before publication.",
-    ),
+    page.getByText("Customers see these facts before opening the listing."),
   ).toBeVisible();
   await capture(page, `editor-staff-new-draft-${info.project.name}`);
   await artworkUploads(page);
@@ -591,12 +590,12 @@ test("record line, card summary and uploader use listing-specific wording", asyn
   await expect(
     page.getByText("Uploads stay private until the listing is published."),
   ).toBeVisible();
-  const thumbnail = page.getByLabel("Thumbnail: Add picture");
+  const thumbnail = page.getByLabel("Card picture: Add picture");
   await expect(thumbnail).toHaveAccessibleDescription(
     /Shown on account cards\./,
   );
   await thumbnail.setInputFiles(`${fixture}/sample.png`);
-  await expect(page.getByLabel("Replace Thumbnail")).toBeEnabled();
+  await expect(page.getByLabel("Replace Card picture")).toBeEnabled();
   await expect(
     page.getByText("You have unsaved changes. Save them before publication."),
   ).toBeVisible();
@@ -622,19 +621,19 @@ for (const width of [390, 1280] as const)
     if (width < 768) {
       await phoneEditorLocked(page);
       await expect(
-        page.getByRole("heading", { name: "Listing media", exact: true }),
+        page.getByRole("heading", { name: "Pictures", exact: true }),
       ).toBeHidden();
       expect(await noOverflow(page)).toBe(true);
       return;
     }
     await expect(
-      page.getByRole("heading", { name: "Listing media", exact: true }),
+      page.getByRole("heading", { name: "Pictures", exact: true }),
     ).toBeVisible();
     await expect(page.getByText(/Seller originals/)).toHaveCount(0);
     await expect(
       page.locator("ol.listing-media-pictures > li[data-picture-id]"),
     ).toHaveCount(4);
-    await expect(page.getByLabel("Replace Thumbnail")).toBeAttached();
+    await expect(page.getByLabel("Replace Card picture")).toBeAttached();
     expect(await noOverflow(page)).toBe(true);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.screenshot({
@@ -645,7 +644,7 @@ for (const width of [390, 1280] as const)
     await page.goto(
       `${origin}/admin/accounts/${id(1)}?section=publication&stage=media`,
     );
-    await page.getByRole("button", { name: "Show listing preview" }).click();
+    await page.getByRole("button", { name: "Preview saved listing" }).click();
     const preview = page.getByRole("region", {
       name: "Private staff listing preview",
     });
@@ -660,13 +659,14 @@ for (const width of [390, 1280] as const)
     );
     await expect(
       page.getByRole("link", {
-        name: "Add a thumbnail and listing media",
+        name: "Add a card picture and listing media",
         exact: true,
       }),
     ).toBeVisible();
+    await page.getByRole("button", { name: "Publish account listing" }).click();
     await expect(
-      page.getByRole("button", { name: "Publish account listing" }),
-    ).toBeDisabled();
+      page.getByText("Finish the items marked To do."),
+    ).toBeVisible();
     await page.screenshot({
       path: media202Path("admin-listing-readiness-blocked-playora", width),
       fullPage: true,
@@ -700,6 +700,7 @@ test("staff can save eleven skin names pasted on separate lines", async ({
   await page.goto(
     `${origin}/admin/accounts/${id(1)}?section=details&stage=skin_groups`,
   );
+  await page.getByRole("button", { name: /^Public skin collection/ }).click();
   await page.getByRole("button", { name: "Add skin group" }).click();
   await page.getByLabel("Skin category 21").fill("Collector");
   const quantity = page.getByLabel("Quantity in group 21");
@@ -721,7 +722,11 @@ test("staff can save eleven skin names pasted on separate lines", async ({
   await names.fill(pasted);
   for (const digits of ["11", "١١", "۱۱"]) {
     await quantity.fill(digits);
-    await expect(page.getByText("Skins named below: 31")).toBeVisible();
+    await expect(
+      page.getByRole("button", {
+        name: "Public skin collection · 31 named",
+      }),
+    ).toBeVisible();
   }
 
   await expect(names).toHaveValue(pasted);
@@ -767,10 +772,18 @@ for (const width of [320, 390, 820, 1440])
       .getByRole("button", { name: "Use seller’s summary for review" })
       .click();
     await expect(total).toHaveValue("412");
-    await expect(page.getByText("Skins named below: 2 of 412")).toBeVisible();
+    await expect(
+      page.getByRole("button", {
+        name: "Public skin collection · 2 of 412 named",
+      }),
+    ).toBeVisible();
     await capture(page, `skin-total-seller-${String(width)}`);
     await total.fill("500");
-    await expect(page.getByText("Skins named below: 2 of 500")).toBeVisible();
+    await expect(
+      page.getByRole("button", {
+        name: "Public skin collection · 2 of 500 named",
+      }),
+    ).toBeVisible();
     await total.fill("1");
     const message = "Total can’t be lower than the 2 skins named below.";
     await expect(total).toHaveAccessibleDescription(new RegExp(message));
@@ -780,6 +793,7 @@ for (const width of [320, 390, 820, 1440])
     await expect(total).toBeInViewport();
     expect(await noOverflow(page)).toBe(true);
     // Fixing the groups instead of the total clears the saved error.
+    await page.getByRole("button", { name: /^Public skin collection/ }).click();
     await page.getByLabel("Quantity in group 1").fill("1");
     await page.getByLabel("Skin or hero names in group 1").fill("Aldous");
     await expect(page.getByText(message)).toHaveCount(0);
@@ -793,7 +807,9 @@ for (const width of [320, 390, 820, 1440])
       .getByRole("button", { name: "Confirm this account has no skins" })
       .click();
     await expect(total).toHaveValue("0");
-    await expect(page.getByText(/Skins named below/)).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Public skin collection · no skins" }),
+    ).toBeVisible();
     await expect(page.getByText(message)).toHaveCount(0);
     await capture(page, `skin-total-none-${String(width)}`);
     await page
@@ -803,7 +819,7 @@ for (const width of [320, 390, 820, 1440])
     await capture(page, `skin-total-unknown-cleared-${String(width)}`);
     expect(await noOverflow(page)).toBe(true);
     const axe = await new AxeBuilder({ page })
-      .include(".catalog-section")
+      .include('[data-editor-section="details"]')
       .analyze();
     expect(axe.violations).toEqual([]);
   });
@@ -824,6 +840,10 @@ for (const stage of ["seller_total_blank", "seller_total_old"])
       .click();
     await expect(page.getByLabel(/^Hero count/)).toHaveValue("125");
     await expect(total).toHaveValue("90");
-    await expect(page.getByText("Skins named below: 2 of 90")).toBeVisible();
+    await expect(
+      page.getByRole("button", {
+        name: "Public skin collection · 2 of 90 named",
+      }),
+    ).toBeVisible();
     await capture(page, `skin-total-${stage}`);
   });

@@ -2,6 +2,7 @@ import type { Translator } from "../i18n/runtime";
 import { z } from "../validation";
 import { answersSchema, releaseSchema } from "../catalog/model";
 import { slotMediaSchema } from "../media/video-model";
+import type { ListTone } from "../ui/list-rows";
 
 export const stateSchema = z.enum([
   "draft",
@@ -17,9 +18,13 @@ export const summarySchema = z.object({
   version: z.number().int(),
   title: z.string(),
   game: z.string(),
+  slug: z.string(),
   state: stateSchema,
   created_at: z.string(),
   updated_at: z.string(),
+  /** Only in the seller's own list: a waiting proposal and the listing. */
+  offer_state: z.enum(["offered", "expired"]).optional(),
+  listing_state: z.string().optional(),
 });
 export const listingSchema = z.object({
   items: z.array(summarySchema),
@@ -31,10 +36,14 @@ export const submissionSchema = z.object({
   answers: answersSchema,
   ownership_notes: z.string(),
   ownership_declared: z.boolean(),
+  ownership_statement: z.enum(["authority", "transfer"]).default("authority"),
   note: z.string(),
   conversation_id: z.string(),
   /** MEDIA202 seller slot files (current only for sellers; all bound for staff). */
   media: z.array(slotMediaSchema).default([]),
+  /** Administrators only. */
+  seller: z.object({ id: z.string(), name: z.string() }).optional(),
+  submitted_at: z.string().optional(),
 });
 export const historySchema = z.object({
   events: z.array(
@@ -49,6 +58,108 @@ export const historySchema = z.object({
   ),
 });
 export type Submission = z.infer<typeof submissionSchema>;
+
+/** The seller's filter; the server decides which sales each one holds. */
+export const stages = [
+  "draft",
+  "review",
+  "proposal",
+  "listed",
+  "sold",
+] as const;
+export function stageLabel(stage: (typeof stages)[number], t: Translator) {
+  switch (stage) {
+    case "draft":
+      return t("submissions:sale.draft", { defaultValue: "Draft" });
+    case "review":
+      return t("submissions:sale.inReview", { defaultValue: "In review" });
+    case "proposal":
+      return t("submissions:sale.proposal", { defaultValue: "Proposal" });
+    case "listed":
+      return t("submissions:sale.listed", { defaultValue: "Listed" });
+    case "sold":
+      return t("submissions:sale.sold", { defaultValue: "Sold" });
+  }
+}
+
+/** One sale's status in the seller's words, and whose move it is. */
+export function saleStatus(
+  sale: Pick<
+    z.infer<typeof summarySchema>,
+    "state" | "offer_state" | "listing_state"
+  >,
+  t: Translator,
+): { label: string; tone: ListTone } {
+  switch (sale.state) {
+    case "draft":
+      return { label: stageLabel("draft", t), tone: "closed" };
+    case "submitted":
+      return { label: stageLabel("review", t), tone: "working" };
+    case "needs_information":
+      return {
+        label: t("submissions:sale.changesRequested", {
+          defaultValue: "Changes requested",
+        }),
+        tone: "action",
+      };
+    case "approved_pending_terms":
+      switch (sale.offer_state) {
+        case "offered":
+          return {
+            label: t("submissions:sale.reviewYourProposal", {
+              defaultValue: "Review your proposal",
+            }),
+            tone: "done",
+          };
+        case "expired":
+          return {
+            label: t("submissions:sale.proposalExpired", {
+              defaultValue: "Proposal expired",
+            }),
+            tone: "closed",
+          };
+        default:
+          return { label: stageLabel("review", t), tone: "working" };
+      }
+    case "accepted":
+      switch (sale.listing_state) {
+        case "published":
+          return { label: stageLabel("listed", t), tone: "done" };
+        case "reserved":
+          return {
+            label: t("submissions:sale.reserved", { defaultValue: "Reserved" }),
+            tone: "working",
+          };
+        case "withdrawn":
+        case "unavailable":
+          return {
+            label: t("submissions:sale.paused", { defaultValue: "Paused" }),
+            tone: "closed",
+          };
+        case "sold":
+          return { label: stageLabel("sold", t), tone: "closed" };
+        default:
+          return {
+            label: t("submissions:sale.preparing", {
+              defaultValue: "Preparing your listing",
+            }),
+            tone: "working",
+          };
+      }
+    case "rejected":
+      return {
+        label: t("submissions:sale.notAccepted", {
+          defaultValue: "Not accepted",
+        }),
+        tone: "closed",
+      };
+    case "withdrawn":
+      return {
+        label: t("submissions:sale.withdrawn", { defaultValue: "Withdrawn" }),
+        tone: "closed",
+      };
+  }
+}
 export function stateLabel(state: z.infer<typeof stateSchema>, t?: Translator) {
   switch (state) {
     case "draft":
@@ -145,4 +256,30 @@ export function actionLabel(action: string, t?: Translator) {
         }) ?? "Submission updated"
       );
   }
+}
+
+/** The sentence this seller ticks; earlier submissions keep the one they declared. */
+export function ownershipStatement(
+  statement: Submission["ownership_statement"],
+  t: Translator,
+) {
+  return statement === "transfer"
+    ? t("submissions:sellDialog.ownershipTransfer", {
+        defaultValue: "I own this account and can transfer it.",
+      })
+    : t("submissions:sellDialog.ownershipPermission", {
+        defaultValue:
+          "I control this account and have authority to submit it for review",
+      });
+}
+
+export function ownershipRecord(value: Submission, t: Translator) {
+  return value.ownership_declared
+    ? t("submissions:workspace.sellerDeclared", {
+        defaultValue: "Seller declared: “{{statement}}”",
+        statement: ownershipStatement(value.ownership_statement, t),
+      })
+    : t("submissions:workspace.authorityHasNotBeenDeclared", {
+        defaultValue: "Authority has not been declared.",
+      });
 }

@@ -123,14 +123,15 @@ it("draws the review rules and shop Terms helpers as secondary buttons (#636)", 
       .getAllByRole("button")
       .filter(
         (button) =>
-          button.classList.contains("button") &&
-          !button.classList.contains("secondary"),
+          (button.classList.contains("button") &&
+            !button.classList.contains("secondary")) ||
+          button.getAttribute("data-variant") === "primary",
       )
       .map((button) => button.textContent);
   const { unmount } = render(<ReviewEditor />);
   expect(
     screen.getByRole("button", { name: "Replace with approved review rules" }),
-  ).toHaveClass("secondary");
+  ).toHaveAttribute("data-variant", "secondary");
   expect(primary()).toEqual([]);
   unmount();
   render(<ShopEditor />);
@@ -138,6 +139,6 @@ it("draws the review rules and shop Terms helpers as secondary buttons (#636)", 
     screen.getByRole("button", {
       name: "Replace policy text with approved shop terms",
     }),
-  ).toHaveClass("secondary");
+  ).toHaveAttribute("data-variant", "secondary");
   expect(primary()).toEqual([]);
 });

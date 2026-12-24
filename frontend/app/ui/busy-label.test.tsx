@@ -57,16 +57,6 @@ it("treats a held Enter as one press on a button that saves", () => {
   expect(enter("Move up", true)).toBe(true);
 });
 
-/** Pages that batch 4 rebuilds (#562, #563, #571): fixed there. Shrink only. */
-const rebuilt = [
-  "resale/agreement-template.tsx",
-  "resale/inventory.tsx",
-  "resale/listing-preview.tsx",
-  "resale/ownership.tsx",
-  "resale/seller-settlement.tsx",
-  "resale/wanted-admin.tsx",
-];
-
 /**
  * Each button from its opening to its closing tag. Parsing whole pages took 7 s
  * in CI, where coverage slows the parser (#912). Every opening tag starts its
@@ -124,5 +114,5 @@ it("lets no button swap its own busy words", () => {
       // eslint-disable-next-line security/detect-non-literal-fs-filename -- Repository sources listed above.
       .filter((path) => swapsLabel(readFileSync("app/" + path, "utf8")))
       .sort(),
-  ).toEqual(rebuilt);
+  ).toEqual([]);
 });

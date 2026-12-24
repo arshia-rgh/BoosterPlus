@@ -4,6 +4,7 @@ import {
   useMemo,
   useCallback,
   useEffect,
+  useEffectEvent,
   useId,
   useLayoutEffect,
   useRef,
@@ -11,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { errorMessage } from "../identity/api";
+import { Icon } from "../ui/icon";
 import { MediaGlyph } from "./glyph";
 import {
   ArtworkPictureUpload,
@@ -146,13 +148,21 @@ export type MediaSlotProps = {
   inputId?: string | undefined;
   /** False hides Remove for a ready file (it can still be replaced). */
   removable?: boolean;
+  /** Percent of the running upload, for a form's own overall bar. */
+  onProgress?: ((percent: number) => void) | undefined;
+  /**
+   * Draws the slot as the design's upload panel (DESIGN §6.9): centred and
+   * dashed, with "Choose file". The value is its file line, e.g.
+   * "MP4 or MOV, up to 500 MB", shown after the tag.
+   */
+  panel?: string | undefined;
+  /** A file the owner's own chooser picked: the slot uploads it at once. */
+  file?: File | undefined;
   /** The news editor's own words; a saved video can then also be replaced
    * while it is still being checked. */
   labels?:
     | { checking: string; replace: string; remove: string; removeName: string }
     | undefined;
-  /** Reports the ready item's preview URL (local file or grant), or undefined. */
-  onPreview?: ((src: string | undefined) => void) | undefined;
 };
 
 type Local = { url: string; durationMs?: number | undefined; name: string };
@@ -201,8 +211,10 @@ export function MediaSlot({
   resolvePreview,
   inputId,
   removable = true,
+  onProgress,
+  panel,
+  file: picked,
   labels,
-  onPreview,
   authoritativeValue = false,
 }: MediaSlotProps) {
   const { t, locale, formatNumber } = useI18n("media");
@@ -215,6 +227,7 @@ export function MediaSlot({
   const generated = useId();
   const id = inputId ?? generated + "-input";
   const helpId = generated + "-help",
+    formatsId = generated + "-formats",
     errorId = generated + "-error",
     warningId = generated + "-warning",
     statusId = generated + "-status";
@@ -445,6 +458,9 @@ export function MediaSlot({
   useEffect(() => {
     onActivity?.(activity, phase);
   }, [activity, phase, onActivity]);
+  useEffect(() => {
+    onProgress?.(percent);
+  }, [percent, onProgress]);
 
   /* Announce each state change once; progress only at 25 % steps. */
   const optimizing = phase === "preparing" && snapshot?.optimizing === true;
@@ -686,6 +702,18 @@ export function MediaSlot({
     }
   }
 
+  const begin = useEffectEvent(() => {
+    void choose(picked);
+  });
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      begin();
+    });
+    return () => {
+      clearTimeout(timer);
+    };
+  }, []);
+
   /* Texts and actions per state (UX §3). The status line carries upload
      state only; validation errors show once, under the title. */
   const sending = phase === "uploading" || phase === "preparing";
@@ -800,10 +828,13 @@ export function MediaSlot({
       phase === "ready" ||
       phase === "rejected" ||
       replaceable ||
-      (phase === "stopped" && !!resume));
-  const addLabel = video
-    ? t("media:copy.addVideo", { defaultValue: "Add video" })
-    : t("media:copy.addPicture", { defaultValue: "Add picture" });
+      (phase === "stopped" && (!!resume || panel !== undefined)));
+  const addLabel =
+    panel !== undefined
+      ? t("media:slot.chooseFile", { defaultValue: "Choose file" })
+      : video
+        ? t("media:copy.addVideo", { defaultValue: "Add video" })
+        : t("media:copy.addPicture", { defaultValue: "Add picture" });
   // A refused new choice keeps the saved file and its actions.
   const actionPhase: SlotPhase =
     phase === "invalid" && current ? "ready" : phase;
@@ -854,10 +885,6 @@ export function MediaSlot({
   const framed = !video || inline || (!!previewSrc && frame === previewSrc);
   const showMedia = !!previewSrc && !failedPreview;
   const fallback = !showMedia || !framed;
-  const readySrc = phase === "ready" && showMedia ? previewSrc : undefined;
-  useEffect(() => {
-    onPreview?.(readySrc);
-  }, [readySrc, onPreview]);
 
   return (
     <article
@@ -868,6 +895,7 @@ export function MediaSlot({
       data-dragging={dragging || undefined}
       data-invalid={invalid || undefined}
       data-replacing={replacing || undefined}
+      data-panel={panel !== undefined || undefined}
       aria-labelledby={generated + "-title"}
       onDragOver={(event) => {
         if (!choosable || !event.dataTransfer.types.includes("Files")) return;
@@ -897,6 +925,7 @@ export function MediaSlot({
         aria-invalid={invalid || undefined}
         aria-describedby={
           [
+            panel !== undefined ? formatsId : "",
             help ? helpId : "",
             message ? errorId : "",
             warning ? warningId : "",
@@ -908,10 +937,20 @@ export function MediaSlot({
         disabled={!choosable}
         onChange={(event) => void choose(event.target.files?.[0])}
       />
+      {panel !== undefined && showArea && (
+        <Icon name="paperclip" className="media-slot-clip" />
+      )}
       <header className="media-slot-head">
         <strong id={generated + "-title"}>{title}</strong>
-        {tag && <span className="media-slot-tag">{tag}</span>}
+        {tag && panel === undefined && (
+          <span className="media-slot-tag">{tag}</span>
+        )}
       </header>
+      {panel !== undefined && (
+        <p id={formatsId} className="media-slot-formats">
+          {[tag, panel].filter(Boolean).join(" · ")}
+        </p>
+      )}
       {message && (
         <p id={errorId} className="media-slot-error">
           {message}
@@ -923,10 +962,21 @@ export function MediaSlot({
         </p>
       )}
       {showArea ? (
-        <label className="media-slot-drop media-slot-choose" htmlFor={id}>
-          <MediaGlyph kind={video ? "video" : "image"} />
-          <span>{addLabel}</span>
-        </label>
+        panel !== undefined ? (
+          <label
+            className="btn media-slot-choose"
+            data-variant="secondary"
+            data-size="sm"
+            htmlFor={id}
+          >
+            {addLabel}
+          </label>
+        ) : (
+          <label className="media-slot-drop media-slot-choose" htmlFor={id}>
+            <MediaGlyph kind={video ? "video" : "image"} />
+            <span>{addLabel}</span>
+          </label>
+        )
       ) : (
         <div className="media-slot-preview">
           {showMedia &&
@@ -1128,8 +1178,15 @@ export function MediaSlot({
                 else job?.retry();
               }}
             >
-              {t("slot.retry", { defaultValue: "Retry" })}
+              {panel !== undefined
+                ? t("slot.tryAgain", { defaultValue: "Try again" })
+                : t("slot.retry", { defaultValue: "Retry" })}
             </button>
+          )}
+          {phase === "stopped" && !resume && panel !== undefined && (
+            <label className="media-slot-action media-slot-choose" htmlFor={id}>
+              {addLabel}
+            </label>
           )}
           {(actionPhase === "ready" || replaceable) && (
             <label className="media-slot-action media-slot-choose" htmlFor={id}>
