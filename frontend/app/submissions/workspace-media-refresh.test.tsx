@@ -493,9 +493,8 @@ it("asks before leaving during an upload, and says how to stop it", async () => 
   fireEvent.change(screen.getByLabelText("Profile screenshot: Choose file"), {
     target: { files: [new File(["png"], "p.png", { type: "image/png" })] },
   });
-  await waitFor(() => {
-    expect(jobs.list).toHaveLength(1);
-  });
+  // The page asks from the moment it shows the upload itself (#992).
+  await screen.findByRole("progressbar", { name: "Uploading 1 of 1" });
   const router = routers.at(-1);
   act(() => {
     void router?.navigate(`/sell/${id}`);

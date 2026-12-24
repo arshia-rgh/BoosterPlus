@@ -273,7 +273,10 @@ it("shows a compact picture slot whose steps appear with a file, and removes the
   ).toBeNull();
   await choose();
   expect(screen.getByText(/Uploads stay private/)).toBeVisible();
-  expect(screen.getByLabelText("Horizontal focal point")).toHaveFocus();
+  // The page moves the focus just after it shows the file (#755).
+  await waitFor(() => {
+    expect(screen.getByLabelText("Horizontal focal point")).toHaveFocus();
+  });
   expect(screen.queryByText("Cover image")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Cancel replacement" }));
   expect(screen.getByText("Cover image")).toBeVisible();

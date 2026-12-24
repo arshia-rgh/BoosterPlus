@@ -209,7 +209,10 @@ it("has one message and one button while the connection is lost (#907)", async (
   const again = await screen.findByRole("button", {
     name: "Try again",
   });
-  expect(screen.queryByRole("button", { name: "Reconnect" })).toBeNull();
+  // The page notice makes way one update later (#992).
+  await waitFor(() => {
+    expect(screen.queryByRole("button", { name: "Reconnect" })).toBeNull();
+  });
   expect(screen.getByText(/unsent drafts stay in memory/)).toBeVisible();
   fireEvent.click(again);
   expect(retry).toHaveBeenCalledTimes(1);
