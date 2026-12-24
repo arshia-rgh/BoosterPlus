@@ -2,7 +2,7 @@ import "../../../tests/dialog";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useEffect, useRef, useState } from "react";
 import { expect, it, vi } from "vitest";
-import { Dialog, DialogClose } from "./dialog";
+import { Dialog, DialogClose, DialogsSuspended } from "./dialog";
 import { SegmentedControl } from "./segmented-control";
 
 function Harness({
@@ -86,6 +86,27 @@ it("leaves the top layer while suspended and resumes focus where it was", () => 
   rerender(<Harness />);
   expect(dialog).toHaveAttribute("open");
   expect(close).toHaveFocus();
+});
+
+it("steps aside with the part of the page around it (#981)", () => {
+  const view = (hidden: boolean) => (
+    <DialogsSuspended value={hidden}>
+      <div hidden={hidden}>
+        <Harness />
+      </div>
+    </DialogsSuspended>
+  );
+  const { rerender } = render(view(false));
+  fireEvent.click(screen.getByRole("button", { name: "Open" }));
+  const dialog = screen.getByRole("dialog", { name: "Edit name" });
+  const name = screen.getByRole("textbox", { name: "Name" });
+  fireEvent.change(name, { target: { value: "Aria" } });
+  rerender(view(true));
+  expect(dialog).not.toHaveAttribute("open");
+  rerender(view(false));
+  expect(dialog).toHaveAttribute("open");
+  expect(name).toHaveValue("Aria");
+  expect(name).toHaveFocus();
 });
 
 it("lets a caller own the focus return", () => {

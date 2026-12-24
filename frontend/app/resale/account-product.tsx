@@ -5,6 +5,7 @@ import { consentIssue } from "../orders/consent-issue";
 import { paymentPage } from "../orders/purchase-steps";
 import { ActionFields } from "../ui/action-fields";
 import { PurchaseReviewDialog } from "../orders/purchase-review-dialog";
+import { DialogsSuspended } from "../ui/primitives/dialog";
 import { ConsentCheckbox } from "../ui/consent-checkbox";
 import { termsPage } from "../orders/consent-terms";
 import {
@@ -528,28 +529,30 @@ function Purchase({
             </Link>
           </div>
         </section>
-        {alert.shown && (
-          <AccountAlertDialog
-            slug={listing.slug}
-            listing={{
-              id: listing.id,
-              title: listing.product.title,
-              facts: accountLine(listing),
-            }}
-            alert={alert}
-          />
-        )}
-        {asker && (
-          <Suspense>
-            <AskAccount
-              listing={listing.id}
-              person={asker}
-              close={() => {
-                setAsker(null);
+        <DialogsSuspended value={request.waiting}>
+          {alert.shown && (
+            <AccountAlertDialog
+              slug={listing.slug}
+              listing={{
+                id: listing.id,
+                title: listing.product.title,
+                facts: accountLine(listing),
               }}
+              alert={alert}
             />
-          </Suspense>
-        )}
+          )}
+          {asker && (
+            <Suspense>
+              <AskAccount
+                listing={listing.id}
+                person={asker}
+                close={() => {
+                  setAsker(null);
+                }}
+              />
+            </Suspense>
+          )}
+        </DialogsSuspended>
         {review && (
           <PurchaseReviewDialog
             className="account-reserve"

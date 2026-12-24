@@ -1,4 +1,6 @@
 import {
+  createContext,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -24,6 +26,12 @@ type FocusTarget = RefObject<HTMLElement | null>;
  */
 export type DialogReturnFocus =
   boolean | FocusTarget | ((opener: Element | null) => void);
+
+/**
+ * Around a part of the page that hides itself for a while. A hidden modal still
+ * makes the whole page inert, so the dialogs inside step aside meanwhile.
+ */
+export const DialogsSuspended = createContext(false);
 
 const FIELD =
   "input:not([type=hidden]):not(:disabled), select:not(:disabled), textarea:not(:disabled)";
@@ -101,7 +109,7 @@ export type DialogProps = Omit<
 export function Dialog({
   ref,
   open = true,
-  suspended = false,
+  suspended: aside = false,
   onCancel,
   initialFocus,
   returnFocus = false,
@@ -114,6 +122,7 @@ export function Dialog({
   children,
   ...props
 }: DialogProps) {
+  const suspended = useContext(DialogsSuspended) || aside;
   const own = useRef<HTMLDialogElement>(null);
   const dialog = ref ?? own;
   const titleId = useId();
