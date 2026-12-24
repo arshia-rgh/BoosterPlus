@@ -145,6 +145,7 @@ export function PageHeader({
   eyebrow,
   children,
   before,
+  lead,
   afterSlot = false,
   concealed = false,
 }: {
@@ -153,6 +154,8 @@ export function PageHeader({
   children?: ReactNode;
   /** Above the h1, inside the header: a back link (round 8, F4). */
   before?: ReactNode;
+  /** A fixed line under the h1, there from the first paint. */
+  lead?: ReactNode;
   /** A reserved line under the h1 that the page fills (usePageHeaderAfter). */
   afterSlot?: boolean;
   /**
@@ -173,7 +176,9 @@ export function PageHeader({
           {eyebrow && <p className="eyebrow">{eyebrow}</p>}
           <h1 tabIndex={-1}>{title}</h1>
           {afterSlot && (
-            <div className="page-heading-after" ref={context?.setAfter} />
+            <div className="page-heading-after" ref={context?.setAfter}>
+              {lead}
+            </div>
           )}
         </div>
         {(children || afterSlot) && (

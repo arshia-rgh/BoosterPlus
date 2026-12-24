@@ -1,5 +1,5 @@
 import Identity from "../identity/identity";
-import Finance from "../payments/finance";
+import Finance, { FinanceLead } from "../payments/finance";
 import {
   financeDocumentTitle,
   financeRedirect,
@@ -44,6 +44,7 @@ export default function Page() {
       documentTitle={financeDocumentTitle(view, t)}
       capability="admin"
       afterSlot
+      lead={<FinanceLead />}
     >
       <Finance />
     </Identity>

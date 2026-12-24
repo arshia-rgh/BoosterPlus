@@ -94,6 +94,11 @@
   .page-heading-after:has(> .staff-lead) {
     margin-block-start: 10px;
   }
+  /* The order page's two-line title on phones is not for these pages; the
+     line is there first and must not move when the page opens (#939). */
+  .page-heading > * > :has(+ .page-heading-after > .staff-lead) {
+    min-block-size: auto;
+  }
   .staff-h3 {
     margin: 0;
     font-size: var(--fs-h3);

@@ -49,6 +49,7 @@ vi.mock("../admin/directory", () => ({
   default: ({ audience }: { audience: string }) => (
     <p>Directory audience: {audience}</p>
   ),
+  DirectoryLead: () => null,
 }));
 
 it.each([

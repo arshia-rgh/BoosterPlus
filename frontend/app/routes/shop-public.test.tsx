@@ -11,6 +11,7 @@ vi.mock("../shop/public", () => ({
 }));
 vi.mock("../shop/queue", () => ({
   default: () => <p>Manual delivery queue</p>,
+  ShopQueueLead: () => null,
 }));
 vi.mock("../identity/identity", () => ({
   default: ({

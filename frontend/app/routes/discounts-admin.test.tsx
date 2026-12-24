@@ -28,6 +28,7 @@ vi.mock("../identity/identity", () => ({
   ),
 }));
 vi.mock("../discounts/admin-list", () => ({
+  DiscountsLead: () => null,
   DiscountsList: () => <p>Discount list child</p>,
   NewDiscountLink: () => <a href="/admin/discounts/new">New discount</a>,
 }));

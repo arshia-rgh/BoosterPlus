@@ -25,7 +25,10 @@ vi.mock("../identity/identity", () => ({
     </>
   ),
 }));
-vi.mock("../site/editor", () => ({ default: () => null }));
+vi.mock("../site/editor", () => ({
+  default: () => null,
+  ContentLead: () => null,
+}));
 vi.mock("../privacy/pages", () => ({
   default: ({ admin = false }: { admin?: boolean }) => (
     <p>{admin ? "Owner review" : "Own privacy"}</p>
@@ -37,6 +40,7 @@ vi.mock("../admin/directories", () => ({
   AlertDirectory: () => null,
 }));
 vi.mock("../admin/administration", () => ({ Customers: () => null }));
+vi.mock("../admin/directory", () => ({ DirectoryLead: () => null }));
 afterEach(cleanup);
 for (const [Page, title] of [
   [Content, "Site content admin"],

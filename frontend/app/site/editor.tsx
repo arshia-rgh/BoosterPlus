@@ -13,7 +13,7 @@ import "./content-editor.css";
 import "../ui/leave-prompt.css";
 import { ActionFields, rejectInvalidFields } from "../ui/action-fields";
 import { boundedTextIssue } from "../ui/editor-validation";
-import { PageLead, Pill } from "../admin/staff-page";
+import { StaffLead, Pill } from "../admin/staff-page";
 import { RegionError } from "../ui/feedback";
 import { StaffRefresh } from "../ui/list-rows";
 import { Note } from "../ui/note";
@@ -46,6 +46,19 @@ const labels = new Map<string, string>([
   ["legal", "Account terms and privacy (owner)"],
   ["retention", "Deletion retention policy (owner)"],
 ]);
+
+export function ContentLead() {
+  const { t } = useI18n("site");
+  return (
+    <StaffLead wide>
+      {t("editor.draftChangesStayPrivateLegalAndRetention", {
+        defaultValue:
+          "Drafts stay private. Legal and retention policies need the owner, and publishing needs a recent authenticator or email check.",
+      })}
+    </StaffLead>
+  );
+}
+
 export default function ContentEditor() {
   const { t } = useI18n("site");
   const owner = useContext(AuthorizedIdentity)?.session.user?.role === "owner";
@@ -56,12 +69,6 @@ export default function ContentEditor() {
   const [prompts, setPrompts] = useState<HTMLElement | null>(null);
   return (
     <div className="staff-page">
-      <PageLead wide>
-        {t("editor.draftChangesStayPrivateLegalAndRetention", {
-          defaultValue:
-            "Drafts stay private. Legal and retention policies need the owner, and publishing needs a recent authenticator or email check.",
-        })}
-      </PageLead>
       <section
         className="ui-card content-editor"
         data-editor-region

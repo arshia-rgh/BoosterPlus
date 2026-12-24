@@ -20,6 +20,7 @@ vi.mock("../identity/identity", () => ({
 }));
 vi.mock("../news/list", () => ({
   Articles: () => <p>Private editorial list</p>,
+  ArticlesLead: () => null,
   NewArticleLink: () => <a href="?new=1">New article draft</a>,
 }));
 vi.mock("../news/editor", () => ({

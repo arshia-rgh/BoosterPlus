@@ -2,7 +2,11 @@ import { useI18n } from "../i18n/provider";
 import { metadataTranslator } from "../brand/public-metadata";
 import type { PublicMetaArgs } from "../brand/public-metadata";
 import Identity from "../identity/identity";
-import { DiscountsList, NewDiscountLink } from "../discounts/admin-list";
+import {
+  DiscountsLead,
+  DiscountsList,
+  NewDiscountLink,
+} from "../discounts/admin-list";
 export function meta(args: PublicMetaArgs = {}) {
   return [
     {
@@ -20,6 +24,7 @@ export default function Page() {
       capability="admin"
       action={<NewDiscountLink />}
       afterSlot
+      lead={<DiscountsLead />}
     >
       <DiscountsList />
     </Identity>

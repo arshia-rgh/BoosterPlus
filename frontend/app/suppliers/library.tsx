@@ -19,7 +19,7 @@ import "../ui/note.css";
 import {
   CardHead,
   PageActions,
-  PageLead,
+  StaffLead,
   Pill,
   StaffEmpty,
   StaffFilters,
@@ -136,6 +136,18 @@ export function SupplierLibrary() {
     </RecordDraftBoundary>
   );
 }
+export function SuppliersLead() {
+  const { t } = useI18n("suppliers");
+  return (
+    <StaffLead>
+      {t("library.browseSupplierOffersAndManageIndividualExceptions", {
+        defaultValue:
+          "Browse supplier offers and manage individual exceptions below.",
+      })}
+    </StaffLead>
+  );
+}
+
 function LibrarySession({ accessLost }: { accessLost: () => void }) {
   const { t } = useI18n("suppliers");
   const resource = useResource("/admin/shop/suppliers", connectionsSchema);
@@ -158,12 +170,6 @@ function LibrarySession({ accessLost }: { accessLost: () => void }) {
   if (denied(resource.error)) return <ErrorNotice error={resource.error} />;
   return (
     <div className="supplier-library staff-page">
-      <PageLead>
-        {t("library.browseSupplierOffersAndManageIndividualExceptions", {
-          defaultValue:
-            "Browse supplier offers and manage individual exceptions below.",
-        })}
-      </PageLead>
       <PageActions>
         <Link className="btn" data-variant="secondary" to="/admin/shop">
           {t("library.shopProducts", { defaultValue: "Shop products" })}

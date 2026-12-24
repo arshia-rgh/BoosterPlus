@@ -29,7 +29,7 @@ import { Icon } from "../ui/icon";
 import { Note } from "../ui/note";
 import {
   PageActions,
-  PageLead,
+  StaffLead,
   Pill,
   StaffEmpty,
   StaffFilters,
@@ -70,6 +70,18 @@ export function NewProductLink({ secondary = false }: { secondary?: boolean }) {
   );
 }
 
+export function ShopProductsLead() {
+  const { t } = useI18n("shop");
+  return (
+    <StaffLead>
+      {t("list.manageSupplierDeliveriesAndYourOwnStaffDelivered", {
+        defaultValue:
+          "Manage supplier deliveries and your own staff-delivered products. Drafts stay private until approved for publication.",
+      })}
+    </StaffLead>
+  );
+}
+
 export function ShopProducts() {
   const { t } = useI18n("shop");
   const [params, setParams] = useSearchParams();
@@ -100,12 +112,6 @@ export function ShopProducts() {
   const knownGame = games.data?.games.some((row) => row.id === game);
   return (
     <div className="staff-page shop-admin-list shop-editor">
-      <PageLead>
-        {t("list.manageSupplierDeliveriesAndYourOwnStaffDelivered", {
-          defaultValue:
-            "Manage supplier deliveries and your own staff-delivered products. Drafts stay private until approved for publication.",
-        })}
-      </PageLead>
       {/* Staff refresh lives in the header (DESIGN §8.5). */}
       <PageActions>
         <button
