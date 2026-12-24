@@ -115,6 +115,7 @@
     "nextBoost": "Next: PLAYORA assigns a booster. Follow it on your order.",
     "nextDelivery": "Next: delivery starts. Follow it on your order.",
     "iAgreeToThePaymentTermsAnd": "I agree to the payment terms and to pay {{total}} this way.",
+    "iAgreeToPayRich": "I agree to the payment terms and to pay <money>{{total}}</money> this way.",
     "cashAndCredit": "{{cash}} cash and {{credit}} credit",
     "cashOnly": "{{cash}} cash",
     "creditFirst": "Credit is used first. A refund goes back to the same cash and credit.",

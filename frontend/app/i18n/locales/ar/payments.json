@@ -77,6 +77,7 @@
     "nextBoost": "التالي: تُسند PLAYORA الطلب إلى معزّز. تابع ذلك في طلبك.",
     "nextDelivery": "التالي: يبدأ التسليم. تابعه في طلبك.",
     "iAgreeToThePaymentTermsAnd": "أوافق على شروط الدفع وعلى دفع {{total}} بهذه الطريقة.",
+    "iAgreeToPayRich": "أوافق على شروط الدفع وعلى دفع <money>{{total}}</money> بهذه الطريقة.",
     "cashAndCredit": "{{cash}} نقدًا و{{credit}} رصيدًا",
     "cashOnly": "{{cash}} نقدًا",
     "creditFirst": "يُستخدم الرصيد أولًا. يُعاد المبلغ المسترد إلى النقد والرصيد نفسيهما.",

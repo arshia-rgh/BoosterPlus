@@ -77,6 +77,7 @@
     "nextBoost": "次にPLAYORAがブースターを割り当てます。注文画面で確認できます。",
     "nextDelivery": "次に納品が開始されます。注文画面で進行状況を確認できます。",
     "iAgreeToThePaymentTermsAnd": "支払い条件に同意し、この方法で{{total}}を支払います。",
+    "iAgreeToPayRich": "支払い条件に同意し、この方法で<money>{{total}}</money>を支払います。",
     "cashAndCredit": "現金{{cash}}とクレジット{{credit}}",
     "cashOnly": "現金{{cash}}",
     "creditFirst": "クレジットを優先使用します。返金は元の現金とクレジットに戻されます。",

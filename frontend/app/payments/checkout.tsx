@@ -674,6 +674,17 @@ function PayFromWallet({
               "I agree to the payment terms and to pay {{total}} this way.",
             total: total,
           })}
+          display={
+            // The amount in champagne (canvas, DESIGN §6.9); `label` stays the name.
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="checkout.iAgreeToPayRich"
+              defaults="I agree to the payment terms and to pay <money>{{total}}</money> this way."
+              values={{ total }}
+              components={{ money: <span className="money" /> }}
+            />
+          }
           terms={
             <PaymentTermsText
               policy={policy.data}

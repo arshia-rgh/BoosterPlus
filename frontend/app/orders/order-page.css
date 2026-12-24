@@ -592,8 +592,14 @@
   .op-pay .order-pay-total > :first-child {
     color: var(--text);
   }
-  .op-pay .order-pay-total .money {
+  /* The price prints .ui-price-now. 28 px (--fs-kpi), not the drawn 26 px,
+     which is no type token: coordinator decision, card #1045. */
+  .op-pay .order-pay-total .ui-price-now {
     font-size: var(--fs-kpi);
+  }
+  /* The consent amount never splits into "USD" and the number (card #1045). */
+  .op-pay-form .consent-check .money {
+    white-space: nowrap;
   }
   .op-pay-form {
     display: flex;
