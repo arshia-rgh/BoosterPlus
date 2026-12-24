@@ -27,6 +27,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/paymentreceipt"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/review"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/selleroffer"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/sellerofferevent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/servicecase"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/submissionevent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/user"
@@ -265,12 +266,28 @@ func exportSellerOffer(ctx context.Context, tx *ent.Tx, userID, after string) ([
 	if e != nil {
 		return nil, e
 	}
-	out := []map[string]any{}
+	out, ids, events := []map[string]any{}, []string{}, map[string][]map[string]any{}
+	for _, v := range rows {
+		ids = append(ids, v.ID)
+	}
+	// Each proposal carries its own decisions, with the reasons the seller wrote.
+	decisions, e := tx.SellerOfferEvent.Query().Where(sellerofferevent.OfferIDIn(ids...)).Order(ent.Asc(sellerofferevent.FieldOfferID), ent.Asc(sellerofferevent.FieldVersion)).All(ctx)
+	if e != nil {
+		return nil, e
+	}
+	for _, v := range decisions {
+		record, readErr := exportRecord(v, []string{"version", "action", "actor_role", "note", "created_at"})
+		if readErr != nil {
+			return nil, readErr
+		}
+		events[v.OfferID] = append(events[v.OfferID], record)
+	}
 	for _, v := range rows {
 		record, readErr := exportRecord(v, fields)
 		if readErr != nil {
 			return nil, readErr
 		}
+		record["events"] = events[v.ID]
 		out = append(out, record)
 	}
 	return out, nil

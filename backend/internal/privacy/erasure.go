@@ -68,6 +68,7 @@ func (s *Store) erase(ctx context.Context, tx *ent.Tx, target *ent.User) error {
 		{"UPDATE conversations SET subject='Archived private conversation' WHERE user_id=?", []any{id}},
 		{"UPDATE account_submissions SET title='Archived submission',answers=JSON_OBJECT(),ownership_notes='',current_note='' WHERE user_id=?", []any{id}},
 		{"UPDATE submission_events SET message='[Removed following an approved privacy request]' WHERE submission_id IN (SELECT id FROM account_submissions WHERE user_id=?)", []any{id}},
+		{"UPDATE seller_offer_events SET note='[Removed following an approved privacy request]' WHERE note<>'' AND offer_id IN (SELECT id FROM seller_offers WHERE seller_id=?)", []any{id}},
 		{"UPDATE fulfillments SET answers=JSON_OBJECT() WHERE order_id IN (SELECT id FROM orders WHERE user_id=?)", []any{id}},
 		{"UPDATE orders SET answers=JSON_OBJECT() WHERE user_id=?", []any{id}},
 	}
