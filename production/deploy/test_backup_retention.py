@@ -155,7 +155,8 @@ class CoherentHistory(unittest.TestCase):
                     return ''
                 def sql(manifest, args, **kwargs):
                     calls.append(args)
-                    self.assertEqual(kwargs.get('timeout'), 2700)
+                    self.assertEqual(kwargs.get('timeout'), 9000)
+                    self.assertIn('--metadata-download-batch-size=3', args)
                     if mode == 'log-locked':
                         raise RuntimeError('truncating.lock is held')
                 class Objects:

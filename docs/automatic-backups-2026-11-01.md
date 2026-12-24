@@ -2,7 +2,7 @@
 
 ## Automatic operation
 
-**Current rules (owner, 23 December 2026, card #931):** capture at **03:00 and 15:00 Asia/Tehran**, up to one hour for the full SQL copy, and a daily cleanup at 08:38 Tehran of backups older than **15 days**. A failure is not retried and blocks nothing. The service limits are engineering limits, not owner rules: 110 minutes for the backup and 180 for the cleanup. The dated entries below record earlier settings (hourly, then every four hours; 30 days; 55 minutes).
+**Current rules (owner, 23 December 2026, card #931):** capture at **03:00 and 15:00 Asia/Tehran**, up to one hour for the full SQL copy, and a daily cleanup at 08:38 Tehran of backups older than **15 days**. A failure is not retried and blocks nothing. The service limits are engineering limits, not owner rules: 110 minutes for the backup and 300 for the cleanup. The dated entries below record earlier settings (hourly, then every four hours; 30 days; 55 minutes).
 
 The owner separately paused **extra backups required before each release** on 3 November, until explicitly re-enabled. Future deployments use the standing pause in [the release procedure](focused-deployments-2026-10-14.md); they do not start an additional backup or wait for a fresh recovery point solely to satisfy that prerequisite. This does not pause the scheduled captures, continuous SQL logging, full bases or retention below. Running backups retain their operation locks and finish normally.
 
@@ -14,7 +14,7 @@ Both systemd timers are enabled and active. The original hourly capture cadence 
 
 The first automatic run started at 23:30 Tehran on 1 November under the original quarter-hour schedule. Timer and service-start timestamps matched to the second, and the run held the shared scheduling lock. The hourly change restarted only the timer; the running service kept its process. At **00:00 Tehran on 2 November**, the timer fired and the same in-progress service continued without starting a duplicate capture. Evidence: `finish-schedules1`, `schedule-coordination1`, `verify-final1/timer-start.json` and `hourly-cadence1/applied.json` and `hourly-cadence1/midnight-trigger.json`.
 
-On a reinstall, preserve `/etc/systemd/system/playora-backup.timer.d/50-playora-capture-frequency.conf` in addition to the two service drop-ins and `playora-backup.service.d/60-playora-backup-timeout.conf` (110 minutes) and `playora-backup-retention.service.d/60-playora-backup-retention-timeout.conf` (180 minutes). The live timer drop-in clears the source timer’s expression before setting the approved schedule. It retains the base timer’s persistent catch-up setting. The effective timer section is:
+On a reinstall, preserve `/etc/systemd/system/playora-backup.timer.d/50-playora-capture-frequency.conf` in addition to the two service drop-ins and `playora-backup.service.d/60-playora-backup-timeout.conf` (110 minutes) and `playora-backup-retention.service.d/60-playora-backup-retention-timeout.conf` (300 minutes). The live timer drop-in clears the source timer’s expression before setting the approved schedule. It retains the base timer’s persistent catch-up setting. The effective timer section is:
 
 ```ini
 [Timer]
