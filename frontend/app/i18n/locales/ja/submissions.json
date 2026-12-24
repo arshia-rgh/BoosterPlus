@@ -357,7 +357,6 @@
     "privateSellerMessages": "このやり取りを読めるのは、出品者とPLAYORAスタッフだけです。アカウントへのアクセス情報を求められたら、指定のフォームの保護された欄に入力してください。認証情報は通常のメッセージで送らないでください。",
     "refreshSubmission": "申請を更新",
     "requestedChanges": "依頼された変更",
-    "retrySubmission": "申請を再試行",
     "returnToSubmissions": "申請一覧に戻る",
     "section": {
       "activity": "アクティビティ",
@@ -369,7 +368,6 @@
     "selling": "販売",
     "signInToThisWorkspace": "このワークスペースにログイン",
     "submissionAccessRemoved": "申請へのアクセス権が削除されました",
-    "submissionConnectionRecovery": "申請の接続回復",
     "submissionQueue": "申請キュー",
     "submissionSectionsKeepUnsentMessagesAndAccount": "申請の各セクションでは、未送信のメッセージとアカウント情報が保持されます。離れると未保存の作業は破棄されます。",
     "submittedForReview": "審査に提出しました。",

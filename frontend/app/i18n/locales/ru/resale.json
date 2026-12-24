@@ -372,7 +372,6 @@
     "checkInventoryAccess": "Проверить доступ к инвентарю",
     "checkingCurrentInventory": "Проверка текущего инвентаря…",
     "theListingIsHiddenWhileTheConnection": "При недоступном соединении объявление скрывается. Обычные черновики остаются в этой вкладке.",
-    "retryInventory": "Загрузить инвентарь снова",
     "addAPLAYORAAccount": "Добавить аккаунт PLAYORA",
     "priceNotSet": "Цена не задана",
     "pLAYORAOwnedAccountsAreSoldForPLAYORASeller": "Аккаунты PLAYORA продаются в пользу PLAYORA. Комиссионные аккаунты продаются в пользу их продавца.",

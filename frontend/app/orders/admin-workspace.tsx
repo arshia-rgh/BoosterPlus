@@ -1,9 +1,6 @@
-import { OwnConnectionNotice } from "../ui/connection-notice";
-import {
-  retryConnection,
-  useConnectionLost,
-} from "../ui/connection-notice-store";
+import { useConnectionLost } from "../ui/connection-notice-store";
 import { useI18n } from "../i18n/provider";
+import type { Translator } from "../i18n/runtime";
 import { priceLineLabels } from "../ui/price-line-label";
 import { PriceLineText } from "../ui/price-line-text";
 import { Icon } from "../ui/icon";
@@ -35,6 +32,7 @@ import { safeReturnPath, VerificationLink } from "../account/return-path";
 import { focusValidationTarget } from "../ui/form-validation";
 import { denied } from "../support/chat-state";
 import { RecordDraftBoundary } from "../ui/record-drafts";
+import { RecordReturn } from "../ui/record-return";
 import { RecordShell } from "../ui/record-shell";
 import OrderMessages from "../support/order-messages";
 import FulfillmentPanel from "../fulfillment/panel";
@@ -68,6 +66,8 @@ import "./admin-workspace.css";
 import { productName } from "./product-names";
 import { ListSkeleton } from "../ui/list-rows";
 import { PhoneEditNote } from "../ui/editor-lock";
+import { HiddenDetails } from "../ui/hidden-details";
+import { OwnedHeaderNote, OwnedPageTitle } from "../ui/page-header";
 const sectionDefinitions = [
   { id: "overview", label: "Overview" },
   { id: "request", label: "Request & decisions" },
@@ -267,23 +267,8 @@ function Workspace({
             stickyStatus=""
             compactReference
             heading={productHeading}
-            pending={settling}
-            back={
-              back.startsWith("/admin/orders")
-                ? undefined
-                : {
-                    to: back,
-                    label: back.startsWith("/admin/media")
-                      ? t("adminWorkspace.media", { defaultValue: "Media" })
-                      : back.startsWith("/admin/shop")
-                        ? t("adminWorkspace.shopDeliveries", {
-                            defaultValue: "Shop deliveries",
-                          })
-                        : t("adminWorkspace.finance", {
-                            defaultValue: "Finance",
-                          }),
-                  }
-            }
+            pending={settling || suspended}
+            back={sourceLink(back, t)}
             banner={
               settling ? (
                 <p className="order-status-pending" role="status">
@@ -682,6 +667,20 @@ function Workspace({
     </div>
   );
 }
+/** The way back to a list other than Orders, which the breadcrumb leads to. */
+function sourceLink(back: string, t: Translator) {
+  if (back.startsWith("/admin/orders")) return undefined;
+  return {
+    to: back,
+    label: back.startsWith("/admin/media")
+      ? t("orders:adminWorkspace.media", { defaultValue: "Media" })
+      : back.startsWith("/admin/shop")
+        ? t("orders:adminWorkspace.shopDeliveries", {
+            defaultValue: "Shop deliveries",
+          })
+        : t("orders:adminWorkspace.finance", { defaultValue: "Finance" }),
+  };
+}
 function AdminOrderSession() {
   const { t } = useI18n("orders");
   const { id = "" } = useParams();
@@ -858,9 +857,9 @@ function AdminOrderSession() {
   }
   const detail = resource.data ?? saved;
   const suspended = refreshFailed;
+  const wayBack = sourceLink(back, t);
   return (
     <>
-      {suspended && <ErrorNotice error={resource.error} />}
       {!suspended && !!resource.error && !detail && (
         <ErrorNotice error={resource.error} />
       )}
@@ -875,32 +874,34 @@ function AdminOrderSession() {
         </p>
       )}
       {suspended && (
-        <section
-          aria-label={t("adminWorkspace.adminOrderConnectionRecovery", {
-            defaultValue: "Admin order connection recovery",
-          })}
-        >
-          <p>
-            <OwnConnectionNotice>
+        <div className="admin-order-workspace">
+          <section className="record-shell">
+            <header className="record-heading">
+              {wayBack && (
+                <RecordReturn className="context-back" to={wayBack.to}>
+                  <Icon name="arrow-left" directional /> {wayBack.label}
+                </RecordReturn>
+              )}
+              <OwnedPageTitle>
+                {t("metadata:orderAdmin.namedOrder", {
+                  id: id.slice(0, 8),
+                  defaultValue: "Order {{id}}",
+                })}
+              </OwnedPageTitle>
+            </header>
+            <OwnedHeaderNote />
+            <HiddenDetails
+              error={resource.error}
+              reload={reload}
+              busy={resource.loading}
+            >
               {t("adminWorkspace.orderDetailsAreHiddenWhileTheConnection", {
                 defaultValue:
                   "Order details are hidden while the connection is unavailable. Ordinary unsent drafts stay in memory.",
               })}
-            </OwnConnectionNotice>
-          </p>
-          <Action
-            variant="primary"
-            disabled={resource.loading}
-            onClick={() => {
-              retryConnection();
-              reload();
-            }}
-          >
-            {t("adminWorkspace.retryAdminOrder", {
-              defaultValue: "Retry admin order",
-            })}
-          </Action>
-        </section>
+            </HiddenDetails>
+          </section>
+        </div>
       )}
       {!detail && !resource.error && (
         <p role="status">
@@ -910,8 +911,9 @@ function AdminOrderSession() {
         </p>
       )}
       {detail && (
-        <div hidden={suspended}>
-          <RecordDraftBoundary>
+        // Around the hidden part: its leave question shows while the links do.
+        <RecordDraftBoundary>
+          <div hidden={suspended}>
             <Workspace
               detail={detail}
               back={back}
@@ -920,8 +922,8 @@ function AdminOrderSession() {
               suspended={suspended}
               reload={reload}
             />
-          </RecordDraftBoundary>
-        </div>
+          </div>
+        </RecordDraftBoundary>
       )}
     </>
   );

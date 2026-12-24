@@ -19,8 +19,6 @@ function variantOf(file: string, key: string) {
 
 it.each([
   // Whole-view error or recovery states: the retry is the only action.
-  ["orders/detail.tsx", "retryOrderAccess"],
-  ["orders/admin-workspace.tsx", "retryAdminOrder"],
   ["support/thread.tsx", "retryConversationAccess"],
   ["routes/conversation-booster.tsx", "checkConversationAccess"],
   // Receipt and top-up dialogs that could not load.
@@ -33,12 +31,19 @@ it.each([
   expect(variantOf(file, key)).toBe("primary");
 });
 
-it("keeps the retry of a hidden submission a small secondary (#919)", () => {
-  const source = readFileSync("app/submissions/workspace.tsx", "utf8");
-  const retry = source.lastIndexOf('.retrySubmission"');
-  expect(source.slice(source.lastIndexOf("<Button", retry), retry)).toContain(
-    'variant="secondary"',
-  );
+it.each([
+  "orders/admin-workspace",
+  "orders/detail",
+  "fulfillment/booster-workspace",
+  "submissions/workspace",
+  "resale/inventory",
+  "shop/editor",
+  "news/editor",
+  "site/editor",
+])("hides the details of %s behind the one shared notice (#919)", (file) => {
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- constant table path
+  const source = readFileSync(`app/${file}.tsx`, "utf8");
+  expect(source.match(/<HiddenDetails\b/g)).toHaveLength(1);
 });
 
 it.each([

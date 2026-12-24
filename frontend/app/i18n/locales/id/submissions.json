@@ -357,7 +357,6 @@
     "privateSellerMessages": "Hanya penjual dan staf PLAYORA yang dapat membaca percakapan ini. Jika diminta memberikan akses akun, isi kolom terlindungi pada formulir yang dikirimkan. Jangan pernah mengirim informasi login sebagai pesan biasa.",
     "refreshSubmission": "Perbarui pengajuan",
     "requestedChanges": "Perubahan yang diminta",
-    "retrySubmission": "Coba lagi pengajuan",
     "returnToSubmissions": "Kembali ke pengajuan",
     "section": {
       "activity": "Aktivitas",
@@ -369,7 +368,6 @@
     "selling": "Penjualan",
     "signInToThisWorkspace": "Masuk ke ruang kerja ini",
     "submissionAccessRemoved": "Akses pengajuan dicabut",
-    "submissionConnectionRecovery": "Pemulihan koneksi pengajuan",
     "submissionQueue": "Antrean pengajuan",
     "submissionSectionsKeepUnsentMessagesAndAccount": "Bagian pengajuan menyimpan pesan yang belum dikirim dan detail akun. Keluar akan membuang pekerjaan yang belum disimpan.",
     "submittedForReview": "Diajukan untuk ditinjau.",

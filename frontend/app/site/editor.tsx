@@ -4,8 +4,6 @@ import {
   resolveLocalizedText,
   type LocalizedText,
 } from "../i18n/message";
-import { OwnConnectionNotice } from "../ui/connection-notice";
-import { retryConnection } from "../ui/connection-notice-store";
 import { useI18n } from "../i18n/provider";
 import { HomeSectionNavigation, useHomeNavigation } from "./home-editor";
 import { LocalTime } from "../ui/local-time";
@@ -16,6 +14,7 @@ import { boundedTextIssue } from "../ui/editor-validation";
 import { StaffLead, Pill } from "../admin/staff-page";
 import { RegionError } from "../ui/feedback";
 import { StaffRefresh } from "../ui/list-rows";
+import { HiddenDetails } from "../ui/hidden-details";
 import { Note } from "../ui/note";
 import { Button } from "../ui/primitives";
 import { Dialog } from "../ui/primitives/dialog";
@@ -151,30 +150,19 @@ function ContentSession({
         {t("editor.loadingContent", { defaultValue: "Loading content…" })}
       </p>
     ) : (
-      <Note
-        tone="danger"
-        action={
-          <button
-            type="button"
-            className="btn"
-            data-variant="secondary"
-            data-size="sm"
-            onClick={resource.reload}
-          >
-            {t("editor.retryContent", { defaultValue: "Retry content" })}
-          </button>
-        }
-      >
-        {t("editor.contentIsUnavailable", {
+      <RegionError
+        error={resource.error}
+        message={t("editor.contentIsUnavailable", {
           defaultValue: "Content is unavailable.",
         })}
-      </Note>
+        retry={resource.reload}
+      />
     );
   return (
     <ContentWorkspace
       latest={saved}
       loading={resource.loading}
-      offline={!!resource.error}
+      offline={resource.error}
       reload={resource.reload}
       prompts={prompts}
     />
@@ -189,7 +177,8 @@ function ContentWorkspace({
 }: {
   latest: Content;
   loading: boolean;
-  offline: boolean;
+  /** The failed refresh, while there is one. */
+  offline: unknown;
   reload: () => void;
   prompts: HTMLElement | null;
 }) {
@@ -374,7 +363,7 @@ function ContentWorkspace({
           </Dialog>,
           prompts,
         )}
-      <div hidden={offline}>
+      <div hidden={!!offline}>
         <RecordShell
           id={saved.kind}
           title={t("editor.content", { defaultValue: "Content" })}
@@ -462,7 +451,9 @@ function ContentWorkspace({
                   {...(saved.kind === "home"
                     ? { revealField: homeNavigation.reveal }
                     : {})}
-                  disabled={((busy || loading) && !saving) || offline || stale}
+                  disabled={
+                    ((busy || loading) && !saving) || !!offline || stale
+                  }
                   actions={
                     <span
                       className="content-editor-beside"
@@ -725,28 +716,18 @@ function ContentWorkspace({
           <Note tone="success">{resolveLocalizedText(message, t, locale)}</Note>
         )}
       </div>
-      {offline && (
-        <Note
-          tone="danger"
-          action={small(
-            t("editor.checkContentAccess", {
-              defaultValue: "Check content access",
-            }),
-            () => {
-              retryConnection();
-              reload();
-            },
-            loading,
-          )}
-        >
-          <OwnConnectionNotice>
+      {/* Beside the card, like the leave prompt: the card hides with it. */}
+      {!!offline &&
+        prompts &&
+        createPortal(
+          <HiddenDetails error={offline} reload={reload} busy={loading}>
             {t("editor.contentCouldNotBeRefreshedYourOrdinary", {
               defaultValue:
                 "Content could not be refreshed. Your ordinary draft is preserved and hidden until access can be checked.",
             })}
-          </OwnConnectionNotice>
-        </Note>
-      )}
+          </HiddenDetails>,
+          prompts,
+        )}
     </>
   );
 }

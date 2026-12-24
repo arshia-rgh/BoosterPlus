@@ -148,11 +148,16 @@ it("retains hidden drafts through a transient order refresh, then discards them 
   fireEvent.click(
     screen.getByRole("button", { name: "Refresh order fixture" }),
   );
-  await screen.findByRole("button", { name: "Retry order access" });
+  await screen.findByRole("button", { name: "Try again" });
+  // One notice; the route's "Orders" link is the way back (#919).
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  expect(
+    screen.queryByRole("link", { name: "Return to order list" }),
+  ).toBeNull();
   expect(screen.getByLabelText("Unsent draft")).not.toBeVisible();
   expect(screen.getByLabelText("Unsent draft")).toBeDisabled();
   status = 200;
-  fireEvent.click(screen.getByRole("button", { name: "Retry order access" }));
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   await waitFor(() =>
     expect(screen.getByLabelText("Unsent draft")).toBeVisible(),
   );
@@ -202,7 +207,7 @@ it("has one message and one button while the connection is lost (#907)", async (
     screen.getByRole("button", { name: "Refresh order fixture" }),
   );
   const again = await screen.findByRole("button", {
-    name: "Retry order access",
+    name: "Try again",
   });
   expect(screen.queryByRole("button", { name: "Reconnect" })).toBeNull();
   expect(screen.getByText(/unsent drafts stay in memory/)).toBeVisible();

@@ -87,12 +87,13 @@ function Card({
  * doesn't move when it arrives.
  */
 export function SubmissionActions({
-  loading,
+  loading = false,
   refresh,
   listing,
 }: {
-  loading: boolean;
-  refresh: () => void;
+  loading?: boolean;
+  /** Left out while the details are hidden: only the links stay (#919). */
+  refresh?: () => void;
   /** Known last of all: below 1440 its link goes to the end of the row. */
   listing?: { id: string; submission: string } | "" | undefined;
 }) {
@@ -142,18 +143,20 @@ export function SubmissionActions({
       >
         {t("workspace.submissionQueue", { defaultValue: "Submission queue" })}
       </Link>
-      <Button
-        className="submission-refresh"
-        variant="secondary"
-        data-size="sm"
-        busy={loading}
-        onClick={refresh}
-      >
-        <Icon name="refresh" size="sm" />
-        {t("workspace.refreshSubmission", {
-          defaultValue: "Refresh submission",
-        })}
-      </Button>
+      {refresh && (
+        <Button
+          className="submission-refresh"
+          variant="secondary"
+          data-size="sm"
+          busy={loading}
+          onClick={refresh}
+        >
+          <Icon name="refresh" size="sm" />
+          {t("workspace.refreshSubmission", {
+            defaultValue: "Refresh submission",
+          })}
+        </Button>
+      )}
     </PageActions>
   );
 }
@@ -240,14 +243,16 @@ export function AdminSubmissionRecord({
   return (
     <div className="staff-page submission-record" ref={root}>
       {visible && row.state === "accepted" && <MoneyPage />}
-      <SubmissionActions
-        loading={loading}
-        refresh={() => {
-          refresh();
-          reloadHistory();
-        }}
-        listing={listing && { id: listing, submission: row.id }}
-      />
+      {!suspended && (
+        <SubmissionActions
+          loading={loading}
+          refresh={() => {
+            refresh();
+            reloadHistory();
+          }}
+          listing={listing && { id: listing, submission: row.id }}
+        />
+      )}
       <div className="submission-columns">
         <div className="submission-column">
           <Card

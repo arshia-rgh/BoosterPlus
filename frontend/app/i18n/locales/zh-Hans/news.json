@@ -43,7 +43,6 @@
     "checkArticleAccess": "检查文章访问权限",
     "checkingCurrentArticle": "正在检查当前文章…",
     "articleDetailsAreHiddenWhileTheConnection": "连接不可用时会隐藏文章详情。普通草稿仍保留在此标签页中。",
-    "retryArticle": "重试加载文章",
     "leaveThisArticle": "离开此文章？",
     "unsavedChangesWillBeDiscarded": "未保存的更改将被放弃。",
     "keepEditing": "继续编辑",

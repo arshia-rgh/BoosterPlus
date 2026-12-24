@@ -357,7 +357,6 @@
     "privateSellerMessages": "只有卖家和 PLAYORA 工作人员可以看到这段对话。需要提供账号访问信息时，请填写指定表单中的受保护字段。切勿在普通消息里发送登录凭据。",
     "refreshSubmission": "刷新申请",
     "requestedChanges": "要求的修改",
-    "retrySubmission": "重试申请",
     "returnToSubmissions": "返回申请列表",
     "section": {
       "activity": "动态",
@@ -369,7 +368,6 @@
     "selling": "出售",
     "signInToThisWorkspace": "登录此工作区",
     "submissionAccessRemoved": "申请访问权限已移除",
-    "submissionConnectionRecovery": "恢复申请连接",
     "submissionQueue": "申请队列",
     "submissionSectionsKeepUnsentMessagesAndAccount": "申请各分区会保留未发送的消息和账号信息。离开会丢弃未保存的内容。",
     "submittedForReview": "已提交审核。",

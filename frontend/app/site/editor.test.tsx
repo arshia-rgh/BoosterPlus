@@ -12,6 +12,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { useResource } from "../orders/resource";
 import { post, APIError } from "../identity/api";
 import { setConnection } from "../ui/connection-notice-store";
+import { PageHeader, PageTitleProvider } from "../ui/page-header";
 import ContentEditor from "./editor";
 import { defaultHome, type Content } from "./model";
 vi.mock("../orders/resource", () => ({ useResource: vi.fn() }));
@@ -60,7 +61,12 @@ function setup(path = "/admin/content?kind=home") {
     ],
     { initialEntries: [path] },
   );
-  render(<RouterProvider router={router} />);
+  render(
+    <PageTitleProvider>
+      <PageHeader title="Site content" afterSlot />
+      <RouterProvider router={router} />
+    </PageTitleProvider>,
+  );
   return router;
 }
 it("preserves a dirty content draft across preview and prompts before changing kind", async () => {
@@ -104,6 +110,12 @@ it("says when the page closes instead of promising the draft while the connectio
   }));
   setup();
   expect(screen.getByText(/ordinary draft is preserved/)).toBeVisible();
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+    "Site content",
+  );
+  // One notice, beside the card: a phone hides the whole card (#919).
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  expect(screen.getByRole("alert").closest("[data-editor-region]")).toBeNull();
   const retry = vi.fn();
   act(() => {
     setConnection({
@@ -118,7 +130,7 @@ it("says when the page closes instead of promising the draft while the connectio
   });
   expect(screen.queryByText(/ordinary draft is preserved/)).toBeNull();
   expect(screen.getByText(/Reconnect by 14:05/)).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Check content access" }));
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(retry).toHaveBeenCalledTimes(1);
   act(() => {
     setConnection(null);

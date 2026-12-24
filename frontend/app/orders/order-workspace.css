@@ -1145,4 +1145,26 @@
   .order-agreement > .package-price {
     color: var(--money);
   }
+  /* A staff order's own header, while its details are hidden (#919): the
+     notice stands 24 px under the title, with no line between them. */
+  .record-heading:has(~ .hidden-details) {
+    margin-block-end: var(--space-6);
+    padding: 0;
+    border: 0;
+    & h1 {
+      margin-block-end: 0;
+    }
+  }
+  /* While the details are hidden (#919) nothing fills the reserved line, and
+     the route's own title is short: the notice stands right under it. */
+  .page-heading:has(~ .hidden-details),
+  .page-heading:has(~ * > .hidden-details) {
+    & h1 {
+      min-block-size: auto;
+    }
+    /* The empty .page-heading-after, within the specificity limit. */
+    & > * > :empty {
+      display: none;
+    }
+  }
 }

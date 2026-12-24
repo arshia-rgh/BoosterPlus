@@ -1,8 +1,4 @@
-import { OwnConnectionNotice } from "../ui/connection-notice";
-import {
-  retryConnection,
-  useConnectionLost,
-} from "../ui/connection-notice-store";
+import { useConnectionLost } from "../ui/connection-notice-store";
 import { type Translator } from "../i18n/runtime";
 import { useI18n } from "../i18n/provider";
 import { useTimeZone } from "../ui/format";
@@ -21,7 +17,7 @@ import {
   type Location,
 } from "../portal-router";
 import { z } from "../validation";
-import { Action, ErrorNotice } from "../catalog/controls";
+import { Action } from "../catalog/controls";
 import {
   reconnectedEvent,
   sessionEventMatches,
@@ -35,6 +31,7 @@ import { denied } from "../support/chat-state";
 import Thread from "../support/thread";
 import { useResource } from "../orders/resource";
 import { RecordShell } from "../ui/record-shell";
+import { HiddenDetails } from "../ui/hidden-details";
 import { Note } from "../ui/note";
 import { serviceTitle, workStatus, workTone } from "./work-presentation";
 import { ListPill, ListSkeleton } from "../ui/list-rows";
@@ -862,12 +859,12 @@ function BoosterOrderSession() {
         : t("fulfillment:copy.assignedWork", {
             defaultValue: "Assigned work",
           });
-  // One header for the page's whole life: it needs only the URL, so it shows
-  // at once and its h1 never unmounts (route focus stays); the record lands
-  // under it where the skeleton was (#567).
+  // One header while the page loads and shows: it needs only the URL, so it
+  // shows at once and its h1 never unmounts (route focus stays); the record
+  // lands under it where the skeleton was (#567). It moves above the notice
+  // when the page can't load or refresh.
   const head = (
     <WorkHead
-      pending={suspended}
       crumbs={
         !failed && (
           <nav
@@ -889,7 +886,8 @@ function BoosterOrderSession() {
       }
       title={t("proOrder.assignedOrder", { defaultValue: "Assigned order" })}
       actions={
-        !failed && (
+        !failed &&
+        !suspended && (
           <button
             type="button"
             className="btn"
@@ -907,7 +905,6 @@ function BoosterOrderSession() {
   );
   return (
     <>
-      {suspended && <ErrorNotice error={resource.error} />}
       {failed && (
         // Board ProOrder error state: the page frame stays, with Try again.
         <div className="work-page">
@@ -933,47 +930,27 @@ function BoosterOrderSession() {
         </p>
       )}
       {suspended && (
-        <section
-          aria-label={t("boosterWorkspace.assignmentConnectionRecovery", {
-            defaultValue: "Assignment connection recovery",
-          })}
-        >
-          <Note
-            tone="warning"
-            action={
-              <button
-                type="button"
-                className="btn"
-                data-variant="secondary"
-                data-size="sm"
-                disabled={resource.loading}
-                onClick={() => {
-                  retryConnection();
-                  reload();
-                }}
-              >
-                {t("boosterWorkspace.retryAssignment", {
-                  defaultValue: "Retry assignment",
-                })}
-              </button>
-            }
+        <div className="work-page">
+          {head}
+          <HiddenDetails
+            error={resource.error}
+            reload={reload}
+            busy={resource.loading}
           >
-            <OwnConnectionNotice>
-              {t(
-                "boosterWorkspace.assignmentDetailsAreHiddenWhileTheConnection",
-                {
-                  defaultValue:
-                    "Assignment details are hidden while the connection is unavailable. Your unsent ordinary drafts stay in memory.",
-                },
-              )}
-            </OwnConnectionNotice>
-          </Note>
-        </section>
+            {t(
+              "boosterWorkspace.assignmentDetailsAreHiddenWhileTheConnection",
+              {
+                defaultValue:
+                  "Assignment details are hidden while the connection is unavailable. Your unsent ordinary drafts stay in memory.",
+              },
+            )}
+          </HiddenDetails>
+        </div>
       )}
       {!failed && (
         <div hidden={suspended} data-assignment-state={work?.state}>
           <div className="work-page pro-order">
-            {head}
+            {!suspended && head}
             {/* The same placeholder Assignment shows until readiness
                 answers, so loading never flickers (#567). */}
             {work ? (

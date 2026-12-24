@@ -14,6 +14,7 @@ import { emptyConfiguration } from "../catalog/model";
 import { detailSchema, type Detail } from "./model";
 import { reconnectedEvent } from "../identity/portal";
 import { setConnection } from "../ui/connection-notice-store";
+import { PageDocumentTitle, PageTitleProvider } from "../ui/page-header";
 import AdminOrderWorkspace from "./admin-workspace";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
@@ -27,14 +28,28 @@ vi.mock("./quote-editor", () => ({
     </label>
   ),
 }));
-vi.mock("../support/order-messages", () => ({
-  default: () => (
-    <label>
-      Admin message draft
-      <textarea />
-    </label>
-  ),
-}));
+vi.mock("../support/order-messages", async () => {
+  const { useState } = await import("react");
+  const { useRecordDraft } = await import("../ui/record-drafts");
+  return {
+    // Like the real composer, it tells the record about an unsent message.
+    default: function OrderMessages() {
+      const [text, setText] = useState("");
+      useRecordDraft(!!text);
+      return (
+        <label>
+          Admin message draft
+          <textarea
+            value={text}
+            onChange={(event) => {
+              setText(event.target.value);
+            }}
+          />
+        </label>
+      );
+    },
+  };
+});
 vi.mock("../fulfillment/panel", () => ({
   default: ({ visible }: { visible: boolean }) => (
     <>
@@ -222,6 +237,60 @@ it("keeps a back link when the record was opened from somewhere else (R-092)", a
     expect.stringContaining("/admin/finance") as string,
   );
 });
+it("keeps the way back, and its question about unsent work, while the details are hidden (#919)", async () => {
+  vi.mocked(get).mockResolvedValue(detail);
+  // jsdom has no modal dialog.
+  Object.assign(HTMLDialogElement.prototype, {
+    showModal(this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    },
+    close(this: HTMLDialogElement) {
+      this.removeAttribute("open");
+    },
+  });
+  mount("messages", { financeSearch: "view=payments" });
+  fireEvent.change(await screen.findByLabelText("Admin message draft"), {
+    target: { value: "Unsent" },
+  });
+  const failure = new APIError("Unavailable");
+  failure.status = 503;
+  vi.mocked(get).mockRejectedValue(failure);
+  fireEvent.click(screen.getByRole("button", { name: "Refresh order" }));
+  await screen.findByRole("button", { name: "Try again" });
+  fireEvent.click(screen.getByRole("link", { name: "Finance" }));
+  expect(
+    await screen.findByRole("heading", {
+      name: "Leave without saving these changes?",
+    }),
+  ).toBeVisible();
+});
+it("takes the product's name out of the browser tab while the details are hidden (#919)", async () => {
+  vi.mocked(get).mockResolvedValue(
+    detailSchema.parse({
+      ...detail,
+      order: { ...detail.order, title: "Private product" },
+    }),
+  );
+  const router = createMemoryRouter(
+    [{ path: "/admin/orders/:id", element: <AdminOrderWorkspace /> }],
+    { initialEntries: ["/admin/orders/order"] },
+  );
+  render(
+    <PageTitleProvider>
+      <PageDocumentTitle fallback="Order" />
+      <RouterProvider router={router} />
+    </PageTitleProvider>,
+  );
+  await waitFor(() => {
+    expect(document.title).toContain("Private product");
+  });
+  const failure = new APIError("Unavailable");
+  failure.status = 503;
+  vi.mocked(get).mockRejectedValue(failure);
+  fireEvent.click(screen.getByRole("button", { name: "Refresh order" }));
+  await screen.findByRole("button", { name: "Try again" });
+  expect(document.title).not.toContain("Private product");
+});
 it("hides recoverable drafts, restores them after success and clears on forbidden response", async () => {
   let status = 200;
   vi.mocked(get).mockImplementation(() => {
@@ -236,10 +305,22 @@ it("hides recoverable drafts, restores them after success and clears on forbidde
   });
   status = 503;
   fireEvent.click(screen.getByRole("button", { name: "Refresh order" }));
-  await screen.findByRole("button", { name: "Retry admin order" });
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  // The title and one notice with one small button (#919).
+  expect(retry).toHaveAttribute("data-variant", "secondary");
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+    "Order order",
+  );
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Order details are hidden while the connection is unavailable. Ordinary unsent drafts stay in memory.",
+  );
+  expect(screen.queryByRole("button", { name: "Refresh order" })).toBeNull();
+  // The pressed Refresh went with the record: focus moves to the notice.
+  expect(screen.getByRole("alert")).toHaveFocus();
   expect(screen.getByLabelText("Quote draft")).not.toBeVisible();
   status = 200;
-  fireEvent.click(screen.getByRole("button", { name: "Retry admin order" }));
+  fireEvent.click(retry);
   await waitFor(() =>
     expect(screen.getByLabelText("Quote draft")).toBeVisible(),
   );

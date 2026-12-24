@@ -246,6 +246,13 @@ it("retains an ordinary draft during a recoverable failure but removes it after 
     await view.router.navigate(`?section=terms`);
   });
   expect(screen.getByText(/listing is hidden while/)).toBeVisible();
+  // Only the title and one notice stay (#919).
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Account listing" }),
+  ).toBeVisible();
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  for (const name of ["Refresh inventory item", "Save account listing"])
+    expect(screen.queryByRole("button", { name })).toBeNull();
   // The page closes with its drafts, so the promise goes (#907).
   const retry = vi.fn();
   act(() => {
@@ -259,9 +266,16 @@ it("retains an ordinary draft during a recoverable failure but removes it after 
       dismiss: vi.fn(),
     });
   });
+  // A link that stays still asks before the draft is lost.
+  await act(async () => {
+    await view.router.navigate("/admin/submissions/other");
+  });
+  expect(screen.getByText("Keep your listing draft?")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Stay with this draft" }));
+  expect(screen.queryByText("Keep your listing draft?")).toBeNull();
   expect(screen.queryByText(/listing is hidden while/)).toBeNull();
   expect(screen.getByText(/Reconnect by 14:05/)).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Retry inventory" }));
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(retry).toHaveBeenCalledTimes(1);
   act(() => {
     setConnection(null);

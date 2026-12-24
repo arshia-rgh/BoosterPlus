@@ -3,6 +3,7 @@ import { retryConnection } from "../ui/connection-notice-store";
 import { useI18n } from "../i18n/provider";
 import { Loading } from "../ui/loading";
 import { ListSkeleton } from "../ui/list-rows";
+import { HiddenDetails } from "../ui/hidden-details";
 import { Note } from "../ui/note";
 import { Button } from "../ui/primitives";
 import { RecordDraftBoundary } from "../ui/record-drafts";
@@ -34,7 +35,7 @@ type Head = ComponentType<{
   back: string;
   failed: boolean;
 }>;
-type Actions = ComponentType<{ loading: boolean; refresh: () => void }>;
+type Actions = ComponentType<{ loading?: boolean; refresh?: () => void }>;
 function Session({
   admin,
   view: View,
@@ -162,6 +163,13 @@ function Session({
     );
   const value = resource.data ?? saved;
   const suspended = !!resource.error;
+  const hiddenDetails = t(
+    "workspace.detailsAreHiddenUntilTheConnectionRecovers",
+    {
+      defaultValue:
+        "Details are hidden until the connection recovers. Ordinary drafts stay in this tab.",
+    },
+  );
   const loadingLabel = t("workspace.loadingAccountSale", {
     defaultValue: "Loading account sale…",
   });
@@ -172,43 +180,41 @@ function Session({
       )}
       {suspended ? (
         <div className={page}>
-          <Note
-            tone="danger"
-            urgent
-            title={
-              admin
-                ? t("workspace.submissionConnectionRecovery", {
-                    defaultValue: "Submission connection recovery",
-                  })
-                : t("workspace.couldNotLoadSale", {
-                    defaultValue: "We couldn’t load this sale.",
-                  })
-            }
-            action={
-              <Button
-                variant="secondary"
-                data-size="sm"
+          {admin ? (
+            <>
+              {Actions && <Actions />}
+              <HiddenDetails
+                error={resource.error}
+                reload={reload}
                 busy={resource.loading}
-                onClick={() => {
-                  retryConnection();
-                  reload();
-                }}
               >
-                {admin
-                  ? t("workspace.retrySubmission", {
-                      defaultValue: "Retry submission",
-                    })
-                  : t("ui:dataTable.tryAgain", { defaultValue: "Try again" })}
-              </Button>
-            }
-          >
-            <OwnConnectionNotice>
-              {t("workspace.detailsAreHiddenUntilTheConnectionRecovers", {
-                defaultValue:
-                  "Details are hidden until the connection recovers. Ordinary drafts stay in this tab.",
+                {hiddenDetails}
+              </HiddenDetails>
+            </>
+          ) : (
+            <Note
+              tone="danger"
+              urgent
+              title={t("workspace.couldNotLoadSale", {
+                defaultValue: "We couldn’t load this sale.",
               })}
-            </OwnConnectionNotice>
-          </Note>
+              action={
+                <Button
+                  variant="secondary"
+                  data-size="sm"
+                  busy={resource.loading}
+                  onClick={() => {
+                    retryConnection();
+                    reload();
+                  }}
+                >
+                  {t("ui:dataTable.tryAgain", { defaultValue: "Try again" })}
+                </Button>
+              }
+            >
+              <OwnConnectionNotice>{hiddenDetails}</OwnConnectionNotice>
+            </Note>
+          )}
         </div>
       ) : (
         !value &&
