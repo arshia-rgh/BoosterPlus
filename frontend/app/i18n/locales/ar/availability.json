@@ -1,19 +1,20 @@
 {
   "accounts": {
     "accountAvailabilityAlerts": "تنبيهات توفر الحسابات",
-    "getAnEmailWhenAMatchingAccount": "تلقَّ رسالة بريد عند إدراج حساب مطابق. التنبيهات لا تحجز حسابات أو أسعارًا.",
     "followAccountAvailability": "متابعة توفر الحسابات",
     "saveAccountAlert": "حفظ تنبيه الحساب",
     "selectAGame": "اختر لعبة",
-    "regionOptional": "المنطقة (اختياري)",
-    "rankOptional": "الرتبة (اختياري)",
-    "currencyOptional": "العملة (اختياري)",
-    "eGUSD": "مثل USD",
-    "maxPriceOptional": "السعر الأقصى (اختياري)",
-    "needsACurrency": "يتطلب تحديد عملة.",
-    "emailMeAboutMatchingAccountAvailabilityI": "أرسل لي بريدًا عند توفر حساب مطابق. يمكنني إلغاء الاشتراك في أي وقت.",
     "saved": "حُفظ تنبيه الحساب. <manage>إدارة تنبيهاتك</manage>",
-    "game": "اللعبة"
+    "game": "اللعبة",
+    "cancel": "إلغاء",
+    "emailMeAboutThisAccount": "راسلني بالبريد بشأن هذا الحساب. يمكنني إلغاء الاشتراك في أي وقت.",
+    "emailMeWhenAnAccountMatches": "راسلني بالبريد عند توفر حساب مطابق. يمكنني إلغاء الاشتراك في أي وقت.",
+    "maximumPriceUSD": "أقصى سعر (USD)",
+    "upToTwoDecimalPlaces": "منزلتان عشريتان كحد أقصى.",
+    "selectAGameError": "اختر لعبة.",
+    "weEmailYouWhenAMatchingAccount": "نراسلك بالبريد عند إدراج حساب مطابق.",
+    "weEmailYouIfThisAccountComesBack": "نراسلك بالبريد إذا عُرض هذا الحساب للبيع مجددًا. التنبيهات لا تحجزه ولا تثبّت سعره.",
+    "weEmailYouUpTo50": "نراسلك بالبريد عند إدراج حساب يطابق عوامل التصفية هذه. الحد الأقصى 50 تنبيهًا. التنبيهات لا تحجز الحسابات ولا الأسعار."
   },
   "pages": {
     "packageAvailabilityEmails": "رسائل توفر الباقات",

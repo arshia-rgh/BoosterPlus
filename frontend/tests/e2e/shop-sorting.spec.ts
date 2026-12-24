@@ -286,44 +286,49 @@ test("search drafts, keyboard order and image loading stay clear", async ({
   );
 });
 
-test("account filters retain currency guards and clear dependent chips", async ({
+test("account filters apply without a button, guard the price and can be cleared", async ({
   page,
 }, info) => {
-  await page.goto(
-    origin + "/accounts?currency=USD&max_minor=5000&sort=price_asc",
-  );
-  await expect(page.getByLabel("Search accounts")).toBeVisible();
-  await page.getByRole("button", { name: /^Filters/ }).click();
-  await page.getByLabel("Maximum price", { exact: true }).fill("1.123");
-  await page.getByRole("button", { name: "Apply filters" }).click();
-  await expect(page.getByLabel("Maximum price", { exact: true })).toBeFocused();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.getByLabel("Maximum price", { exact: true }).fill("50.00");
-  for (const width of [1440, 390, 320]) {
+  await page.goto(origin + "/accounts?max_minor=5000&sort=price_asc");
+  const search = page.getByLabel("Search accounts");
+  const price = page.getByLabel("Maximum price", { exact: true });
+  await expect(price).toHaveValue("50.00");
+  await price.fill("1.123");
+  await price.press("Enter");
+  await expect(price).toBeFocused();
+  await expect(
+    page.getByText("Enter a positive price with at most two decimal places."),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/max_minor=5000/);
+  for (const width of [1440, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 850 });
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
     await page.screenshot({
-      path: info.outputPath(`accounts-modal-${String(width)}.png`),
+      path: info.outputPath(`accounts-filters-${String(width)}.png`),
       fullPage: true,
     });
   }
-  await page.getByRole("button", { name: "Cancel" }).click();
-  await page
-    .getByRole("button", { name: "Remove listing currency filter: USD" })
-    .click();
-  await expect(page).not.toHaveURL(/currency=|max_minor=/);
-  await expect(page).toHaveURL(/sort=newest/);
-  await page.getByRole("button", { name: /^Filters/ }).click();
-  await page
-    .getByLabel("Sort accounts", { exact: true })
-    .selectOption("price_asc");
-  await page.getByRole("button", { name: "Apply filters" }).click();
-  await expect(
-    page.getByLabel("Listing currency", { exact: true }),
-  ).toBeFocused();
-  await expect(
-    page.getByText("Enter a listing currency to compare prices."),
-  ).toBeVisible();
+  await price.fill("40");
+  await price.press("Enter");
+  await expect(page).toHaveURL(/max_minor=4000/);
+  await expect(page).toHaveURL(/sort=price_asc/);
+  // A search draft applies when its field is left, never while typing.
+  await search.fill("no such account");
+  await expect(page).not.toHaveURL(/search=/);
+  await page.getByLabel("Sort", { exact: true }).focus();
+  await expect(page).toHaveURL(/search=no\+such\+account/);
+  await page.getByLabel("Sort", { exact: true }).selectOption("newest");
+  await expect(page).not.toHaveURL(/sort=price_asc/);
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page).toHaveURL(origin + "/accounts");
+  await expect(search).toHaveValue("");
+  await expect(search).toBeFocused();
+  await expect(price).toHaveValue("");
 });
 
 test("news filters and direct boost type links preserve service context", async ({
@@ -458,11 +463,11 @@ test("shop filters align and short mobile dialogs keep focused fields above acti
         expect(bottoms[i] ?? 0).toBeGreaterThan(bottoms[i - 1] ?? 0);
   }
   await page.setViewportSize({ width: 320, height: 480 });
-  await page.goto(
-    origin + "/accounts?currency=USD&max_minor=5000&sort=price_asc",
-  );
+  // Accounts (card #562) and news (card #563) filter in the page now; the
+  // staff lists still use the dialog.
+  await page.goto(origin + "/list-filters");
   await page.getByRole("button", { name: /^Filters/ }).click();
-  for (const name of ["Maximum price", "Sort accounts"]) {
+  for (const name of ["Review status", "Sort reviews"]) {
     const field = page.getByLabel(name, { exact: true });
     await field.focus();
     const bounds = await field.boundingBox();
@@ -477,7 +482,7 @@ test("shop filters align and short mobile dialogs keep focused fields above acti
     expect(bounds.y + bounds.height).toBeLessThanOrEqual(footer.y + 1);
   }
   await page.screenshot({
-    path: info.outputPath("accounts-short-modal.png"),
+    path: info.outputPath("filters-short-modal.png"),
     fullPage: true,
   });
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

@@ -98,7 +98,12 @@
     "messagePlaceholder": "Donnez-nous plus de détails",
     "messageNotConfirmed": "Votre conversation est ouverte, mais nous n’avons pas pu confirmer l’envoi de votre message. Réessayez pour vérifier ; il ne sera pas envoyé deux fois.",
     "openWithoutMessage": "Ouvrir la conversation",
-    "retrySend": "Réessayer l’envoi"
+    "retrySend": "Réessayer l’envoi",
+    "yourQuestion": "Votre question",
+    "questionPlaceholder": "Que souhaitez-vous savoir ?",
+    "sendQuestion": "Envoyer la question",
+    "writeYourQuestion": "Écrivez votre question.",
+    "questionNotConfirmed": "Nous n’avons pas pu confirmer l’envoi de votre question. Consultez Messages avant de l’envoyer à nouveau."
   },
   "composer": {
     "messageAudience": "Destinataires du message",

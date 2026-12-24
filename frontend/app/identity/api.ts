@@ -706,13 +706,17 @@ export function peopleShown(portal: Portal): ShownUser[] {
       },
     }));
 }
+const switchedPerson =
+  "You’re now signed in as someone else, so this was not sent. Check who is signed in before you continue.";
+/** Refused before anything was sent, because someone else is signed in. */
+export function notSentAsAnother(error: unknown) {
+  return error instanceof APIError && error.message === switchedPerson;
+}
 /** Tells the page why nothing was sent, and that someone else is signed in. */
 function refuse(portal: Portal, shown: ShownUser[]): never {
   for (const user of shown) user.refused(false);
   notifyPersonChanged(portal);
-  throw new APIError(
-    "You’re now signed in as someone else, so this was not sent. Check who is signed in before you continue.",
-  );
+  throw new APIError(switchedPerson);
 }
 /**
  * Keeps an action that waits or sends more than once bound to the people shown
@@ -908,10 +912,7 @@ const localErrorKeys = new Map([
     "Verification was cancelled. Your action was not submitted; your changes are still here.",
     "local_verification_was_cancelled_your_action_was",
   ],
-  [
-    "You’re now signed in as someone else, so this was not sent. Check who is signed in before you continue.",
-    "local_signed_in_as_someone_else",
-  ],
+  [switchedPerson, "local_signed_in_as_someone_else"],
   [
     "Your sign-in or page changed. Review the action again.",
     "local_your_sign_in_or_page_changed",

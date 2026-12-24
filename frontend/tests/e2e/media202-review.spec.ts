@@ -341,69 +341,47 @@ const surfaces: Surface[] = [
           name: "Mythic account · Collector collection",
         }),
       ).toBeVisible();
-      const gallery = page.getByRole("region", { name: "Account screenshots" });
-      await expect(
-        gallery
-          .getByRole("group", { name: "Choose screenshot" })
-          .getByRole("button"),
-      ).toHaveCount(3);
-      await expect(gallery.getByRole("button", { name: "Video" })).toHaveCount(
-        0,
-      );
-      await expect(gallery.locator("figcaption")).toHaveText(
-        "Reviewed screenshot 1 of 3",
-      );
-      await expect(
-        gallery.getByRole("button", { name: "Open picture 1 in viewer" }),
-      ).toBeVisible();
-      await expect(
-        gallery.getByRole("button", { name: "View full screen" }),
-      ).toBeVisible();
+      // Up to three tiles; every tile opens the viewer at its own picture.
+      const gallery = page.getByRole("region", { name: "Account gallery" });
+      await expect(gallery.getByRole("button")).toHaveCount(3);
+      for (const value of [1, 2, 3])
+        await expect(
+          gallery.getByRole("button", {
+            name: `Open picture ${String(value)} of 3`,
+          }),
+        ).toBeVisible();
     },
   },
   {
     view: "detail-video",
     async check(page) {
-      const gallery = page.getByRole("region", { name: "Account screenshots" });
-      const choices = gallery.getByRole("group", { name: "Choose screenshot" });
-      await expect(choices.getByRole("button")).toHaveCount(5);
+      const gallery = page.getByRole("region", { name: "Account gallery" });
+      await expect(gallery.getByRole("button")).toHaveCount(3);
       await expect(
-        choices.getByRole("button", { name: "Video", exact: true }),
-      ).toHaveAttribute("aria-pressed", "false");
-      await expect(gallery.locator("figcaption")).toHaveText(
-        "Reviewed screenshot 1 of 5",
-      );
+        gallery.getByRole("button", { name: "Open all 5 pictures" }),
+      ).toBeVisible();
+      await expect(
+        gallery.getByRole("button", { name: "Play video" }),
+      ).toBeVisible();
+      await expect(gallery.getByText("2:41", { exact: true })).toBeVisible();
     },
   },
   {
     view: "detail-video-only",
     async check(page) {
-      const gallery = page.getByRole("region", { name: "Account screenshots" });
+      const gallery = page.getByRole("region", { name: "Account gallery" });
+      await expect(gallery.getByRole("button")).toHaveCount(2);
       await expect(
-        gallery
-          .getByRole("group", { name: "Choose screenshot" })
-          .getByRole("button"),
-      ).toHaveCount(2);
-      await expect(gallery.locator("figcaption")).toHaveText(
-        "Reviewed screenshot 1 of 2",
-      );
+        gallery.getByRole("button", { name: "Play video" }),
+      ).toBeVisible();
     },
   },
   {
     view: "detail-none",
     async check(page) {
-      // R-070: without its own screenshots or video the listing shows its
-      // typographic card (rank emblem and counts, decorative), never a
-      // "No screenshots" frame.
-      const gallery = page.getByRole("region", { name: "Account gallery" });
-      await expect(gallery.locator(".account-type-card")).toBeVisible();
-      await expect(gallery.locator(".account-type-card")).toHaveAttribute(
-        "aria-hidden",
-        "true",
-      );
-      await expect(page.getByText("No screenshots provided")).toHaveCount(0);
+      await expect(page.getByText("No screenshots provided")).toBeVisible();
       await expect(
-        page.getByRole("button", { name: "View full screen" }),
+        page.getByRole("region", { name: "Account gallery" }),
       ).toHaveCount(0);
     },
   },
@@ -413,15 +391,11 @@ const surfaces: Surface[] = [
       // R-070 (round 7): a screenshot that fails leaves the gallery (no
       // frame, label, thumbnail or viewer item); the picture that loads and
       // the video remain.
-      const gallery = page.getByRole("region", { name: "Account screenshots" });
-      await expect(gallery.locator("figcaption")).toHaveText(
-        "Reviewed screenshot 1 of 2",
-      );
+      const gallery = page.getByRole("region", { name: "Account gallery" });
+      await expect(gallery.getByRole("button")).toHaveCount(2);
       await expect(
-        gallery
-          .getByRole("group", { name: "Choose screenshot" })
-          .getByRole("button"),
-      ).toHaveCount(2);
+        gallery.getByRole("button", { name: "Open picture 1 of 2" }),
+      ).toBeVisible();
     },
   },
   {
@@ -969,7 +943,79 @@ for (const viewport of viewports)
     });
 
 /* ------------------------------------------------------------------------ */
-/* Viewer interactions. */
+/* The account page's own viewer (AccountDetail board, card #562). */
+
+for (const viewport of viewports)
+  test(`account viewer steps, zooms and gives the focus back at ${String(viewport.width)}px`, async ({
+    page,
+    browserName,
+  }, info) => {
+    only(info, viewport);
+    await page.setViewportSize(viewport);
+    await load(page, "detail-video");
+    const gallery = page.getByRole("region", { name: "Account gallery" });
+    const first = gallery.getByRole("button", { name: "Open picture 1 of 5" });
+    await keyboardFocus(page, first);
+    expect(await focusVisible(first)).toBe(true);
+    await page.keyboard.press("Enter");
+    const viewer = page.getByRole("dialog", { name: "Account media" });
+    const status = viewer.getByRole("status");
+    const previous = viewer.getByRole("button", { name: "Previous" });
+    const next = viewer.getByRole("button", { name: "Next" });
+    await expect(status).toHaveText("Picture 1 of 5");
+    await expect(viewer.getByText("1 of 5", { exact: true })).toBeVisible();
+    await expect(previous).toBeDisabled();
+    expect(await noOverflow(page)).toBe(true);
+    await accessible(page);
+    await shot(page, info, browserName, "account-viewer", viewport.width, {
+      fullPage: false,
+    });
+
+    const picture = viewer.locator(".media-viewer-item img");
+    await page.keyboard.press("=");
+    await expect(picture).toHaveAttribute("style", /scale\(1\.5\)/);
+    await page.keyboard.press("0");
+    await expect(picture).toHaveAttribute("style", /scale\(1\)/);
+    if (viewport.project === "desktop") {
+      await picture.click();
+      await expect(picture).toHaveAttribute("style", /scale\(2\)/);
+      await picture.click();
+      await expect(picture).toHaveAttribute("style", /scale\(1\)/);
+    }
+
+    await tabTo(page, next);
+    expect(await focusVisible(next)).toBe(true);
+    // The video is second, as on the page; stepping to it doesn't start it.
+    await page.keyboard.press("Enter");
+    await expect(status).toHaveText("Video, 2 of 5");
+    expect(
+      await viewer.evaluate(
+        (dialog) => dialog.querySelector("video")?.paused ?? true,
+      ),
+    ).toBe(true);
+    await accessible(page);
+    await page.keyboard.press("End");
+    await expect(status).toHaveText("Picture 5 of 5");
+    await expect(next).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(viewer).toBeHidden();
+    await expect(first).toBeFocused();
+
+    const all = gallery.getByRole("button", { name: "Open all 5 pictures" });
+    await all.click();
+    await expect(status).toHaveText("Picture 3 of 5");
+    await viewer.getByRole("button", { name: "Close" }).click();
+    await expect(viewer).toBeHidden();
+    await expect(all).toBeFocused();
+    const play = gallery.getByRole("button", { name: "Play video" });
+    await play.click();
+    await expect(status).toHaveText("Video, 2 of 5");
+    await page.keyboard.press("Escape");
+    await expect(play).toBeFocused();
+  });
+
+/* ------------------------------------------------------------------------ */
+/* Viewer interactions, on the full-screen viewer that staff and sellers use. */
 
 for (const viewport of viewports) {
   test(`viewer keyboard, zoom and focus return at ${String(viewport.width)}px`, async ({
@@ -978,7 +1024,7 @@ for (const viewport of viewports) {
   }, info) => {
     only(info, viewport);
     await page.setViewportSize(viewport);
-    await load(page, "detail-video");
+    await load(page, "gallery-video");
     const opener = page.getByRole("button", {
       name: "Open picture 1 in viewer",
     });
@@ -1103,7 +1149,7 @@ for (const viewport of viewports) {
   }, info) => {
     only(info, viewport);
     await page.setViewportSize(viewport);
-    await load(page, "detail-video");
+    await load(page, "gallery-video");
     const gallery = page.getByRole("region", { name: "Account screenshots" });
     await gallery.getByRole("button", { name: "Video", exact: true }).click();
     const play = gallery.getByRole("button", { name: "Play video" });
@@ -1174,7 +1220,7 @@ for (const viewport of viewports) {
   }, info) => {
     only(info, viewport);
     await page.setViewportSize(viewport);
-    await load(page, "detail-failures");
+    await load(page, "gallery-failures");
     await page.getByRole("button", { name: "View full screen" }).click();
     const viewer = page.getByRole("dialog", { name: "Account media" });
     await page.keyboard.press("End");
@@ -1227,7 +1273,7 @@ for (const viewport of viewports.filter((v) => [390, 1280].includes(v.width)))
     only(info, viewport);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize(viewport);
-    await load(page, "detail-video");
+    await load(page, "gallery-video");
     await page
       .getByRole("button", { name: "Open picture 1 in viewer" })
       .click();
@@ -1469,7 +1515,7 @@ for (const viewport of viewports)
     only(info, viewport);
     test.setTimeout(120000);
     await page.setViewportSize(viewport);
-    await load(page, "detail-video");
+    await load(page, "gallery-video");
     const opener = page.getByRole("button", {
       name: "Open picture 1 in viewer",
     });
@@ -1902,7 +1948,7 @@ for (const viewport of viewports.filter((v) => [390, 1280].includes(v.width)))
   }, info) => {
     only(info, viewport);
     await page.setViewportSize(viewport);
-    await load(page, "detail-pictures");
+    await load(page, "gallery-pictures");
     const open = page.getByRole("button", { name: "Open picture 1 in viewer" });
     expect(await open.evaluate((e) => getComputedStyle(e).cursor)).toBe(
       "zoom-in",
@@ -1980,7 +2026,7 @@ for (const viewport of viewports.filter((v) => [320, 390].includes(v.width)))
   }, info) => {
     only(info, viewport);
     await page.setViewportSize(viewport);
-    await load(page, "detail-video");
+    await load(page, "gallery-video");
     await page
       .getByRole("button", { name: "Open picture 1 in viewer" })
       .click();
@@ -2115,7 +2161,7 @@ test("R2-04 a failed strip thumbnail shows the neutral glyph at 1280px", async (
 }, info) => {
   test.skip(info.project.name !== "desktop", "desktop width");
   await page.setViewportSize({ width: 1280, height: 800 });
-  await load(page, "detail-failures");
+  await load(page, "gallery-failures");
   await page.getByRole("button", { name: "View full screen" }).click();
   const viewer = page.getByRole("dialog", { name: "Account media" });
   await page.keyboard.press("End");

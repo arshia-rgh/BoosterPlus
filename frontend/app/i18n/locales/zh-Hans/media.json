@@ -96,7 +96,8 @@
     "position": "{{current}}／{{total}}",
     "videoPosition": "视频，{{position}}",
     "picturePosition": "图片 {{position}}",
-    "pictureNumber": "图片 {{number}}"
+    "pictureNumber": "图片 {{number}}",
+    "videoStep": "视频 · {{position}}"
   },
   "copy": {
     "chooseImage": "选择图片",

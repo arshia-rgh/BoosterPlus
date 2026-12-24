@@ -13,6 +13,7 @@ import (
 
 type offering struct {
 	marker    string
+	listingID string
 	gameID    string
 	label     string
 	available bool

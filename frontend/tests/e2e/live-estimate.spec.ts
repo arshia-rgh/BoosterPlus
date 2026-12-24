@@ -2,6 +2,7 @@ import { expect, test, type Page, type Locator } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createServer, type ViteDevServer } from "vite";
 import { fileURLToPath } from "node:url";
+import { customerSession } from "../fixtures/supplier-shop/data";
 import prepared from "../fixtures/mlbb-catalog/configuration.json" with { type: "json" };
 
 let server: ViteDevServer;
@@ -238,6 +239,57 @@ for (const width of [320, 390, 820, 1440]) {
   });
 }
 
+for (const height of [800, 450]) {
+  test(`SIMPLE234 enlarged boost review keeps its buttons reachable at 320 by ${String(height)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height });
+    await isolate(page);
+    await page.route("**/customer/session", (route) =>
+      route.fulfill({ json: customerSession }),
+    );
+    await page.goto(`${origin}/games/mobile-legends/boosting/custom`);
+    await stepButton(page, "Continue").click();
+    await expect(page).toHaveURL(/step=details/);
+    await stepButton(page, "Review order").click();
+    const review = page.locator("dialog.purchase-review[open]");
+    await expect(review).toBeVisible();
+    await page.addStyleTag({ content: "html { font-size: 200%; }" });
+    // D8: below 768 the header scrolls away with the body and only the pay
+    // footer stays, so the body always has at least half the viewport.
+    await expect(review.locator(".form-dialog-head")).not.toHaveCSS(
+      "position",
+      "sticky",
+    );
+    const foot = review.locator(".form-dialog-foot");
+    const send = foot.getByRole("button", { name: "Request a quote" });
+    await expect(send).toBeVisible();
+    if (height < 600) {
+      // D16: below 600 px tall the footer scrolls with the sheet too.
+      await expect(foot).toHaveCSS("position", "static");
+    } else {
+      await expect(foot).toHaveCSS("position", "sticky");
+      expect((await bounds(foot)).height).toBeLessThanOrEqual(height / 2);
+    }
+    // D16 (WCAG 2.4.11): nothing covers the focused checkbox.
+    await send.click();
+    const consent = review.getByRole("checkbox");
+    await expect(consent).toBeFocused();
+    await expect(consent).toBeInViewport();
+    expect(
+      await consent.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        return (
+          document.elementFromPoint(
+            box.left + box.width / 2,
+            box.top + box.height / 2,
+          ) === node
+        );
+      }),
+    ).toBe(true);
+  });
+}
+
 for (const width of [320, 390, 768, 1280]) {
   test(`live price stays stable and details stay accessible at ${String(width)}px`, async ({
     page,
@@ -344,12 +396,14 @@ test("shared accounts, shop and package gutters match their game FAQ", async ({
     await page.setViewportSize({ width, height: 844 });
     // D8: the accounts and shop sections are paths of their own. F-05
     // (round 23): the FAQ shows where the catalog has entries for that
-    // page's service; card #560: only on the hub and the boosting list, so
-    // a package (a detail page) has none either. All three align with
-    // their own h1.
+    // page's service; cards #560 and #562: on the hub, the boosting list
+    // and the accounts list, so a package (a detail page) has none. All
+    // three align with their own h1.
     for (const suffix of ["/accounts", "/shop", `/packages/${pack.key}`]) {
       await page.goto(`${origin}/games/mobile-legends${suffix}`);
-      await expect(page.locator(".game-faq")).toHaveCount(0);
+      await expect(page.locator(".game-faq")).toHaveCount(
+        suffix === "/accounts" ? 1 : 0,
+      );
       const layout = await gutterLayout(page);
       expect(Math.abs(layout.content - layout.faq)).toBeLessThanOrEqual(1);
       expect(layout.width).toBeLessThanOrEqual(width);

@@ -98,7 +98,12 @@
     "messagePlaceholder": "请详细说明",
     "messageNotConfirmed": "对话已开启，但我们无法确认你的消息是否已发送。请重试以检查；消息不会重复发送。",
     "openWithoutMessage": "打开对话",
-    "retrySend": "重新发送"
+    "retrySend": "重新发送",
+    "yourQuestion": "您的问题",
+    "questionPlaceholder": "您想了解什么？",
+    "sendQuestion": "发送问题",
+    "writeYourQuestion": "请写下您的问题。",
+    "questionNotConfirmed": "我们无法确认您的问题是否已发送。再次发送前，请先查看消息。"
   },
   "composer": {
     "messageAudience": "消息受众",

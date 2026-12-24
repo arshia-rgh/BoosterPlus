@@ -33,6 +33,8 @@ vi.mock("../identity/identity", () => ({
 }));
 vi.mock("../resale/market", () => ({
   AccountMarket: () => <p>Available account market</p>,
+}));
+vi.mock("../resale/account-product", () => ({
   AccountProduct: () => <p>Public product agreement</p>,
 }));
 vi.mock("../resale/listings-loader.server", () => ({
@@ -86,7 +88,7 @@ it("exposes public listings and protects both inventory routes", async () => {
 });
 
 vi.mock("../catalog/game-accounts", () => ({
-  GameAccounts: ({ detail }: { detail?: boolean }) => (
+  GameAccounts: ({ detail }: { detail?: unknown }) => (
     <p>{detail ? "Embedded detail" : "Embedded market"}</p>
   ),
 }));

@@ -10,7 +10,12 @@ import { uncertain } from "./chat-state";
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "../portal-router";
 import { z } from "../validation";
-import { APIError, post } from "../identity/api";
+import {
+  notSentAsAnother,
+  APIError,
+  errorMessage,
+  post,
+} from "../identity/api";
 import { Action, ErrorNotice, Issues, Text } from "../catalog/controls";
 import {
   conversationSchema,
@@ -20,6 +25,7 @@ import {
 import { releaseSchema } from "../catalog/model";
 import { useResource } from "../orders/resource";
 import { Button } from "../ui/primitives";
+import { Note } from "../ui/note";
 type OrderSupportProps = { id: string; name: string; admin?: boolean };
 
 export function OrderSupport(props: OrderSupportProps) {
@@ -184,10 +190,11 @@ function AccountRequestStart({
  * their own idempotency key, so a retry after an unconfirmed result opens the
  * same conversation and sends the message once.
  */
-function StartConversation({
+export function StartConversation({
   initial,
   slug,
   request = false,
+  question = false,
   cancel,
   opened,
   pending,
@@ -195,11 +202,13 @@ function StartConversation({
   initial: string;
   slug: string;
   request?: boolean;
+  /** A question about one thing: its subject is given and a text is needed. */
+  question?: boolean;
   cancel?: (() => void) | undefined;
   opened?: ((id: string) => void) | undefined;
   pending?: ((busy: boolean) => void) | undefined;
 }) {
-  const { t } = useI18n("support");
+  const { t, locale } = useI18n("support");
   const navigate = useNavigate(),
     [subject, setSubject] = useState(initial),
     [message, setMessage] = useState(""),
@@ -235,7 +244,10 @@ function StartConversation({
     subject.trim().length > 0 &&
     Array.from(subject).length <= 160 &&
     !subject.includes("\0");
-  const validMessage = message.length <= 4000 && !message.includes("\0");
+  const validMessage =
+    message.length <= 4000 &&
+    !message.includes("\0") &&
+    (!question || message.trim().length > 0);
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (lock.current) return;
@@ -254,10 +266,15 @@ function StartConversation({
     if (!validMessage)
       invalid.push({
         path: "message",
-        message: localizedText("support:copy.writeAMessageOf14000Characters", {
-          defaultValue: "Write a message of up to {{limit}} characters.",
-          limit: 4000,
-        }),
+        message:
+          question && !message.trim()
+            ? localizedText("support:new.writeYourQuestion", {
+                defaultValue: "Write your question.",
+              })
+            : localizedText("support:copy.writeAMessageOf14000Characters", {
+                defaultValue: "Write a message of up to {{limit}} characters.",
+                limit: 4000,
+              }),
       });
     setIssues(invalid);
     if (invalid.length) return;
@@ -301,7 +318,8 @@ function StartConversation({
             issue.path === "body" ? { ...issue, path: "message" } : issue,
           ),
         );
-      setUnknown(uncertain(cause));
+      // Only an earlier try can still be unknown then.
+      if (!notSentAsAnother(cause)) setUnknown(uncertain(cause));
     } finally {
       lock.current = false;
       setBusy(false);
@@ -315,33 +333,35 @@ function StartConversation({
         className="chat-start"
         onSubmit={(event) => void submit(event)}
       >
-        <fieldset disabled={busy || unknown || !!created}>
-          <legend className="sr-only">
-            {request
-              ? t("support:copy.requestAnAccount", {
-                  defaultValue: "Request an account",
-                })
-              : t("support:copy.startAConversation", {
-                  defaultValue: "Start a conversation",
-                })}
-          </legend>
-          <Text
-            name="subject"
-            dir="auto"
-            label={t("new.conversationSubject", {
-              defaultValue: "Conversation subject",
-            })}
-            placeholder={t("support:new.subjectPlaceholder", {
-              defaultValue: "What do you need help with?",
-            })}
-            value={subject}
-            change={(value) => {
-              setSubject(value);
-              setKey(crypto.randomUUID());
-              setError(null);
-            }}
-          />
-        </fieldset>
+        {!question && (
+          <fieldset disabled={busy || unknown || !!created}>
+            <legend className="sr-only">
+              {request
+                ? t("support:copy.requestAnAccount", {
+                    defaultValue: "Request an account",
+                  })
+                : t("support:copy.startAConversation", {
+                    defaultValue: "Start a conversation",
+                  })}
+            </legend>
+            <Text
+              name="subject"
+              dir="auto"
+              label={t("new.conversationSubject", {
+                defaultValue: "Conversation subject",
+              })}
+              placeholder={t("support:new.subjectPlaceholder", {
+                defaultValue: "What do you need help with?",
+              })}
+              value={subject}
+              change={(value) => {
+                setSubject(value);
+                setKey(crypto.randomUUID());
+                setError(null);
+              }}
+            />
+          </fieldset>
+        )}
         <fieldset disabled={busy || unknown}>
           <legend className="sr-only">
             {t("support:new.firstMessage", { defaultValue: "First message" })}
@@ -351,10 +371,22 @@ function StartConversation({
             multiline
             dir="auto"
             maxLength={4000}
-            label={t("support:new.message", { defaultValue: "Message" })}
-            placeholder={t("support:new.messagePlaceholder", {
-              defaultValue: "Tell us more",
-            })}
+            label={
+              question
+                ? t("support:new.yourQuestion", {
+                    defaultValue: "Your question",
+                  })
+                : t("support:new.message", { defaultValue: "Message" })
+            }
+            placeholder={
+              question
+                ? t("support:new.questionPlaceholder", {
+                    defaultValue: "What would you like to know?",
+                  })
+                : t("support:new.messagePlaceholder", {
+                    defaultValue: "Tell us more",
+                  })
+            }
             value={message}
             change={(value) => {
               setMessage(value);
@@ -368,7 +400,17 @@ function StartConversation({
             defaultValue: "Never send passwords in messages.",
           })}
         </p>
-        {unknown && (
+        {question && (unknown || !!error) && (
+          <Note tone="danger">
+            {unknown
+              ? t("support:new.questionNotConfirmed", {
+                  defaultValue:
+                    "We couldn’t confirm whether your question was sent. Check Messages before you send it again.",
+                })
+              : errorMessage(error, t, locale)}
+          </Note>
+        )}
+        {unknown && !question && (
           <p role="status">
             {created
               ? t("support:new.messageNotConfirmed", {
@@ -381,7 +423,7 @@ function StartConversation({
                 })}
           </p>
         )}
-        <ErrorNotice error={error} hideIssues />
+        {!question && <ErrorNotice error={error} hideIssues />}
         <Issues issues={issues} />
         <div className="chat-start-actions">
           {(created || cancel) && (
@@ -405,19 +447,27 @@ function StartConversation({
             className="btn"
             type="submit"
             busy={busy}
-            busyLabel={t("support:copy.opening", { defaultValue: "Opening…" })}
+            busyLabel={
+              question
+                ? t("support:copy.sending", { defaultValue: "Sending…" })
+                : t("support:copy.opening", { defaultValue: "Opening…" })
+            }
           >
             {created
               ? t("support:new.retrySend", {
                   defaultValue: "Retry sending",
                 })
-              : unknown
+              : unknown && !question
                 ? t("support:copy.retrySameConversation", {
                     defaultValue: "Retry same conversation",
                   })
-                : t("support:copy.startConversation", {
-                    defaultValue: "Start conversation",
-                  })}
+                : question
+                  ? t("support:new.sendQuestion", {
+                      defaultValue: "Send question",
+                    })
+                  : t("support:copy.startConversation", {
+                      defaultValue: "Start conversation",
+                    })}
           </Button>
         </div>
       </form>

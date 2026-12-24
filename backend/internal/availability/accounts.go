@@ -49,6 +49,11 @@ func readTarget(ctx context.Context, client *ent.Client, t *ent.AvailabilityTarg
 	if t.Criteria == nil {
 		return readOffering(ctx, client, t.Slug, t.PackageKey, t.VariantKey)
 	}
+	return readCriteria(ctx, client, t, false)
+}
+
+// readCriteria with exact set matches ranks and regions as before matchRule.
+func readCriteria(ctx context.Context, client *ent.Client, t *ent.AvailabilityTarget, exact bool) (offering, error) {
 	raw, err := json.Marshal(t.Criteria)
 	if err != nil {
 		return offering{}, err
@@ -60,10 +65,15 @@ func readTarget(ctx context.Context, client *ent.Client, t *ent.AvailabilityTarg
 	if !criteria.valid() {
 		return offering{}, ErrInvalid
 	}
-	return readAccounts(ctx, client, t.Slug, criteria)
+	return readAccounts(ctx, client, t.Slug, criteria, exact)
 }
-func readAccounts(ctx context.Context, client *ent.Client, slug string, c AccountCriteria) (offering, error) {
-	result := offering{label: slug + " account inventory", limited: true}
+
+// matchRule prefixes the stock markers of account targets checked since ranks
+// and regions match in any letter case and division (card #562).
+const matchRule = "v2:"
+
+func readAccounts(ctx context.Context, client *ent.Client, slug string, c AccountCriteria, exact bool) (offering, error) {
+	result := offering{label: slug + " account inventory", limited: true, marker: matchRule}
 	g, err := client.Game.Query().Where(game.SlugEQ(slug)).Only(ctx)
 	if ent.IsNotFound(err) {
 		return result, nil
@@ -87,11 +97,19 @@ func readAccounts(ctx context.Context, client *ent.Client, slug string, c Accoun
 		result.label += " / saved listing"
 	}
 	if c.Region != "" {
-		q.Where(sql.EQ(table.C(accountlisting.FieldPublicRegion), c.Region))
+		region := catalog.SameText(table.C(accountlisting.FieldPublicRegion), c.Region)
+		if exact {
+			region = sql.EQ(table.C(accountlisting.FieldPublicRegion), c.Region)
+		}
+		q.Where(region)
 		result.label += " / " + c.Region
 	}
 	if c.Rank != "" {
-		q.Where(sql.EQ(table.C(accountlisting.FieldPublicRank), c.Rank))
+		rank := catalog.RankMatches(table.C(accountlisting.FieldPublicRank), c.Rank)
+		if exact {
+			rank = sql.EQ(table.C(accountlisting.FieldPublicRank), c.Rank)
+		}
+		q.Where(rank)
 		result.label += " / " + c.Rank
 	}
 	if c.Currency != "" {
@@ -115,7 +133,8 @@ func readAccounts(ctx context.Context, client *ent.Client, slug string, c Accoun
 		result.label += " up to " + strconv.FormatInt(c.MaxAmount/100, 10) + "." + fmt.Sprintf("%02d", c.MaxAmount%100)
 	}
 	result.available = true
-	result.marker = latest.CreatedAt.UTC().Format("2006-01-02T15:04:05.000000000Z") + latest.ID
+	result.listingID = latest.ListingID
+	result.marker = matchRule + latest.CreatedAt.UTC().Format("2006-01-02T15:04:05.000000000Z") + latest.ID
 	return result, nil
 }
 func targetHref(origin string, t *ent.AvailabilityTarget) string {

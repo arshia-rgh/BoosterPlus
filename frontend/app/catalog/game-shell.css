@@ -78,7 +78,7 @@
   }
   /* The list's filter bar opens a band; its own top margin would collapse
      out through its panel and add to the band's top padding. */
-  :where(.game-post-statistics > .game-band, .market-band) .list-filter-bar {
+  :where(.game-post-statistics > .game-band) .list-filter-bar {
     margin-block-start: 0;
   }
   /* AF4: a page that ends in a band meets the footer rule directly; the

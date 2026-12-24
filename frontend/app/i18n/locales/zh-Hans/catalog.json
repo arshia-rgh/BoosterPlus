@@ -214,7 +214,8 @@
     "originalPrice": "原价",
     "remaining": "剩余{{amount}}",
     "serviceHighlights": "{{service}}精选",
-    "updatingPrice": "正在更新价格…"
+    "updatingPrice": "正在更新价格…",
+    "accountHighlights": "精选账号"
   },
   "gameShell": {
     "backToGameServices": "返回游戏服务",
@@ -486,7 +487,10 @@
     "currentlyUnavailable": "当前不可用",
     "tapSaveOnAnyOffer": "在任意商品上点按“保存”，即可保存在这里。",
     "savedItemPages": "已保存项目页面",
-    "weCouldnTRemoveThatItem": "无法移除该项目。"
+    "weCouldnTRemoveThatItem": "无法移除该项目。",
+    "saveThisAccount": "收藏此账号：{{title}}",
+    "save": "收藏",
+    "saved": "已收藏"
   },
   "serviceRows": {
     "line": {

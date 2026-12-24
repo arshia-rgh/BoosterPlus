@@ -828,6 +828,18 @@ it("asks before discarding unsaved edits", async () => {
   expect(screen.getByLabelText("Account title (required)")).toHaveValue(
     "Edited",
   );
+  // From a bottom button, the way back leads there, and an Enter still held
+  // doesn't press it.
+  const next = button("Save and add photos");
+  next.focus();
+  fireEvent.click(button("Close form"));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Return to form" }),
+  );
+  await waitFor(() => {
+    expect(next).toHaveFocus();
+  });
+  expect(fireEvent.keyDown(next, { key: "Enter", repeat: true })).toBe(false);
   fireEvent.click(button("Close form"));
   fireEvent.click(
     await screen.findByRole("button", { name: "Discard changes" }),

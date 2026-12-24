@@ -214,7 +214,8 @@
     "originalPrice": "元の価格",
     "remaining": "残り{{amount}}",
     "serviceHighlights": "{{service}}の注目情報",
-    "updatingPrice": "価格を更新中…"
+    "updatingPrice": "価格を更新中…",
+    "accountHighlights": "注目のアカウント"
   },
   "gameShell": {
     "backToGameServices": "ゲームのサービスに戻る",
@@ -486,7 +487,10 @@
     "currentlyUnavailable": "現在ご利用いただけません",
     "tapSaveOnAnyOffer": "オファーの「保存」をタップすると、ここに保存されます。",
     "savedItemPages": "保存済みアイテムのページ",
-    "weCouldnTRemoveThatItem": "このアイテムを削除できませんでした。"
+    "weCouldnTRemoveThatItem": "このアイテムを削除できませんでした。",
+    "saveThisAccount": "このアカウントを保存：{{title}}",
+    "save": "保存",
+    "saved": "保存済み"
   },
   "serviceRows": {
     "line": {

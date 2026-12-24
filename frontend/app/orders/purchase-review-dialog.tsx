@@ -165,6 +165,8 @@ function ReviewScrollCue() {
 export function PurchaseReviewDialog({
   item,
   title,
+  className,
+  content,
   buyingTitle,
   stepper,
   close,
@@ -187,8 +189,9 @@ export function PurchaseReviewDialog({
   children,
 }: {
   /** One line naming what is being bought. */
-  item: ReactNode;
+  item?: ReactNode;
   title?: string;
+  className?: string;
   buyingTitle?: string;
   /** Progress through this purchase or quote request. */
   stepper?: ReactNode;
@@ -210,7 +213,7 @@ export function PurchaseReviewDialog({
    * the whole body and the total is placed once.
    */
   loading?: boolean;
-  buying: ReactNode;
+  buying?: ReactNode;
   buyingAction?: ReactNode;
   /** Price lines from the server (Subtotal, Discount, Coupon, Total). */
   summary?: ReactNode;
@@ -223,8 +226,14 @@ export function PurchaseReviewDialog({
   total?: ReactNode;
   children: ReactNode;
 } & (
-  | { nextStep: string; steps?: never }
-  | { steps: readonly [string, string, string]; nextStep?: never }
+  | { nextStep: string; steps?: never; content?: never }
+  | {
+      steps: readonly [string, string, string];
+      nextStep?: never;
+      content?: never;
+    }
+  /** The whole body, for a board that draws its own. */
+  | { content: ReactNode; steps?: never; nextStep?: never }
 )) {
   const { t } = useI18n("orders");
   const anchor = useRef<HTMLSpanElement>(null);
@@ -268,16 +277,20 @@ export function PurchaseReviewDialog({
               defaultValue: "Review your order",
             })
           }
-          className="purchase-review"
+          className={
+            className ? `purchase-review ${className}` : "purchase-review"
+          }
           close={close}
           focusTitle
           suspended={suspended || originHidden || loading}
           confirm={uncertainCopy ? { uncertain: uncertainCopy } : undefined}
           header={
-            <>
-              <p className="purchase-review-item">{item}</p>
-              {stepper}
-            </>
+            item === undefined ? undefined : (
+              <>
+                <p className="purchase-review-item">{item}</p>
+                {stepper}
+              </>
+            )
           }
           footer={
             <div className="purchase-review-foot">
@@ -286,7 +299,8 @@ export function PurchaseReviewDialog({
               {back && (
                 <button
                   type="button"
-                  className="button secondary purchase-review-back"
+                  className={`button ${content ? "" : "secondary "}purchase-review-back`}
+                  data-variant={content ? "text" : undefined}
                   onClick={back}
                 >
                   {t("purchaseReviewDialog.back", { defaultValue: "Back" })}
@@ -297,50 +311,56 @@ export function PurchaseReviewDialog({
         >
           <ReviewGuard busy={busy} uncertain={uncertain} />
           <ReviewScrollCue />
-          <ReviewSection
-            title={
-              buyingTitle ??
-              t("purchaseReviewDialog.whatYouReBuying", {
-                defaultValue: "What you’re buying",
-              })
-            }
-            action={buyingAction}
-          >
-            {buying}
-            {summary}
-          </ReviewSection>
-          {details && (
-            <ReviewSection
-              title={t("purchaseReviewDialog.yourDetails", {
-                defaultValue: "Your details",
-              })}
-              action={detailsAction}
-            >
-              {details}
-            </ReviewSection>
-          )}
-          <ReviewSection
-            title={t("purchaseReviewDialog.whatHappensNext", {
-              defaultValue: "What happens next",
-            })}
-          >
-            {steps ? (
-              <ol className="purchase-review-steps">
-                {steps.map((step) => (
-                  <li key={step}>{step}</li>
-                ))}
-              </ol>
-            ) : (
-              <p>{nextStep}</p>
-            )}
-          </ReviewSection>
-          {(terms || consent) && (
-            <ReviewSection
-              title={t("purchaseReviewDialog.terms", { defaultValue: "Terms" })}
-            >
-              {terms}
-              {consent}
-            </ReviewSection>
+          {content ?? (
+            <>
+              <ReviewSection
+                title={
+                  buyingTitle ??
+                  t("purchaseReviewDialog.whatYouReBuying", {
+                    defaultValue: "What you’re buying",
+                  })
+                }
+                action={buyingAction}
+              >
+                {buying}
+                {summary}
+              </ReviewSection>
+              {details && (
+                <ReviewSection
+                  title={t("purchaseReviewDialog.yourDetails", {
+                    defaultValue: "Your details",
+                  })}
+                  action={detailsAction}
+                >
+                  {details}
+                </ReviewSection>
+              )}
+              <ReviewSection
+                title={t("purchaseReviewDialog.whatHappensNext", {
+                  defaultValue: "What happens next",
+                })}
+              >
+                {steps ? (
+                  <ol className="purchase-review-steps">
+                    {steps.map((step) => (
+                      <li key={step}>{step}</li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p>{nextStep}</p>
+                )}
+              </ReviewSection>
+              {(terms || consent) && (
+                <ReviewSection
+                  title={t("purchaseReviewDialog.terms", {
+                    defaultValue: "Terms",
+                  })}
+                >
+                  {terms}
+                  {consent}
+                </ReviewSection>
+              )}
+            </>
           )}
         </FormDialog>
       )}

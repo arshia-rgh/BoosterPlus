@@ -3,14 +3,20 @@ import { useI18n } from "../i18n/provider";
 import { Link, useLoaderData } from "../portal-router";
 import {
   AccountMarket,
-  AccountProduct,
+  PausedMarket,
   type ListingsSeed,
 } from "../resale/market";
+import type { AccountProduct } from "../resale/account-product";
 import type { Release } from "./model";
 import type { ResourceSeed } from "../orders/resource";
 import type { PublicListing } from "../resale/model";
 import { serviceAvailable } from "./public-discovery";
-export function GameAccounts({ detail = false }: { detail?: boolean }) {
+export function GameAccounts({
+  detail: Detail,
+}: {
+  /** The account's own page. Passed in, so the list doesn't load its code. */
+  detail?: typeof AccountProduct;
+}) {
   const { t } = useI18n("catalog");
   const release = useLoaderData<
     Release & {
@@ -18,24 +24,24 @@ export function GameAccounts({ detail = false }: { detail?: boolean }) {
       initialListings?: ListingsSeed | null;
     }
   >();
-  const Title = detail ? "h1" : "h2";
+  const Title = Detail ? "h1" : "h2";
   return (
     <section className="game-panel">
       {serviceAvailable(release, "accounts") ? (
-        detail ? (
-          <AccountProduct
-            gameSlug={release.slug}
-            initial={release.initialAccount}
-          />
+        Detail ? (
+          <Detail gameSlug={release.slug} initial={release.initialAccount} />
         ) : (
           <AccountMarket
             gameSlug={release.slug}
             seed={release.initialListings}
           />
         )
+      ) : release.paused && !Detail ? (
+        // The page's own notice above says so.
+        <PausedMarket gameSlug={release.slug} />
       ) : (
         <>
-          {detail && (
+          {Detail && (
             <DetailBreadcrumb
               slug={release.slug}
               game={release.configuration.name}

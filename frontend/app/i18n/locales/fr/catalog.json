@@ -225,7 +225,8 @@
     "originalPrice": "Prix initial",
     "remaining": "{{amount}} restants",
     "serviceHighlights": "À la une : {{service}}",
-    "updatingPrice": "Actualisation du prix…"
+    "updatingPrice": "Actualisation du prix…",
+    "accountHighlights": "Comptes à la une"
   },
   "gameShell": {
     "backToGameServices": "Retour aux services du jeu",
@@ -501,7 +502,10 @@
     "currentlyUnavailable": "Actuellement indisponible",
     "tapSaveOnAnyOffer": "Touchez Enregistrer sur une offre pour la garder ici.",
     "savedItemPages": "Pages des éléments enregistrés",
-    "weCouldnTRemoveThatItem": "Nous n’avons pas pu retirer cet élément."
+    "weCouldnTRemoveThatItem": "Nous n’avons pas pu retirer cet élément.",
+    "saveThisAccount": "Enregistrer ce compte : {{title}}",
+    "save": "Enregistrer",
+    "saved": "Enregistré"
   },
   "serviceRows": {
     "line": {

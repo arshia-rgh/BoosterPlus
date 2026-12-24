@@ -1,159 +1,263 @@
-import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
-import { Confirmation } from "../ui/form-validation";
-import { useState } from "react";
-import { Link } from "../portal-router";
+import { localizedText } from "../i18n/message";
+import {
+  Confirmation,
+  FieldValidation,
+  fieldError,
+} from "../ui/form-validation";
+import {
+  useCallback,
+  useContext,
+  useId,
+  useState,
+  type ReactNode,
+} from "react";
 import { Form, Text, value } from "../identity/identity";
 import { post } from "../identity/api";
 import { listingSchema as gamesSchema } from "../catalog/model";
 import { useResource } from "../orders/resource";
+import { maximumMinor } from "../resale/market-price";
+import { MarketSelect, useMarketChoices } from "../resale/market-filters";
 import { consentVersion, subscriptionSchema } from "./model";
 
+/** The filters an alert starts from; the person can change each of them. */
+export type AlertCriteria = { region: string; rank: string; price: string };
+
+/** The one account an alert is about, as its dialog shows it. */
+export type AlertListing = { id: string; title: string; facts: string };
+
+/** Saves an email alert for one account, or for accounts that match filters. */
 export default function AccountAlerts({
   slug = "",
-  listingID = "",
+  listing,
+  initial = { region: "", rank: "", price: "" },
+  saved,
+  cancel,
 }: {
   slug?: string;
-  listingID?: string;
+  listing?: AlertListing | undefined;
+  initial?: AlertCriteria | undefined;
+  saved: () => void;
+  /** The dialog's Cancel button. */
+  cancel: ReactNode;
 }) {
-  const { t, i18n } = useI18n("availability");
-  // R-071: the public game list is `GET /api/v1/catalog/games`.
-  const games = useResource("/catalog/games", gamesSchema),
-    [saved, setSaved] = useState(false);
+  const { t } = useI18n("availability");
   return (
-    <section className="catalog-section">
-      <h2>
-        {t("accounts.accountAvailabilityAlerts", {
-          defaultValue: "Account availability alerts",
+    <div className="market-alert">
+      <Form
+        compact
+        title={t("accounts.followAccountAvailability", {
+          defaultValue: "Follow account availability",
         })}
-      </h2>
-      <p>
-        {t("accounts.getAnEmailWhenAMatchingAccount", {
-          defaultValue:
-            "Get an email when a matching account is listed. Alerts don’t reserve accounts or prices.",
+        label={t("accounts.saveAccountAlert", {
+          defaultValue: "Save account alert",
         })}
-      </p>
-      {saved ? (
-        <p role="status">
-          <Trans
-            i18n={i18n}
-            t={t}
-            i18nKey="availability:accounts.saved"
-            defaults="Account alert saved. <manage>Manage your alerts</manage>"
-            components={{ manage: <Link to="/availability" /> }}
-          />
-        </p>
-      ) : (
-        <Form
-          title={t("accounts.followAccountAvailability", {
-            defaultValue: "Follow account availability",
-          })}
-          label={t("accounts.saveAccountAlert", {
-            defaultValue: "Save account alert",
-          })}
-          submit={async (data) => {
-            const amount = value(data, "amount");
-            const [units, fraction = "", ...extra] = amount.split(".");
-            if (
-              amount &&
-              (extra.length > 0 ||
-                !/^\d{1,10}$/.test(units ?? "") ||
-                (fraction !== "" && !/^\d{1,2}$/.test(fraction)))
-            )
-              throw new Error(
-                t("availability:copy.useAPriceWithUpToTwoDecimalPlaces", {
-                  defaultValue: "Use a price with up to two decimal places.",
-                }),
-              );
-            const minor = amount
-              ? Number(units) * 100 + Number(fraction.padEnd(2, "0"))
-              : 0;
-            await post(
-              "/availability",
-              {
-                slug: slug || value(data, "game"),
-                package: "",
-                variant: "",
-                account: {
-                  listing_id: listingID,
-                  region: value(data, "region"),
-                  rank: value(data, "rank"),
-                  currency: value(data, "currency").toUpperCase(),
-                  max_amount_minor: minor,
+        cancel={cancel}
+        check={(data) =>
+          maximumMinor(value(data, "amount")) === null
+            ? [
+                {
+                  path: "amount",
+                  message: localizedText(
+                    "availability:copy.useAPriceWithUpToTwoDecimalPlaces",
+                    {
+                      defaultValue:
+                        "Use a price with up to two decimal places.",
+                    },
+                  ),
                 },
-                accept: data.get("consent") === "on",
-                consent_version: consentVersion,
+              ]
+            : []
+        }
+        submit={async (data) => {
+          const maximum = maximumMinor(value(data, "amount"));
+          await post(
+            "/availability",
+            {
+              slug: slug || value(data, "game"),
+              package: "",
+              variant: "",
+              account: {
+                listing_id: listing?.id ?? "",
+                region: value(data, "region"),
+                rank: value(data, "rank"),
+                // Accounts are sold in USD; a price needs its currency.
+                currency: maximum ? "USD" : "",
+                max_amount_minor: Number(maximum),
               },
-              subscriptionSchema,
-            );
-            setSaved(true);
-          }}
+              accept: data.get("consent") === "on",
+              consent_version: consentVersion,
+            },
+            subscriptionSchema,
+          );
+          saved();
+        }}
+      >
+        {listing ? (
+          <div className="market-account-panel">
+            <strong>
+              <bdi>{listing.title}</bdi>
+            </strong>
+            <span>
+              <bdi>{listing.facts}</bdi>
+            </span>
+          </div>
+        ) : (
+          <Criteria slug={slug} initial={initial} />
+        )}
+        <Confirmation
+          name="consent"
+          missing={t("ui:consentCheckbox.tickThisBoxToContinue", {
+            defaultValue: "Tick this box to continue.",
+          })}
         >
-          {!slug && (
-            <label>
-              {t("availability:accounts.game", { defaultValue: "Game" })}
-              <select name="game" required defaultValue="">
-                <option value="" disabled>
-                  {t("accounts.selectAGame", { defaultValue: "Select a game" })}
-                </option>
-                {games.data?.games
-                  .filter((g) => g.published && !g.archived)
-                  .map((g) => (
-                    <option key={g.id} value={g.slug}>
-                      {g.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-          )}
-          {!listingID && (
-            <div className="form-grid">
-              <Text
-                name="region"
-                label={t("accounts.regionOptional", {
-                  defaultValue: "Region (optional)",
-                })}
-                required={false}
-                maxLength={80}
-              />
-              <Text
-                name="rank"
-                label={t("accounts.rankOptional", {
-                  defaultValue: "Rank (optional)",
-                })}
-                required={false}
-                maxLength={80}
-              />
-              <Text
-                name="currency"
-                label={t("accounts.currencyOptional", {
-                  defaultValue: "Currency (optional)",
-                })}
-                help={t("accounts.eGUSD", { defaultValue: "e.g. USD" })}
-                required={false}
-                maxLength={3}
-              />
-              <Text
-                name="amount"
-                label={t("accounts.maxPriceOptional", {
-                  defaultValue: "Max price (optional)",
-                })}
-                help={t("accounts.needsACurrency", {
-                  defaultValue: "Needs a currency.",
-                })}
-                required={false}
-                maxLength={13}
-              />
-            </div>
-          )}
-          <Confirmation name="consent">
-            {t("accounts.emailMeAboutMatchingAccountAvailabilityI", {
-              defaultValue:
-                "Email me about matching account availability. I can unsubscribe at any time.",
-            })}
-          </Confirmation>
-        </Form>
+          {listing
+            ? t("accounts.emailMeAboutThisAccount", {
+                defaultValue:
+                  "Email me about this account. I can unsubscribe at any time.",
+              })
+            : t("accounts.emailMeWhenAnAccountMatches", {
+                defaultValue:
+                  "Email me when an account matches. I can unsubscribe at any time.",
+              })}
+        </Confirmation>
+      </Form>
+    </div>
+  );
+}
+
+function Criteria({ slug, initial }: { slug: string; initial: AlertCriteria }) {
+  const { t } = useI18n("availability");
+  const id = useId();
+  const [game, setGame] = useState(slug);
+  const [region, setRegion] = useState(initial.region);
+  const [rank, setRank] = useState(initial.rank);
+  const choices = useMarketChoices(game);
+  const rankLabel = t("resale:marketFilters.accountRank", {
+    defaultValue: "Account rank",
+  });
+  const anyRank = t("resale:marketFilters.anyRank", {
+    defaultValue: "Any rank",
+  });
+  return (
+    <div className="market-alert-fields">
+      {!slug && (
+        <GameField
+          value={game}
+          change={(next) => {
+            // Ranks and regions belong to the game chosen before.
+            setGame(next);
+            setRank("");
+            setRegion("");
+          }}
+        />
       )}
-    </section>
+      <MarketSelect
+        id={`${id}-region`}
+        name="region"
+        label={t("resale:marketFilters.accountRegion", {
+          defaultValue: "Account region",
+        })}
+        any={t("resale:marketFilters.anyRegion", {
+          defaultValue: "Any region",
+        })}
+        value={region}
+        change={setRegion}
+        options={choices.regions.map((item) => [item, item] as const)}
+      />
+      {game ? (
+        <MarketSelect
+          id={`${id}-rank`}
+          name="rank"
+          label={rankLabel}
+          any={anyRank}
+          value={rank}
+          change={setRank}
+          options={choices.ranks.map((item) => [item, item] as const)}
+        />
+      ) : (
+        <Text
+          name="rank"
+          label={rankLabel}
+          placeholder={anyRank}
+          defaultValue={rank}
+          required={false}
+          maxLength={80}
+        />
+      )}
+      <Text
+        name="amount"
+        label={t("accounts.maximumPriceUSD", {
+          defaultValue: "Maximum price (USD)",
+        })}
+        help={t("accounts.upToTwoDecimalPlaces", {
+          defaultValue: "Up to two decimal places.",
+        })}
+        defaultValue={initial.price}
+        inputMode="decimal"
+        required={false}
+        maxLength={13}
+      />
+    </div>
+  );
+}
+
+function GameField({
+  value: slug,
+  change,
+}: {
+  value: string;
+  change: (slug: string) => void;
+}) {
+  const { t, locale } = useI18n("availability");
+  const id = useId();
+  const label = t("availability:accounts.game", { defaultValue: "Game" });
+  const validation = useContext(FieldValidation);
+  const register = validation?.register;
+  const field = useCallback(
+    (select: HTMLSelectElement | null) => {
+      if (select && register) return register({ name: "game", id, label });
+    },
+    [register, id, label],
+  );
+  const error = fieldError(validation, "game", t, locale);
+  // R-071: the public game list is `GET /api/v1/catalog/games`.
+  const games = useResource("/catalog/games", gamesSchema);
+  return (
+    <div className="market-filter market-alert-game ui-field">
+      <label htmlFor={id}>{label}</label>
+      <select
+        ref={field}
+        id={id}
+        name="game"
+        required
+        data-missing={t("accounts.selectAGameError", {
+          defaultValue: "Select a game.",
+        })}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        value={slug}
+        onChange={(event) => {
+          change(event.target.value);
+          validation?.correct("game");
+        }}
+      >
+        <option value="" disabled>
+          {t("accounts.selectAGame", { defaultValue: "Select a game" })}
+        </option>
+        {games.data?.games
+          .filter((game) => game.published && !game.archived)
+          .map((game) => (
+            <option key={game.id} value={game.slug}>
+              {game.name}
+            </option>
+          ))}
+      </select>
+      {error && (
+        <p className="field-error" id={`${id}-error`}>
+          {error}
+        </p>
+      )}
+    </div>
   );
 }

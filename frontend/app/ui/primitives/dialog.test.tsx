@@ -1,6 +1,6 @@
 import "../../../tests/dialog";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { expect, it, vi } from "vitest";
 import { Dialog, DialogClose } from "./dialog";
 import { SegmentedControl } from "./segmented-control";
@@ -144,4 +144,164 @@ it("switches segments with aria-pressed buttons", () => {
   );
   fireEvent.click(screen.getByRole("button", { name: "Second" }));
   expect(change).toHaveBeenCalledWith("b");
+});
+
+/** The next Escape in a row: the page can't refuse it. */
+async function forceClose(dialog: HTMLDialogElement) {
+  await act(async () => {
+    dialog.dispatchEvent(new Event("cancel", { cancelable: false }));
+    // Browsers run the page's pending work before they close the dialog.
+    await Promise.resolve();
+    dialog.close();
+    await Promise.resolve();
+  });
+}
+
+function Asks({
+  onClose,
+  onCancel,
+  suspended,
+}: {
+  onClose: () => void;
+  onCancel?: ((element: HTMLDialogElement | null) => void) | undefined;
+  suspended?: boolean;
+}) {
+  const [asking, setAsking] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const question = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (asking) question.current?.focus();
+  }, [asking]);
+  return (
+    <Dialog
+      ref={dialog}
+      title="Unsaved"
+      initialFocus="heading"
+      suspended={suspended}
+      onClose={onClose}
+      onCancel={() => {
+        if (onCancel) onCancel(dialog.current);
+        else setAsking(true);
+      }}
+    >
+      {asking && (
+        <h3 ref={question} tabIndex={-1}>
+          Discard this draft?
+        </h3>
+      )}
+      <input aria-label="Note" />
+    </Dialog>
+  );
+}
+
+it("comes back on its question, and its owner never hears that it closed", async () => {
+  const onClose = vi.fn();
+  render(<Asks onClose={onClose} />);
+  const dialog = screen.getByRole<HTMLDialogElement>("dialog");
+  fireEvent.change(screen.getByLabelText("Note"), {
+    target: { value: "Keep this" },
+  });
+  for (let press = 0; press < 3; press++) {
+    await forceClose(dialog);
+    expect(dialog).toHaveAttribute("open");
+    expect(
+      screen.getByRole("heading", { name: "Discard this draft?" }),
+    ).toHaveFocus();
+  }
+  expect(screen.getByLabelText("Note")).toHaveValue("Keep this");
+  expect(onClose).not.toHaveBeenCalled();
+  // A later close by the page itself is a real one.
+  await act(async () => {
+    dialog.close();
+    await Promise.resolve();
+  });
+  expect(dialog).not.toHaveAttribute("open");
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+it("comes back with the focus where it was while its owner refuses to close", async () => {
+  const onClose = vi.fn();
+  // What a dialog does while something is being sent.
+  render(<Asks onClose={onClose} onCancel={() => undefined} />);
+  screen.getByLabelText("Note").focus();
+  const dialog = screen.getByRole<HTMLDialogElement>("dialog");
+  await forceClose(dialog);
+  expect(dialog).toHaveAttribute("open");
+  expect(screen.getByLabelText("Note")).toHaveFocus();
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+it("stays closed when its owner accepts that second Escape", async () => {
+  render(<Harness />);
+  fireEvent.click(screen.getByRole("button", { name: "Open" }));
+  const dialog = screen.getByRole<HTMLDialogElement>("dialog");
+  await forceClose(dialog);
+  expect(dialog).not.toHaveAttribute("open");
+});
+
+it("stays closed when its owner closes the element itself", async () => {
+  const onClose = vi.fn();
+  render(<Asks onClose={onClose} onCancel={(element) => element?.close()} />);
+  const dialog = screen.getByRole<HTMLDialogElement>("dialog");
+  await forceClose(dialog);
+  expect(dialog).not.toHaveAttribute("open");
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+it("stays closed when the page suspends or removes it on that Escape", async () => {
+  function Page({ remove }: { remove: boolean }) {
+    const [left, setLeft] = useState(false);
+    return remove && left ? null : (
+      <Asks
+        onClose={() => undefined}
+        suspended={left}
+        onCancel={() => {
+          setLeft(true);
+        }}
+      />
+    );
+  }
+  const show = vi.spyOn(HTMLDialogElement.prototype, "showModal");
+  const page = render(<Page remove={false} />);
+  const suspended = screen.getByRole<HTMLDialogElement>("dialog");
+  await forceClose(suspended);
+  expect(suspended).not.toHaveAttribute("open");
+  page.unmount();
+  render(<Page remove />);
+  await forceClose(screen.getByRole<HTMLDialogElement>("dialog"));
+  expect(screen.queryByRole("dialog", { hidden: true })).toBeNull();
+  expect(show).toHaveBeenCalledTimes(2);
+});
+
+it("closes on the first Escape when it asks nothing", async () => {
+  const onClose = vi.fn();
+  render(
+    <Dialog title="Filters" onClose={onClose}>
+      Text
+    </Dialog>,
+  );
+  const dialog = screen.getByRole<HTMLDialogElement>("dialog");
+  const escape = new Event("cancel", { cancelable: true });
+  fireEvent(dialog, escape);
+  expect(escape.defaultPrevented).toBe(false);
+  await forceClose(dialog);
+  expect(dialog).not.toHaveAttribute("open");
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+it("lets the page close it after a file picker inside was dismissed", async () => {
+  const onClose = vi.fn();
+  render(<Asks onClose={onClose} onCancel={() => undefined} />);
+  const dialog = screen.getByRole<HTMLDialogElement>("dialog");
+  // A file field's own cancel bubbles to the dialog and can't be refused.
+  fireEvent(
+    screen.getByLabelText("Note"),
+    new Event("cancel", { bubbles: true }),
+  );
+  await act(async () => {
+    dialog.close();
+    await Promise.resolve();
+  });
+  expect(dialog).not.toHaveAttribute("open");
+  expect(onClose).toHaveBeenCalledTimes(1);
 });

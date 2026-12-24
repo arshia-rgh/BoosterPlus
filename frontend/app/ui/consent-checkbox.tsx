@@ -61,6 +61,7 @@ export function ConsentCheckbox({
   version,
   date,
   termsUrl,
+  linked = false,
   binding,
   changedMessage: suppliedChangedMessage,
 }: {
@@ -79,6 +80,8 @@ export function ConsentCheckbox({
   /** ISO date the terms were published, when the data has it. */
   date?: string | undefined;
   termsUrl?: string | undefined;
+  /** `display` holds the link to `termsUrl`, so none stands under the box. */
+  linked?: boolean;
   binding?: string | undefined;
   changedMessage?: string;
 }) {
@@ -180,7 +183,7 @@ export function ConsentCheckbox({
           <span>{changedMessage}</span>
         </p>
       )}
-      {termsUrl && (
+      {termsUrl && !linked && (
         <p className="consent-link">
           <Link to={termsUrl} target="_blank" rel="noopener noreferrer">
             {t("consentCheckbox.openFullTermsInANewTab", {

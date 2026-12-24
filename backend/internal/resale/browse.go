@@ -16,6 +16,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/accountlisting"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/accountlistingrelease"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/predicate"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 )
 
@@ -97,13 +98,13 @@ func (f BrowseFilters) constrain(q *ent.AccountListingQuery, c listingCursor) er
 		q.Where(accountlisting.SlugEQ(f.Slug))
 	}
 	if f.Region != "" {
-		q.Where(accountlisting.PublicRegionEQ(f.Region))
+		q.Where(func(s *sql.Selector) { s.Where(catalog.SameText(s.C(accountlisting.FieldPublicRegion), f.Region)) })
 	}
 	if f.Rank != "" {
-		q.Where(accountlisting.PublicRankEQ(f.Rank))
+		q.Where(func(s *sql.Selector) { s.Where(catalog.RankMatches(s.C(accountlisting.FieldPublicRank), f.Rank)) })
 	}
 	if f.Search != "" {
-		q.Where(accountlisting.PublicTitleContains(f.Search))
+		q.Where(searched(f.Search))
 	}
 	if f.Currency != "" {
 		q.Where(accountlisting.PublicCurrencyEQ(f.Currency))
@@ -225,6 +226,21 @@ func browseAmount(row *ent.AccountListing) int64 {
 		return *row.BrowseAmountMinor
 	}
 	return row.PublicAmountMinor
+}
+
+// searched looks in the title and in the released skin names and attributes,
+// where sellers name heroes. Only the published release is read.
+func searched(term string) predicate.AccountListing {
+	like := "%" + catalog.LikeText(strings.TrimSpace(term)) + "%"
+	return func(s *sql.Selector) {
+		release := sql.Table(accountlistingrelease.Table)
+		words := "LOWER(CAST(JSON_EXTRACT(" + release.C(accountlistingrelease.FieldData) + ",'$.skin_collection.groups[*].names','$.attributes[*].value') AS CHAR)) LIKE ?"
+		s.Where(sql.Or(
+			sql.ExprP("LOWER("+s.C(accountlisting.FieldPublicTitle)+") LIKE ?", like),
+			// Tied to its account: an uncorrelated subquery reads every release ever published.
+			sql.Exists(sql.Select(release.C(accountlistingrelease.FieldID)).From(release).Where(sql.And(sql.ColumnsEQ(release.C(accountlistingrelease.FieldID), s.C(accountlisting.FieldCurrentRelease)), sql.ExprP(words, like)))),
+		))
+	}
 }
 
 // effective compares the effective browse total; op is one of <=, <, >, =.

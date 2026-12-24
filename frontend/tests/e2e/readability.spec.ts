@@ -134,11 +134,12 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${origin}/forms`);
     // FORMS172: labels sit directly above their controls in identity forms.
-    const label = await page
-      .locator("label", { hasText: /^Region \(optional\)$/ })
+    const alert = page.locator(".market-alert");
+    const label = await alert
+      .locator("label", { hasText: /^Account region$/ })
       .boundingBox();
-    const region = await page
-      .getByLabel("Region (optional)", { exact: true })
+    const region = await alert
+      .getByLabel("Account region", { exact: true })
       .boundingBox();
     expect(label && region).toBeTruthy();
     expect(
@@ -289,20 +290,9 @@ test("account descriptions and complete terms remain readable at enlarged text",
     page.getByRole("heading", { name: /Mythic account/ }),
   ).toBeVisible();
   await page.addStyleTag({ content: "html { font-size: 200%; }" });
-  const skins = page.locator("section.account-skin-collection");
-  const category = skins
-    .locator(".disclosure .disclosure > .disclosure-trigger")
-    .first();
-  await expect(category).toBeHidden();
-  await skins
-    .locator(":scope .disclosure-heading > .disclosure-trigger")
-    .focus();
-  await page.keyboard.press("Enter");
-  await expect(category).toBeVisible();
-  await category.click();
-  await expect(skins.getByText("Aldous", { exact: true })).toBeVisible();
+  await expect(page.getByText("Aldous", { exact: true })).toBeVisible();
   await page.getByText("Sale agreement", { exact: true }).click();
-  await expect(page.locator(".account-conditions")).toContainText(
+  await expect(page.locator(".account-page-card").last()).toContainText(
     "Synthetic sale terms.",
   );
   expect(
@@ -333,8 +323,12 @@ for (const viewport of [
       .getByRole("button", { name: "Continue", exact: true })
       .first()
       .click();
-    const review = page.getByRole("dialog", { name: "Review your order" });
-    const heading = review.getByRole("heading", { name: "Review your order" });
+    const review = page.getByRole("dialog", {
+      name: "Reserve this exact account",
+    });
+    const heading = review.getByRole("heading", {
+      name: "Reserve this exact account",
+    });
     await expect(heading).toBeFocused();
 
     // Enlarged header and consent content must not consume all the body's
@@ -349,38 +343,16 @@ for (const viewport of [
           nodes.every((node) => node.scrollHeight <= node.clientHeight + 1),
         ),
     ).toBe(true);
-    // D8: below 768 the header scrolls away with the body and only the pay
-    // footer stays, so the body always has at least half the viewport.
-    if (viewport.width < 768) {
-      const space = await review.evaluate((node) => {
-        const foot = node.querySelector(".form-dialog-foot");
-        const head = node.querySelector(".form-dialog-head");
-        if (!foot || !head) throw new Error("Missing review parts");
-        return {
-          foot: getComputedStyle(foot).position,
-          head: getComputedStyle(head).position,
-          body: innerHeight - foot.getBoundingClientRect().height,
-          half: innerHeight / 2,
-        };
-      });
-      expect(space.head).not.toBe("sticky");
-      if (viewport.height < 600) {
-        // D16: below 600 px tall the footer scrolls with the sheet too.
-        expect(space.foot).toBe("static");
-      } else {
-        expect(space.foot).toBe("sticky");
-        expect(space.body).toBeGreaterThanOrEqual(space.half);
-      }
-    }
-    const delivery = review.getByRole("heading", {
-      name: "Delivery & inspection",
-    });
-    await delivery.scrollIntoViewIfNeeded();
-    await expect(delivery).toBeInViewport();
+    // Below 768 the whole review is one scroll surface. The drawing keeps this
+    // window's buttons at its end (card #562), so a notice above them can't lie
+    // under them. The boost window still pins its own: live-estimate.spec.ts.
+    if (viewport.width < 768)
+      for (const part of [".form-dialog-head", ".form-dialog-foot"])
+        await expect(review.locator(part)).toHaveCSS("position", "static");
     // DESIGN §6.9: the complete terms sit in a scrollable box above the
     // consent tick, never in a disclosure.
     const terms = review.getByRole("region", {
-      name: "Sale agreement and buyer terms",
+      name: "Buyer terms",
     });
     await terms.focus();
     await expect(terms).toBeInViewport();
@@ -433,18 +405,15 @@ for (const width of [320, 768, 1440]) {
       .first()
       .click();
     const review = page.getByRole("dialog", {
-      name: "Review your order",
+      name: "Reserve this exact account",
     });
     const consent = review.getByRole("checkbox");
     const reserve = review.getByRole("button", {
       name: "Continue to payment",
     });
     const breakdown = review.getByLabel("Account price breakdown");
-    // DESIGN §6.8: the review breakdown is Base · PLAYORA fee · Total.
-    await expect(breakdown.getByText("Total", { exact: true })).toBeVisible();
-    await expect(review.locator(".purchase-review-total")).toContainText(
-      "94.50",
-    );
+    await expect(breakdown.getByText("Total price")).toBeVisible();
+    await expect(breakdown).toContainText("94.50");
     await expect(reserve).toBeEnabled();
     await reserve.click();
     await expect(consent).toBeFocused();
@@ -457,7 +426,8 @@ for (const width of [320, 768, 1440]) {
     });
     await reserve.click();
     if (width === 320) {
-      const retry = page.getByRole("button", { name: "Try account again" });
+      // The review stays: only the account's fresh reading is missing.
+      const retry = review.getByRole("button", { name: "Try again" });
       await expect(retry).toBeVisible();
       await expect(reserve).toHaveCount(0);
       await retry.click();
@@ -466,12 +436,8 @@ for (const width of [320, 768, 1440]) {
         "We couldn’t reserve this account with the details you reviewed.",
       );
     }
-    await expect(review.locator(".purchase-review-total")).not.toContainText(
-      "94.50",
-    );
-    await expect(review.locator(".purchase-review-total")).toContainText(
-      "105.00",
-    );
+    await expect(breakdown).not.toContainText("94.50");
+    await expect(breakdown).toContainText("105.00");
     await expect(consent).not.toBeChecked();
     await expect(reserve).toBeEnabled();
     await reserve.click();

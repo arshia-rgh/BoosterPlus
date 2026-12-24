@@ -18,7 +18,7 @@ import { boundedTextIssue, useEditorValidation } from "../ui/editor-validation";
 import { useResource } from "../orders/resource";
 import { deliverySchema } from "./model";
 import { denied } from "../support/chat-state";
-import { ProductTerms } from "./market";
+import { ProductTerms } from "./account-presentation";
 import { WorkspaceDialog } from "../ui/detail-dialog";
 import { useRecordDraft } from "../ui/record-drafts";
 import { Disclosure } from "../ui/primitives/disclosure";

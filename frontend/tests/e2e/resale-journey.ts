@@ -272,42 +272,41 @@ export async function resaleJourney(
     ).toBeVisible();
     await accessible(page);
     await buyer.goto("/accounts");
-    const filterTrigger = buyer.getByRole("button", {
-      name: /^Filters/,
-    });
-    {
-      await filterTrigger.click();
-      await expect(
-        buyer.getByRole("dialog", { name: "Account filters" }),
-      ).toBeVisible();
-      await buyer.keyboard.press("Escape");
-      await expect(filterTrigger).toBeFocused();
-    }
-    await buyer.getByLabel("Search accounts", { exact: true }).fill(title);
-    await buyer.getByRole("button", { name: "Search", exact: true }).click();
-    await filterTrigger.click();
     await buyer.getByLabel("Game", { exact: true }).selectOption(slug);
-    await buyer.getByLabel("Listing currency", { exact: true }).fill("USD");
-    await buyer.getByLabel("Maximum price", { exact: true }).fill("12.34");
+    // The rank is a text field until the game is chosen.
+    await expect(buyer).toHaveURL(/[?&]slug=/);
+    // Only the values of accounts on sale in this game are offered.
     await buyer
-      .getByLabel("Sort accounts", { exact: true })
-      .selectOption("price_asc");
-    await buyer.getByRole("button", { name: "Apply filters" }).click();
+      .getByLabel("Account region", { exact: true })
+      .selectOption("Synthetic region");
+    await buyer
+      .getByLabel("Account rank", { exact: true })
+      .selectOption("Mythic");
+    await buyer.getByLabel("Search accounts", { exact: true }).fill(title);
+    await buyer.getByLabel("Search accounts", { exact: true }).press("Enter");
+    await buyer.getByLabel("Maximum price", { exact: true }).fill("12.34");
+    await buyer.getByLabel("Maximum price", { exact: true }).press("Enter");
+    await buyer.getByLabel("Sort", { exact: true }).selectOption("price_asc");
     await expect(buyer).toHaveURL(/search=/);
     await expect(buyer).toHaveURL(/max_minor=1234/);
     await expect(buyer).toHaveURL(/sort=price_asc/);
-    const accountLink = buyer
-      .getByRole("article", { name: title, exact: true })
-      .getByRole("link", { name: "View account", exact: true });
+    const accountLink = buyer.getByRole("link", { name: title, exact: true });
     await expect(accountLink).toHaveAttribute(
       "href",
       `/games/${slug}/accounts/${item.id}`,
     );
     await expect(accountLink).toBeVisible();
-    await expect(
-      buyer.getByLabel("Applied filters", { exact: true }),
-    ).toContainText(title);
-    await expect(filterTrigger).toBeFocused();
+    await expect(buyer.getByText("1 account in this view")).toBeVisible();
+    const heart = buyer.getByRole("button", {
+      name: `Save this account: ${title}`,
+      exact: true,
+    });
+    await heart.click();
+    await expect(heart).toHaveAttribute("aria-pressed", "true");
+    await buyer.reload();
+    await expect(heart).toHaveAttribute("aria-pressed", "true");
+    await heart.click();
+    await expect(heart).toHaveAttribute("aria-pressed", "false");
     await buyer.screenshot({
       path: `.cache/marketplace-${info.project.name}.png`,
       fullPage: true,
@@ -328,7 +327,6 @@ export async function resaleJourney(
     await buyer
       .getByRole("link", { name: "Back to account marketplace", exact: true })
       .click();
-    await filterTrigger.click();
     await expect(
       buyer.getByLabel("Search accounts", { exact: true }),
     ).toHaveValue(title);
@@ -336,12 +334,26 @@ export async function resaleJourney(
     await expect(
       buyer.getByLabel("Maximum price", { exact: true }),
     ).toHaveValue("12.34");
-    await expect(
-      buyer.getByLabel("Sort accounts", { exact: true }),
-    ).toHaveValue("price_asc");
+    await expect(buyer.getByLabel("Sort", { exact: true })).toHaveValue(
+      "price_asc",
+    );
+    // The alert starts from the filters of this list.
     await buyer
-      .getByRole("button", { name: "Close filters", exact: true })
+      .getByRole("button", { name: "Save account alert", exact: true })
       .click();
+    const alert = buyer.getByRole("dialog", {
+      name: "Account availability alerts",
+    });
+    await expect(alert.getByLabel("Account rank", { exact: true })).toHaveValue(
+      "Mythic",
+    );
+    await expect(alert.getByLabel("Maximum price (USD)")).toHaveValue("12.34");
+    await alert.getByLabel(/Email me when an account matches/).check();
+    await accessible(buyer);
+    await alert
+      .getByRole("button", { name: "Save account alert", exact: true })
+      .click();
+    await expect(buyer.getByText(/Account alert saved/)).toBeVisible();
     await accountLink.click();
     await expect(buyer).toHaveURL(
       new RegExp(`/games/${slug}/accounts/${item.id}`),
@@ -351,32 +363,18 @@ export async function resaleJourney(
     ).toBeVisible();
     // The account page renders on the server (INDEXING236), so a browser
     // route can't inject screenshots, and staff publish no pictures here.
-    // R-070: a listing without screenshots shows the decorative type card
-    // and no viewer. The gallery's thumbnails, viewer, Escape and focus
-    // return are covered by media202-review.spec (retired.md).
-    await expect(buyer.locator(".account-type-card")).toBeVisible();
+    // A listing without screenshots says so and has no viewer. The tiles,
+    // viewer, Escape and focus return are covered by media202-review.spec.
+    await expect(buyer.getByText("No screenshots provided")).toBeVisible();
     await expect(
-      buyer.getByRole("button", { name: "View full screen" }),
+      buyer.getByRole("region", { name: "Account gallery" }),
     ).toHaveCount(0);
     await accessible(buyer);
-    await buyer
-      .getByRole("button", { name: "Save to favorites", exact: true })
-      .click();
+    // In the buy card the button is named by its word.
+    await buyer.getByRole("button", { name: "Save", exact: true }).click();
     await expect(
-      buyer.getByText("Saved to favorites", { exact: true }),
-    ).toBeVisible();
-    await buyer
-      .getByText("Availability notifications", { exact: true })
-      .click();
-    await buyer
-      .getByLabel(
-        "Email me about matching account availability. I can unsubscribe at any time.",
-      )
-      .check();
-    await buyer
-      .getByRole("button", { name: "Save account alert", exact: true })
-      .click();
-    await expect(buyer.getByText(/Account alert saved/)).toBeVisible();
+      buyer.getByRole("button", { name: "Saved", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
     await buyer.screenshot({
       path: `.cache/account-product-${info.project.name}.png`,
       fullPage: true,
@@ -385,7 +383,21 @@ export async function resaleJourney(
     await expect(
       buyer.getByText("synthetic seller-origin ownership bundle"),
     ).toHaveCount(0);
-    // The in-page step primary; phones also repeat it in the action bar.
+    // A question about this account opens its conversation.
+    await buyer
+      .getByRole("button", { name: "Ask about this account", exact: true })
+      .click();
+    await buyer
+      .getByLabel("Your question", { exact: true })
+      .fill("Synthetic question about this account.");
+    await buyer
+      .getByRole("button", { name: "Send question", exact: true })
+      .click();
+    await expect(buyer).toHaveURL(/\/support\/[a-f0-9-]+$/);
+    await expect(
+      buyer.getByText("Synthetic question about this account.").first(),
+    ).toBeVisible();
+    await buyer.goto(`/games/${slug}/accounts/${item.id}`);
     await buyer
       .getByRole("region", { name: "Purchase this account" })
       .getByRole("button", {
@@ -395,14 +407,14 @@ export async function resaleJourney(
       .click();
     await expect(
       buyer.getByRole("heading", {
-        name: "Review your order",
+        name: "Reserve this exact account",
         exact: true,
       }),
     ).toBeVisible();
     // A visible total must be stationary from the opening frame. The computed
     // duration still detects a regressed entrance after its animation finishes.
     const reviewMotion = await buyer
-      .getByRole("dialog", { name: "Review your order" })
+      .getByRole("dialog", { name: "Reserve this exact account" })
       .evaluate((dialog) => {
         const style = getComputedStyle(dialog);
         return {
@@ -413,10 +425,60 @@ export async function resaleJourney(
         };
       });
     expect(reviewMotion).toEqual({ opacity: "1", transitioning: false });
+    // Its own styles win over the shared review's, whatever order the build
+    // loads them in: one scroll surface, and 560 px from 768 up.
+    const review = await buyer
+      .getByRole("dialog", { name: "Reserve this exact account" })
+      .evaluate((dialog) => ({
+        width: dialog.getBoundingClientRect().width,
+        foot: getComputedStyle(
+          dialog.querySelector(".form-dialog-foot") ?? dialog,
+        ).overflowY,
+      }));
+    expect(review).toEqual({
+      width: Math.min(buyer.viewportSize()?.width ?? 0, 560),
+      foot: "visible",
+    });
     await buyer
       .getByLabel("I accept the price, buyer terms and site terms.")
       .check();
+    await accessible(buyer);
+    // The order is made, but its answer gets lost: Escape only asks, however
+    // often it is pressed, and sending again finds the same order (card #916).
+    await buyer.route(
+      `**/api/v1/accounts/${item.id}/reserve`,
+      async (route) => {
+        await route.fetch();
+        await route.abort("connectionreset");
+      },
+      { times: 1 },
+    );
     await buyer.getByRole("button", { name: "Continue to payment" }).click();
+    const again = buyer.getByRole("button", { name: "Retry reservation" });
+    await expect(again).toBeVisible();
+    // On a phone the buttons never lie over the notice above them.
+    const size = buyer.viewportSize();
+    await buyer.setViewportSize({ width: 390, height: 640 });
+    const notice = await buyer
+      .getByRole("dialog")
+      .getByRole("alert")
+      .boundingBox();
+    const retry = await again.boundingBox();
+    if (!notice || !retry) throw new Error("Missing reservation notice");
+    expect(notice.y + notice.height).toBeLessThanOrEqual(retry.y);
+    if (size) await buyer.setViewportSize(size);
+    for (let press = 0; press < 2; press++) {
+      await buyer.keyboard.press("Escape");
+      // Long enough for a close by the browser to land.
+      await buyer.waitForTimeout(150);
+      await expect(
+        buyer.getByRole("heading", {
+          name: "We don’t know yet if this account is reserved",
+        }),
+      ).toBeVisible();
+    }
+    await buyer.getByRole("button", { name: "Go back" }).click();
+    await again.click();
     await expect(buyer).toHaveURL(/\/orders\/[a-f0-9-]+\/payment$/);
     // The address is /orders/{id}/payment (03 §3.1).
     const order = new URL(buyer.url()).pathname.split("/")[2];

@@ -134,6 +134,13 @@ func (s *Store) Register(mux *http.ServeMux) {
 		}
 		return write(w, map[string]any{"games": games, "next": next})
 	})
+	register("GET /api/v1/accounts/filters", "", func(w http.ResponseWriter, r *http.Request, _ *identity.Principal) error {
+		filters, err := s.MarketFilters(r.Context(), r.URL.Query().Get("slug"))
+		if err != nil {
+			return err
+		}
+		return write(w, filters)
+	})
 	register("GET /api/v1/accounts/{id}", "", func(w http.ResponseWriter, r *http.Request, _ *identity.Principal) error {
 		value, err := s.Published(r.Context(), r.PathValue("id"))
 		if err != nil {

@@ -85,8 +85,8 @@ for (const width of [320, 390, 820, 1440])
       // F-05 (round 23): the FAQ shows where the catalog has entries for
       // that page's service; these untagged entries are boosting ones, so
       // the hub and boosting show it. Card #561: the canvas Shop board also
-      // ends with the game's FAQ. Accounts and news don't show it.
-      const faqShown = !section || section === "boosting" || section === "shop";
+      // ends with the game's FAQ. News doesn't show it.
+      const faqShown = section !== "news";
       await expect(page.locator(".game-faq")).toHaveCount(faqShown ? 1 : 0);
       if (faqShown) {
         const faq = await page.locator(".game-faq h2").boundingBox();

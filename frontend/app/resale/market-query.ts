@@ -5,14 +5,17 @@
  */
 export function accountsQuery(params: URLSearchParams, gameSlug?: string) {
   const after = params.get("after") ?? "";
+  const maximum = params.get("max_minor") ?? "";
+  const sort = params.get("sort") ?? (after ? "" : "newest");
   return new URLSearchParams({
     search: params.get("search") ?? "",
     region: params.get("region") ?? "",
     rank: params.get("rank") ?? "",
     slug: gameSlug ?? params.get("slug") ?? "",
-    currency: params.get("currency") ?? "",
-    max_minor: params.get("max_minor") ?? "",
-    sort: params.get("sort") ?? (after ? "" : "newest"),
+    // Prices compare within one currency, and accounts are sold in USD.
+    currency: maximum || sort.startsWith("price_") ? "USD" : "",
+    max_minor: maximum,
+    sort,
     after,
   }).toString();
 }

@@ -564,10 +564,9 @@ test("game discovery keeps the game shell through services, account browsing, re
     await expect(page.getByRole("main")).toHaveCount(1);
     await expect(bar).toHaveAttribute("data-identity", "preserved");
     await expect(page.locator(".featured-offers")).toHaveCount(0);
-    await page
-      .getByLabel("Search accounts", { exact: true })
-      .fill("no matching fixture");
-    await page.getByRole("button", { name: "Search", exact: true }).click();
+    const search = page.getByLabel("Search accounts", { exact: true });
+    await search.fill("no matching fixture");
+    await search.press("Enter");
     await expect(page).toHaveURL(/search=no\+matching\+fixture/);
     const accountsTitle = page.getByRole("heading", {
       level: 1,

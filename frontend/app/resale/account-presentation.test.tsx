@@ -93,7 +93,7 @@ it("retains every authored term and feature in the read-only accepted record", (
   expect(screen.getByText("Exact third attribute")).toBeVisible();
   expect(screen.getByText("24–72 hours after verified payment")).toBeVisible();
   expect(
-    screen.getByText("168 hours after you acknowledge delivery"),
+    screen.getByText("168 hours after you confirm delivery"),
   ).toBeVisible();
   expect(
     screen.getByText(/inspection period does not end your protected/),

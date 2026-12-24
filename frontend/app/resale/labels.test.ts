@@ -29,7 +29,7 @@ it.each(["en", "ar", "fr", "id", "ja", "ru", "zh-Hans"] as const)(
   },
 );
 
-it("keeps the state lower case inside the account availability sentence", async () => {
+it("names an offer’s status and an account’s state", async () => {
   const t = createTranslator(
     "en",
     await loadResources("en", ["resale"]),
@@ -37,7 +37,6 @@ it("keeps the state lower case inside the account availability sentence", async 
   );
   expect(resaleStatus("offered", t)).toBe("Offered");
   expect(resaleStatus("from-a-newer-server", t)).toBe("Needs review");
-  expect(
-    t("market.thisAccountIsItCannotBe", { state: resaleState("reserved", t) }),
-  ).toBe("This account is reserved and can’t be reserved right now.");
+  // The status pill gives the state its capital.
+  expect(resaleState("reserved", t)).toBe("reserved");
 });

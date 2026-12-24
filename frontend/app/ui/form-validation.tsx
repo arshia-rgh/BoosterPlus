@@ -191,6 +191,17 @@ export function useFormValidation(
   return {
     issues,
     correct(name: string) {
+      // Nothing to clear: marked as a correction, this edit would keep the
+      // next failed submit from moving the focus.
+      if (
+        !issues.some(
+          ({ path }) =>
+            path === name ||
+            path.startsWith(name + ".") ||
+            name.startsWith(path + "."),
+        )
+      )
+        return;
       correcting.current = true;
       correct(name);
     },
@@ -288,7 +299,7 @@ export function TextField({
   required?: boolean;
   autoComplete?: string;
   maxLength?: number;
-  inputMode?: "numeric" | "text";
+  inputMode?: "numeric" | "text" | "decimal";
   pattern?: string;
   help?: ReactNode;
   defaultValue?: string | undefined;
@@ -442,14 +453,14 @@ export function nativeFieldIssues(
     )
       return [];
     const message = element.validity.valueMissing
-      ? element instanceof HTMLInputElement && element.type === "checkbox"
-        ? copy("ui:formValidation.confirm", {
-            defaultValue: "Confirm this before continuing.",
-          })
-        : (element.dataset.missing ??
-          copy("ui:formValidation.complete", {
-            defaultValue: "Complete this field.",
-          }))
+      ? (element.dataset.missing ??
+        (element instanceof HTMLInputElement && element.type === "checkbox"
+          ? copy("ui:formValidation.confirm", {
+              defaultValue: "Confirm this before continuing.",
+            })
+          : copy("ui:formValidation.complete", {
+              defaultValue: "Complete this field.",
+            })))
       : element.validity.typeMismatch
         ? copy("ui:formValidation.email", {
             defaultValue: "Enter a valid email address.",
@@ -497,10 +508,13 @@ export function nativeFieldIssues(
 export function Confirmation({
   name,
   disabled = false,
+  missing,
   children,
 }: {
   name?: string;
   disabled?: boolean;
+  /** Said when it isn't ticked. */
+  missing?: string;
   children: ReactNode;
 }) {
   const id = useId();
@@ -532,6 +546,7 @@ export function Confirmation({
           name={fieldName}
           disabled={disabled}
           required
+          data-missing={missing}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
           onChange={() => validation?.correct(fieldName)}

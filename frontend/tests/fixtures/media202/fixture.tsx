@@ -13,7 +13,7 @@ import {
   type MediaSlotAdapter,
   type MediaSlotItem,
 } from "../../../app/media/slot";
-import { AccountProduct } from "../../../app/resale/market";
+import { AccountProduct } from "../../../app/resale/account-product";
 import { AccountCard } from "../../../app/resale/account-presentation";
 import { ListingMediaEditor } from "../../../app/resale/listing-media";
 import ListingPreview from "../../../app/resale/listing-preview";
@@ -645,6 +645,25 @@ function ShapeViewerView() {
   );
 }
 
+/** The gallery with the full-screen viewer, on the listing of `detail-…`. */
+function GalleryView() {
+  const listing = detailListings[view.replace("gallery-", "detail-")];
+  if (!listing) return <p>Unknown review view</p>;
+  return (
+    <PublicFrame>
+      <main id="main" className="page catalog-page">
+        <h1>Gallery</h1>
+        <AccountGallery
+          images={listing.images}
+          title={listing.product.title}
+          thumbnail={listing.thumbnail}
+          video={listing.video}
+        />
+      </main>
+    </PublicFrame>
+  );
+}
+
 /* ------------------------------------------------------------------------ */
 /* The real "Sell your account" dialog on step 2, one scene per state set. */
 
@@ -728,6 +747,7 @@ function Surface() {
   if (view === "news-streaming") return <NewsEditorView streaming />;
   if (view === "sell-dialog") return <SellDialogView />;
   if (view === "viewer-shape") return <ShapeViewerView />;
+  if (view.startsWith("gallery-")) return <GalleryView />;
   if (view === "news-article")
     return (
       <PublicFrame>

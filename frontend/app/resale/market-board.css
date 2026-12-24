@@ -1,0 +1,1228 @@
+/* Card #562: the GameAccounts and AccountDetail pages as the canvas boards
+   draw them. Logical properties throughout so Arabic mirrors by itself. */
+@layer features {
+  .market-browse {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    padding-block-start: var(--space-10);
+  }
+  .market-browse > :is(h1, p) {
+    margin: 0;
+  }
+  .market-filters-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-4);
+    margin: 0;
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .market-filter {
+    /* In rem too, so the row wraps when the text is enlarged. */
+    flex: 1 1 max(160px, 9rem);
+    min-inline-size: 0;
+  }
+  .market-game-filter > .catalog-label {
+    row-gap: 7px;
+    margin: 0;
+  }
+  .market-filter-search {
+    flex: 2 1 max(260px, 14rem);
+  }
+  .market-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+  .market-summary > p {
+    margin-block: 0;
+    font-size: var(--fs-small);
+  }
+  .market-count {
+    min-block-size: 24px;
+    color: var(--text-subtle);
+  }
+  .market-summary > .market-links {
+    display: flex;
+    margin-inline-start: auto;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+  }
+  /* 44 px to press, without moving what is around them. */
+  :is(.market-links a, .account-back, .save-account)::after {
+    position: absolute;
+    inset: -2px;
+    content: "";
+  }
+  :is(.market-links a, .account-back)::after {
+    inset-block: -10px;
+  }
+  .market-links a {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 24px;
+  }
+
+  .market-cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .market-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    margin: 0;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+  }
+  /* The ring is drawn above the picture, below the stretched link. */
+  .market-card::before {
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-raised);
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--line);
+    content: "";
+    pointer-events: none;
+    transition: box-shadow var(--dur-base) var(--ease-out);
+  }
+  /* DESIGN §10.2: a card with a price changes its ring only. */
+  @media (hover: hover) {
+    .market-card:hover::before {
+      box-shadow: inset 0 0 0 1px var(--line-control);
+    }
+  }
+  .market-card:has(.market-card-link:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .market-card-link:focus-visible {
+    outline: none;
+  }
+  .market-card-media {
+    position: relative;
+    display: grid;
+    place-items: center;
+    block-size: 240px;
+    background:
+      radial-gradient(
+        60% 60% at 50% 45%,
+        var(--game-glow, transparent),
+        transparent 70%
+      ),
+      var(--surface-sunken);
+  }
+  /* A loading card has no art yet, so no game glow (DESIGN §3.5). */
+  .market-card[aria-hidden="true"] > .market-card-media {
+    background: var(--surface-2);
+  }
+  .market-card-media .loading-image-frame {
+    position: absolute;
+    inset: 0;
+    aspect-ratio: auto;
+    border-radius: 0;
+    background: none;
+  }
+  .market-card-media .loading-image-frame .loading-image-content {
+    object-fit: cover;
+  }
+  .market-card-blank {
+    color: var(--text-subtle);
+  }
+  .market-card-art,
+  .market-card-art > img {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  .market-card-play {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: 52px;
+    block-size: 52px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--canvas) 80%, transparent);
+    z-index: var(--z-raised);
+    pointer-events: none;
+  }
+  :is(.market-card-play, .account-picture-play) svg {
+    inline-size: 28px;
+    block-size: 28px;
+  }
+  .market-card-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      transparent 35%,
+      color-mix(in srgb, var(--canvas) 92%, transparent) 100%
+    );
+    pointer-events: none;
+  }
+  .market-card-rank {
+    --emblem-size: 36px;
+
+    position: absolute;
+    inset-block-end: 10px;
+    inset-inline: var(--space-3);
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-weight: 600;
+  }
+  .market-card-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    overflow-wrap: anywhere;
+  }
+  .market-card-title {
+    margin: 0;
+    font-size: var(--fs-body);
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .market-card-link {
+    color: var(--text);
+    text-decoration: none;
+  }
+  /* The whole card opens the account; the heart sits above this. */
+  .market-card-link::after {
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-raised);
+    content: "";
+  }
+  .market-card-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 14px;
+    margin: 0;
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .market-card-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    margin-block-start: auto;
+  }
+  .save-account {
+    position: absolute;
+    inset-block-start: 10px;
+    inset-inline-end: 10px;
+    z-index: var(--z-raised);
+    display: grid;
+    place-items: center;
+    inline-size: 40px;
+    block-size: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .save-account[aria-pressed="true"] {
+    color: var(--action);
+  }
+  .save-account-error {
+    margin: 0;
+    padding: 0 var(--space-4) var(--space-4);
+    color: var(--danger);
+    font-size: var(--fs-small);
+  }
+  .save-account:hover {
+    background: var(--surface-2);
+  }
+  /* On its own fill: the picture around it may be as light as the ring. */
+  .save-account:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -4px;
+  }
+
+  .market-sk {
+    display: block;
+    block-size: 14px;
+    /* With the bar, one 24 px line of the real card. */
+    margin-block: 5px;
+    border-radius: var(--radius-xs);
+    background: var(--surface-2);
+  }
+  .market-sk[data-w="70"] {
+    inline-size: 70%;
+  }
+  .market-sk[data-w="50"] {
+    inline-size: 50%;
+  }
+  .market-sk[data-w="30"] {
+    inline-size: 30%;
+  }
+  .market-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-12) var(--space-6);
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+    text-align: center;
+  }
+  .market-empty > p {
+    margin: 0;
+  }
+  .market-empty-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 56px;
+    block-size: 56px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    color: var(--text-muted);
+  }
+  .market-more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .market-more > :last-child:not(:first-child),
+  .market-more > [data-variant="secondary"] {
+    margin-inline-start: auto;
+  }
+
+  .market-title {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .market-title > * {
+    margin: 0;
+  }
+  .market-browse > .market-title {
+    margin-block-end: var(--space-5);
+  }
+  :is(.market-filters-card, .market-alert-fields, .market-ask)
+    :is(.ui-field, .catalog-label)
+    > :first-child {
+    font-size: var(--fs-small);
+  }
+  .market-title > p {
+    color: var(--text-muted);
+  }
+  .market-card-game {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+
+  .market-help {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .market-help-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    padding: var(--space-6);
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .market-help-card > div {
+    display: flex;
+    gap: 14px;
+  }
+  .market-help-card p {
+    margin: var(--space-1) 0 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .market-help-card :is(.button, .ui-button) {
+    margin: 0;
+  }
+  .market-help-icon {
+    flex: none;
+    margin-block-start: 2px;
+    color: var(--action);
+  }
+  .market-alert-saved a {
+    color: var(--action);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .market-alert-saved:focus-visible {
+    border-radius: var(--radius-md);
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .market-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    padding-block-start: 64px;
+  }
+  .market-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+  .market-section-head p {
+    margin: 6px 0 0;
+    color: var(--text-muted);
+  }
+  .market-section-head > .button {
+    margin: 0;
+  }
+  .market-section:has(> .market-wanted) {
+    gap: var(--space-5);
+  }
+  .market-wanted {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .market-wanted > li {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-inline-size: 0;
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+    overflow-wrap: anywhere;
+  }
+  .market-wanted h3 {
+    margin: 0;
+    font-size: var(--fs-body);
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .market-wanted p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    white-space: pre-line;
+  }
+
+  .market-alert-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-4);
+  }
+  @media (min-width: 480px) {
+    .market-alert-fields {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .market-alert-game {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (min-width: 768px) {
+    :is(.market-cards, .market-wanted) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .market-help {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}
+
+/* Dialogs of both pages: h3-size titles, and the alert form's actions in one
+   row with its button as the primary (the shared compact form draws it
+   secondary). */
+@layer features {
+  :is(.market-dialog, .market-ask) > .dialog-header > h2 {
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+  .market-ask .chat-start .catalog-label {
+    margin: 0;
+  }
+  .market-account-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    overflow-wrap: anywhere;
+  }
+  .market-account-panel > strong {
+    font-weight: 600;
+  }
+  .market-account-panel > span {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .market-dialog > p {
+    margin: 0 0 18px;
+    color: var(--text-muted);
+  }
+  .market-alert .identity-session-action,
+  .market-alert .identity-session-action > fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+  }
+  .market-alert .identity-session-action > fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 18px var(--space-3);
+  }
+  .market-alert .identity-fields {
+    display: contents;
+  }
+  .market-alert .form-messages:empty {
+    display: none;
+  }
+  .market-alert fieldset .ui-button {
+    margin: 0;
+  }
+  @media not (min-width: 480px) {
+    .market-alert .identity-session-action > fieldset {
+      flex-direction: column;
+    }
+    .market-alert .ui-button[data-variant="text"] {
+      order: 1;
+    }
+    .market-ask .chat-start-actions {
+      flex-direction: column-reverse;
+    }
+  }
+  .market-alert
+    :is(
+      .market-alert-fields,
+      .market-account-panel,
+      .ui-confirmation,
+      .form-messages
+    ) {
+    inline-size: 100%;
+  }
+  .market-alert .button[data-variant="primary"] {
+    --btn-bg: var(--action);
+    --btn-fg: var(--on-action);
+    --btn-ring: transparent;
+    --btn-hover-bg: var(--action-hover);
+    --btn-hover-fg: var(--on-action);
+    --btn-hover-ring: transparent;
+  }
+}
+
+/* The AccountDetail board. */
+@layer features {
+  .account-view {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    padding-block-start: var(--space-8);
+  }
+  .account-view > :is(h1, p) {
+    margin: 0;
+  }
+  .account-back {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 6px;
+    min-block-size: 24px;
+    color: var(--action);
+    font-size: var(--fs-small);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .account-back:hover {
+    color: var(--action-hover);
+  }
+  .account-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    align-items: start;
+  }
+  :is(.account-page-top, .account-page-rest) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-inline-size: 0;
+  }
+  /* A seller's title sits above the pictures, so a line more or less moves
+     the page. The shared stand-in (tokens.css) is a little narrow on purpose;
+     these sizes fit most titles: the wide cut, and the normal one that Arabic,
+     Russian, Japanese and Chinese pages use. Latin only: other letters keep
+     the page's own faces. */
+  @font-face {
+    font-family: "Playora Title Fallback";
+    src:
+      local("Arial"), local("Helvetica Neue"), local("Helvetica"),
+      local("Roboto"), local("Roboto-Regular");
+    font-stretch: 100%;
+    size-adjust: 107%;
+    ascent-override: 90%;
+    descent-override: 23.5%;
+    line-gap-override: 0%;
+    unicode-range: U+0020-00FF, U+2010-2026, U+2039-203A;
+  }
+  @font-face {
+    font-family: "Playora Title Fallback";
+    src:
+      local("Arial"), local("Helvetica Neue"), local("Helvetica"),
+      local("Roboto"), local("Roboto-Regular");
+    font-stretch: 112%;
+    size-adjust: 112%;
+    ascent-override: 86%;
+    descent-override: 22%;
+    line-gap-override: 0%;
+    unicode-range: U+0020-00FF, U+2010-2026, U+2039-203A;
+  }
+  .account-page-top > h1 {
+    margin: 0;
+    font-family: "Playora Sans", "Playora Title Fallback", var(--font-sans);
+    overflow-wrap: anywhere;
+  }
+  .account-page-side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+
+  .account-pictures {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .account-picture {
+    position: relative;
+    container: account-picture / size;
+    aspect-ratio: 16 / 10;
+    min-inline-size: 0;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background:
+      radial-gradient(
+        60% 60% at 50% 45%,
+        var(--game-glow, transparent),
+        transparent 70%
+      ),
+      var(--surface-sunken);
+  }
+  .account-picture:first-child {
+    border-radius: var(--radius-xl);
+  }
+  .account-pictures .account-picture:first-child,
+  .account-pictures[data-count="2"] .account-picture {
+    grid-column: 1 / -1;
+    aspect-ratio: 16 / 9;
+  }
+  .account-pictures[data-count="2"] .account-picture {
+    border-radius: var(--radius-xl);
+  }
+  .account-picture .loading-image-frame {
+    position: absolute;
+    inset: 0;
+    aspect-ratio: auto;
+    border-radius: 0;
+    background: none;
+  }
+  .account-picture .loading-image-frame .loading-image-content {
+    object-fit: cover;
+  }
+  .account-picture > button {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    cursor: zoom-in;
+  }
+  .account-picture > button:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -4px;
+    box-shadow: inset 0 0 0 5px var(--canvas);
+  }
+  .account-picture-play {
+    position: absolute;
+    inset: 0;
+    /* The mark stays under the tile's button. */
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .account-picture-play::after {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--canvas) 35%, transparent);
+    content: "";
+  }
+  .account-picture-play > :last-child {
+    z-index: var(--z-raised);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 52px;
+    block-size: 52px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--canvas) 80%, transparent);
+  }
+  /* Large text in a small tile: the mark leaves the corner to the length. */
+  @container account-picture (max-height: 5.5rem) {
+    .account-picture-play {
+      align-items: flex-start;
+      justify-content: flex-start;
+      padding: 10px;
+    }
+  }
+  .account-picture-label {
+    position: absolute;
+    inset-block-end: 10px;
+    inset-inline-end: 10px;
+    padding: var(--space-1) 10px;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--canvas) 80%, transparent);
+    font-size: var(--fs-small);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .account-pictures-none.account-page-card {
+    flex-direction: row;
+    align-items: center;
+  }
+  .account-pictures-none > .icon {
+    flex: none;
+    color: var(--text-subtle);
+  }
+  .account-pictures-none > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .account-pictures-none strong {
+    font-weight: 600;
+  }
+  .account-pictures-none div > span {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+
+  .account-page-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+  }
+  .account-page-facts > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-inline-size: 0;
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+    overflow-wrap: anywhere;
+  }
+  .account-page-facts dt {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .account-page-facts dd {
+    --emblem-size: 36px;
+
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  /* The emblem goes above a name that has no room beside it. */
+  .account-page-facts dd[data-rank] {
+    flex-wrap: wrap;
+    overflow-wrap: break-word;
+    font-size: var(--fs-body);
+  }
+  .account-page-facts [data-rank] > :last-child {
+    flex: 1 1 min-content;
+    min-inline-size: 0;
+  }
+  .account-page-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-6);
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .account-page-card > * {
+    margin: 0;
+  }
+  .account-page-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+  .account-page-card-head > h2 {
+    margin: 0;
+  }
+  .account-page-card-head > span {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .account-page-card > .ui-button {
+    align-self: flex-start;
+  }
+  .account-skins {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: 0;
+    list-style: none;
+  }
+  .account-skins:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 4px;
+  }
+  .account-skins > li {
+    max-inline-size: 100%;
+    padding: 6px var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    font-size: var(--fs-small);
+    overflow-wrap: anywhere;
+  }
+  .account-page-details {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px var(--space-6);
+  }
+  .account-page-details[data-after] {
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--line);
+  }
+  .account-page-details dt {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .account-page-details dd {
+    margin: 2px 0 0;
+    overflow-wrap: anywhere;
+  }
+  .account-page-card .account-delivery-facts {
+    gap: 14px var(--space-6);
+  }
+  .account-page-card .account-delivery-facts dt {
+    color: var(--text-subtle);
+  }
+  .account-page-card .account-delivery-facts dd {
+    margin: 2px 0 0;
+    font-weight: 400;
+  }
+  .account-page-terms > .account-rights-note {
+    margin: 0 0 var(--space-4);
+  }
+  .account-page-terms :is(.account-rights-note, .payment-policy) {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .account-page-terms > .disclosure {
+    border-block: 1px solid var(--line);
+    border-block-end: 0;
+  }
+  .account-page-terms .disclosure-trigger {
+    min-block-size: 44px;
+    padding-block: 0;
+    font-size: var(--fs-small);
+  }
+  .account-page-terms .disclosure-panel {
+    padding-block-end: var(--space-3);
+  }
+  .account-page-terms .payment-policy {
+    margin: 0;
+  }
+  .account-page-terms .payment-policy + .payment-policy {
+    margin-block-start: 10px;
+  }
+  .account-page-text {
+    color: var(--text-muted);
+    font-size: var(--fs-control);
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+
+  .account-buy {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-6);
+    border-radius: var(--radius-lg);
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .account-buy > * {
+    margin: 0;
+  }
+  .account-buy-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .account-buy-head > h2 {
+    margin: 0;
+  }
+  .account-buy-head > .status-pill {
+    flex: none;
+    white-space: nowrap;
+  }
+  .account-buy-more {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-4);
+    padding-block-start: var(--space-3);
+    border-block-start: 1px solid var(--line);
+  }
+  .account-buy-more > div:first-child {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: var(--space-2);
+  }
+  .account-buy-more > a {
+    display: flex;
+    align-items: center;
+    align-self: flex-start;
+    min-block-size: 44px;
+    color: var(--action);
+    font-size: var(--fs-small);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .account-buy-more .save-account-error {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    padding: 0;
+  }
+  .account-buy-more .ui-note {
+    background: var(--surface-3);
+  }
+  .save-account-text {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+  }
+  .save-account-text[aria-pressed="true"] > .icon {
+    color: var(--action);
+  }
+  /* The interrupted request: in the buy card's place, or above it (#858). */
+  .account-page-side .shop-saved-request {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-6);
+    border-radius: var(--radius-lg);
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .account-page-side .shop-saved-request > * {
+    margin: 0;
+  }
+  .account-page-side .shop-actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .account-page-side .shop-actions > * {
+    margin: 0;
+  }
+  .account-buy-rows {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .account-buy-rows > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+  .account-buy-rows dt {
+    color: var(--text-muted);
+  }
+  .account-buy-rows dd {
+    margin: 0;
+    margin-inline-start: auto;
+  }
+  .account-buy-rows > [data-total] {
+    padding-block-start: var(--space-3);
+    border-block-start: 1px solid var(--line);
+  }
+  .account-buy-rows > [data-total] dt {
+    color: var(--text);
+  }
+  .account-buy-rows > [data-total] dd {
+    font-size: var(--fs-title);
+  }
+  .account-buy-rows .ui-price-was {
+    margin-inline-end: var(--space-1);
+    font-size: var(--fs-small);
+  }
+  .account-buy-note {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+
+  @media (min-width: 768px) {
+    .account-picture {
+      aspect-ratio: auto;
+    }
+    .account-pictures {
+      grid-template-rows: repeat(2, 215px);
+      grid-template-columns: 2fr 1fr;
+    }
+    .account-pictures .account-picture:first-child,
+    .account-pictures[data-count="2"] .account-picture {
+      grid-row: span 2;
+      grid-column: auto;
+      aspect-ratio: auto;
+    }
+    .account-pictures[data-count="2"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .account-page-details {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .account-pictures[data-count="1"] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .account-page-facts {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-4);
+    }
+  }
+  @media (min-width: 1024px) {
+    .account-page {
+      grid-template-rows: auto 1fr;
+      /* The board's 3 : 1 share of the width left over from 680 and 340. */
+      grid-template-columns: minmax(0, 1fr) calc(25% + 78px);
+      column-gap: 28px;
+    }
+    .account-page-side {
+      position: sticky;
+      grid-row: 1 / span 2;
+      grid-column: 2;
+      inset-block-start: calc(var(--sticky-top) + var(--space-6));
+    }
+  }
+}
+
+@layer overrides {
+  /* The reservation: one column and one scroll surface, as the board. In this
+     layer, since the build can load the shared review's styles after these. */
+  @media (min-width: 768px) {
+    .chat-form-dialog.account-reserve {
+      inline-size: 560px;
+    }
+  }
+  .chat-form-dialog.account-reserve[open] {
+    /* A notice above the buttons must never lie under them. */
+    --review-foot: static;
+
+    display: block;
+    overflow: auto;
+  }
+  .account-reserve
+    > :is(.form-dialog-head, .form-dialog-body, .form-dialog-foot) {
+    max-block-size: none;
+    padding-inline: var(--space-6);
+    overflow: visible;
+    border: 0;
+    background: none;
+  }
+  .account-reserve > .form-dialog-head {
+    padding-block: var(--space-6) 18px;
+  }
+  .account-reserve > .form-dialog-body {
+    padding-block: 0;
+  }
+  @media (min-width: 768px) {
+    .account-reserve > .form-dialog-foot {
+      padding-block: 18px max(var(--space-6), env(safe-area-inset-bottom));
+    }
+  }
+  .account-reserve .form-dialog-body > :not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  /* The warning before leaving: the buttons below, and their space, are away. */
+  .account-reserve .form-dialog-body > .form-dialog-confirm {
+    padding-block-end: var(--space-6);
+  }
+  .account-reserve .form-dialog-body > :is(div, section) > * {
+    margin: 0;
+  }
+  .account-reserve .form-dialog-confirm > p {
+    color: var(--text);
+  }
+  .account-reserve .account-buy-rows {
+    gap: var(--space-2);
+  }
+  .account-reserve .account-buy-rows > div {
+    align-items: baseline;
+  }
+  .account-reserve .account-buy-rows dt {
+    font-size: var(--fs-small);
+  }
+  .account-reserve [data-total] dt {
+    font-size: inherit;
+  }
+  .account-reserve .account-buy-rows > [data-total] {
+    padding-block-start: var(--space-2);
+  }
+  .account-reserve [data-total] dd {
+    font-size: var(--fs-h3);
+  }
+  .account-reserve .consent-terms {
+    max-block-size: 200px;
+    padding: 14px var(--space-4);
+    border-color: var(--line-strong);
+    background: none;
+  }
+  .account-reserve .consent {
+    margin: 0;
+  }
+  .account-reserve .consent-terms p {
+    color: var(--text-muted);
+  }
+  .account-reserve .consent-terms h3 + p {
+    margin-block-start: var(--space-0-5);
+  }
+  .account-reserve .purchase-review-foot {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+  }
+  .account-reserve .purchase-review-foot > * {
+    margin: 0;
+  }
+  .account-confirm {
+    display: contents;
+  }
+  /* Focused, it brings the button under it into view as well. */
+  .account-confirm > .button {
+    scroll-margin-block-end: calc(var(--control-h-lg) + var(--space-12));
+  }
+  :is(.account-buy, .account-confirm) .button[data-size="lg"] {
+    min-block-size: var(--control-h-lg);
+  }
+  /* The tint and the icon carry the tone; the words stay readable. */
+  .account-reserve .ui-note-body {
+    color: var(--text);
+  }
+  .account-reserve .purchase-review-foot > .purchase-review-back {
+    display: flex;
+  }
+  @media not (min-width: 768px) {
+    .account-reserve .purchase-review-foot {
+      margin-block: 10px var(--space-4);
+    }
+  }
+  @media not (min-width: 480px) {
+    /* Stacked, the primary is on top. */
+    .account-reserve .purchase-review-foot > .purchase-review-back {
+      order: 3;
+      inline-size: 100%;
+    }
+  }
+  @media (min-width: 480px) {
+    .account-reserve .purchase-review-foot {
+      flex-flow: row wrap;
+      align-items: center;
+      justify-content: flex-end;
+    }
+  }
+}
+
+@layer features {
+  @media not (min-width: 768px) {
+    .account-page .ui-button[data-size="sm"] {
+      min-block-size: 44px;
+    }
+  }
+
+  /* A list card shows its discount on the picture's corner. */
+  .market-card .ui-price-off {
+    position: absolute;
+    /* The tint needs a solid ground over a picture. */
+    background:
+      linear-gradient(var(--action-bg), var(--action-bg)), var(--surface-2);
+    inset-block-start: 10px;
+    inset-inline-start: 10px;
+    z-index: var(--z-raised);
+  }
+  /* The badge itself stays left-to-right, so its own start is the left. */
+  [dir="rtl"] .market-card .ui-price-off {
+    inset-inline: auto 10px;
+  }
+  .game-panel:has(> :is(.market-browse, .account-view)) {
+    margin-block-start: 0;
+  }
+}
+@media (forced-colors: active) {
+  :is(.market-card, .market-filters-card, .account-buy) {
+    border: 1px solid CanvasText;
+  }
+}

@@ -70,7 +70,8 @@ export default function MarketGames({
         ]}
       />
       {loading && (
-        <p role="status">
+        // Spoken only: a line that comes and goes would move the page below.
+        <p role="status" className="sr-only">
           {t("marketGames.loadingGamesWithAvailableAccounts", {
             defaultValue: "Loading games with available accounts…",
           })}

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -16,6 +17,8 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/accountlisting"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/accountlistingrelease"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/resale"
 )
 
@@ -231,5 +234,104 @@ func TestResaleBrowseHTTPRejectsAmbiguousPriceFilters(t *testing.T) {
 				t.Fatal("wrong public projection", result)
 			}
 		}
+	}
+}
+
+func TestResaleBrowseRankFamiliesRegionsAndReleasedSearch(t *testing.T) {
+	f := resaleDB(t, "consignment")
+	client := f.base.auth.client
+	slug := f.intake.game.Slug
+	seed := func(n int, region, rank string, change func(*resale.Product)) string {
+		t.Helper()
+		ctx := t.Context()
+		id, _ := seedBrowseListing(t, f, n, "USD", "published")
+		product := resaleProduct()
+		product.Region, product.Rank = region, rank
+		if change != nil {
+			change(&product)
+		}
+		raw, err := json.Marshal(product)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var data map[string]any
+		if err = json.Unmarshal(raw, &data); err != nil {
+			t.Fatal(err)
+		}
+		row, err := client.AccountListing.UpdateOneID(id).SetPublicRegion(region).SetPublicRank(rank).Save(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = client.AccountListingRelease.Create().SetListingID(id).SetVersion(2).SetData(data).SetCreatedBy(f.base.admin.User.ID).SetCreatedAt(row.CreatedAt).Save(ctx); err != nil {
+			t.Fatal(err)
+		}
+		release, err := client.AccountListingRelease.Query().Where(accountlistingrelease.ListingIDEQ(id), accountlistingrelease.VersionEQ(2)).OnlyID(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = client.AccountListing.UpdateOneID(id).SetCurrentRelease(release).Save(ctx); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	ctx := t.Context()
+	epic := seed(1, "Turkey", "epic IV", func(p *resale.Product) {
+		p.SkinCollection = &catalog.CosmeticCollection{Groups: []catalog.CosmeticGroup{{Category: "Hiddencategory", Count: "1", Names: []string{"Layla Moon 100%"}}}}
+	})
+	glory := seed(2, "turkey", "Mythical glory", func(p *resale.Product) {
+		p.Attributes = []resale.Attribute{{Label: "Hiddenlabel", Value: "Main hero Ling"}}
+	})
+	mythic := seed(3, "IR ", "Mythic ", nil)
+	legend := seed(4, "EU", "Legend III 4★", nil)
+	for name, test := range map[string]struct {
+		filter resale.BrowseFilters
+		want   []string
+	}{
+		"division of a rank":            {resale.BrowseFilters{Rank: "Epic"}, []string{epic}},
+		"division and stars of a rank":  {resale.BrowseFilters{Rank: "legend"}, []string{legend}},
+		"a rank is text, not a pattern": {resale.BrowseFilters{Rank: "Leg.nd"}, nil},
+		"another rank with the prefix":  {resale.BrowseFilters{Rank: "Mythic"}, []string{mythic}},
+		"letter case of a rank":         {resale.BrowseFilters{Rank: "Mythical Glory"}, []string{glory}},
+		"wildcards are literal in rank": {resale.BrowseFilters{Rank: "%"}, nil},
+		"letter case of a region":       {resale.BrowseFilters{Region: "Turkey"}, []string{epic, glory}},
+		"space around a stored region":  {resale.BrowseFilters{Region: "IR"}, []string{mythic}},
+		"skin name":                     {resale.BrowseFilters{Search: "layla"}, []string{epic}},
+		"skin name with a wildcard":     {resale.BrowseFilters{Search: "moon 100%"}, []string{epic}},
+		"attribute value":               {resale.BrowseFilters{Search: "LING"}, []string{glory}},
+		"title in any case":             {resale.BrowseFilters{Search: "browse SAMPLE"}, []string{epic, glory, mythic, legend}},
+		"group and label names stay":    {resale.BrowseFilters{Search: "hidden"}, nil},
+		"private terms are not search":  {resale.BrowseFilters{Search: "ownership checklist"}, nil},
+	} {
+		test.filter.Slug = slug
+		rows, _, err := f.resale.BrowseFiltered(ctx, test.filter)
+		if err != nil {
+			t.Fatal(name, err)
+		}
+		got := []string{}
+		for _, row := range rows {
+			got = append(got, row.ID)
+		}
+		slices.Sort(got)
+		slices.Sort(test.want)
+		if !slices.Equal(got, test.want) {
+			t.Error(name, got, test.want)
+		}
+	}
+	seedBrowseListing(t, f, 4, "USD", "sold")
+	for _, scope := range []string{slug, ""} {
+		filters, err := f.resale.MarketFilters(ctx, scope)
+		if err != nil || !slices.Equal(filters.Regions, []string{"EU", "IR", "Turkey"}) || !slices.Equal(filters.Ranks, []string{"epic IV", "Legend III 4★", "Mythic", "Mythical glory"}) {
+			t.Fatal("published choices", scope, filters, err)
+		}
+	}
+	if _, err := f.resale.MarketFilters(ctx, strings.Repeat("x", 81)); !errors.Is(err, resale.ErrInvalid) {
+		t.Fatal("unbounded game", err)
+	}
+	if _, err := client.Game.UpdateOneID(f.intake.game.ID).SetPaused(true).Save(ctx); err != nil {
+		t.Fatal(err)
+	}
+	filters, err := f.resale.MarketFilters(ctx, slug)
+	if err != nil || len(filters.Regions) != 0 || len(filters.Ranks) != 0 {
+		t.Fatal("paused game keeps choices", filters, err)
 	}
 }

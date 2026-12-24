@@ -29,7 +29,7 @@ func TestAccountFavoritesCriteriaAlertsAndConsent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	input := availability.SubscribeInput{Slug: f.intake.game.Slug, Account: &availability.AccountCriteria{Region: resaleProduct().Region, Rank: resaleProduct().Rank, Currency: "USD", MaxAmount: 100000}, Accept: true, ConsentVersion: availability.ConsentVersion}
+	input := availability.SubscribeInput{Slug: f.intake.game.Slug, Account: &availability.AccountCriteria{Region: resaleProduct().Region, Rank: "synthetic rank", Currency: "USD", MaxAmount: 100000}, Accept: true, ConsentVersion: availability.ConsentVersion}
 	subscribed, err := alerts.Subscribe(ctx, f.base.buyer, input)
 	if err != nil || subscribed.Available || subscribed.Account == nil {
 		t.Fatal("criteria consent", err)
@@ -127,6 +127,184 @@ func TestAccountFavoritesCriteriaAlertsAndConsent(t *testing.T) {
 	if strings.Contains(string(raw), f.offer.SubmissionID) || strings.Contains(string(raw), f.base.other.User.ID) {
 		t.Fatal("private seller metadata in favorite")
 	}
+}
+
+// Alerts saved before ranks matched without their division (card #562) must not
+// all email accounts that were on sale already.
+func TestAccountAlertsStayQuietWhenMatchingWidens(t *testing.T) {
+	f := resaleDB(t, "consignment")
+	ctx := t.Context()
+	client := f.base.auth.client
+	now := func() time.Time { return time.Unix(f.base.auth.clock.Load(), 0) }
+	alerts, err := availability.New(client, f.base.auth.service, "http://localhost", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	input := availability.SubscribeInput{Slug: f.intake.game.Slug, Account: &availability.AccountCriteria{Rank: "synthetic rank"}, Accept: true, ConsentVersion: availability.ConsentVersion}
+	subscribed, err := alerts.Subscribe(ctx, f.base.buyer, input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old, err := alerts.Subscribe(ctx, f.base.other, input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = client.AvailabilitySubscription.UpdateOneID(old.ID).SetConsentVersion("availability-v0").Save(ctx); err != nil {
+		t.Fatal(err)
+	}
+	// As the exact match left it: checked at that time, nothing found.
+	before := func(checked time.Time) {
+		t.Helper()
+		if err = client.AvailabilityTarget.Update().SetStockMarker("").SetAvailable(false).SetCheckedAt(checked).Exec(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	reconcile := func(name string, want int) {
+		t.Helper()
+		for range 2 {
+			if err = alerts.Reconcile(ctx); err != nil {
+				t.Fatal(name, err)
+			}
+		}
+		count, countErr := client.AvailabilityDelivery.Query().Where(availabilitydelivery.SubscriptionIDEQ(subscribed.ID)).Count(ctx)
+		if countErr != nil || count != want {
+			t.Fatal(name, count, want, countErr)
+		}
+	}
+	unpublished := now()
+	f.base.auth.clock.Add(60)
+	f.publish(t)
+	f.base.auth.clock.Add(60)
+	before(now())
+	reconcile("account already on sale", 0)
+	publish := func() {
+		t.Helper()
+		f.base.auth.clock.Add(60)
+		f.listing, err = f.resale.ChangeListing(ctx, f.base.admin, f.listing.ID, "publish", resale.ListingInput{Version: f.listing.Version, Product: resaleProduct(), PublicReviewed: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	publish()
+	reconcile("next published account", 1)
+	before(now())
+	publish()
+	reconcile("saved again without a change, already on sale before", 1)
+	before(unpublished)
+	reconcile("first published since the last old check", 2)
+	deliveries, err := client.AvailabilityDelivery.Query().All(ctx)
+	if err != nil || len(deliveries) != 2 {
+		t.Fatal("outdated consent got a delivery", len(deliveries), err)
+	}
+	// What the exact match would have opened still sends: a game that resumed
+	// leaves the account itself unchanged.
+	exact, err := alerts.Subscribe(ctx, f.base.buyer, availability.SubscribeInput{Slug: f.intake.game.Slug, Account: &availability.AccountCriteria{Rank: resaleProduct().Rank}, Accept: true, ConsentVersion: availability.ConsentVersion})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.base.auth.clock.Add(60)
+	before(now())
+	reconcile("wider match only", 2)
+	count, err := client.AvailabilityDelivery.Query().Where(availabilitydelivery.SubscriptionIDEQ(exact.ID)).Count(ctx)
+	if err != nil || count != 1 {
+		t.Fatal("exact match reopened without an email", count, err)
+	}
+	sender := &recordingSender{}
+	for range 2 {
+		for _, row := range deliveries {
+			raw, marshalErr := json.Marshal(map[string]string{"delivery_id": row.ID})
+			if marshalErr != nil {
+				t.Fatal(marshalErr)
+			}
+			if err = alerts.EmailHandler(sender)(ctx, jobs.Job{Payload: raw}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	// The first delivery is stale by now; the second is sent once.
+	if len(sender.messages) != 1 || sender.messages[0].To != f.base.buyer.User.Email {
+		t.Fatal("consented alert must send exactly once", len(sender.messages))
+	}
+}
+
+// An alert sends once each time an account comes into reach again, and a page
+// that only gets read again sends nothing.
+func TestAccountAlertsSendWhenAnAccountComesIntoReach(t *testing.T) {
+	f := resaleDB(t, "consignment")
+	ctx := t.Context()
+	client := f.base.auth.client
+	alerts, err := availability.New(client, f.base.auth.service, "http://localhost", func() time.Time { return time.Unix(f.base.auth.clock.Load(), 0) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	product := resaleProduct()
+	subscribed, err := alerts.Subscribe(ctx, f.base.buyer, availability.SubscribeInput{Slug: f.intake.game.Slug, Account: &availability.AccountCriteria{Region: product.Region, Rank: product.Rank, Currency: "USD", MaxAmount: 1234}, Accept: true, ConsentVersion: availability.ConsentVersion})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reconcile := func(name string, want int) {
+		t.Helper()
+		f.base.auth.clock.Add(1)
+		for range 2 {
+			if err = alerts.Reconcile(ctx); err != nil {
+				t.Fatal(name, err)
+			}
+		}
+		count, countErr := client.AvailabilityDelivery.Query().Where(availabilitydelivery.SubscriptionIDEQ(subscribed.ID)).Count(ctx)
+		if countErr != nil || count != want {
+			t.Fatal(name, count, want, countErr)
+		}
+	}
+	publish := func(value resale.Product) {
+		t.Helper()
+		f.base.auth.clock.Add(1)
+		f.listing, err = f.resale.ChangeListing(ctx, f.base.admin, f.listing.ID, "publish", resale.ListingInput{Version: f.listing.Version, Product: value, PublicReviewed: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	publish(product)
+	if err = client.AccountListing.UpdateOneID(f.listing.ID).SetPublicAmountMinor(9999).Exec(ctx); err != nil {
+		t.Fatal(err)
+	}
+	reconcile("too expensive", 0)
+	publish(product)
+	reconcile("price lowered into reach", 1)
+
+	for _, state := range []string{"reserved", "published"} {
+		if err = client.AccountListing.UpdateOneID(f.listing.ID).SetState(state).Exec(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if state == "reserved" {
+			reconcile("reserved", 1)
+		} else {
+			reconcile("reservation ended", 2)
+		}
+	}
+
+	if f.listing, err = f.resale.ChangeListing(ctx, f.base.admin, f.listing.ID, "withdraw", resale.ListingInput{Version: f.listing.Version}); err != nil {
+		t.Fatal(err)
+	}
+	reconcile("withdrawn", 2)
+	publish(product)
+	reconcile("back on sale", 3)
+
+	game, err := f.base.catalog.Mutate(ctx, f.base.admin, f.intake.game.ID, "pause", catalog.Change{Revision: f.intake.game.Revision})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reconcile("game paused", 3)
+	if _, err = f.base.catalog.Mutate(ctx, f.base.admin, f.intake.game.ID, "resume", catalog.Change{Revision: game.Revision}); err != nil {
+		t.Fatal(err)
+	}
+	reconcile("game resumed", 4)
+
+	wrong := product
+	wrong.Rank, wrong.Region = "Other", "Elsewhere"
+	publish(wrong)
+	reconcile("wrong rank and region", 4)
+	publish(product)
+	reconcile("rank and region corrected", 5)
 }
 
 func TestAccountReviewRequiresReceiptHandoffAndPreservesDisputedFeedback(t *testing.T) {

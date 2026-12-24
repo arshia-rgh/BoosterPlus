@@ -6,15 +6,8 @@ import {
   RouterProvider,
 } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
-import { useRef } from "react";
 import { get } from "../identity/api";
-import {
-  AccountRequest,
-  useWantedAccounts,
-  WantedAccounts,
-  WantedTeaser,
-  type WantedPublic,
-} from "./wanted";
+import { AccountRequest, WantedAccounts, type WantedPublic } from "./wanted";
 import { WantedAccountsAdmin, wantedIssues } from "./wanted-admin";
 
 vi.mock("../identity/api", async (original) => ({
@@ -27,21 +20,10 @@ afterEach(() => {
 });
 
 function Harness() {
-  const wanted = useWantedAccounts("mobile-legends");
-  const section = useRef<HTMLElement>(null);
   return (
     <MemoryRouter>
-      <p>{wanted.items.length > 0 && <WantedTeaser section={section} />}</p>
-      {wanted.settled &&
-        (wanted.items.length ? (
-          <WantedAccounts
-            slug="mobile-legends"
-            items={wanted.items}
-            section={section}
-          />
-        ) : (
-          <AccountRequest slug="mobile-legends" />
-        ))}
+      <AccountRequest slug="mobile-legends" />
+      <WantedAccounts slug="mobile-legends" />
     </MemoryRouter>
   );
 }
@@ -73,53 +55,41 @@ it("renders staff text literally with one sell action", async () => {
   ).toBeVisible();
   expect(container.querySelector("b, script")).toBeNull();
   const links = [...section.querySelectorAll("a")];
-  expect(links.map((link) => link.textContent)).toEqual([
-    "Sell your account",
-    "Request an account",
-  ]);
+  expect(links.map((link) => link.textContent)).toEqual(["Sell your account"]);
   expect(
     screen.getByRole("link", { name: "Sell your account" }),
   ).toHaveAttribute("href", "/sell/new?slug=mobile-legends");
   expect(
     screen.getByRole("link", { name: "Request an account" }),
   ).toHaveAttribute("href", "/support?account_request=mobile-legends");
-  expect(section).toHaveTextContent(
-    "Looking for a different account? Message our team with what you want to buy.",
-  );
   expect(section.textContent).not.toMatch(/\$|USD|price|guarantee|instant/i);
 });
 
-it("focuses the section from the teaser and honours reduced motion", async () => {
-  vi.mocked(get).mockResolvedValue({ items });
-  vi.stubGlobal("matchMedia", () => ({ matches: true }));
-  const scroll = vi.fn();
-  Element.prototype.scrollIntoView = scroll;
-  render(<Harness />);
-  const teaser = await screen.findByRole("link", { name: "Wanted accounts ↓" });
-  fireEvent.click(teaser);
-  expect(screen.getByRole("region", { name: "Wanted accounts" })).toHaveFocus();
-  expect(scroll).toHaveBeenCalledWith({ block: "start", behavior: "auto" });
-});
-
-it("renders nothing while the wanted read is loading", async () => {
-  vi.mocked(get).mockImplementation(() => new Promise(() => {}));
-  const { container } = render(<Harness />);
-  await act(async () => {
-    await Promise.resolve();
-  });
-  expect(container.querySelector("section, a")).toBeNull();
+it("sends a request without a game to the contact page", () => {
+  render(
+    <MemoryRouter>
+      <AccountRequest slug="" />
+    </MemoryRouter>,
+  );
+  expect(
+    screen.getByRole("link", { name: "Request an account" }),
+  ).toHaveAttribute("href", "/contact");
 });
 
 for (const [name, setup] of [
+  ["loading", () => new Promise(() => {})],
   ["empty", () => Promise.resolve({ items: [] })],
   ["failed", () => Promise.reject(new Error("offline"))],
 ] as const)
   it(`offers only the account request when the wanted read is ${name}`, async () => {
     vi.mocked(get).mockImplementation(setup);
     const { container } = render(<Harness />);
-    const request = await screen.findByRole("region", {
-      name: "Looking for a specific account?",
+    await act(async () => {
+      await Promise.resolve();
     });
+    const request = screen
+      .getByRole("heading", { name: "Looking for a specific account?" })
+      .closest("section");
     expect(request).toHaveTextContent(
       "Message our team with what you want to buy.",
     );
@@ -127,11 +97,8 @@ for (const [name, setup] of [
       screen.getByRole("link", { name: "Request an account" }),
     ).toHaveAttribute("href", "/support?account_request=mobile-legends");
     expect(container.querySelector("#wanted-accounts")).toBeNull();
-    expect(
-      screen.queryByRole("link", { name: "Wanted accounts ↓" }),
-    ).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(request.textContent).not.toMatch(/\$|USD|price|guarantee|instant/i);
+    expect(request?.textContent).not.toMatch(/\$|USD|price|guarantee|instant/i);
   });
 
 it("keeps the pending staff destination when the wanted game lookup finishes", async () => {

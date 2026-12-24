@@ -57,6 +57,7 @@ export async function liveSession(
     "../app/identity/api",
   );
   const live = {
+    /** Empty while nobody is signed in: writes are refused. */
     id: "first-person",
     /** The next session read fails, as when the connection drops. */
     offline: false,
@@ -68,22 +69,28 @@ export async function liveSession(
   vi.stubGlobal(
     "fetch",
     vi.fn((url: string, init?: RequestInit) => {
-      if (init?.method === "POST") live.writes.push(`${live.id} ${url}`);
+      if (init?.method === "POST") {
+        if (!live.id)
+          return Promise.resolve(new Response("{}", { status: 401 }));
+        live.writes.push(`${live.id} ${url}`);
+      }
       if (!url.endsWith("/session")) return reply(answer(url));
       if (live.offline) return Promise.reject(new TypeError("Offline"));
       return reply({
         portal,
-        user: {
-          portal,
-          id: live.id,
-          email: `${live.id}@example.test`,
-          display_name: live.id,
-          role: portal === "admin" ? "administrator" : "customer",
-          staff_alias: "",
-          suspended: false,
-          mfa_enabled: portal === "admin",
-          notify_updates: true,
-        },
+        user: live.id
+          ? {
+              portal,
+              id: live.id,
+              email: `${live.id}@example.test`,
+              display_name: live.id,
+              role: portal === "admin" ? "administrator" : "customer",
+              staff_alias: "",
+              suspended: false,
+              mfa_enabled: portal === "admin",
+              notify_updates: true,
+            }
+          : null,
         csrf_token: "a".repeat(64),
         google_enabled: false,
         google_linked: false,

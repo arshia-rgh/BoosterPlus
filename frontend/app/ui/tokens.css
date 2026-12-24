@@ -22,13 +22,30 @@
     font-style: normal;
     font-display: swap;
   }
-  /* Metric-adjusted fallback limits layout shift while the face loads. */
+  /* Metric-adjusted fallback limits layout shift while the face loads. The
+     same numbers fit Roboto, for Android, which has no Arial. */
   @font-face {
     font-family: "Playora Sans Fallback";
-    src: local("Arial"), local("Helvetica Neue"), local("Helvetica");
+    src:
+      local("Arial"), local("Helvetica Neue"), local("Helvetica"),
+      local("Roboto"), local("Roboto-Regular");
     size-adjust: 104%;
     ascent-override: 93%;
     descent-override: 24%;
+    line-gap-override: 0%;
+  }
+  /* Headings use the wider cuts, so their fallback is wider too; otherwise a
+     title gains a line when the face arrives and moves the page. A little
+     narrower than the real cut: one that is too wide adds a line itself. */
+  @font-face {
+    font-family: "Playora Sans Fallback";
+    src:
+      local("Arial"), local("Helvetica Neue"), local("Helvetica"),
+      local("Roboto"), local("Roboto-Regular");
+    font-stretch: 106% 118%;
+    size-adjust: 110%;
+    ascent-override: 88%;
+    descent-override: 23%;
     line-gap-override: 0%;
   }
   /* Geist Mono (SIL OFL 1.1). Declaration order matters: browsers try the

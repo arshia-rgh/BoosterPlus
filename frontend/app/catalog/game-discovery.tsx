@@ -16,6 +16,7 @@ import {
   serviceLabel,
 } from "./public-discovery";
 import { endLabel, relativeEnd, useFeaturedClock } from "./featured-time";
+import { FeaturedAccounts } from "./featured-accounts";
 import { FeaturedPlate } from "./featured-plate";
 import { publicTime } from "./public-metrics";
 
@@ -101,6 +102,15 @@ function AvailableGameDiscovery({
   // F-09: a service page's "… highlights" repeat items its own list shows,
   // so a single one is left out; the hub's featured row shows any count.
   const shown = offers.length > (selected ? 1 : 0);
+  // The Accounts page draws its highlights itself, as its own cards.
+  if (selected === "accounts")
+    return (
+      <FeaturedAccounts
+        value={shown ? offers.flatMap((offer) => offer.listing_id ?? []) : []}
+      >
+        {children}
+      </FeaturedAccounts>
+    );
   return (
     <>
       <div className="game-post-statistics">

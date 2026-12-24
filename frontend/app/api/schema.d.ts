@@ -5086,6 +5086,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/accounts/filters": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Regions and ranks of published accounts in available games */
+    get: operations["getResaleMarketFilters"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/accounts/games": {
     parameters: {
       query?: never;
@@ -10584,6 +10601,10 @@ export interface components {
       data: components["schemas"]["OrderCommercial"];
       preview_hash: string;
       order_version: number;
+    };
+    AccountMarketFilters: {
+      regions: string[];
+      ranks: string[];
     };
     AccountMarketGames: {
       games: {
@@ -28600,6 +28621,37 @@ export interface operations {
         };
         content: {
           "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  getResaleMarketFilters: {
+    parameters: {
+      query?: {
+        slug?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Validated account commerce projection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AccountMarketFilters"];
+        };
+      };
+      /** @description Authorization, stale revision, inventory or financial evidence rejection */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResaleProblem"];
         };
       };
     };
