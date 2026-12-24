@@ -54,15 +54,25 @@ async function at(page: Page, path: string, lang: string, dir: string) {
   await expect(root).toHaveAttribute("dir", dir);
 }
 
-/** The header menu where it shows; the footer select on phones. */
-async function choose(page: Page, lang: string) {
-  const trigger = page.locator('[popovertarget="language-menu"]:visible');
-  if (await trigger.count()) {
-    await trigger.click();
-    await page.locator(`#language-menu a[hreflang="${lang}"]`).click();
-  } else {
-    await page.locator('select[name="language"]:visible').selectOption(lang);
+/**
+ * Signed in, the header has no language button (DESIGN §7.2). Below 1024 the
+ * "Open menu" sheet has the choice on any page. From 1024 account pages have it
+ * only in Settings: the footer's button is on public pages alone.
+ * Both load the page again, and work once it has hydrated.
+ */
+async function choose(page: Page, lang: string, prefix: string, dir: string) {
+  await expect(page.locator("html")).toHaveAttribute("data-hydrated", "");
+  const sheet = page.locator(
+    '[popovertarget="site-menu"]:not([popovertargetaction="hide"]):visible',
+  );
+  if (await sheet.count()) {
+    await sheet.click();
+    await page.locator('#site-menu select[name="language"]').selectOption(lang);
+    return;
   }
+  await page.locator('a[href$="/account/settings"]:visible').first().click();
+  await page.locator("#settings-language").selectOption(lang);
+  await at(page, `${prefix}/account/settings`, lang, dir);
 }
 
 /**
@@ -84,11 +94,18 @@ async function follow(
     const link = page.locator(selector).first();
     for (const opener of [
       ".avatar-trigger",
+      // Below 1024 the account's own pages are in "Account section". It can
+      // close by itself when the session answers: a known fault, #869.
+      ".section-picker-field",
       '[popovertarget="site-menu"]:not([popovertargetaction="hide"])',
     ]) {
       if (await link.count()) break;
       const button = page.locator(`${opener}:visible`);
-      if (await button.count()) await button.first().click();
+      if (await button.count()) {
+        // Only this menu: another one on top would cover the page.
+        await button.first().click();
+        break;
+      }
     }
     await link.click({ timeout: 15000 });
   }
@@ -112,8 +129,11 @@ test("every language survives a switch on an order and client navigation (#14)",
   await at(page, `/orders/${order}`, "en", "ltr");
   for (const [lang, prefix, dir] of languages) {
     await test.step(lang, async () => {
-      // Switch on the signed-in order page: the same record, new language.
-      await choose(page, lang);
+      // Switch from the signed-in order page. A phone stays on the same
+      // record in the new language; a wide window comes back from Settings.
+      await choose(page, lang, prefix, dir);
+      if (new URL(page.url()).pathname.endsWith("/account/settings"))
+        await page.goto(`${prefix}/orders/${order}`);
       await at(page, `${prefix}/orders/${order}`, lang, dir);
       await expect(page.getByRole("main")).toContainText(
         "Fulfillment journey game",
@@ -133,8 +153,22 @@ test("every language survives a switch on an order and client navigation (#14)",
       );
       await follow(page, `${prefix}/games`, lang, dir);
       await follow(page, `${prefix}/games/${shop}`, lang, dir, "main");
+      // The header reads the session again on each public page, and has no
+      // account menu until that read answers. Only the shop's own read counts:
+      // the page before may still be sending its own.
+      const session = page.waitForRequest(
+        (sent) =>
+          sent.url().endsWith("/auth/portals/customer/session") &&
+          new URL(page.url()).pathname.endsWith("/shop"),
+      );
       await follow(page, `${prefix}/games/${shop}/shop`, lang, dir);
+      await (await session).response();
+      await expect(page.locator(".avatar-trigger")).toBeAttached();
       await follow(page, `${prefix}/account`, lang, dir);
+      // The account's own frame, there before the session answers.
+      await expect(
+        page.locator(".account-layout[data-session]"),
+      ).toBeAttached();
       await follow(page, `${prefix}/orders`, lang, dir);
       await follow(
         page,
