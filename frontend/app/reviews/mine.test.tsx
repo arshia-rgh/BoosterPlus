@@ -8,7 +8,11 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import {
+  createMemoryRouter,
+  RouterProvider,
+  type InitialEntry,
+} from "react-router";
 import { useReducer } from "react";
 import { beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { APIError, post } from "../identity/api";
@@ -106,7 +110,7 @@ beforeEach(() => {
     reload,
   }));
 });
-function show(entry: string) {
+function show(entry: InitialEntry) {
   const router = createMemoryRouter(
     [
       { path: "/reviews", element: <MyReviews /> },
@@ -405,6 +409,10 @@ it("writes a first review and opens it once it is sent, whatever the next read s
   // No leave prompt: the review is saved.
   await waitFor(() => {
     expect(router.state.location.pathname).toBe("/reviews/review-one");
+  });
+  expect(router.state.location.state).toEqual({
+    reviewOrder: purchase,
+    reviewSent: true,
   });
   expect(post).toHaveBeenCalledWith(
     "/orders/order-reference/review",
@@ -918,3 +926,101 @@ it.each([true, false])(
     ).toBeVisible();
   },
 );
+
+/** Each path answers when the test says so. */
+function answering() {
+  const answers = new Map<string, unknown>();
+  const readers = new Set<() => void>();
+  vi.mocked(useResource).mockImplementation((path) => {
+    const [, refresh] = useReducer((count: number) => count + 1, 0);
+    readers.add(refresh);
+    const answer = answers.get(path);
+    return {
+      data: answer instanceof Error ? null : (answer ?? null),
+      loading: answer === undefined,
+      error: answer instanceof Error ? answer : null,
+      reload,
+    };
+  });
+  return (path: string, value: unknown) => {
+    answers.set(path, value);
+    act(() => {
+      readers.forEach((refresh) => {
+        refresh();
+      });
+    });
+  };
+}
+const asked = (path: string) =>
+  vi.mocked(useResource).mock.calls.some(([called]) => called === path);
+const own = {
+  ...review,
+  review: { ...summary, order_id: purchase },
+};
+const ownOrder = { ...editable, order_id: purchase, review: own };
+
+it("asks for the review and its order together when opened from the list", async () => {
+  const answer = answering();
+  show("/reviews");
+  answer("/reviews?after=&state=", { items: [own.review], next: "" });
+  vi.mocked(useResource).mockClear();
+  fireEvent.click(
+    screen.getByRole("link", { name: "Open review of Rank boost" }),
+  );
+  await screen.findByRole("heading", { name: "Purchase review history" });
+  expect(asked("/reviews/review-one")).toBe(true);
+  expect(asked(`/orders/${purchase}/review`)).toBe(true);
+  // The order may answer first; the page still waits for the review.
+  answer(`/orders/${purchase}/review`, ownOrder);
+  expect(screen.queryByLabelText("Your review")).toBeNull();
+  expect(screen.getByText("Loading review…")).toBeInTheDocument();
+  answer("/reviews/review-one", own);
+  expect(await screen.findByLabelText("Your review")).toHaveValue(own.body);
+});
+
+it("never shows a linked order that isn't the review's own", async () => {
+  const other = "b7000099-0000-4000-8000-000000000099";
+  const answer = answering();
+  show({ pathname: "/reviews/review-one", state: { reviewOrder: other } });
+  answer(`/orders/${other}/review`, {
+    ...ownOrder,
+    order_id: other,
+    review: { ...own, body: "Another purchase" },
+  });
+  answer("/reviews/review-one", own);
+  expect(screen.queryByText("Another purchase")).toBeNull();
+  expect(screen.queryByLabelText("Your review")).toBeNull();
+  answer(`/orders/${purchase}/review`, ownOrder);
+  expect(await screen.findByLabelText("Your review")).toHaveValue(own.body);
+  expect(screen.queryByText("Another purchase")).toBeNull();
+});
+
+it.each([
+  ["no order", undefined],
+  ["something else", { reviewOrder: "../wallet" }],
+])(
+  "finds the order through the review when the address brings %s",
+  async (_, state) => {
+    const answer = answering();
+    show({ pathname: "/reviews/review-one", state });
+    expect(
+      vi
+        .mocked(useResource)
+        .mock.calls.some(([path]) => path.startsWith("/orders/")),
+    ).toBe(false);
+    answer("/reviews/review-one", own);
+    answer(`/orders/${purchase}/review`, ownOrder);
+    expect(await screen.findByLabelText("Your review")).toHaveValue(own.body);
+  },
+);
+
+it("shows one error and nothing of the order when the review can't load", () => {
+  const answer = answering();
+  show({ pathname: "/reviews/review-one", state: { reviewOrder: purchase } });
+  answer(`/orders/${purchase}/review`, ownOrder);
+  answer("/reviews/review-one", new Error("offline"));
+  expect(screen.getAllByText("We couldn’t load this review.")).toHaveLength(1);
+  expect(screen.queryByText(own.body)).toBeNull();
+  answer("/reviews/review-one", own);
+  expect(screen.queryByText("We couldn’t load this review.")).toBeNull();
+});
