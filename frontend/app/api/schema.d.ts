@@ -9511,8 +9511,14 @@ export interface components {
       rating: number;
       count: number;
     };
+    /** @description All an anonymous reader gets about the game; the rest of its release holds staff planning data. */
+    ReviewFeedGame: {
+      slug: string;
+      name: string;
+      review_policy?: components["schemas"]["CatalogReviewPolicy"];
+    };
     ReviewFeed: {
-      game: components["schemas"]["CatalogRelease"];
+      game: components["schemas"]["ReviewFeedGame"];
       items: components["schemas"]["PublicPurchaseReview"][];
       next: string;
       count: number;

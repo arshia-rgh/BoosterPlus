@@ -39068,12 +39068,29 @@
         },
         "required": ["rating", "count"]
       },
+      "ReviewFeedGame": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "All an anonymous reader gets about the game; the rest of its release holds staff planning data.",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "review_policy": {
+            "$ref": "#/components/schemas/CatalogReviewPolicy"
+          }
+        },
+        "required": ["slug", "name"]
+      },
       "ReviewFeed": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "game": {
-            "$ref": "#/components/schemas/CatalogRelease"
+            "$ref": "#/components/schemas/ReviewFeedGame"
           },
           "items": {
             "type": "array",

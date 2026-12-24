@@ -816,7 +816,7 @@ test(
         return sendJSON({ items: [], next: "" });
       if (url.pathname === "/api/v1/public/reviews/fixture-game")
         return sendJSON({
-          game: release,
+          game: { slug: "fixture-game", name: "Fixture Game" },
           items: [],
           next: "",
           count: 0,

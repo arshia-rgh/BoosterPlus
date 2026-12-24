@@ -4,7 +4,6 @@ import { z } from "../validation";
 import {
   answersSchema,
   referenceSchema,
-  releaseSchema,
   reviewPolicySchema,
   answerSchema,
   answerText,
@@ -102,7 +101,11 @@ export const publicReviewSchema = z.object({
 /** The public feed's `rating` filter; 1 and 2 stars go together. */
 export const ratingFilters = ["5", "4", "3", "1-2"] as const;
 export const feedSchema = z.object({
-  game: releaseSchema,
+  game: z.object({
+    slug: z.string(),
+    name: z.string(),
+    review_policy: reviewPolicySchema.optional(),
+  }),
   items: z.array(publicReviewSchema),
   next: z.string(),
   count: z.number().int().nonnegative(),
