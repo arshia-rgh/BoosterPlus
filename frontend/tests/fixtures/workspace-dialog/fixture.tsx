@@ -6,7 +6,7 @@ import "../../../app/ui/base.css";
 import "../../../app/ui/controls.css";
 import "../../../app/ui/site-chrome.css";
 // Isolated draft-navigation example. No backend or financial action exists here.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   createBrowserRouter,
@@ -14,6 +14,11 @@ import {
   Link,
   useSearchParams,
 } from "react-router";
+import {
+  actionRoute,
+  verifyAction,
+} from "../../../app/identity/action-verification";
+import { ActionVerificationDialog } from "../../../app/identity/action-verification-dialog";
 import { RecordDraftBoundary } from "../../../app/ui/record-drafts";
 import { WorkspaceDialog } from "../../../app/ui/detail-dialog";
 import { FormDialog, useFormGuard } from "../../../app/support/forms/dialog";
@@ -48,13 +53,44 @@ function Draft({
       >
         {busy ? "Finish simulated pending state" : "Simulate pending state"}
       </button>
+      <button
+        type="button"
+        onClick={() => {
+          setBusy(true);
+          void verifyAction({
+            portal: "customer",
+            userId: "fixture",
+            email: "fixture@example.test",
+            authenticator: true,
+            action: "View protected account information",
+            route: actionRoute(),
+          })
+            .catch(() => undefined)
+            .finally(() => {
+              setBusy(false);
+            });
+        }}
+      >
+        Send with a code
+      </button>
     </>
   );
 }
 function Review() {
   const [params] = useSearchParams(),
     [open, setOpen] = useState(false),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    // The page around the form can't refresh; the test says when.
+    [lost, setLost] = useState(false);
+  useEffect(() => {
+    const listen = (event: Event) => {
+      setLost((event as CustomEvent<boolean>).detail);
+    };
+    window.addEventListener("fixture:lost", listen);
+    return () => {
+      window.removeEventListener("fixture:lost", listen);
+    };
+  }, []);
   return (
     <>
       <h1>Review workspace</h1>
@@ -70,6 +106,7 @@ function Review() {
         open && (
           <FormDialog
             title="Private settings"
+            suspended={lost}
             close={() => {
               setOpen(false);
             }}
@@ -115,6 +152,7 @@ createRoot(root).render(
             <RecordDraftBoundary record="review">
               <Review />
             </RecordDraftBoundary>
+            <ActionVerificationDialog />
           </main>
         ),
       },

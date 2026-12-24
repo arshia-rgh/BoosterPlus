@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { createServer, type ViteDevServer } from "vite";
 import { fileURLToPath } from "node:url";
 let server: ViteDevServer, origin: string;
@@ -122,3 +122,58 @@ test("a second Escape can't close a form that asks before it closes", async ({
   await dialog.getByRole("button", { name: "Discard draft" }).click();
   await expect(dialog).toHaveCount(0);
 });
+
+// Card #994: showModal() puts a form that comes back on top of everything.
+for (const [name, stepAside] of [
+  [
+    "a failed refresh",
+    async (page: Page) => {
+      for (const lost of [true, false]) {
+        await page.evaluate((detail) => {
+          window.dispatchEvent(new CustomEvent("fixture:lost", { detail }));
+        }, lost);
+        await expect(page.locator(".chat-form-dialog[open]")).toHaveCount(
+          lost ? 0 : 1,
+        );
+      }
+    },
+  ],
+  [
+    "Back and Stay",
+    async (page: Page) => {
+      await page.goBack();
+      await page
+        .getByRole("alertdialog", {
+          name: "Leave without saving these changes?",
+        })
+        .getByRole("button", { name: "Stay", exact: true })
+        .click();
+      await expect(page.locator(".chat-form-dialog[open]")).toHaveCount(1);
+    },
+  ],
+] as const)
+  test(`the code window stays above its form after ${name}`, async ({
+    page,
+  }) => {
+    await page.goto(origin);
+    await page.getByRole("link", { name: "Open settings workspace" }).click();
+    await page.getByRole("button", { name: "Open review" }).click();
+    const note = page.getByLabel("Decision note");
+    await note.fill("Keep this answer.");
+    await page.getByRole("button", { name: "Send with a code" }).click();
+    const confirm = page.getByRole("dialog", { name: "Confirm it’s you" });
+    const code = confirm.getByRole("textbox");
+    await code.fill("123");
+    await stepAside(page);
+    await expect(code).toBeFocused();
+    await expect(code).toHaveValue("123");
+    await page.keyboard.type("4");
+    await expect(code).toHaveValue("1234");
+    // A real click reaches it only when nothing lies over it.
+    await confirm
+      .getByRole("button", { name: "Close", exact: true })
+      .click({ timeout: 5000 });
+    await expect(confirm).toHaveCount(0);
+    await expect(note).toHaveValue("Keep this answer.");
+    await note.click({ timeout: 5000 });
+  });

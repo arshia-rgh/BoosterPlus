@@ -66,6 +66,32 @@ function focusInitial(
   target?.focus({ preventScroll: true });
 }
 
+/** When each open dialog was opened; one that steps aside keeps its turn. */
+const turns = new WeakMap<Element, number>();
+let turn = 0;
+
+/**
+ * showModal() always puts a dialog on top. One that comes back goes under
+ * those opened after it, and they keep the focus (#936, #994).
+ */
+function showInTurn(element: HTMLDialogElement, focus: () => void) {
+  const turnOf = (dialog: Element) => turns.get(dialog) ?? 0;
+  const above = [
+    ...document.querySelectorAll<HTMLDialogElement>("dialog[open]"),
+  ]
+    .filter((other) => turnOf(other) > turnOf(element))
+    .sort((a, b) => turnOf(a) - turnOf(b));
+  const answering = document.activeElement;
+  element.showModal();
+  // showModal() moves the focus itself.
+  focus();
+  for (const other of above) {
+    other.close();
+    other.showModal();
+  }
+  if (above.length && answering instanceof HTMLElement) answering.focus();
+}
+
 export type DialogProps = Omit<
   DialogHTMLAttributes<HTMLDialogElement>,
   "open" | "onCancel" | "title"
@@ -142,12 +168,18 @@ export function Dialog({
       return;
     }
     if (suspended || !element) return;
-    opener.current ??= document.activeElement;
+    if (!opener.current) {
+      opener.current = document.activeElement;
+      turns.set(element, ++turn);
+    }
     const origin = opener.current;
-    if (!element.open) element.showModal();
-    const resumed = resume.current;
-    if (resumed?.isConnected && element.contains(resumed)) resumed.focus();
-    else focusInitial(element, options.current.initialFocus);
+    const focus = () => {
+      const resumed = resume.current;
+      if (resumed?.isConnected && element.contains(resumed)) resumed.focus();
+      else focusInitial(element, options.current.initialFocus);
+    };
+    if (element.open) focus();
+    else showInTurn(element, focus);
     return () => {
       const focused = document.activeElement;
       resume.current =
@@ -170,30 +202,18 @@ export function Dialog({
   /**
    * Browsers let a page refuse Escape once; the next one in a row closes the
    * dialog whatever the page says. If its owner still has it open, it comes
-   * back before the next frame, with the focus where it was. A question its
-   * owner opened over it meanwhile stays on top (#936).
+   * back before the next frame, with the focus where it was.
    */
   const comeBack = (element: HTMLDialogElement) => {
-    const before = new Set(document.querySelectorAll("dialog[open]"));
     const closed = new MutationObserver(() => {
       closed.disconnect();
       if (!options.current.shown || !element.isConnected || element.open)
         return;
-      // showModal() moves the focus itself.
       const target = focused.current;
-      const above = [
-        ...document.querySelectorAll<HTMLDialogElement>("dialog[open]"),
-      ].filter((other) => !before.has(other));
-      const answering = document.activeElement;
-      element.showModal();
-      if (canReceiveFocus(target)) target.focus();
-      else focusInitial(element, options.current.initialFocus);
-      // The last one shown is on top.
-      for (const other of above) {
-        other.close();
-        other.showModal();
-      }
-      if (above.length && answering instanceof HTMLElement) answering.focus();
+      showInTurn(element, () => {
+        if (canReceiveFocus(target)) target.focus();
+        else focusInitial(element, options.current.initialFocus);
+      });
     });
     closed.observe(element, { attributeFilter: ["open"] });
   };
