@@ -105,6 +105,7 @@ class PointRecovery(unittest.TestCase):
                     return installation
                 def call_fake(args, environment, **kwargs):
                     calls.append(args)
+                    if 'point' in args: self.assertEqual(kwargs['timeout'], 21600)
                     if 'config' in args:
                         return json.dumps({'services': {name: {'volumes': [], 'networks': {'data-client': {}, 'data-cluster': {}, 'backup-egress': {}}} for name in ('api', 'migrate', 'pd', 'tikv', 'tidb', 'br', 'storage', 'object-gateway', 'worker', 'gateway', 'mailserver')}})
                     if 'point' in args and fail: raise RuntimeError('fixture interrupted BR')
@@ -114,6 +115,9 @@ class PointRecovery(unittest.TestCase):
                         with self.assertRaises(RuntimeError): restore_locked(manifest, target, 'a' * 64, str(target), '/bundle')
                     else:
                         restore_locked(manifest, target, 'a' * 64, str(target), '/bundle')
+                point = next(call for call in calls if 'point' in call)
+                for flag in ('--metadata-download-batch-size=3', '--tikv-max-restore-concurrency=3', '--pitr-concurrency=3'):
+                    self.assertIn(flag, point)
                 self.assertEqual(calls[-1][-1], 'down')
                 self.assertFalse(any('--volumes' in call for call in calls))
                 self.assertTrue((target / 'RESTORE_QUARANTINED').exists())
