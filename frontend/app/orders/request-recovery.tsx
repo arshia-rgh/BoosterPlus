@@ -11,9 +11,17 @@ import { get, sessionSchema } from "../identity/api";
 import { ErrorNotice } from "../catalog/controls";
 import { z } from "../validation";
 import { clearConfigurationDraft } from "../catalog/configuration-draft";
-import { sessionEventMatches } from "../identity/portal";
+import { personChanged, sessionEventMatches } from "../identity/portal";
 
 export const RequestReference = createContext("");
+/**
+ * Whether the last send of this request lost its answer (#916). Kept here
+ * until the server answers: closing the review must not forget it.
+ */
+export const RequestLost = createContext<{
+  lost: boolean;
+  setLost: (reference: string) => void;
+}>({ lost: false, setLost: () => {} });
 export const recoverySchema = z.object({ order_id: z.string() });
 export const RequestSubmission = createContext<(pending: boolean) => void>(
   () => {},
@@ -42,12 +50,15 @@ export default function RequestJourney({ children }: { children: ReactNode }) {
     authenticated: boolean;
   }>(null);
   const [error, setError] = useState<unknown>(null);
+  const [lost, setLost] = useState("");
   const current = result?.reference === reference ? result : null;
   useEffect(() => {
     const changed = (event: Event) => {
       if (sessionEventMatches(event, "customer")) {
         setResult(null);
         setError(null);
+        // Someone else's lost answer says nothing to this person.
+        if (personChanged(event)) setLost("");
         setRevision((v) => v + 1);
       }
     };
@@ -70,12 +81,16 @@ export default function RequestJourney({ children }: { children: ReactNode }) {
               "customer",
             )
           : null;
-        if (!lifecycle.signal.aborted)
+        if (!lifecycle.signal.aborted) {
           setResult({
             reference,
             order: recovered?.order_id ?? "",
             authenticated,
           });
+          // A box that still says the check failed would be wrong now.
+          setError(null);
+          if (recovered) setLost("");
+        }
       } catch (cause) {
         if (!lifecycle.signal.aborted) setError(cause);
       }
@@ -117,7 +132,13 @@ export default function RequestJourney({ children }: { children: ReactNode }) {
                   defaultValue: "Resume your request",
                 })}
           </h2>
-          <ErrorNotice error={error} />
+          <ErrorNotice
+            error={error}
+            message={t("requestRecovery.checkFailed", {
+              defaultValue:
+                "We couldn’t check whether your request was saved. Check again before you order.",
+            })}
+          />
           {!current && !error && (
             <p role="status">
               {t("requestRecovery.checkingWhetherYourRequestWasSaved", {
@@ -125,7 +146,8 @@ export default function RequestJourney({ children }: { children: ReactNode }) {
               })}
             </p>
           )}
-          {current && (
+          {/* After a failed check, an earlier answer would contradict the notice. */}
+          {current && !error && (
             <p>
               {current.order
                 ? t("requestRecovery.yourSavedOrderIsReadyInMyAccount", {
@@ -207,7 +229,13 @@ export default function RequestJourney({ children }: { children: ReactNode }) {
         </section>
       )}
       <div ref={formArea} hidden={checkingRecovery} key={newRequest}>
-        <RequestReference value={reference}>{children}</RequestReference>
+        <RequestReference value={reference}>
+          <RequestLost
+            value={{ lost: !!reference && lost === reference, setLost }}
+          >
+            {children}
+          </RequestLost>
+        </RequestReference>
       </div>
     </RequestSubmission>
   );

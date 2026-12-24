@@ -210,6 +210,8 @@
     "iAcceptTheOrderTermsAndAskFor": "أوافق على شروط الطلب وأطلب سعرًا.",
     "orderTerms": "شروط الطلب",
     "weCouldnTConfirmYourOrderYetCheckAgain": "لم نتمكن من تأكيد طلبك بعد. تحقق مجددًا للاطلاع على السعر والتوفر الحاليين.",
+    "orderUnknown": "لا نعرف بعد ما إذا كان طلبك قد تم. لن تؤدي إعادة المحاولة إلى إنشاء طلب ثانٍ.",
+    "requestUnknown": "لا نعرف بعد ما إذا كان طلب عرض السعر قد وصل. لن تؤدي إعادة المحاولة إلى إنشاء طلب ثانٍ.",
     "savedChoices": "تبقى خياراتك في هذا التبويب لمدة 15 دقيقة. لا تُحفظ التفاصيل الخاصة."
   },
   "purchaseReviewDialog": {
@@ -717,6 +719,7 @@
     "namedSupport": "{{name}} (الدعم)"
   },
   "requestRecovery": {
+    "checkFailed": "تعذّر علينا التحقق مما إذا كان طلبك قد حُفظ. تحقّق مرة أخرى قبل أن تطلب.",
     "interruptedRequest": "طلب انقطع إرساله",
     "checkingWhetherYourRequestWasSaved": "جارٍ التحقق مما إذا كان طلبك قد حُفظ…",
     "viewYourSavedOrder": "عرض طلبك المحفوظ",

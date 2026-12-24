@@ -656,7 +656,9 @@ it("steps back from the review to the buy card, which has no fixed phone bar", (
 
 it("never says a reservation failed when its answer was lost, also the second time (#916)", async () => {
   vi.mocked(post).mockRejectedValue(
-    Object.assign(new APIError("down"), { status: 503 }),
+    Object.assign(new APIError("That didn't go through. Try again."), {
+      status: 503,
+    }),
   );
   mount("?step=review");
   fireEvent.click(await screen.findByRole("checkbox"));
@@ -671,7 +673,7 @@ it("never says a reservation failed when its answer was lost, also the second ti
       expect(retry).not.toHaveAttribute("aria-busy");
     });
     expect(screen.getByText(unknown)).toBeVisible();
-    expect(screen.queryByText(/didn’t go through/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/didn.t go through/)).not.toBeInTheDocument();
     expect(screen.getByRole("checkbox")).toBeDisabled();
     expect(
       screen.getByRole("link", { name: "Check my orders" }),

@@ -210,6 +210,8 @@
     "iAcceptTheOrderTermsAndAskFor": "Saya menerima ketentuan pesanan dan meminta harga.",
     "orderTerms": "Ketentuan pesanan",
     "weCouldnTConfirmYourOrderYetCheckAgain": "Pesanan Anda belum dapat dikonfirmasi. Periksa lagi untuk melihat harga dan ketersediaan saat ini.",
+    "orderUnknown": "Kami belum tahu apakah pesanan Anda berhasil. Mencoba lagi tidak akan membuat pesanan kedua.",
+    "requestUnknown": "Kami belum tahu apakah permintaan Anda berhasil. Mencoba lagi tidak akan membuat permintaan kedua.",
     "savedChoices": "Pilihan Anda tetap di tab ini selama 15 menit. Detail pribadi tidak disimpan."
   },
   "purchaseReviewDialog": {
@@ -712,6 +714,7 @@
     "namedSupport": "{{name}} (dukungan)"
   },
   "requestRecovery": {
+    "checkFailed": "Kami tidak dapat memeriksa apakah permintaan Anda tersimpan. Periksa lagi sebelum Anda memesan.",
     "interruptedRequest": "Permintaan terputus",
     "checkingWhetherYourRequestWasSaved": "Memeriksa apakah permintaan Anda tersimpan…",
     "viewYourSavedOrder": "Lihat pesanan tersimpan Anda",

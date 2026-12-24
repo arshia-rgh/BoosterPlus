@@ -712,6 +712,10 @@ const switchedPerson =
 export function notSentAsAnother(error: unknown) {
   return error instanceof APIError && error.message === switchedPerson;
 }
+const unsent = new WeakSet<object>();
+/** The action failed before the browser sent it (#916). */
+export const notSent = (error: unknown) =>
+  error instanceof Object && unsent.has(error);
 /** Tells the page why nothing was sent, and that someone else is signed in. */
 function refuse(portal: Portal, shown: ShownUser[]): never {
   for (const user of shown) user.refused(false);
@@ -783,11 +787,17 @@ export async function post<T>(
     portal,
     // Signing out is always honoured, whoever is signed in by now.
     path === "/auth/logout" ? [] : shown,
-  );
-  if (activePortal() !== portal || actionRoute() !== route)
-    throw new APIError(
+  ).catch((error: unknown) => {
+    if (error instanceof Object) unsent.add(error);
+    throw error;
+  });
+  if (activePortal() !== portal || actionRoute() !== route) {
+    const moved = new APIError(
       "Your portal changed. Return to the action and review it again.",
     );
+    unsent.add(moved);
+    throw moved;
+  }
   let result: T;
   try {
     result = schema.parse(

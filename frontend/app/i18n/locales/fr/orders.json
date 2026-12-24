@@ -210,6 +210,8 @@
     "iAcceptTheOrderTermsAndAskFor": "J’accepte les conditions de la commande et demande un prix.",
     "orderTerms": "Conditions de la commande",
     "weCouldnTConfirmYourOrderYetCheckAgain": "Nous n’avons pas encore pu confirmer votre commande. Vérifiez à nouveau le prix et la disponibilité actuels.",
+    "orderUnknown": "Nous ne savons pas encore si votre commande a abouti. Réessayer ne créera pas de deuxième commande.",
+    "requestUnknown": "Nous ne savons pas encore si votre demande a abouti. Réessayer ne créera pas de deuxième demande.",
     "savedChoices": "Vos choix restent dans cet onglet pendant 15 minutes. Les données privées ne sont pas enregistrées."
   },
   "purchaseReviewDialog": {
@@ -714,6 +716,7 @@
     "namedSupport": "{{name}} (assistance)"
   },
   "requestRecovery": {
+    "checkFailed": "Nous n’avons pas pu vérifier si votre demande a été enregistrée. Vérifiez à nouveau avant de commander.",
     "interruptedRequest": "Demande interrompue",
     "checkingWhetherYourRequestWasSaved": "Vérification de l’enregistrement de votre demande…",
     "viewYourSavedOrder": "Voir votre commande enregistrée",

@@ -261,7 +261,7 @@ export function useSavedRequest({
       {state === "failed" && (
         <p role="alert" className="error-notice">
           <Icon name="warning-circle" />
-          {t("savedRequest.checkFailed", {
+          {t("orders:requestRecovery.checkFailed", {
             defaultValue:
               "We couldn’t check whether your request was saved. Check again before you order.",
           })}
