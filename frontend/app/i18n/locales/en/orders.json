@@ -195,6 +195,7 @@
     "waitingFor": "Waiting {{duration}}"
   },
   "requestRecovery": {
+    "checkFailed": "We couldn’t check whether your request was saved. Check again before you order.",
     "interruptedRequest": "Interrupted request",
     "checkingWhetherYourRequestWasSaved": "Checking whether your request was saved…",
     "viewYourSavedOrder": "View your saved order",
@@ -237,6 +238,8 @@
     "iAcceptTheOrderTermsAndAskFor": "I accept the order terms and ask for a price.",
     "orderTerms": "Order terms",
     "weCouldnTConfirmYourOrderYetCheckAgain": "We couldn’t confirm your order yet. Check again to see the current price and availability.",
+    "orderUnknown": "We don’t know yet whether your order went through. Trying again won’t create a second order.",
+    "requestUnknown": "We don’t know yet whether your request went through. Trying again won’t create a second request.",
     "subtotal": "Subtotal",
     "savedChoices": "Your choices stay in this tab for 15 minutes. Private details are not saved.",
     "estimate": "Estimate"

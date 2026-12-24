@@ -210,6 +210,8 @@
     "iAcceptTheOrderTermsAndAskFor": "我接受订单条款并申请报价。",
     "orderTerms": "订单条款",
     "weCouldnTConfirmYourOrderYetCheckAgain": "暂时无法确认您的订单。请重新检查当前价格和可用性。",
+    "orderUnknown": "我们尚不确定您的订单是否已提交成功。重试不会创建第二个订单。",
+    "requestUnknown": "我们尚不确定您的申请是否已提交成功。重试不会创建第二份申请。",
     "savedChoices": "您的选择会在此标签页保留15分钟。私密信息不会保存。"
   },
   "purchaseReviewDialog": {
@@ -712,6 +714,7 @@
     "namedSupport": "{{name}}（客服）"
   },
   "requestRecovery": {
+    "checkFailed": "我们无法确认您的申请是否已保存。请在下单前再次检查。",
     "interruptedRequest": "中断的申请",
     "checkingWhetherYourRequestWasSaved": "正在检查您的申请是否已保存…",
     "viewYourSavedOrder": "查看已保存的订单",

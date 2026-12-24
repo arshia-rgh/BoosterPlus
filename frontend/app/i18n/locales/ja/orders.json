@@ -210,6 +210,8 @@
     "iAcceptTheOrderTermsAndAskFor": "注文条件に同意し、価格の提示を依頼します。",
     "orderTerms": "注文条件",
     "weCouldnTConfirmYourOrderYetCheckAgain": "注文をまだ確定できませんでした。再確認して現在の価格と利用状況をご確認ください。",
+    "orderUnknown": "注文が完了したかどうかは、まだわかりません。再試行しても、注文が二重に作成されることはありません。",
+    "requestUnknown": "依頼が完了したかどうかは、まだわかりません。再試行しても、依頼が二重に作成されることはありません。",
     "savedChoices": "選択内容はこのタブに15分間保持されます。非公開情報は保存されません。"
   },
   "purchaseReviewDialog": {
@@ -712,6 +714,7 @@
     "namedSupport": "{{name}}（サポート）"
   },
   "requestRecovery": {
+    "checkFailed": "依頼が保存されたかどうかを確認できませんでした。注文する前にもう一度確認してください。",
     "interruptedRequest": "中断された依頼",
     "checkingWhetherYourRequestWasSaved": "依頼が保存されたか確認中…",
     "viewYourSavedOrder": "保存された注文を表示",

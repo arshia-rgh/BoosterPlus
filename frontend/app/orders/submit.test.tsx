@@ -7,11 +7,15 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { useState } from "react";
 import { MemoryRouter, RouterProvider, createMemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
+import RequestJourney from "./request-recovery";
 import SubmitOrder from "./submit";
 import { get, post, APIError, type Session } from "../identity/api";
 import { emptyVariant } from "../catalog/model";
+import { notifyPersonChanged } from "../identity/portal";
+import { z } from "../validation";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -852,4 +856,361 @@ it("still opens the review when the terms read fails (Y1)", async () => {
   expect(
     screen.getByRole("link", { name: /full terms|terms/i }),
   ).toBeInTheDocument();
+});
+
+// Card #916: a lost answer is not a refusal; the order may exist.
+it.each([
+  ["Continue to payment", "order", true],
+  ["Request a quote", "request", false],
+] as const)(
+  "says the result is unknown when %s loses a second answer",
+  async (name, thing, packaged) => {
+    const unknown = `We don’t know yet whether your ${thing} went through. Trying again won’t create a second ${thing}.`;
+    const lost = () =>
+      Object.assign(new APIError("That didn't go through. Try again."), {
+        status: 503,
+      });
+    let checks: "none" | "fail" = "none";
+    vi.mocked(get).mockImplementation((path) => {
+      if (!path.includes("/me/order-requests/"))
+        return Promise.resolve(session);
+      return checks === "none"
+        ? Promise.resolve({ order_id: "" })
+        : Promise.reject(lost());
+    });
+    vi.mocked(post).mockRejectedValue(lost());
+    render(
+      <MemoryRouter>
+        <RequestJourney>
+          <SubmitOrder
+            slug="game"
+            service="boost"
+            releaseID="release"
+            pack="pack"
+            variant={
+              packaged
+                ? {
+                    ...emptyVariant("basic"),
+                    amount_minor: "1234",
+                    currency: "USD",
+                  }
+                : undefined
+            }
+            answers={{}}
+            coupon=""
+            estimate={null}
+            setBusy={vi.fn()}
+          />
+        </RequestJourney>
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole("checkbox"));
+    const press = async (sends: number) => {
+      fireEvent.click(await screen.findByRole("button", { name }));
+      await waitFor(() => {
+        expect(post).toHaveBeenCalledTimes(sends);
+        expect(screen.getByRole("button", { name })).not.toHaveAttribute(
+          "aria-busy",
+        );
+      });
+    };
+    // The server answers that nothing was saved: then it did fail.
+    await press(1);
+    await waitFor(() => {
+      expect(screen.getByText(/didn.t go through/)).toBeVisible();
+    });
+    // Second answer lost, and the check for a saved order fails too.
+    vi.mocked(post).mockImplementationOnce(() => {
+      checks = "fail";
+      return Promise.reject(lost());
+    });
+    await press(2);
+    await waitFor(() => {
+      expect(screen.getByText(unknown)).toBeVisible();
+    });
+    const review = screen.getByRole("dialog");
+    expect(within(review).queryByText(/didn.t go through/)).toBeNull();
+    expect(screen.getByRole("checkbox")).toBeChecked();
+    // Asking first fails as well: nothing new was sent, still unknown.
+    fireEvent.click(screen.getByRole("button", { name }));
+    await waitFor(() => {
+      expect(within(review).getByText(unknown)).toBeVisible();
+    });
+    expect(post).toHaveBeenCalledTimes(2);
+    // A refusal says its own reason.
+    checks = "none";
+    vi.mocked(post).mockRejectedValueOnce(
+      Object.assign(new APIError("This game is paused."), { status: 422 }),
+    );
+    await press(3);
+    expect(await screen.findByText("This game is paused.")).toBeVisible();
+    expect(screen.queryByText(unknown)).toBeNull();
+  },
+);
+
+it("keeps an unknown result when the review closes or the sign-in check fails", async () => {
+  const down = () =>
+    Object.assign(new APIError("That didn't go through. Try again."), {
+      status: 503,
+    });
+  let failing: "none" | "checks" | "all" = "none";
+  vi.mocked(get).mockImplementation((path) =>
+    path.includes("/me/order-requests/")
+      ? failing === "none"
+        ? Promise.resolve({ order_id: "" })
+        : Promise.reject(down())
+      : failing === "all"
+        ? Promise.reject(down())
+        : Promise.resolve(session),
+  );
+  vi.mocked(post).mockRejectedValue(down());
+  function Form() {
+    const [open, setOpen] = useState(true);
+    return open ? (
+      <SubmitOrder
+        {...packageProps}
+        variant={variant}
+        onClose={() => {
+          setOpen(false);
+        }}
+      />
+    ) : (
+      <button
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        Review again
+      </button>
+    );
+  }
+  render(
+    <MemoryRouter>
+      <RequestJourney>
+        <Form />
+      </RequestJourney>
+    </MemoryRouter>,
+  );
+  const send = async (sends: number) => {
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Continue to payment" }),
+    );
+    await waitFor(() => {
+      expect(post).toHaveBeenCalledTimes(sends);
+      expect(
+        screen.getByRole("button", { name: "Continue to payment" }),
+      ).not.toHaveAttribute("aria-busy");
+    });
+  };
+  const unknown = /We don’t know yet whether your order went through/;
+  fireEvent.click(await screen.findByRole("checkbox"));
+  await send(1);
+  vi.mocked(post).mockImplementationOnce(() => {
+    failing = "checks";
+    return Promise.reject(down());
+  });
+  await send(2);
+  await waitFor(() => {
+    expect(screen.getByText(unknown)).toBeVisible();
+  });
+  // The box behind the review doesn't call the order failed either.
+  expect(
+    screen.getByRole("heading", { name: "Resume your request", hidden: true })
+      .parentElement,
+  ).toHaveTextContent(
+    "We couldn’t check whether your request was saved. Check again before you order.",
+  );
+  expect(document.body).not.toHaveTextContent(/didn.t go through/);
+  // Closed and opened again: the same order may still exist.
+  fireEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", { name: "Back" }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Review again" }));
+  fireEvent.click(await screen.findByRole("checkbox"));
+  await send(2);
+  expect(await screen.findByText(unknown)).toBeVisible();
+  // Coming back from the terms tab while the server still fails.
+  failing = "all";
+  fireEvent(window, new Event("focus"));
+  await screen.findByRole("button", { name: "Check sign-in again" });
+  const review = within(screen.getByRole("dialog"));
+  expect(review.getByText(unknown)).toBeVisible();
+  expect(review.queryByText(/didn.t go through/)).toBeNull();
+});
+
+it("doesn’t call an order unknown that never left the browser", async () => {
+  let failing = false;
+  vi.mocked(get).mockImplementation((path) =>
+    path.includes("/me/order-requests/")
+      ? failing
+        ? Promise.reject(new TypeError("offline"))
+        : Promise.resolve({ order_id: "" })
+      : Promise.resolve(session),
+  );
+  vi.mocked(post).mockRejectedValueOnce(new TypeError("lost"));
+  render(
+    <MemoryRouter>
+      <RequestJourney>
+        <SubmitOrder {...packageProps} variant={variant} />
+      </RequestJourney>
+    </MemoryRouter>,
+  );
+  fireEvent.click(await screen.findByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
+  await waitFor(() => {
+    expect(screen.getByText(/couldn’t reach PLAYORA/)).toBeVisible();
+  });
+  // The real post() reads its session first, and that read fails.
+  const real =
+    await vi.importActual<typeof import("../identity/api")>("../identity/api");
+  const offline = vi
+    .spyOn(globalThis, "fetch")
+    .mockRejectedValue(new TypeError("offline"));
+  vi.mocked(post).mockImplementationOnce((...args) => {
+    failing = true;
+    return real.post(...args);
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
+  await waitFor(() => {
+    expect(offline).toHaveBeenCalled();
+    expect(
+      within(screen.getByRole("dialog")).getByText(/couldn’t reach PLAYORA/),
+    ).toBeVisible();
+  });
+  expect(offline).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText(/We don’t know yet/)).toBeNull();
+  offline.mockRestore();
+});
+
+it("forgets a lost answer once the server answers or someone else signs in", async () => {
+  const down = () =>
+    Object.assign(new APIError("That didn't go through. Try again."), {
+      status: 503,
+    });
+  let checks: ("none" | "fail")[] = [];
+  vi.mocked(get).mockImplementation((path) =>
+    path.includes("/me/order-requests/")
+      ? checks.shift() === "fail"
+        ? Promise.reject(down())
+        : Promise.resolve({ order_id: "" })
+      : Promise.resolve(session),
+  );
+  vi.mocked(post).mockRejectedValue(down());
+  render(
+    <MemoryRouter>
+      <RequestJourney>
+        <SubmitOrder {...packageProps} variant={variant} />
+      </RequestJourney>
+    </MemoryRouter>,
+  );
+  // The page hides the review while it checks for a saved order.
+  const press = async () => {
+    const button = await screen.findByRole("button", {
+      name: "Continue to payment",
+    });
+    await waitFor(() => {
+      expect(button).not.toHaveAttribute("aria-busy");
+    });
+    fireEvent.click(button);
+  };
+  const failed = /We couldn’t check whether your request was saved/;
+  const unknown = /We don’t know yet whether your order went through/;
+  fireEvent.click(await screen.findByRole("checkbox"));
+  // First the server says that nothing was saved.
+  checks = ["none", "none"];
+  await press();
+  await screen.findByText(/haven’t found a saved order/);
+  // Sent again, the answer is lost, and the check after it fails.
+  checks = ["none", "fail"];
+  await press();
+  await waitFor(() => {
+    expect(document.body).toHaveTextContent(failed);
+    expect(document.body).toHaveTextContent(unknown);
+  });
+  // The earlier answer would now say "submit" right under "check again".
+  expect(document.body).not.toHaveTextContent(/haven’t found a saved order/);
+  // The next press can't ask first, but the check after it is answered.
+  checks = ["fail", "none"];
+  await press();
+  // The box is away while the request runs, so wait for it to be back.
+  await waitFor(() => {
+    expect(document.body).toHaveTextContent(/haven’t found a saved order/);
+    expect(document.body).not.toHaveTextContent(failed);
+  });
+  expect(document.body).not.toHaveTextContent(unknown);
+  expect(post).toHaveBeenCalledTimes(2);
+  // Lost again; then someone else signs in.
+  checks = ["none", "fail"];
+  await press();
+  await waitFor(() => {
+    expect(document.body).toHaveTextContent(unknown);
+  });
+  checks = ["fail"];
+  act(() => {
+    notifyPersonChanged("customer");
+  });
+  await waitFor(() => {
+    expect(document.body).toHaveTextContent(failed);
+  });
+  expect(document.body).not.toHaveTextContent(unknown);
+});
+
+it("knows that nothing was sent when the page changes before the send", async () => {
+  const real =
+    await vi.importActual<typeof import("../identity/api")>("../identity/api");
+  const reply = vi.spyOn(globalThis, "fetch").mockImplementation(() => {
+    window.history.pushState(null, "", "/elsewhere");
+    return Promise.resolve(Response.json(session));
+  });
+  const error: unknown = await real
+    .post("/orders", {}, z.unknown())
+    .catch((cause: unknown) => cause);
+  expect((error as Error).message).toMatch(/portal changed/);
+  expect(reply).toHaveBeenCalledTimes(1);
+  expect(real.notSent(error)).toBe(true);
+  // An answer to the order itself is never "not sent".
+  reply.mockImplementation((input) =>
+    Promise.resolve(
+      String(input instanceof Request ? input.url : input).includes("/orders")
+        ? new Response("", { status: 503 })
+        : Response.json(session),
+    ),
+  );
+  const lost: unknown = await real
+    .post("/orders", {}, z.unknown())
+    .catch((cause: unknown) => cause);
+  expect(lost).toBeInstanceOf(Error);
+  expect(real.notSent(lost)).toBe(false);
+  reply.mockRestore();
+  window.history.pushState(null, "", "/");
+});
+
+it("says it didn’t go through when nothing was sent yet", async () => {
+  vi.mocked(get).mockImplementation((path) =>
+    path.includes("/me/order-requests/")
+      ? Promise.reject(
+          Object.assign(new APIError("That didn't go through. Try again."), {
+            status: 503,
+          }),
+        )
+      : Promise.resolve(session),
+  );
+  render(
+    <MemoryRouter>
+      <SubmitOrder
+        slug="game"
+        service="boost"
+        releaseID="release"
+        pack="pack"
+        answers={{}}
+        coupon=""
+        estimate={null}
+        setBusy={vi.fn()}
+      />
+    </MemoryRouter>,
+  );
+  fireEvent.click(await screen.findByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Request a quote" }));
+  expect(await screen.findByText(/didn.t go through/)).toBeVisible();
+  expect(post).not.toHaveBeenCalled();
 });

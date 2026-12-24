@@ -1084,7 +1084,6 @@
   "savedRequest": {
     "saved": "Pesanan Anda tetap memakai pilihan aslinya. Buka untuk melihat statusnya.",
     "notFound": "Kami belum menemukan pesanan tersimpan. Jika tab lain masih mengirimnya, periksa lagi terlebih dahulu. Jika tidak, pilih lagi opsi Anda di bawah.",
-    "signedOut": "Masuk untuk memulihkan pesanan tersimpan. Detail pengiriman dan persetujuan Anda tidak disimpan.",
-    "checkFailed": "Kami tidak dapat memeriksa apakah permintaan Anda tersimpan. Periksa lagi sebelum Anda memesan."
+    "signedOut": "Masuk untuk memulihkan pesanan tersimpan. Detail pengiriman dan persetujuan Anda tidak disimpan."
   }
 }

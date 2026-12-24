@@ -34,14 +34,17 @@ import {
   post,
   sessionSchema,
   holdPeople,
+  notSent,
   type Session,
 } from "../identity/api";
 import { useShownUser } from "../identity/shown-user";
+import { uncertain } from "../support/chat-state";
 import { ErrorNotice, Action } from "../catalog/controls";
 import type { Answers, Estimate, Variant } from "../catalog/model";
 import { detailSchema } from "./model";
 import {
   recoverySchema,
+  RequestLost,
   requestReference,
   RequestSubmission,
 } from "./request-recovery";
@@ -100,6 +103,7 @@ export default function SubmitOrder({
   const [params] = useSearchParams();
   const lock = useRef(false);
   const submitting = useContext(RequestSubmission);
+  const { lost, setLost } = useContext(RequestLost);
   const [sessionAttempt, setSessionAttempt] = useState(0);
   const [session, setSession] = useState<Session | null>(null),
     [sessionError, setSessionError] = useState<unknown>(null),
@@ -219,6 +223,7 @@ export default function SubmitOrder({
     const reference = requestReference(params) || intakeKey || requestKey;
     const next = new URLSearchParams(params);
     next.set("request", reference);
+    let sent = false;
     setPending(true);
     setBusy(true);
     setError(null);
@@ -240,6 +245,8 @@ export default function SubmitOrder({
         await navigate(page.to, { state: page.state });
         return;
       }
+      setLost("");
+      sent = true;
       const result = await post(
         "/orders",
         {
@@ -267,6 +274,7 @@ export default function SubmitOrder({
       await navigate(page.to, { state: page.state });
     } catch (cause) {
       setError(cause);
+      if (sent && uncertain(cause) && !notSent(cause)) setLost(reference);
       if (
         variant &&
         onRefreshPackage &&
@@ -290,6 +298,17 @@ export default function SubmitOrder({
       setBusy(false);
     }
   }
+  const unknown = !lost
+    ? undefined
+    : variant
+      ? t("submit.orderUnknown", {
+          defaultValue:
+            "We don’t know yet whether your order went through. Trying again won’t create a second order.",
+        })
+      : t("submit.requestUnknown", {
+          defaultValue:
+            "We don’t know yet whether your request went through. Trying again won’t create a second request.",
+        });
   const signInLink = (
     <p>
       <Link
@@ -506,7 +525,10 @@ export default function SubmitOrder({
       {!session ? (
         sessionError ? (
           <>
-            <ErrorNotice error={sessionError} />
+            <ErrorNotice
+              error={sessionError}
+              message={uncertain(sessionError) ? unknown : undefined}
+            />
             <Action
               onClick={() => {
                 setSessionError(null);
@@ -538,7 +560,9 @@ export default function SubmitOrder({
                     defaultValue:
                       "We couldn’t confirm your order yet. Check again to see the current price and availability.",
                   })
-                : undefined
+                : uncertain(error)
+                  ? unknown
+                  : undefined
             }
           />
           {conflict && (
