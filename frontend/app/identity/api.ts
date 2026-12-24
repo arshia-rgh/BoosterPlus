@@ -13,6 +13,7 @@ import {
   activePortal,
   portalAPIPath,
   portalHeaders,
+  notifyEndingLost,
   notifyPersonChanged,
   notifySession,
   notifySignedOut,
@@ -562,6 +563,11 @@ export function onEndedInOtherTab(portal: Portal, ask: () => void) {
     if (otherTabs === channel) otherTabs = undefined;
   };
 }
+/** The page asks once more; the button stays busy until that has ended (#920). */
+async function endingLost(portal: Portal, path: string) {
+  notifyEndingLost(portal, path);
+  await pendingSessions.get(portal)?.catch(() => undefined);
+}
 /** Sends an action. If its answer is lost, the session may be over. */
 async function send(path: string, portal: Portal, body: unknown, csrf: string) {
   if (!sessionEnding.has(path)) return read(path, portal, body, csrf);
@@ -569,7 +575,8 @@ async function send(path: string, portal: Portal, body: unknown, csrf: string) {
     ended = endings;
   confirmedAt.set(portal, 0);
   let refused = false,
-    done = false;
+    done = false,
+    lost = false;
   try {
     const result = await read(path, portal, body, csrf);
     done = true;
@@ -581,6 +588,7 @@ async function send(path: string, portal: Portal, body: unknown, csrf: string) {
       error.status >= 400 &&
       error.status < 500 &&
       error.status !== 401;
+    lost = unreachable(error);
     throw error;
   } finally {
     if (!refused) {
@@ -592,6 +600,7 @@ async function send(path: string, portal: Portal, body: unknown, csrf: string) {
       confirmedAt.set(portal, Math.max(before, sessionConfirmedAt(portal)));
     // Confirmed anew, or the next lost connection would close a valid page.
     if (done) window.dispatchEvent(new Event(askSessionEvent));
+    if (lost) await endingLost(portal, path);
   }
 }
 if (typeof window !== "undefined")
@@ -787,8 +796,14 @@ export async function post<T>(
     portal,
     // Signing out is always honoured, whoever is signed in by now.
     path === "/auth/logout" ? [] : shown,
-  ).catch((error: unknown) => {
+  ).catch(async (error: unknown) => {
     if (error instanceof Object) unsent.add(error);
+    // Not even sent, but the person wants this page gone (#920).
+    if (path === "/auth/logout" && unreachable(error)) {
+      withdraw(portal);
+      pendingSessions.delete(portal);
+      await endingLost(portal, path);
+    }
     throw error;
   });
   if (activePortal() !== portal || actionRoute() !== route) {

@@ -254,13 +254,19 @@ it.each([
   ["admin", "Sign out", unavailable],
   ["booster", "Sign out this device", unavailable],
   ["booster", "Sign out everywhere", unavailable],
+  // The answer to Sign out is lost (#920).
+  ["booster", "Sign out", unavailable, 503],
+  ["admin", "Sign out", () => new Response(null, { status: 429 }), 503],
+  ["booster", "Sign out", () => new Response(null, { status: 403 }), 503],
+  ["booster", "Sign out", () => new Response("<p>Wi-Fi</p>"), 503],
+  ["booster", "Sign out", signedOut, 503],
 ] as const)(
   "drops unsaved %s recovery codes on %s, whatever the next session read says",
-  async (portal, name, reply) => {
+  async (portal, name, reply, signOutStatus?: number) => {
     const page = await replaceCodes(portal);
     fireEvent.submit(page.form);
     await screen.findByText("SYNTHETIC-RECOVERY-ONE");
-    page.session(reply, true);
+    page.session(reply, true, signOutStatus);
     const control = { name, hidden: true };
     if (name === "Sign out")
       fireEvent.click(
@@ -312,6 +318,63 @@ it("drops unsaved recovery codes before a slow session read answers", async () =
   answer(signedOut());
   await settle();
 });
+
+/** Unsaved codes, then "Sign out this device" without an answer. */
+async function loseRemoval() {
+  const page = await replaceCodes("booster");
+  fireEvent.submit(page.form);
+  await screen.findByText("SYNTHETIC-RECOVERY-ONE");
+  const [tab] = screen.getAllByRole("link", { name: "Sessions" });
+  if (!tab) throw new Error("Missing Sessions tab");
+  fireEvent.click(tab);
+  const button = await screen.findByRole("button", {
+    name: "Sign out this device",
+  });
+  expect(code()).toBeVisible();
+  page.session(unavailable, true, 503);
+  fireEvent.click(button);
+  await settle();
+  expect(
+    screen.queryByRole("navigation", { name: "Account settings" }),
+  ).not.toBeInTheDocument();
+  expect(code()).not.toBeInTheDocument();
+  return page;
+}
+
+it("hides unsaved recovery codes on the page a lost session removal closed, and gives them back to the same person", async () => {
+  const page = await loseRemoval();
+  // Known again, but without the authenticator step: still none, and none when
+  // the connection goes once more.
+  for (const reply of [
+    () => Response.json({ ...session("booster"), mfa_required: true }),
+    unavailable,
+  ]) {
+    page.session(reply);
+    await settle();
+    expect(code()).not.toBeInTheDocument();
+  }
+  // Not signed out after all: the old set is replaced, so these still count.
+  page.session(() => Response.json(session("booster")));
+  expect(await screen.findByText("SYNTHETIC-RECOVERY-ONE")).toBeVisible();
+});
+
+it.each([
+  ["someone else", another("booster")],
+  ["nobody", signedOut],
+])(
+  "never shows codes hidden after a lost session removal to %s, nor to the first person after that",
+  async (_, reply) => {
+    const page = await loseRemoval();
+    for (const next of [reply, () => Response.json(session("booster"))]) {
+      page.session(next);
+      await settle();
+      expect(code()).not.toBeInTheDocument();
+    }
+    expect(
+      screen.getByRole("navigation", { name: "Account settings" }),
+    ).toBeVisible();
+  },
+);
 
 it("keeps unsaved recovery codes when sign-out itself fails", async () => {
   // Still signed in, and the server has already replaced the old set.

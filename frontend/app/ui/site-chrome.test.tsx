@@ -1,8 +1,9 @@
 import { act, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import type { NavGame } from "../experience/navigation";
 import { contactLinks } from "../site/contact-config";
+import { pageClearedEvent } from "../identity/portal";
 import { SiteFooter, SiteHeader } from "./site-chrome";
 
 const mlbb: NavGame = {
@@ -225,6 +226,43 @@ it("makes the menu sheet modal while open and gives focus back to Open menu on c
     expect(page.inert).toBe(false);
     expect(bar.inert).toBe(false);
     expect(document.activeElement).toBe(trigger);
+  } finally {
+    page.remove();
+  }
+});
+
+it("closes the menu sheet with the page under it and leaves the focus to the page (card #920)", () => {
+  const ui = show("/account/wallet");
+  const page = document.body.appendChild(document.createElement("main"));
+  const sheet = ui.container.querySelector("#site-menu") as HTMLElement;
+  const hide = vi.fn();
+  sheet.hidePopover = hide;
+  const cleared = () => {
+    act(() => {
+      window.dispatchEvent(new Event(pageClearedEvent));
+    });
+  };
+  try {
+    let open = false;
+    sheet.matches = (selector) => selector === ":popover-open" && open;
+    cleared();
+    expect(hide).not.toHaveBeenCalled();
+    // Opened before hydration: nobody heard its toggle.
+    open = true;
+    cleared();
+    expect(hide).toHaveBeenCalledOnce();
+    open = false;
+    hide.mockClear();
+    act(() => {
+      sheet.dispatchEvent(
+        Object.assign(new Event("toggle"), { newState: "open" }),
+      );
+    });
+    cleared();
+    expect(hide).toHaveBeenCalledOnce();
+    expect(document.documentElement).not.toHaveClass("sheet-open");
+    expect(page.inert).toBe(false);
+    expect(document.body).toHaveFocus();
   } finally {
     page.remove();
   }

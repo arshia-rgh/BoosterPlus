@@ -282,6 +282,8 @@
     "askOwnerToAddAccount": "オーナーに、「{{group}} → {{section}}」で招待済みの{{portal}}アカウントを追加するよう依頼してください。",
     "pageClosed": "このページは閉じられました",
     "pageClosedDetail": "PLAYORAに接続できなかったため、アカウントを保護するためにこのページを閉じました。何かを送信中だった場合は、もう一度送信する前に、送信が完了しているか確認してください。",
+    "signOutUnconfirmed": "ログアウトできたか確認できませんでした",
+    "signOutUnconfirmedDetail": "PLAYORAに接続できなかったため、このページを閉じました。まだログインしたままの可能性があります。接続を確認して、もう一度お試しください。このページが再び開いた場合は、もう一度ログアウトしてください。",
     "signInUnchecked": "サインイン状態を確認できませんでした",
     "signInUncheckedDetail": "PLAYORAで問題が発生しました。もう一度お試しください。",
     "checkSignInAgain": "サインイン状態を再確認"

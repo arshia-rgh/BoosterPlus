@@ -355,6 +355,13 @@ export const sessionAnsweredEvent = "playora:session-answered";
  * replaced the session (#907).
  */
 export const askSessionEvent = "playora:ask-session";
+/** The answer to an action that may have ended the session is lost (#920). */
+export const endingLostEvent = "playora:ending-lost";
+export function notifyEndingLost(portal: Portal, path: string) {
+  window.dispatchEvent(
+    new CustomEvent(endingLostEvent, { detail: { portal, path } }),
+  );
+}
 /** This browser's own session has ended (not merely changed): drop secrets
  * on screen or in memory now, before the next session read answers. Every
  * listener for a changed session hears it too. */

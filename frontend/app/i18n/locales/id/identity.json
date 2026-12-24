@@ -282,6 +282,8 @@
     "askOwnerToAddAccount": "Minta pemilik menambahkan akun {{portal}} undangan Anda di {{group}} → {{section}}.",
     "pageClosed": "Halaman ini telah ditutup",
     "pageClosedDetail": "Kami tidak dapat terhubung ke PLAYORA, jadi kami menutup halaman ini untuk melindungi akun Anda. Jika Anda sedang mengirim sesuatu, periksa apakah sudah terkirim sebelum mengirimnya lagi.",
+    "signOutUnconfirmed": "Kami tidak dapat memastikan bahwa Anda sudah keluar",
+    "signOutUnconfirmedDetail": "Kami tidak dapat terhubung ke PLAYORA, jadi kami menutup halaman ini. Anda mungkin masih masuk ke akun. Periksa koneksi Anda dan coba lagi. Jika halaman ini terbuka lagi, keluar sekali lagi.",
     "signInUnchecked": "Kami tidak dapat memeriksa status masuk Anda",
     "signInUncheckedDetail": "Terjadi masalah di PLAYORA. Coba lagi.",
     "checkSignInAgain": "Periksa status masuk lagi"

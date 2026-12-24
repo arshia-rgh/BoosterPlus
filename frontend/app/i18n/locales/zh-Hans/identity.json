@@ -282,6 +282,8 @@
     "askOwnerToAddAccount": "请让所有者在“{{group}} → {{section}}”中添加您受邀的{{portal}}账户。",
     "pageClosed": "此页面已关闭",
     "pageClosedDetail": "无法连接到 PLAYORA，因此我们关闭了此页面以保护您的账户。如果您当时正在发送内容，请先确认是否已发送成功，再重新发送。",
+    "signOutUnconfirmed": "我们无法确认您是否已退出登录",
+    "signOutUnconfirmedDetail": "无法连接到 PLAYORA，因此我们关闭了此页面。您可能仍处于登录状态。请检查网络连接后重试。如果此页面再次打开，请重新退出登录。",
     "signInUnchecked": "无法检查您的登录状态",
     "signInUncheckedDetail": "PLAYORA 出现问题。请重试。",
     "checkSignInAgain": "重新检查登录状态"
