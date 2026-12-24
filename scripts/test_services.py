@@ -6,6 +6,9 @@ import subprocess
 
 def environment(root: Path) -> dict:
     result = dict(os.environ, GOSUMDB="sum.golang.org")
+    # The Makefiles' build flag, so runs started here share their Go cache (card #1035).
+    flags = [flag for flag in result.get("GOFLAGS", "").split() if flag != "-trimpath"]
+    result["GOFLAGS"] = " ".join([*flags, "-trimpath"])
     if not result.get("TEST_MEDIA_S3_SECRET_KEY"):
         source = root / "backend/.env"
         if not source.is_file():

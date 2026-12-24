@@ -2,6 +2,9 @@ SHELL := /bin/sh
 .DEFAULT_GOAL := help
 TOOLS := $(abspath ../.tools)
 export GOSUMDB := sum.golang.org
+# Without -trimpath Go keys its build cache on the source directory, so every
+# card worktree would compile and store these packages again (card #1035).
+export GOFLAGS := $(strip $(filter-out -trimpath,$(GOFLAGS)) -trimpath)
 GOVULNCHECK_DATABASE ?= https://vuln.go.dev
 export TEST_DATABASE_DSN ?= root@tcp(127.0.0.1:14000)/mysql
 
