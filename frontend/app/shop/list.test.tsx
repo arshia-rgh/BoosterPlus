@@ -307,6 +307,12 @@ it("offers New product draft inside the empty block when there are no products",
     .getByRole("heading", { name: "No products yet", level: 2 })
     .closest(".staff-empty");
   expect(empty).not.toBeNull();
+  // Below 768 px a draft can't be made, so the line that offers one goes (#930).
+  expect(
+    screen
+      .getByText(/Create your first private draft/)
+      .closest("[data-edit-entry]"),
+  ).not.toBeNull();
   expect(
     within(empty as HTMLElement).getByRole("link", {
       name: "New product draft",

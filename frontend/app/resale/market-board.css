@@ -331,11 +331,6 @@
   .market-browse > .market-title {
     margin-block-end: var(--space-5);
   }
-  :is(.market-filters-card, .market-alert-fields, .market-ask)
-    :is(.ui-field, .catalog-label)
-    > :first-child {
-    font-size: var(--fs-small);
-  }
   .market-title > p {
     color: var(--text-muted);
   }

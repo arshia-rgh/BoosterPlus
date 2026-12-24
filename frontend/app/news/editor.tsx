@@ -10,7 +10,6 @@ import { PageActions, PageLead } from "../admin/staff-page";
 import { rendition, validArtwork } from "../artwork/model";
 import { sharedGameArt } from "../shop/artwork";
 import { Icon } from "../ui/icon";
-import { RefreshIcon } from "../ui/list-rows";
 import { HiddenDetails } from "../ui/hidden-details";
 import { Note } from "../ui/note";
 import { Button } from "../ui/primitives";
@@ -1048,7 +1047,7 @@ function Editor({
                       disabled={busy || loading}
                       onClick={changed}
                     >
-                      <RefreshIcon />
+                      <Icon name="refresh" size="sm" />
                       {t("editor.refreshPublicationState", {
                         defaultValue: "Refresh publication state",
                       })}

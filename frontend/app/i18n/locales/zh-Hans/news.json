@@ -217,6 +217,7 @@
     "allTypes": "全部类型",
     "noArticlesFound": "未找到文章",
     "noArticlesMatchTheseFiltersClearTheFiltersOrCreateAPrivateDraft": "没有符合这些筛选条件的文章。请清除筛选条件或创建私密草稿。",
+    "noArticlesMatchTheseFilters": "没有符合这些筛选条件的文章。",
     "searchArticles": "搜索文章",
     "readingType": "阅读类型",
     "allArticles": "所有文章",

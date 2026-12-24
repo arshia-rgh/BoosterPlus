@@ -364,10 +364,12 @@ function Products({
             })}
             action={<NewProductLink secondary />}
           >
-            {t("list.createYourFirstPrivateDraftWithNew", {
-              defaultValue:
-                "Create your first private draft with New product draft.",
-            })}
+            <span data-edit-entry>
+              {t("list.createYourFirstPrivateDraftWithNew", {
+                defaultValue:
+                  "Create your first private draft with New product draft.",
+              })}
+            </span>
           </StaffEmpty>
         )}
         <div className="shop-list-foot">

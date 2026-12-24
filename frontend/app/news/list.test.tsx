@@ -91,6 +91,15 @@ it("offers to clear the filters only when some apply", async () => {
   expect(
     screen.getByRole("heading", { name: "No articles found" }),
   ).toBeVisible();
+  // A phone can't make a draft, so its sentence doesn't offer one (#930).
+  expect(
+    screen.getByText(/create a private draft/).closest("[data-edit-entry]"),
+  ).not.toBeNull();
+  expect(
+    screen
+      .getByText("No articles match these filters.")
+      .closest("[data-phone-only]"),
+  ).not.toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
   await waitFor(() => {
     expect(router.state.location.search).toBe("");

@@ -474,6 +474,7 @@
     gap: var(--space-2);
   }
   .rank-ladder-division-label {
+    font-size: var(--fs-small);
     font-weight: 500;
   }
   .rank-ladder-division .number-stepper-button[aria-disabled] {

@@ -141,7 +141,7 @@
     flex: none;
     inline-size: 12px;
     block-size: 12px;
-    border-radius: var(--radius-xs);
+    border-radius: var(--radius-mark);
     background: var(--game-color, var(--text-subtle));
   }
   .game-pill {
@@ -224,6 +224,19 @@
     inline-size: 100%;
     block-size: 100%;
     object-fit: cover;
+  }
+  /* Each game's figure stays in view (#930); World of Warcraft's is centred. */
+  :is(
+      [data-game="mobile-legends"],
+      [data-game="league-of-legends"],
+      [data-game="wild-rift"]
+    )
+    > .game-band-art
+    img {
+    object-position: 70% 10%;
+  }
+  :is([data-game="dota-2"], [data-game="valorant"]) > .game-band-art img {
+    object-position: 70% 35%;
   }
   .game-band-shade-start,
   .game-band-shade {
@@ -805,7 +818,7 @@
   .game-tile-label .game-square {
     inline-size: 8px;
     block-size: 8px;
-    border-radius: var(--radius-xs);
+    border-radius: var(--radius-mark-sm);
   }
   .game-directory-list {
     display: flex;

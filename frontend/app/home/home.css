@@ -395,7 +395,7 @@
   .home-game-square {
     inline-size: 10px;
     block-size: 10px;
-    border-radius: var(--radius-xs);
+    border-radius: var(--radius-mark);
     background: var(--game-color);
   }
   .home-display {
@@ -1003,7 +1003,7 @@
     content: "";
     inline-size: 8px;
     block-size: 8px;
-    border-radius: var(--radius-xs);
+    border-radius: var(--radius-mark-sm);
     background: var(--game-color);
   }
 

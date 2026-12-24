@@ -300,6 +300,7 @@ export function StaffPager({
           to={links.previous}
           rel="prev"
         >
+          <Icon name="arrow-left" size="sm" directional />
           {previousText}
         </Link>
       ) : (
@@ -310,6 +311,7 @@ export function StaffPager({
           data-size="sm"
           disabled
         >
+          <Icon name="arrow-left" size="sm" directional />
           {previousText}
         </button>
       )}
@@ -322,6 +324,7 @@ export function StaffPager({
           rel="next"
         >
           {nextLabel}
+          <Icon name="arrow-right" size="sm" directional />
         </Link>
       ) : (
         <button
@@ -332,6 +335,7 @@ export function StaffPager({
           disabled
         >
           {nextLabel}
+          <Icon name="arrow-right" size="sm" directional />
         </button>
       )}
     </nav>

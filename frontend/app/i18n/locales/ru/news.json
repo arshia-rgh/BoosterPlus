@@ -217,6 +217,7 @@
     "allTypes": "Все типы",
     "noArticlesFound": "Статьи не найдены",
     "noArticlesMatchTheseFiltersClearTheFiltersOrCreateAPrivateDraft": "Нет статей, соответствующих этим фильтрам. Сбросьте фильтры или создайте закрытый черновик.",
+    "noArticlesMatchTheseFilters": "Нет статей, соответствующих этим фильтрам.",
     "searchArticles": "Искать статьи",
     "readingType": "Тип материала",
     "allArticles": "Все статьи",

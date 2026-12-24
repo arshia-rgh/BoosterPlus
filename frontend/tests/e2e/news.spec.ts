@@ -179,7 +179,11 @@ test("staff article draft, exact preview, publication, game reading, correction 
     .getByRole("link", { name: "Back to articles", exact: true })
     .click();
   await expect(page).toHaveURL(new RegExp(`q=${id}`));
-  await expect(page.getByText(/No articles match these filters/)).toBeVisible();
+  await expect(
+    page.getByText(
+      "No articles match these filters. Clear the filters or create a private draft.",
+    ),
+  ).toBeVisible();
   await page.goto(`/admin/catalog?game=${game}&section=catalog-offers`);
   await page
     .getByRole("button", { name: "Add featured offer", exact: true })

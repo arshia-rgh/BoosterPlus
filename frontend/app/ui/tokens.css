@@ -209,7 +209,10 @@
 
     /* Shape (R-003): controls 8, cards 12, panels and dialogs 16; a nested
        radius is the outer radius minus the padding, never below 4. Pictures
-       take the card radius (R-002). */
+       take the card radius (R-002). The one exception: the small game squares
+       (#930), 2 for the 8 px one and 3 for the 10 and 12 px ones. */
+    --radius-mark-sm: 2px;
+    --radius-mark: 3px;
     --radius-xs: 4px;
     --radius-sm: 8px;
     --radius-md: 12px;
