@@ -11,7 +11,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"time"
 
 	"github.com/spf13/cobra"
 
@@ -61,9 +60,9 @@ func New(output io.Writer, getenv func(string) string) *cobra.Command {
 			if operation == "down" && (!acknowledge || (getenv("APP_ENV") != "development" && getenv("APP_ENV") != "test")) {
 				return errors.New("rollback requires development/test environment and --acknowledge-data-loss; production uses forward fixes")
 			}
-			ctx, cancel := context.WithTimeout(cmd.Context(), 2*time.Minute)
+			ctx, cancel := context.WithTimeout(cmd.Context(), database.MigrationTimeout)
 			defer cancel()
-			db, err := database.Open(ctx, getenv("MIGRATION_DATABASE_DSN"), getenv("APP_ENV"))
+			db, err := database.OpenForMigration(ctx, getenv("MIGRATION_DATABASE_DSN"), getenv("APP_ENV"))
 			if err != nil {
 				return err
 			}
