@@ -21,7 +21,20 @@
     "agreedPrevious": "已约定：<money>{{amount}}</money>",
     "paidAt": "已于<time/>支付到您的钱包。",
     "fullAmount": "全额，{{amount}}",
-    "noneAmount": "无，{{amount}}"
+    "noneAmount": "无，{{amount}}",
+    "changeFinalPay": "更改最终报酬",
+    "setFinalPayAgain": "重新设置最终报酬",
+    "sameAmount": "这已经是最终报酬。请选择其他金额。",
+    "nowAmount": "当前最终报酬：<money>{{amount}}</money>",
+    "now": "当前最终报酬",
+    "new": "新的最终报酬",
+    "againTitle": "请重新设置{{name}}的最终报酬。",
+    "againLine": "最终报酬设为{{amount}}后，客户又获得了一笔退款。该金额已不再有效。",
+    "changedTitle": "最终报酬已更改",
+    "payChangedTitle": "报酬已更改",
+    "nothingPaid": "未支付任何款项。",
+    "changedAmount": "此窗口打开期间金额已更改。现在是<money>{{now}}</money>，而不是<money>{{before}}</money>。",
+    "close": "关闭"
   },
   "page": {
     "wallet": "钱包",
@@ -198,7 +211,8 @@
     "done": "完成",
     "yourTurn": "等待您处理",
     "boosterTurn": "等待代练处理",
-    "waiting": "等待中"
+    "waiting": "等待中",
+    "ownerTurn": "等待所有者处理"
   },
   "history": {
     "loadingEarlierExactAgreementTerms": "正在加载先前协议的确切条款…",
@@ -276,5 +290,38 @@
     "orderReference": "订单 {{id}}",
     "proposedAmount": "提议：净额<money>{{amount}}</money>",
     "agreementsCouldNotLoad": "无法加载代练协议。"
+  },
+  "credit": {
+    "finalSetNeedsYou": "最终报酬已设为{{amount}}。客户退款完成后需要您批准。",
+    "finalSetWaitsForOwner": "最终报酬已设为{{amount}}。客户退款完成后等待所有者批准。",
+    "refundedNeedsYou": "客户退款已完成。{{name}}的最终报酬{{amount}}需要您批准。",
+    "refundedWaitsForOwner": "等待所有者处理。客户退款已完成，只有所有者可以批准{{name}}的最终报酬{{amount}}。",
+    "finalNeedsYou": "{{name}}的最终报酬{{amount}}需要您批准。",
+    "fullyWaitsForOwner": "等待所有者处理。此订单全部使用消费额度支付，因此只有所有者可以批准{{name}}的{{amount}}。",
+    "partlyWaitsForOwner": "等待所有者处理。此订单部分使用消费额度支付，因此只有所有者可以批准{{name}}的{{amount}}。",
+    "fullyNeedsYou": "工作已批准。此订单全部使用消费额度支付，因此{{name}}的{{amount}}需要您批准。",
+    "partlyNeedsYou": "工作已批准。此订单部分使用消费额度支付，因此{{name}}的{{amount}}需要您批准。",
+    "approveAndPayTitle": "批准并向{{name}}支付{{amount}}？",
+    "approveAndPayAmount": "批准并支付 {{amount}}",
+    "approveAndPay": "批准并支付",
+    "whyYouApproveIt": "批准原因",
+    "paidWithSpendingCredit": "客户用消费额度支付",
+    "paidWithCash": "客户用现金支付",
+    "onlyTheOwner": "只有所有者可以批准此报酬。",
+    "getsAfterRefundAndApproval": "客户退款完成且所有者批准后，{{name}}将获得{{amount}}。",
+    "getsAfterApproval": "所有者批准后，{{name}}将获得{{amount}}。",
+    "paidAfterRefundAndApproval": "客户退款完成且所有者批准后付款。{{name}}将收到金额及原因通知。",
+    "paidAfterApproval": "所有者批准后付款。{{name}}将收到金额及原因通知。",
+    "approvedAndPaid": "所有者已批准并付款",
+    "customerPaidFully": "客户全部使用消费额度支付",
+    "customerPaidPartly": "客户部分使用消费额度支付",
+    "customerPaidWith": "客户使用消费额度支付了<money>{{credit}}</money>，使用现金支付了<money>{{cash}}</money>。"
+  },
+  "finalEvent": {
+    "set": "最终报酬设为<money>{{amount}}</money>",
+    "changed": "最终报酬从<money>{{from}}</money>改为<money>{{amount}}</money>",
+    "again": "最终报酬重新设为<money>{{amount}}</money>",
+    "refund": "客户的另一笔退款",
+    "noLongerCounts": "最终报酬{{amount}}已不再有效。"
   }
 }

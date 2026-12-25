@@ -20,6 +20,8 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/jobs"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/notifications"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/resale"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletledger"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletrefund"
 )
 
 // SellerObligationHandler creates one contractual direct payout record, never moves funds.
@@ -185,11 +187,7 @@ func (s *Store) sellerEligible(ctx context.Context, tx *ent.Tx, row *ent.MoneyTr
 		if review != nil && review.Required {
 			return time.Time{}, ErrConflict
 		}
-		listing, err := tx.AccountListing.Query().Where(accountlisting.OfferIDEQ(offer.ID), accountlisting.StateEQ("sold")).Only(ctx)
-		if err != nil {
-			return time.Time{}, err
-		}
-		reservation, err := tx.AccountReservation.Query().Where(accountreservation.ActiveListingIDEQ(listing.ID), accountreservation.StateEQ("paid")).Only(ctx)
+		reservation, err := soldReservation(ctx, tx.Client(), offer.ID)
 		if err != nil {
 			return time.Time{}, err
 		}
@@ -254,6 +252,45 @@ func (s *Store) sellerEligible(ctx context.Context, tx *ent.Tx, row *ent.MoneyTr
 	return due, nil
 }
 
+func soldReservation(ctx context.Context, client *ent.Client, offerID string) (*ent.AccountReservation, error) {
+	listing, err := client.AccountListing.Query().Where(accountlisting.OfferIDEQ(offerID), accountlisting.StateEQ("sold")).Only(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return client.AccountReservation.Query().Where(accountreservation.ActiveListingIDEQ(listing.ID), accountreservation.StateEQ("paid")).Only(ctx)
+}
+
+// sellerCredit is staff-only: how the buyer paid, when granted credit paid for a
+// consignment sale. PLAYORA's own purchase (buy first) has no buyer payment.
+func sellerCredit(ctx context.Context, client *ent.Client, row *ent.MoneyTransfer) (*walletledger.CreditFunding, error) {
+	if row.Kind != "seller_payout" || row.SellerOfferID == nil {
+		return nil, nil
+	}
+	offer, err := client.SellerOffer.Get(ctx, *row.SellerOfferID)
+	if err != nil {
+		return nil, err
+	}
+	terms, _, err := resale.EffectiveTerms(ctx, client, offer)
+	if err != nil {
+		return nil, err
+	}
+	if terms.Model != "consignment" {
+		return nil, nil
+	}
+	reservation, err := soldReservation(ctx, client, offer.ID)
+	if ent.IsNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	kind, reference := "legacy_seller_payout", row.ID
+	if walletrefund.IsWallet(row.Currency, row.Network) {
+		kind, reference = "seller_proceeds", *row.SellerOfferID
+	}
+	return walletledger.OrderCredit(ctx, client, reservation.OrderID, kind, reference)
+}
+
 // SellerPayouts exposes contractual payment records only to the seller or staff reviewing that submission.
 func (s *Store) SellerPayouts(ctx context.Context, p *identity.Principal, id string, admin bool) ([]TransferView, error) {
 	result := []TransferView{}
@@ -293,6 +330,11 @@ func (s *Store) SellerPayouts(ctx context.Context, p *identity.Principal, id str
 			v.ManualRecording, e = s.manualRecording(ctx, tx, row)
 			if e != nil {
 				return e
+			}
+			if admin {
+				if v.CreditFunding, e = sellerCredit(ctx, tx.Client(), row); e != nil {
+					return e
+				}
 			}
 			if row.State != "confirmed" && row.State != "cancelled" {
 				due, eligibleErr := s.sellerEligible(ctx, tx, row)

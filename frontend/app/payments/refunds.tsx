@@ -4,6 +4,7 @@ import { useI18n } from "../i18n/provider";
 import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { PhoneEditNote } from "../ui/editor-lock";
+import { Note } from "../ui/note";
 import { ConsentCheckbox } from "../ui/consent-checkbox";
 import { consentMissing } from "../orders/consent-issue";
 import { useEffect, useRef, useState } from "react";
@@ -19,6 +20,7 @@ import {
 } from "./cases-model";
 import { historySchema } from "./model";
 
+import { CreditFundingPanel } from "./credit-funding";
 import TransferHistory from "./transfer-history";
 import { ManualPayoutEvidence } from "./manual-payout";
 import { maximumMinor } from "../resale/market-price";
@@ -44,7 +46,9 @@ export function TransferRecord({
   orderVersion,
   admin,
   owner,
+  eligible = true,
   reload,
+  approved,
   refreshing,
   compactReview = false,
   visible = true,
@@ -54,7 +58,11 @@ export function TransferRecord({
   orderVersion?: number | undefined;
   admin: boolean;
   owner: boolean;
+  /** Whether a seller payout meets its conditions; the queue knows it. */
+  eligible?: boolean;
   reload: () => void;
+  /** The paid record, for a list that drops it on the next read. */
+  approved?: (record: Transfer) => void;
   refreshing: boolean;
   compactReview?: boolean;
   visible?: boolean;
@@ -92,6 +100,11 @@ export function TransferRecord({
   const conversion = record.wallet_conversion;
   const converted = !!conversion?.accepted_at;
   const settlement = record.seller_settlement;
+  // Spending credit paid for the buyer's order, so only the owner can turn the
+  // seller's proceeds into cash; the server refuses it too (#1076).
+  const funding = admin && seller ? record.credit_funding : undefined;
+  const creditsWallet = !!funding && (wallet || converted);
+  const fullyCredit = funding?.cash_minor === "0";
   const credit = record.wallet_credit
     ? formatMinor(record.wallet_credit.amount_minor)
     : (wallet || converted) && settlement?.decision_id
@@ -101,6 +114,21 @@ export function TransferRecord({
         : conversion
           ? formatMinor(conversion.amount_minor)
           : "";
+  const needsOwner = fullyCredit
+    ? t("creditFunding.fullyNeedsYou", {
+        defaultValue:
+          "The buyer paid fully with spending credit, so the seller's USD {{credit}} needs your approval.",
+        credit,
+      })
+    : t("creditFunding.partlyNeedsYou", {
+        defaultValue:
+          "The buyer paid partly with spending credit, so the seller's USD {{credit}} needs your approval.",
+        credit,
+      });
+  const credited = t("refunds.creditedToWalletUSD", {
+    defaultValue: "Credited to wallet · USD {{credit}}",
+    credit,
+  });
   const creditTick = {
     credit,
     value:
@@ -175,8 +203,8 @@ export function TransferRecord({
           },
           transferSchema,
         );
-      else
-        await post(
+      else {
+        const next = await post(
           `/admin/${endpoint}/${record.id}/${action}`,
           {
             version: record.version,
@@ -191,6 +219,8 @@ export function TransferRecord({
           },
           transferSchema,
         );
+        if (action === "approve") approved?.(next);
+      }
       setReviewed(false);
       reload();
     } catch (cause) {
@@ -383,12 +413,7 @@ export function TransferRecord({
         {record.state === "confirmed" ? (
           wallet || converted ? (
             <>
-              <p role="status">
-                {t("refunds.creditedToWalletUSD", {
-                  defaultValue: "Credited to wallet · USD {{credit}}",
-                  credit: credit,
-                })}
-              </p>
+              {!(admin && seller) && <p role="status">{credited}</p>}
               {!seller && record.wallet_credit && (
                 <p>
                   {t("refunds.cashRestoredUSDRestrictedSpendingCredit", {
@@ -426,7 +451,7 @@ export function TransferRecord({
               defaultValue: "This proposal was cancelled.",
             })}
           </p>
-        ) : (
+        ) : pending && creditsWallet && eligible ? null : (
           <p role="status">
             {pending
               ? wallet
@@ -479,6 +504,7 @@ export function TransferRecord({
         )}
         <ErrorNotice error={error} hideIssues />
         <Issues issues={besidesTick(validation.issues)} />
+        {funding && <CreditFundingPanel funding={funding} />}
         {admin && seller && settlement && (
           <SellerSettlementReview
             transfer={record}
@@ -499,12 +525,54 @@ export function TransferRecord({
             visible={visible}
           />
         )}
+        {record.state === "confirmed" &&
+          admin &&
+          seller &&
+          (wallet || converted) && (
+            <section className="finance-panel credit-funding">
+              <h4>
+                {t("refunds.reviewWalletCredit", {
+                  defaultValue: "Review wallet credit",
+                })}
+              </h4>
+              <Note tone="success">{credited}</Note>
+            </section>
+          )}
+        {pending &&
+          creditsWallet &&
+          !owner &&
+          eligible &&
+          !settlement?.required && (
+            <section className="finance-panel credit-funding">
+              <h4>
+                {t("refunds.reviewWalletCredit", {
+                  defaultValue: "Review wallet credit",
+                })}
+              </h4>
+              <Note tone="warning">
+                {fullyCredit
+                  ? t("creditFunding.fullyWaitsForOwner", {
+                      defaultValue:
+                        "Waiting for the owner. The buyer paid fully with spending credit, so only the owner can approve the seller's USD {{credit}}.",
+                      credit,
+                    })
+                  : t("creditFunding.partlyWaitsForOwner", {
+                      defaultValue:
+                        "Waiting for the owner. The buyer paid partly with spending credit, so only the owner can approve the seller's USD {{credit}}.",
+                      credit,
+                    })}
+              </Note>
+            </section>
+          )}
         {pending &&
           admin &&
+          !(creditsWallet && !(owner && eligible)) &&
           !(wallet && !seller) &&
           !settlement?.required &&
           (wallet || converted || record.may_convert || (owner && !seller)) && (
             <>
+              {/* Phones hide the form, not what the payout waits for. */}
+              {creditsWallet && <p data-phone-only>{needsOwner}</p>}
               <PhoneEditNote />
               <fieldset disabled={refreshing || busy} data-edit-entry>
                 <legend>
@@ -516,6 +584,7 @@ export function TransferRecord({
                         defaultValue: "Review historical obligation",
                       })}
                 </legend>
+                {creditsWallet && <p>{needsOwner}</p>}
                 {!wallet && !converted && record.may_convert && (
                   <Text
                     name="usd"
@@ -534,9 +603,13 @@ export function TransferRecord({
                   name="reason"
                   label={
                     wallet || converted
-                      ? t("refunds.approvalReason", {
-                          defaultValue: "Approval reason",
-                        })
+                      ? funding
+                        ? t("creditFunding.whyYouApproveIt", {
+                            defaultValue: "Why you approve it",
+                          })
+                        : t("refunds.approvalReason", {
+                            defaultValue: "Approval reason",
+                          })
                       : t("refunds.termsAndValuation", {
                           defaultValue: "Terms and valuation",
                         })
@@ -544,6 +617,14 @@ export function TransferRecord({
                   multiline
                   value={reason}
                   change={setReason}
+                  help={
+                    creditsWallet
+                      ? t("creditFunding.onlyStaffSeeThis", {
+                          defaultValue:
+                            "Only staff see this. At least 10 characters.",
+                        })
+                      : ""
+                  }
                 />
                 {wallet || converted ? (
                   <>
@@ -577,9 +658,13 @@ export function TransferRecord({
                       onClick={() => void act("approve")}
                     >
                       {seller
-                        ? t("refunds.creditSellerWallet", {
-                            defaultValue: "Credit seller wallet",
-                          })
+                        ? funding
+                          ? t("creditFunding.approveAndPaySeller", {
+                              defaultValue: "Approve and pay seller",
+                            })
+                          : t("refunds.creditSellerWallet", {
+                              defaultValue: "Credit seller wallet",
+                            })
                         : t("refunds.creditCustomerWallet", {
                             defaultValue: "Credit customer wallet",
                           })}

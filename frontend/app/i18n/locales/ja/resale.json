@@ -185,7 +185,11 @@
     "acceptedWalletAmountReviewedPayable": "合意済みウォレット額：<money>{{amount}}</money> · 確認済み支払額：<money>{{payable}}</money>",
     "payoutsCouldNotLoad": "出品者への支払いを読み込めませんでした。",
     "walletReference": "ウォレット <id/>",
-    "refreshFailedDraftsKept": "出品者への支払いを更新できませんでした。支払いの下書きは保持されています。判断の記録や売上金の支払い前に再試行してください。"
+    "refreshFailedDraftsKept": "出品者への支払いを更新できませんでした。支払いの下書きは保持されています。判断の記録や売上金の支払い前に再試行してください。",
+    "buyerPaidFully": "購入者は全額を利用クレジットで支払い",
+    "buyerPaidPartly": "購入者は一部を利用クレジットで支払い",
+    "needsYourApproval": "あなたの承認が必要",
+    "waitingForTheOwner": "オーナーの対応待ち"
   },
   "ownership": {
     "cancel": "キャンセル",

@@ -185,7 +185,11 @@
     "acceptedWalletAmountReviewedPayable": "Jumlah dompet yang disetujui: <money>{{amount}}</money> · Terutang setelah ditinjau: <money>{{payable}}</money>",
     "payoutsCouldNotLoad": "Pembayaran penjual tidak dapat dimuat.",
     "walletReference": "Dompet <id/>",
-    "refreshFailedDraftsKept": "Pembayaran penjual tidak dapat dimuat ulang. Draf pembayaran Anda dipertahankan. Coba lagi sebelum mencatat keputusan atau mencairkan hasil."
+    "refreshFailedDraftsKept": "Pembayaran penjual tidak dapat dimuat ulang. Draf pembayaran Anda dipertahankan. Coba lagi sebelum mencatat keputusan atau mencairkan hasil.",
+    "buyerPaidFully": "Pembeli membayar sepenuhnya dengan kredit belanja",
+    "buyerPaidPartly": "Pembeli membayar sebagian dengan kredit belanja",
+    "needsYourApproval": "Perlu persetujuan Anda",
+    "waitingForTheOwner": "Menunggu pemilik"
   },
   "ownership": {
     "cancel": "Batal",

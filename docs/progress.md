@@ -8,6 +8,12 @@
 - **Live:** all services running; pages answer in all seven languages; navigation passes in English, Russian and Arabic; pictures on Mobile Legends only until staff approve the other games' art.
 - **Not covered:** signed-in journeys, a real sign-in code, Safari, Firefox, real devices, screen readers, any restore.
 
+## Card #1076 owner approval for pay on credit-paid orders (25 December 2026, not released)
+
+- **Changed:** booster pay and seller proceeds for an order paid with granted spending credit are credited only by the owner; an administrator is refused, and a final pay they set stays unpaid. Finance shows how the order was paid, whose turn it is and the owner's recorded reason; the booster pay list can filter by "Owner's turn". Staff can change an unpaid final pay on every order, must set it again after another refund, and see each decision in the events; an approval of an outdated decision pays nothing and says so. The seller's submission shows staff how the buyer paid, and an approved payout stays open with its result.
+- **Checks:** TiDB integration tests for orders paid fully, partly and not with credit (administrator refused, owner paid once), the final pay after a refund, a zero final pay, an outdated approval, the same amount set again after another refund (credit and cash orders) and an old converted payout, plus the existing payout tests; Vitest for the finance pages; pictures at 390, 768 and 1440 px in English and Arabic with made-up data.
+- **Not covered:** a native speaker's review of the new strings in the six other languages; Safari, real devices, screen readers; signed-in live journeys.
+
 ## Card #1050 staff and booster pages: signs, dates and overflow (25 December 2026, not released)
 
 - **Changed:** the seller request difference uses the finance pages' signed form in all seven languages; the coupon example date is one left-to-right line; the discount editor keeps Starts and Ends apart and draws its count tiles two by two; status pills stay inside on the supplier and booster lists; the staff calendar shows a read-only profile and the phone note below 768. The Russian price-preview label is "Скидка ограничена". At 1440 the Russian table still scrolls by 7 to 9 px inside its card, as a labelled keyboard stop (coordinator decision, "Done when" amended). #765 closes with it.

@@ -524,3 +524,212 @@ it("writes a plain accepted amount in the reader's number format", () => {
     "USD 64,00",
   );
 });
+
+it.each([
+  [
+    "owner",
+    "0",
+    "Needs your approval",
+    "Buyer paid fully with spending credit",
+  ],
+  [
+    "administrator",
+    "3400",
+    "Waiting for the owner",
+    "Buyer paid partly with spending credit",
+  ],
+])(
+  "waits for the owner when spending credit paid for the sale: %s (#1076)",
+  async (role, cash, chip, mark) => {
+    const queue = {
+      enabled: true,
+      items: [
+        {
+          transfer: {
+            ...transfer,
+            seller_settlement: undefined,
+            credit_funding: {
+              credit_minor: "6600",
+              cash_minor: cash,
+              total_minor: "10000",
+            },
+          },
+          submission_id: "submission",
+          eligible: true,
+          due_at: null,
+        },
+      ],
+      next: "",
+    };
+    vi.mocked(useResource).mockImplementation((path) => ({
+      data: path === "/auth/session" ? { user: { role } } : queue,
+      error: null,
+      loading: false,
+      reload: vi.fn(),
+    }));
+    render(
+      <MemoryRouter>
+        <SellerPayoutQueue />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(chip)).toBeVisible();
+    expect(screen.getByText(mark)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /^Review payout/ }));
+    expect(
+      screen.getByRole("heading", {
+        name: "How the buyer paid for this order",
+      }),
+    ).toBeVisible();
+    if (role === "administrator") {
+      expect(
+        screen.getByText(
+          "Waiting for the owner. The buyer paid partly with spending credit, so only the owner can approve the seller's USD 90.00.",
+        ),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: /seller wallet|pay seller/ }),
+      ).not.toBeInTheDocument();
+      return;
+    }
+    // In the form, and once more for phones, where CSS hides the form.
+    const lines = screen.getAllByText(
+      "The buyer paid fully with spending credit, so the seller's USD 90.00 needs your approval.",
+    );
+    expect(lines.map((line) => line.hasAttribute("data-phone-only"))).toEqual([
+      true,
+      false,
+    ]);
+    fireEvent.change(screen.getByLabelText("Why you approve it"), {
+      target: { value: "Checked the launch offer" },
+    });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Approve and pay seller" }),
+    );
+    await waitFor(() => {
+      expect(post).toHaveBeenCalledWith(
+        "/admin/payouts/payout/approve",
+        expect.objectContaining({ reason: "Checked the launch offer" }),
+        expect.anything(),
+      );
+    });
+  },
+);
+
+it.each(["owner", "administrator"])(
+  "does not call it the owner's turn before the conditions are met: %s",
+  (role) => {
+    const item = {
+      transfer: {
+        ...transfer,
+        seller_settlement: undefined,
+        credit_funding: {
+          credit_minor: "6600",
+          cash_minor: "3400",
+          total_minor: "10000",
+        },
+      },
+      submission_id: "submission",
+      eligible: false,
+      due_at: null,
+    };
+    const queue = { enabled: true, items: [item], next: "" };
+    vi.mocked(useResource).mockImplementation((path) => ({
+      data: path === "/auth/session" ? { user: { role } } : queue,
+      error: null,
+      loading: false,
+      reload: vi.fn(),
+    }));
+    render(<SellerPayoutQueue />, { wrapper: MemoryRouter });
+    fireEvent.click(screen.getByRole("button", { name: /^Review payout/ }));
+    expect(
+      screen.getByRole("heading", {
+        name: "How the buyer paid for this order",
+      }),
+    ).toBeVisible();
+    expect(
+      screen.queryByText(/needs your approval|Waiting for the owner/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Approve and pay seller" }),
+    ).not.toBeInTheDocument();
+  },
+);
+
+it("keeps the review open with its result when the paid payout leaves the list (#1076)", async () => {
+  const funding = {
+    credit_minor: "6600",
+    cash_minor: "3400",
+    total_minor: "10000",
+  };
+  const waiting = {
+    ...transfer,
+    seller_settlement: undefined,
+    credit_funding: funding,
+  };
+  const item = {
+    transfer: waiting,
+    submission_id: "submission",
+    eligible: true,
+    due_at: null,
+  };
+  const session = { user: { role: "owner" } };
+  let queue = { enabled: true, items: [item], next: "" };
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data: path === "/auth/session" ? session : queue,
+    error: null,
+    loading: false,
+    reload: vi.fn(),
+  }));
+  vi.mocked(post).mockImplementation(() => {
+    queue = { ...queue, items: [] };
+    return Promise.resolve({
+      ...waiting,
+      state: "confirmed",
+      version: 4,
+      wallet_credit: {
+        entry_id: "entry",
+        amount_minor: "9000",
+        cash_minor: "9000",
+        promo_minor: "0",
+      },
+      credit_funding: {
+        ...funding,
+        approval: {
+          name: "Sample owner",
+          reason: "Checked the launch offer",
+          at: "2026-11-06T12:00:00Z",
+        },
+      },
+    });
+  });
+  render(<SellerPayoutQueue />, { wrapper: MemoryRouter });
+  fireEvent.click(screen.getByRole("button", { name: /^Review payout/ }));
+  fireEvent.change(screen.getByLabelText("Why you approve it"), {
+    target: { value: "Checked the launch offer" },
+  });
+  fireEvent.click(screen.getByRole("checkbox"));
+  // Looked up each time: it is drawn again if the list drops it first.
+  const review = () =>
+    screen.getByRole("region", { name: "Review seller payout and agreement" });
+  await waitFor(() => {
+    expect(review()).toHaveFocus();
+  });
+  // A click in a browser focuses the button, which is gone afterwards.
+  const approve = screen.getByRole("button", {
+    name: "Approve and pay seller",
+  });
+  approve.focus();
+  expect(approve).toHaveFocus();
+  fireEvent.click(approve);
+  expect(await screen.findByText("Approved by the owner")).toBeVisible();
+  expect(screen.getByText("Checked the launch offer")).toBeVisible();
+  expect(screen.getByText("Credited to wallet · USD 90.00")).toBeVisible();
+  expect(screen.getByText("No outstanding seller obligations.")).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Approve and pay seller" }),
+  ).not.toBeInTheDocument();
+  await waitFor(() => {
+    expect(review()).toHaveFocus();
+  });
+});

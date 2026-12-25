@@ -296,10 +296,18 @@ func (s *Store) approveFinancialRecord(ctx context.Context, p *identity.Principa
 			return ErrConflict
 		}
 		wallet := walletrefund.IsWallet(row.Currency, row.Network)
-		metadata := walletledger.Metadata{ActorID: current.User.ID, Reason: input.Reason, Context: map[string]string{"order_id": row.OrderID, "transfer_id": row.ID}}
+		metadata := walletledger.Metadata{ActorID: current.User.ID, Reason: input.Reason, Context: map[string]string{"order_id": row.OrderID, "transfer_id": row.ID, "actor_role": current.User.Role}}
 
 		if e = s.transferEligible(ctx, tx, row); e != nil {
 			return e
+		}
+		// Both seller credits below turn a buyer's order into cash.
+		credit, e := sellerCredit(ctx, tx.Client(), row)
+		if e != nil {
+			return e
+		}
+		if credit != nil && identity.Require(current, "owner") != nil {
+			return identity.ErrForbidden
 		}
 		switch {
 		case !wallet:
@@ -364,7 +372,10 @@ func (s *Store) approveFinancialRecord(ctx context.Context, p *identity.Principa
 		if e = s.transferReason(ctx, tx, current, row, input.Reason); e != nil {
 			return e
 		}
-		result, e = transferView(ctx, tx.Client(), row)
+		if result, e = transferView(ctx, tx.Client(), row); e != nil {
+			return e
+		}
+		result.CreditFunding, e = sellerCredit(ctx, tx.Client(), row)
 		return e
 	})
 	return result, err

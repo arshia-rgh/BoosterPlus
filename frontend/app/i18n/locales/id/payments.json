@@ -365,6 +365,7 @@
     "boosterPay": "Bayaran booster",
     "closedWithNoPay": "Ditutup tanpa bayaran",
     "setAmountWaiting": "Ditetapkan {{amount}}, menunggu pengembalian dana",
+    "setAmountWaitingForOwner": "Ditetapkan {{amount}}, menunggu pemilik",
     "openBoosterPay": "Buka bayaran booster",
     "pendingAmount": "{{amount}} menunggu persetujuan",
     "sentAmount": "{{amount}} dikirim"
@@ -891,5 +892,24 @@
     "payment_reversed": "Penyedia melaporkan pembalikan pembayaran · pekerjaan ditahan",
     "invoice_uncertain": "Pembuatan faktur belum terkonfirmasi · sedang diperiksa",
     "reviewCount_other": "Sedang direkonsiliasi · {{count, number}} pembayaran penyedia perlu ditinjau"
+  },
+  "creditFunding": {
+    "buyerTitle": "Cara pembeli membayar pesanan ini",
+    "customerTitle": "Cara pelanggan membayar pesanan ini",
+    "sellerNote": "PLAYORA tidak menerima uang tunai untuk kredit belanja, tetapi membayar penjual secara tunai.",
+    "boosterNote": "PLAYORA tidak menerima uang tunai untuk kredit belanja, tetapi membayar {{name}} secara tunai.",
+    "spendingCredit": "Kredit belanja",
+    "cash": "Tunai",
+    "orderTotal": "Total pesanan",
+    "approvedByTheOwner": "Disetujui pemilik",
+    "fullyWaitsForOwner": "Menunggu pemilik. Pembeli membayar sepenuhnya dengan kredit belanja, jadi hanya pemilik yang dapat menyetujui USD {{credit}} untuk penjual.",
+    "partlyWaitsForOwner": "Menunggu pemilik. Pembeli membayar sebagian dengan kredit belanja, jadi hanya pemilik yang dapat menyetujui USD {{credit}} untuk penjual.",
+    "fullyNeedsYou": "Pembeli membayar sepenuhnya dengan kredit belanja, jadi USD {{credit}} untuk penjual perlu persetujuan Anda.",
+    "partlyNeedsYou": "Pembeli membayar sebagian dengan kredit belanja, jadi USD {{credit}} untuk penjual perlu persetujuan Anda.",
+    "whyYouApproveIt": "Alasan Anda menyetujuinya",
+    "onlyStaffSeeThis": "Hanya terlihat oleh staf. Minimal 10 karakter.",
+    "approveAndPaySeller": "Setujui dan bayar penjual",
+    "submissionNote": "PLAYORA tidak menerima uang tunai untuk kredit belanja, tetapi membayar penjual secara tunai. Penjual tidak melihat ini.",
+    "onlyTheOwnerPayout": "Hanya pemilik yang dapat menyetujui pembayaran ini."
   }
 }

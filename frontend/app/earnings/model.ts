@@ -3,6 +3,7 @@ import type { Locale } from "../i18n/locale";
 import { createTranslator, type Translator } from "../i18n/runtime";
 import { z } from "../validation";
 import { rankRouteSchema } from "../fulfillment/model";
+import { creditFundingSchema } from "../wallet/model";
 const minor = z.string().regex(/^\d+$/);
 export const payAgreementSchema = z.object({
   id: z.string(),
@@ -48,6 +49,8 @@ export const earningsSchema = z.object({
   work_approved: z.boolean().optional(),
   final: z.boolean().default(false),
   final_from_minor: minor.optional(),
+  final_refund_at: z.string().optional(),
+  credit_funding: creditFundingSchema.optional(),
   history: z.array(
     z.object({
       id: z.string(),
@@ -55,6 +58,15 @@ export const earningsSchema = z.object({
       action: z.string(),
       detail: z.string(),
       created_at: z.string(),
+      final: z
+        .object({
+          net_minor: minor,
+          from_minor: minor.optional(),
+          reason: z.string(),
+          name: z.string(),
+          refund_at: z.string().optional(),
+        })
+        .optional(),
     }),
   ),
   created_at: z.string(),
@@ -73,6 +85,14 @@ export const earningsPageSchema = z.object({
   next: z.string(),
 });
 export type Earnings = z.infer<typeof earningsSchema>;
+/** Spending credit paid for the order, so only the owner turns it into cash (#1076). */
+export const ownerApproves = (item: Earnings) =>
+  !!item.credit_funding && item.agreement.net_minor !== "0";
+export const refundPending = (item: Earnings) =>
+  item.release_blocks.includes("financial_review_pending");
+/** A new refund after staff set the final pay: it must be decided again. */
+export const finalAgain = (item: Earnings) =>
+  item.final && item.settlement_required && !item.released;
 export function releaseBlockLabel(
   block: string,
   admin = false,

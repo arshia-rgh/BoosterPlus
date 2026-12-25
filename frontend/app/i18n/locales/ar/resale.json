@@ -197,7 +197,11 @@
     "acceptedWalletAmountReviewedPayable": "مبلغ المحفظة المقبول: <money>{{amount}}</money> · المستحق بعد المراجعة: <money>{{payable}}</money>",
     "payoutsCouldNotLoad": "تعذّر تحميل مدفوعات البائعين.",
     "walletReference": "المحفظة <id/>",
-    "refreshFailedDraftsKept": "تعذّر تحديث مدفوعات البائعين. مسودات المدفوعات محفوظة. حاول مرة أخرى قبل تسجيل قرار أو صرف العائدات."
+    "refreshFailedDraftsKept": "تعذّر تحديث مدفوعات البائعين. مسودات المدفوعات محفوظة. حاول مرة أخرى قبل تسجيل قرار أو صرف العائدات.",
+    "buyerPaidFully": "دفع المشتري كامل المبلغ برصيد الإنفاق",
+    "buyerPaidPartly": "دفع المشتري جزءًا من المبلغ برصيد الإنفاق",
+    "needsYourApproval": "يحتاج إلى موافقتك",
+    "waitingForTheOwner": "بانتظار المالك"
   },
   "ownership": {
     "cancel": "إلغاء",

@@ -365,6 +365,7 @@
     "boosterPay": "ブースター報酬",
     "closedWithNoPay": "報酬なしで終了",
     "setAmountWaiting": "{{amount}}に設定済み、返金待ち",
+    "setAmountWaitingForOwner": "{{amount}}に設定済み、オーナーの承認待ち",
     "openBoosterPay": "ブースター報酬を開く",
     "pendingAmount": "{{amount}} 承認待ち",
     "sentAmount": "{{amount}} 送金済み"
@@ -891,5 +892,24 @@
     "payment_reversed": "決済事業者が取り消しを報告 · 作業は保留中",
     "invoice_uncertain": "請求書の作成が未確認 · 確認中",
     "reviewCount_other": "照合中 · 決済事業者の支払い{{count, number}}件に確認が必要"
+  },
+  "creditFunding": {
+    "buyerTitle": "購入者のこの注文の支払い方法",
+    "customerTitle": "お客様のこの注文の支払い方法",
+    "sellerNote": "PLAYORAは利用クレジット分の現金を受け取っていませんが、出品者には現金で支払います。",
+    "boosterNote": "PLAYORAは利用クレジット分の現金を受け取っていませんが、{{name}}には現金で支払います。",
+    "spendingCredit": "利用クレジット",
+    "cash": "現金",
+    "orderTotal": "注文合計",
+    "approvedByTheOwner": "オーナーが承認済み",
+    "fullyWaitsForOwner": "オーナーの対応待ちです。購入者は全額を利用クレジットで支払ったため、出品者へのUSD {{credit}}を承認できるのはオーナーだけです。",
+    "partlyWaitsForOwner": "オーナーの対応待ちです。購入者は一部を利用クレジットで支払ったため、出品者へのUSD {{credit}}を承認できるのはオーナーだけです。",
+    "fullyNeedsYou": "購入者は全額を利用クレジットで支払ったため、出品者へのUSD {{credit}}にはあなたの承認が必要です。",
+    "partlyNeedsYou": "購入者は一部を利用クレジットで支払ったため、出品者へのUSD {{credit}}にはあなたの承認が必要です。",
+    "whyYouApproveIt": "承認する理由",
+    "onlyStaffSeeThis": "スタッフのみに表示されます。10文字以上で入力してください。",
+    "approveAndPaySeller": "承認して出品者に支払う",
+    "submissionNote": "PLAYORAは利用クレジット分の現金を受け取っていませんが、出品者には現金で支払います。この内容は出品者には表示されません。",
+    "onlyTheOwnerPayout": "この支払いを承認できるのはオーナーだけです。"
   }
 }

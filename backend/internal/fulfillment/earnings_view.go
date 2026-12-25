@@ -172,6 +172,14 @@ func earningsProjection(ctx context.Context, client *ent.Client, assignment payA
 			return EarningsView{}, readErr
 		}
 		out.BoosterName = person.StaffAlias
+		if out.Final && out.SettlementRequired {
+			if err = walletledger.One(ctx, client, "SELECT MIN(created_at) FROM money_transfers WHERE order_id=? AND kind='refund' AND state<>'cancelled' AND created_at>(SELECT MAX(created_at) FROM booster_pay_events WHERE assignment_id=? AND action='final_set')", []any{row.ID, assignment.id}, &out.FinalRefundAt); err != nil {
+				return EarningsView{}, err
+			}
+		}
+		if out.CreditFunding, err = walletledger.OrderCredit(ctx, client, row.ID, "booster_earnings", assignment.id); err != nil {
+			return EarningsView{}, err
+		}
 	} else if out.Released != nil {
 		// The internal release rationale is not a customer/payment evidence channel.
 		out.Released.Reason = "Staff released your accepted earnings."
@@ -184,7 +192,7 @@ func earningsProjection(ctx context.Context, client *ent.Client, assignment payA
 		return EarningsView{}, err
 	}
 	out.Agreements, out.AgreementsNext = page.Agreements, page.Next
-	out.History, err = payHistory(ctx, client, assignment.id)
+	out.History, err = payHistory(ctx, client, assignment.id, admin)
 	if err != nil {
 		return EarningsView{}, err
 	}
@@ -254,7 +262,7 @@ func parseEarningsCursor(value string) (earningsCursor, error) {
 // EarningsList separates pro-owned agreements from the staff release queue.
 func (s *Store) EarningsList(ctx context.Context, p *identity.Principal, admin bool, state, userID, orderID, after string) (EarningsPage, error) {
 	cursor, err := parseEarningsCursor(after)
-	if err != nil || userID != "" && !payID(userID) || orderID != "" && !payID(orderID) || !slices.Contains([]string{"", "unreleased", "released", "proposed", "accepted", "declined", "cancelled"}, state) {
+	if err != nil || userID != "" && !payID(userID) || orderID != "" && !payID(orderID) || !slices.Contains([]string{"", "unreleased", "released", "proposed", "accepted", "declined", "cancelled", "owner"}, state) || state == "owner" && !admin {
 		return EarningsPage{}, ErrInvalid
 	}
 	// A booster may filter only by status; person and order stay staff-only.
@@ -293,6 +301,10 @@ func (s *Store) EarningsList(ctx context.Context, p *identity.Principal, admin b
 			query += " AND r.assignment_id IS NULL AND EXISTS(SELECT 1 FROM booster_pay_agreements accepted WHERE accepted.assignment_id=a.id AND accepted.state='accepted')"
 		case "released":
 			query += " AND r.assignment_id IS NOT NULL"
+		case "owner":
+			// Finished credit-paid work waiting for the owner. The projection below
+			// decides the rest, so a page may hold fewer rows than it read.
+			query += " AND r.assignment_id IS NULL AND a.work_approved_at IS NOT NULL AND g.state='accepted' AND g.net_minor>0 AND EXISTS(SELECT 1 FROM wallet_entries w WHERE w.kind='purchase' AND w.reference_id=a.order_id AND w.promo_delta<>0)"
 		case "proposed":
 			query += " AND g.state='proposed' AND r.assignment_id IS NULL"
 		case "accepted", "declined", "cancelled":
@@ -309,6 +321,7 @@ func (s *Store) EarningsList(ctx context.Context, p *identity.Principal, admin b
 		if readErr != nil {
 			return readErr
 		}
+		var last payAssignment
 		for _, id := range ids[:min(len(ids), 50)] {
 			assignment, e := payAssignmentByID(ctx, tx, id)
 			if e != nil {
@@ -318,11 +331,13 @@ func (s *Store) EarningsList(ctx context.Context, p *identity.Principal, admin b
 			if e != nil {
 				return e
 			}
-			out.Earnings = append(out.Earnings, v)
+			last = assignment
+			if state != "owner" || v.ReleaseEligible {
+				out.Earnings = append(out.Earnings, v)
+			}
 		}
 		if len(ids) > 50 {
-			last := out.Earnings[len(out.Earnings)-1]
-			raw, e := json.Marshal(earningsCursor{At: last.CreatedAt, ID: last.ID})
+			raw, e := json.Marshal(earningsCursor{At: last.createdAt, ID: last.id})
 			if e != nil {
 				return e
 			}

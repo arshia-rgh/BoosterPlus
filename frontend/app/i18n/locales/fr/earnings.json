@@ -21,7 +21,20 @@
     "agreedPrevious": "Convenu : <money>{{amount}}</money>",
     "paidAt": "Versé sur votre portefeuille le <time/>.",
     "fullAmount": "Totalité, {{amount}}",
-    "noneAmount": "Aucun, {{amount}}"
+    "noneAmount": "Aucun, {{amount}}",
+    "changeFinalPay": "Modifier la rémunération finale",
+    "setFinalPayAgain": "Fixer à nouveau la rémunération finale",
+    "sameAmount": "C’est déjà la rémunération finale. Choisissez un autre montant.",
+    "nowAmount": "Rémunération finale actuelle : <money>{{amount}}</money>",
+    "now": "Rémunération finale actuelle",
+    "new": "Nouvelle rémunération finale",
+    "againTitle": "Fixez à nouveau la rémunération finale de {{name}}.",
+    "againLine": "Le client a reçu un autre remboursement après que la rémunération finale a été fixée à {{amount}}. Ce montant ne compte plus.",
+    "changedTitle": "La rémunération finale a changé",
+    "payChangedTitle": "La rémunération a changé",
+    "nothingPaid": "Rien n’a été payé.",
+    "changedAmount": "Le montant a changé pendant que cette fenêtre était ouverte. Il est maintenant de <money>{{now}}</money>, et non de <money>{{before}}</money>.",
+    "close": "Fermer"
   },
   "page": {
     "wallet": "Portefeuille",
@@ -198,7 +211,8 @@
     "done": "Terminé",
     "yourTurn": "À vous d’agir",
     "boosterTurn": "Au booster d’agir",
-    "waiting": "En attente"
+    "waiting": "En attente",
+    "ownerTurn": "Au propriétaire d’agir"
   },
   "history": {
     "loadingEarlierExactAgreementTerms": "Chargement des conditions exactes des accords précédents…",
@@ -276,5 +290,38 @@
     "orderReference": "Commande {{id}}",
     "proposedAmount": "Proposé : <money>{{amount}}</money> nets",
     "agreementsCouldNotLoad": "Impossible de charger les accords des boosters."
+  },
+  "credit": {
+    "finalSetNeedsYou": "La rémunération finale est fixée à {{amount}}. Elle nécessitera votre approbation à la fin du remboursement du client.",
+    "finalSetWaitsForOwner": "La rémunération finale est fixée à {{amount}}. Elle attendra l’approbation du propriétaire à la fin du remboursement du client.",
+    "refundedNeedsYou": "Le remboursement du client est terminé. La rémunération finale de {{name}}, {{amount}}, nécessite votre approbation.",
+    "refundedWaitsForOwner": "En attente du propriétaire. Le remboursement du client est terminé et seul le propriétaire peut approuver la rémunération finale de {{name}}, {{amount}}.",
+    "finalNeedsYou": "La rémunération finale de {{name}}, {{amount}}, nécessite votre approbation.",
+    "fullyWaitsForOwner": "En attente du propriétaire. Cette commande a été entièrement payée avec du crédit d’achat : seul le propriétaire peut approuver {{amount}} pour {{name}}.",
+    "partlyWaitsForOwner": "En attente du propriétaire. Cette commande a été payée en partie avec du crédit d’achat : seul le propriétaire peut approuver {{amount}} pour {{name}}.",
+    "fullyNeedsYou": "Travail approuvé. Cette commande a été entièrement payée avec du crédit d’achat : {{amount}} pour {{name}} nécessite votre approbation.",
+    "partlyNeedsYou": "Travail approuvé. Cette commande a été payée en partie avec du crédit d’achat : {{amount}} pour {{name}} nécessite votre approbation.",
+    "approveAndPayTitle": "Approuver et payer {{amount}} à {{name}} ?",
+    "approveAndPayAmount": "Approuver et payer {{amount}}",
+    "approveAndPay": "Approuver et payer",
+    "whyYouApproveIt": "Motif de votre approbation",
+    "paidWithSpendingCredit": "Payé par le client en crédit d’achat",
+    "paidWithCash": "Payé par le client en fonds",
+    "onlyTheOwner": "Seul le propriétaire peut approuver cette rémunération.",
+    "getsAfterRefundAndApproval": "{{name}} reçoit {{amount}} une fois le remboursement du client terminé et le montant approuvé par le propriétaire.",
+    "getsAfterApproval": "{{name}} reçoit {{amount}} une fois le montant approuvé par le propriétaire.",
+    "paidAfterRefundAndApproval": "Le versement a lieu à la fin du remboursement du client et après l’approbation du propriétaire. {{name}} est informé du montant et du motif.",
+    "paidAfterApproval": "Le versement a lieu après l’approbation du propriétaire. {{name}} est informé du montant et du motif.",
+    "approvedAndPaid": "Approuvé par le propriétaire et payé",
+    "customerPaidFully": "Client : payé entièrement en crédit d’achat",
+    "customerPaidPartly": "Client : payé en partie en crédit d’achat",
+    "customerPaidWith": "Le client a payé <money>{{credit}}</money> en crédit d’achat et <money>{{cash}}</money> en fonds."
+  },
+  "finalEvent": {
+    "set": "Rémunération finale fixée à <money>{{amount}}</money>",
+    "changed": "Rémunération finale modifiée de <money>{{from}}</money> à <money>{{amount}}</money>",
+    "again": "Rémunération finale fixée à nouveau à <money>{{amount}}</money>",
+    "refund": "Autre remboursement pour le client",
+    "noLongerCounts": "La rémunération finale de {{amount}} ne compte plus."
   }
 }

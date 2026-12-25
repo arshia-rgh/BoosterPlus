@@ -55,12 +55,14 @@ function useAcceptedAmount(transfer: Item["transfer"]) {
 /** One obligation as the board's panel row (AdmFinSellerEarnings). */
 function PayoutRow({
   item,
+  owner,
   open,
   busy,
   review,
   panel,
 }: {
   item: Item;
+  owner: boolean;
   open: boolean;
   busy: boolean;
   review: () => void;
@@ -71,6 +73,15 @@ function PayoutRow({
   const settlement = transfer.seller_settlement;
   const amount = useAcceptedAmount(transfer);
   const reviewed = settlement?.decision_id ? settlement : null;
+  const credit = transfer.credit_funding;
+  // Spending credit paid for the sale, so only the owner can credit it (#1076).
+  // An old payout still needs its USD offer first.
+  const ownerTurn =
+    item.eligible &&
+    !!credit &&
+    (transfer.network === "wallet" ||
+      !!transfer.wallet_conversion?.accepted_at);
+  const waits = ownerTurn && !owner;
   return (
     <div className="finance-panel finance-payout">
       <div className="finance-cell">
@@ -171,6 +182,17 @@ function PayoutRow({
             />
           )}
         </span>
+        {credit && (
+          <span className="staff-small staff-subtle">
+            {credit.cash_minor === "0"
+              ? t("payoutQueue.buyerPaidFully", {
+                  defaultValue: "Buyer paid fully with spending credit",
+                })
+              : t("payoutQueue.buyerPaidPartly", {
+                  defaultValue: "Buyer paid partly with spending credit",
+                })}
+          </span>
+        )}
       </div>
       <div className="finance-actions">
         {/* The board draws no transfer state; without it a failed or submitted payout reads like a new one. */}
@@ -181,14 +203,23 @@ function PayoutRow({
               })
             : paymentStateWords(transfer.state, t)}
         </span>
-        <Pill tone={item.eligible ? "done" : "action"}>
-          {item.eligible
-            ? t("payoutQueue.currentlyEligibleForAuthorization", {
-                defaultValue: "Currently eligible for authorization",
+        <Pill tone={item.eligible && !waits ? "done" : "action"}>
+          {waits
+            ? t("payoutQueue.waitingForTheOwner", {
+                defaultValue: "Waiting for the owner",
               })
-            : t("payoutQueue.conditionsRequireReviewBeforeAuthorization", {
-                defaultValue: "Conditions require review before authorization",
-              })}
+            : item.eligible
+              ? ownerTurn
+                ? t("payoutQueue.needsYourApproval", {
+                    defaultValue: "Needs your approval",
+                  })
+                : t("payoutQueue.currentlyEligibleForAuthorization", {
+                    defaultValue: "Currently eligible for authorization",
+                  })
+              : t("payoutQueue.conditionsRequireReviewBeforeAuthorization", {
+                  defaultValue:
+                    "Conditions require review before authorization",
+                })}
         </Pill>
         <button
           type="button"
@@ -218,6 +249,7 @@ function PayoutReview({
   id,
   owner,
   reload,
+  approved,
   refreshing,
   financeSearch,
   close,
@@ -228,6 +260,7 @@ function PayoutReview({
   id: string;
   owner: boolean;
   reload: () => void;
+  approved: (transfer: Item["transfer"]) => void;
   refreshing: boolean;
   financeSearch: string;
   close: () => void;
@@ -290,7 +323,9 @@ function PayoutReview({
         record={transfer}
         admin
         owner={owner}
+        eligible={item.eligible}
         reload={reload}
+        approved={approved}
         refreshing={refreshing}
         visible={open}
         onReviewChange={setReviewState}
@@ -353,6 +388,7 @@ export default function SellerPayoutQueue() {
     : (resource.data ?? (snapshot?.after === after ? snapshot.data : null));
   const [selected, setSelected] = useState("");
   const [visited, setVisited] = useState<string[]>([]);
+  const [paid, setPaid] = useState<Item | null>(null);
   const reviewBase = useId();
   const reviewID = (id: string) => `${reviewBase}-${id}`;
   const financeSearch = new URLSearchParams({
@@ -376,9 +412,23 @@ export default function SellerPayoutQueue() {
       heading?.scrollIntoView({ block: "nearest" });
     });
   };
-  const showing = data?.items.filter((item) =>
-    visited.includes(item.transfer.id),
-  );
+  // The approve button is gone once the result shows; the review takes focus.
+  const paidReview = paid && reviewID(paid.transfer.id);
+  useEffect(() => {
+    if (!paidReview) return;
+    const review = document.getElementById(paidReview);
+    review?.focus();
+    review?.scrollIntoView({ block: "nearest" });
+  }, [paidReview]);
+  // The list holds unpaid payouts only; a review stays open with its result.
+  const showing = data && [
+    ...data.items.filter(
+      (item) =>
+        visited.includes(item.transfer.id) &&
+        item.transfer.id !== paid?.transfer.id,
+    ),
+    ...(paid ? [paid] : []),
+  ];
   return (
     <>
       <section
@@ -475,6 +525,7 @@ export default function SellerPayoutQueue() {
                   <PayoutRow
                     key={item.transfer.id}
                     item={item}
+                    owner={owner}
                     open={selected === item.transfer.id}
                     busy={pending}
                     panel={reviewID(item.transfer.id)}
@@ -531,6 +582,9 @@ export default function SellerPayoutQueue() {
           open={selected === item.transfer.id}
           owner={owner}
           reload={resource.reload}
+          approved={(transfer) => {
+            setPaid({ ...item, transfer });
+          }}
           refreshing={refreshing}
           financeSearch={financeSearch}
           close={() => {

@@ -30,7 +30,20 @@
     "agreedPrevious": "Agreed: <money>{{amount}}</money>",
     "paidAt": "Paid to your wallet on <time/>.",
     "fullAmount": "Full, {{amount}}",
-    "noneAmount": "None, {{amount}}"
+    "noneAmount": "None, {{amount}}",
+    "changeFinalPay": "Change final pay",
+    "setFinalPayAgain": "Set final pay again",
+    "sameAmount": "This is already the final pay. Choose another amount.",
+    "nowAmount": "Final pay now: <money>{{amount}}</money>",
+    "now": "Final pay now",
+    "new": "New final pay",
+    "againTitle": "Set {{name}}'s final pay again.",
+    "againLine": "The customer got another refund after final pay was set to {{amount}}. That amount no longer counts.",
+    "changedTitle": "The final pay changed",
+    "payChangedTitle": "The pay changed",
+    "nothingPaid": "Nothing was paid.",
+    "changedAmount": "The amount changed while this window was open. It is now <money>{{now}}</money>, not <money>{{before}}</money>.",
+    "close": "Close"
   },
   "page": {
     "openEarningsWallet": "Open earnings wallet",
@@ -219,7 +232,8 @@
     "done": "Done",
     "waiting": "Waiting",
     "yourTurn": "Your turn",
-    "boosterTurn": "Booster's turn"
+    "boosterTurn": "Booster's turn",
+    "ownerTurn": "Owner's turn"
   },
   "canvas": {
     "columnAgreement": "Agreement",
@@ -276,5 +290,38 @@
     "orderReference": "Order {{id}}",
     "proposedAmount": "Proposed: <money>{{amount}}</money> net",
     "agreementsCouldNotLoad": "We couldn't load the booster agreements."
+  },
+  "credit": {
+    "finalSetNeedsYou": "Final pay is set to {{amount}}. It needs your approval once the customer's refund finishes.",
+    "finalSetWaitsForOwner": "Final pay is set to {{amount}}. It waits for the owner's approval once the customer's refund finishes.",
+    "refundedNeedsYou": "The customer's refund is finished. {{name}}'s final pay of {{amount}} needs your approval.",
+    "refundedWaitsForOwner": "Waiting for the owner. The customer's refund is finished, and only the owner can approve {{name}}'s final pay of {{amount}}.",
+    "finalNeedsYou": "{{name}}'s final pay of {{amount}} needs your approval.",
+    "fullyWaitsForOwner": "Waiting for the owner. This order was paid fully with spending credit, so only the owner can approve {{name}}'s {{amount}}.",
+    "partlyWaitsForOwner": "Waiting for the owner. This order was paid partly with spending credit, so only the owner can approve {{name}}'s {{amount}}.",
+    "fullyNeedsYou": "Work approved. This order was paid fully with spending credit, so {{name}}'s {{amount}} needs your approval.",
+    "partlyNeedsYou": "Work approved. This order was paid partly with spending credit, so {{name}}'s {{amount}} needs your approval.",
+    "approveAndPayTitle": "Approve and pay {{name}} {{amount}}?",
+    "approveAndPayAmount": "Approve and pay {{amount}}",
+    "approveAndPay": "Approve and pay",
+    "whyYouApproveIt": "Why you approve it",
+    "paidWithSpendingCredit": "Customer paid with spending credit",
+    "paidWithCash": "Customer paid with cash",
+    "onlyTheOwner": "Only the owner can approve this pay.",
+    "getsAfterRefundAndApproval": "{{name}} gets {{amount}} once the customer's refund finishes and the owner approves it.",
+    "getsAfterApproval": "{{name}} gets {{amount}} once the owner approves it.",
+    "paidAfterRefundAndApproval": "It's paid once the customer's refund finishes and the owner approves it. {{name}} is told the amount and why.",
+    "paidAfterApproval": "It's paid once the owner approves it. {{name}} is told the amount and why.",
+    "approvedAndPaid": "Approved by the owner and paid",
+    "customerPaidFully": "Customer paid fully with spending credit",
+    "customerPaidPartly": "Customer paid partly with spending credit",
+    "customerPaidWith": "The customer paid with <money>{{credit}}</money> spending credit and <money>{{cash}}</money> cash."
+  },
+  "finalEvent": {
+    "set": "Final pay set to <money>{{amount}}</money>",
+    "changed": "Final pay changed from <money>{{from}}</money> to <money>{{amount}}</money>",
+    "again": "Final pay set again to <money>{{amount}}</money>",
+    "refund": "Another refund for the customer",
+    "noLongerCounts": "The final pay of {{amount}} no longer counts."
   }
 }

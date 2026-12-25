@@ -9914,6 +9914,7 @@ export interface components {
       wallet_credit?: components["schemas"]["TransferWalletCredit"];
       seller_settlement?: components["schemas"]["SellerSettlementSummary"];
       beneficiary_id: string;
+      credit_funding?: components["schemas"]["CreditFunding"];
       /**
        * Format: date-time
        * @description One sale's payouts only: when it may be credited, once every other condition is met.
@@ -12898,6 +12899,29 @@ export interface components {
       detail: string;
       /** Format: date-time */
       created_at: string;
+      final?: components["schemas"]["PayFinalChange"];
+    };
+    /** @description Staff only: who set a final pay, why, and the earlier final pay it replaced. refund_at is the customer refund that came between the two. */
+    PayFinalChange: {
+      net_minor: string;
+      from_minor?: string;
+      reason: string;
+      name: string;
+      /** Format: date-time */
+      refund_at?: string;
+    };
+    /** @description Staff only: how the buyer paid for an order that used granted spending credit. Only the owner may turn its booster or seller pay into cash. */
+    CreditFunding: {
+      credit_minor: string;
+      cash_minor: string;
+      total_minor: string;
+      /** @description The owner's recorded approval, once this pay was credited. */
+      approval?: {
+        name: string;
+        reason: string;
+        /** Format: date-time */
+        at: string;
+      };
     };
     EarningsView: {
       id: string;
@@ -12920,7 +12944,13 @@ export interface components {
       release_eligible: boolean;
       final?: boolean;
       final_from_minor?: string;
+      /**
+       * Format: date-time
+       * @description Staff only: the customer refund that came after the final pay was set, so it must be set again.
+       */
+      final_refund_at?: string;
       release_blocks: string[];
+      credit_funding?: components["schemas"]["CreditFunding"];
       history: components["schemas"]["PayEvent"][];
       /** Format: date-time */
       created_at: string;

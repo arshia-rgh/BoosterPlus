@@ -3,7 +3,14 @@ import { Trans } from "react-i18next";
 import { createTranslator, type Translator } from "../i18n/runtime";
 import { useI18n } from "../i18n/provider";
 import { LocalTime } from "../ui/local-time";
-import { useCallback, useContext, useId, useRef, useState } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { Action, ErrorNotice, Text } from "../catalog/controls";
 import MoneyInput from "../catalog/money-input";
 import { APIError, post } from "../identity/api";
@@ -11,9 +18,15 @@ import { Link } from "../portal-router";
 import { FormDialog } from "../support/forms/dialog";
 import { ActionFields, rejectInvalidFields } from "../ui/action-fields";
 import { FieldValidation, fieldError } from "../ui/form-validation";
+import { separator } from "../ui/separators";
 import { textLimitIssues } from "../ui/text-limits";
-import { refreshWallet } from "../wallet/model";
-import { earningsSchema, type Earnings } from "./model";
+import { refreshWallet, type CreditFunding } from "../wallet/model";
+import {
+  earningsSchema,
+  refundPending,
+  releaseBlockLabel,
+  type Earnings,
+} from "./model";
 
 const ended = new Set(["cancelled", "rejected", "expired"]);
 
@@ -99,16 +112,58 @@ function ChoiceGroup({
   );
 }
 
-/** Staff set the booster's final pay alone, then pay it out in the same step. */
+/** What the customer paid with, in the owner's approval windows (#1076). */
+export function CreditPaidFacts({ funding }: { funding: CreditFunding }) {
+  const { t, formatMoney } = useI18n("earnings");
+  return (
+    <dl className="finance-facts">
+      <div>
+        <dt>
+          {t("credit.paidWithSpendingCredit", {
+            defaultValue: "Customer paid with spending credit",
+          })}
+        </dt>
+        <dd>
+          <span className="staff-money">
+            {formatMoney(funding.credit_minor)}
+          </span>
+        </dd>
+      </div>
+      <div>
+        <dt>
+          {t("credit.paidWithCash", {
+            defaultValue: "Customer paid with cash",
+          })}
+        </dt>
+        <dd>
+          <span className="staff-money">{formatMoney(funding.cash_minor)}</span>
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
+/**
+ * Staff set the booster's final pay alone, then pay it out in the same step.
+ * When spending credit paid for the order, only the owner's step pays (#1076).
+ */
 export function FinalPayPanel({
   item,
+  owner = false,
+  mode = "set",
+  back,
   reload,
 }: {
   item: Earnings;
+  owner?: boolean;
+  /** "change" replaces a final pay that still counts, "again" one that a later refund ended. */
+  mode?: "set" | "change" | "again";
+  back?: () => void;
   reload: () => void;
 }) {
   const { t, i18n, formatMoney } = useI18n("earnings");
-  const agreed = agreedPay(item);
+  // Not an earlier final amount; the server caps a new one the same way.
+  const agreed = (item.final && item.final_from_minor) || agreedPay(item);
   const name = alias(item, t);
   const [choice, setChoice] = useState<Choice>("");
   const [part, setPart] = useState("");
@@ -119,6 +174,12 @@ export function FinalPayPanel({
   const [error, setError] = useState<unknown>(null);
   const [requestKey] = useState(() => crypto.randomUUID());
   const lock = useRef(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  // "Change final pay" opened this form in the button's place.
+  useEffect(() => {
+    if (mode === "change") heading.current?.focus();
+  }, [mode]);
+  const now = item.agreement.net_minor;
   const amount =
     choice === "full"
       ? agreed
@@ -147,8 +208,18 @@ export function FinalPayPanel({
       </section>
     );
   const top = BigInt(agreed) - 1n;
+  const title =
+    mode === "change"
+      ? t("finalPay.changeFinalPay", { defaultValue: "Change final pay" })
+      : mode === "again"
+        ? t("finalPay.setFinalPayAgain", {
+            defaultValue: "Set final pay again",
+          })
+        : t("finalPay.setFinalPay", { defaultValue: "Set final pay" });
   function check() {
     const partValid = /^\d+$/.test(part);
+    // After another refund, keeping the amount is a new decision.
+    const same = mode === "change" && amount === now;
     rejectInvalidFields(
       [
         ...(choice
@@ -161,6 +232,17 @@ export function FinalPayPanel({
                 }),
               },
             ]),
+        ...(same
+          ? [
+              {
+                path: choice === "part" ? "net_minor" : "final_choice",
+                message: localizedText("earnings:finalPay.sameAmount", {
+                  defaultValue:
+                    "This is already the final pay. Choose another amount.",
+                }),
+              },
+            ]
+          : []),
         ...(choice === "part" && !partValid
           ? [
               {
@@ -221,7 +303,8 @@ export function FinalPayPanel({
           net_minor: amount,
           reason,
           evidence: note,
-          release: true,
+          // The owner approves a changed amount in a step of its own.
+          release: !waits,
         },
         earningsSchema,
       );
@@ -242,6 +325,8 @@ export function FinalPayPanel({
     }
   }
   const zero = amount === "0";
+  const credit = zero ? undefined : item.credit_funding;
+  const waits = !!credit && (!owner || mode !== "set");
   const summary = !choice
     ? ""
     : zero
@@ -253,20 +338,35 @@ export function FinalPayPanel({
       : !/^\d+$/.test(amount)
         ? ""
         : refundPending
-          ? t("earnings:sentences.getsOnceTheCustomerSRefundFinishes", {
-              defaultValue:
-                "{{name}} gets {{amount}} once the customer's refund finishes.",
-              name: name,
-              amount: formatMoney(amount),
-            })
-          : t("earnings:sentences.getsPaidToTheirWalletNow", {
-              defaultValue:
-                "{{name}} gets {{amount}}, paid to their wallet now.",
-              name: name,
-              amount: formatMoney(amount),
-            });
-  // While a customer refund is still processing, saving pays nothing yet.
-  const later = refundPending && !zero;
+          ? credit
+            ? t("earnings:credit.getsAfterRefundAndApproval", {
+                defaultValue:
+                  "{{name}} gets {{amount}} once the customer's refund finishes and the owner approves it.",
+                name,
+                amount: formatMoney(amount),
+              })
+            : t("earnings:sentences.getsOnceTheCustomerSRefundFinishes", {
+                defaultValue:
+                  "{{name}} gets {{amount}} once the customer's refund finishes.",
+                name: name,
+                amount: formatMoney(amount),
+              })
+          : waits
+            ? t("earnings:credit.getsAfterApproval", {
+                defaultValue:
+                  "{{name}} gets {{amount}} once the owner approves it.",
+                name,
+                amount: formatMoney(amount),
+              })
+            : t("earnings:sentences.getsPaidToTheirWalletNow", {
+                defaultValue:
+                  "{{name}} gets {{amount}}, paid to their wallet now.",
+                name: name,
+                amount: formatMoney(amount),
+              });
+  // While a customer refund is still processing, or the pay needs the owner,
+  // saving pays nothing yet.
+  const later = !zero && (refundPending || waits);
   const button =
     !choice || (choice === "part" && !/^\d+$/.test(part))
       ? t("earnings:copy.setFinalPay", { defaultValue: "Set final pay" })
@@ -279,16 +379,26 @@ export function FinalPayPanel({
               defaultValue: "Set final pay to {{amount}}",
               amount: formatMoney(amount),
             })
-          : t("earnings:sentences.pay", {
-              defaultValue: "Pay {{amount}}",
-              amount: formatMoney(amount),
-            });
+          : credit
+            ? t("earnings:credit.approveAndPayAmount", {
+                defaultValue: "Approve and pay {{amount}}",
+                amount: formatMoney(amount),
+              })
+            : t("earnings:sentences.pay", {
+                defaultValue: "Pay {{amount}}",
+                amount: formatMoney(amount),
+              });
+  const backButton = back && (
+    <Action variant="secondary" onClick={back}>
+      {t("finalPay.back", { defaultValue: "Back" })}
+    </Action>
+  );
   const fieldless = !(error instanceof APIError && error.issues.length);
   return (
     <ActionFields error={error} busy={busy}>
       <section className="final-pay" aria-labelledby="final-pay-heading">
-        <h3 id="final-pay-heading">
-          {t("finalPay.setFinalPay", { defaultValue: "Set final pay" })}
+        <h3 id="final-pay-heading" ref={heading} tabIndex={-1}>
+          {title}
         </h3>
         <p className="final-pay-agreed">
           <Trans
@@ -299,6 +409,19 @@ export function FinalPayPanel({
             values={{ amount: formatMoney(agreed) }}
             components={{ money: <span className="money" /> }}
           />
+          {mode === "change" && (
+            <>
+              {separator}
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="earnings:finalPay.nowAmount"
+                defaults="Final pay now: <money>{{amount}}</money>"
+                values={{ amount: formatMoney(now) }}
+                components={{ money: <span className="money" /> }}
+              />
+            </>
+          )}
         </p>
         {caseOpen ? (
           <p role="alert">
@@ -307,7 +430,8 @@ export function FinalPayPanel({
             })}{" "}
             <Link to={`/admin/orders/${item.order_id}?section=payment`}>
               {t("finalPay.openCase", { defaultValue: "Open case" })}
-            </Link>
+            </Link>{" "}
+            {backButton}
           </p>
         ) : (
           <fieldset disabled={busy}>
@@ -382,20 +506,23 @@ export function FinalPayPanel({
             />
             {summary && <p className="final-pay-summary">{summary}</p>}
             {fieldless && <ErrorNotice error={error} />}
-            <Action
-              variant="primary"
-              onClick={() => {
-                try {
-                  check();
-                  setError(null);
-                  setConfirming(true);
-                } catch (cause) {
-                  setError(cause);
-                }
-              }}
-            >
-              {button}
-            </Action>
+            <div className="final-pay-row">
+              <Action
+                variant="primary"
+                onClick={() => {
+                  try {
+                    check();
+                    setError(null);
+                    setConfirming(true);
+                  } catch (cause) {
+                    setError(cause);
+                  }
+                }}
+              >
+                {button}
+              </Action>
+              {backButton}
+            </div>
           </fieldset>
         )}
         {confirming && (
@@ -413,11 +540,17 @@ export function FinalPayPanel({
                       name: name,
                       amount: formatMoney(amount),
                     })
-                  : t("earnings:sentences.pay2", {
-                      defaultValue: "Pay {{name}} {{amount}}?",
-                      name: name,
-                      amount: formatMoney(amount),
-                    })
+                  : credit
+                    ? t("earnings:credit.approveAndPayTitle", {
+                        defaultValue: "Approve and pay {{name}} {{amount}}?",
+                        name,
+                        amount: formatMoney(amount),
+                      })
+                    : t("earnings:sentences.pay2", {
+                        defaultValue: "Pay {{name}} {{amount}}?",
+                        name: name,
+                        amount: formatMoney(amount),
+                      })
             }
             close={() => {
               if (!busy) setConfirming(false);
@@ -430,27 +563,52 @@ export function FinalPayPanel({
               </div>
               <div>
                 <dt>{t("finalPay.agreed", { defaultValue: "Agreed" })}</dt>
-                <dd>{formatMoney(agreed)}</dd>
+                <dd className="money">{formatMoney(agreed)}</dd>
               </div>
+              {mode === "change" && (
+                <div>
+                  <dt>
+                    {t("finalPay.now", { defaultValue: "Final pay now" })}
+                  </dt>
+                  <dd className="money">{formatMoney(now)}</dd>
+                </div>
+              )}
               <div>
-                <dt>{t("finalPay.final", { defaultValue: "Final" })}</dt>
-                <dd>{formatMoney(amount)}</dd>
+                <dt>
+                  {mode === "set"
+                    ? t("finalPay.final", { defaultValue: "Final" })
+                    : t("finalPay.new", { defaultValue: "New final pay" })}
+                </dt>
+                <dd className="money">{formatMoney(amount)}</dd>
               </div>
               <div>
                 <dt>{t("finalPay.why", { defaultValue: "Why" })}</dt>
                 <dd>{reason}</dd>
               </div>
             </dl>
+            {credit && !later && <CreditPaidFacts funding={credit} />}
             <p>
               {later
-                ? t(
-                    "earnings:sentences.itSPaidOnceTheCustomerSRefundFinishesIsToldTheAmountAndWhy",
-                    {
-                      defaultValue:
-                        "It's paid once the customer's refund finishes. {{name}} is told the amount and why.",
-                      name: name,
-                    },
-                  )
+                ? credit
+                  ? refundPending
+                    ? t("earnings:credit.paidAfterRefundAndApproval", {
+                        defaultValue:
+                          "It's paid once the customer's refund finishes and the owner approves it. {{name}} is told the amount and why.",
+                        name,
+                      })
+                    : t("earnings:credit.paidAfterApproval", {
+                        defaultValue:
+                          "It's paid once the owner approves it. {{name}} is told the amount and why.",
+                        name,
+                      })
+                  : t(
+                      "earnings:sentences.itSPaidOnceTheCustomerSRefundFinishesIsToldTheAmountAndWhy",
+                      {
+                        defaultValue:
+                          "It's paid once the customer's refund finishes. {{name}} is told the amount and why.",
+                        name: name,
+                      },
+                    )
                 : t(
                     "earnings:sentences.thisCanTBeUndoneIsToldTheAmountAndWhy",
                     {
@@ -475,7 +633,11 @@ export function FinalPayPanel({
                     })
                   : later
                     ? t("earnings:copy.save", { defaultValue: "Save" })
-                    : t("earnings:copy.payNow", { defaultValue: "Pay now" })}
+                    : credit
+                      ? t("credit.approveAndPay", {
+                          defaultValue: "Approve and pay",
+                        })
+                      : t("earnings:copy.payNow", { defaultValue: "Pay now" })}
               </Action>
               <Action
                 variant="secondary"
@@ -549,6 +711,8 @@ export function FinalPayOutcome({ item }: { item: Earnings }) {
               </Link>
             </>
           )
+        ) : !refundPending(item) ? (
+          releaseBlockLabel(item.release_blocks[0] ?? "", false, t)
         ) : (
           t("earnings:copy.notPaidYetWeLlPayItOnceTheCustomerSRefundFinishes", {
             defaultValue:

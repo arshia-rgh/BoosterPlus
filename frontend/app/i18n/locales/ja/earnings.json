@@ -21,7 +21,20 @@
     "agreedPrevious": "合意済み：<money>{{amount}}</money>",
     "paidAt": "<time/>にウォレットへ支払い済みです。",
     "fullAmount": "全額、{{amount}}",
-    "noneAmount": "なし、{{amount}}"
+    "noneAmount": "なし、{{amount}}",
+    "changeFinalPay": "最終報酬を変更",
+    "setFinalPayAgain": "最終報酬を再設定",
+    "sameAmount": "すでにこの金額が最終報酬です。別の金額を選んでください。",
+    "nowAmount": "現在の最終報酬：<money>{{amount}}</money>",
+    "now": "現在の最終報酬",
+    "new": "新しい最終報酬",
+    "againTitle": "{{name}}の最終報酬を再設定してください。",
+    "againLine": "最終報酬を{{amount}}に設定した後、お客様に追加の返金がありました。この金額は無効になりました。",
+    "changedTitle": "最終報酬が変更されました",
+    "payChangedTitle": "報酬が変更されました",
+    "nothingPaid": "支払いは行われていません。",
+    "changedAmount": "このウィンドウを開いている間に金額が変わりました。現在は<money>{{before}}</money>ではなく<money>{{now}}</money>です。",
+    "close": "閉じる"
   },
   "page": {
     "wallet": "ウォレット",
@@ -198,7 +211,8 @@
     "done": "完了",
     "yourTurn": "あなたの対応待ち",
     "boosterTurn": "ブースターの対応待ち",
-    "waiting": "待機中"
+    "waiting": "待機中",
+    "ownerTurn": "オーナーの対応待ち"
   },
   "history": {
     "loadingEarlierExactAgreementTerms": "以前の合意条件の原文を読み込み中…",
@@ -276,5 +290,38 @@
     "orderReference": "注文 {{id}}",
     "proposedAmount": "提案：手取り<money>{{amount}}</money>",
     "agreementsCouldNotLoad": "ブースターの合意を読み込めませんでした。"
+  },
+  "credit": {
+    "finalSetNeedsYou": "最終報酬は{{amount}}です。お客様への返金が完了したら、あなたの承認が必要です。",
+    "finalSetWaitsForOwner": "最終報酬は{{amount}}です。お客様への返金が完了したら、オーナーの承認待ちになります。",
+    "refundedNeedsYou": "お客様への返金は完了しました。{{name}}の最終報酬{{amount}}にはあなたの承認が必要です。",
+    "refundedWaitsForOwner": "オーナーの対応待ちです。お客様への返金は完了しました。{{name}}の最終報酬{{amount}}を承認できるのはオーナーだけです。",
+    "finalNeedsYou": "{{name}}の最終報酬{{amount}}にはあなたの承認が必要です。",
+    "fullyWaitsForOwner": "オーナーの対応待ちです。この注文は全額が利用クレジットで支払われたため、{{name}}への{{amount}}を承認できるのはオーナーだけです。",
+    "partlyWaitsForOwner": "オーナーの対応待ちです。この注文は一部が利用クレジットで支払われたため、{{name}}への{{amount}}を承認できるのはオーナーだけです。",
+    "fullyNeedsYou": "作業は承認済みです。この注文は全額が利用クレジットで支払われたため、{{name}}への{{amount}}にはあなたの承認が必要です。",
+    "partlyNeedsYou": "作業は承認済みです。この注文は一部が利用クレジットで支払われたため、{{name}}への{{amount}}にはあなたの承認が必要です。",
+    "approveAndPayTitle": "承認して{{name}}に{{amount}}を支払いますか？",
+    "approveAndPayAmount": "承認して{{amount}}を支払う",
+    "approveAndPay": "承認して支払う",
+    "whyYouApproveIt": "承認する理由",
+    "paidWithSpendingCredit": "お客様の利用クレジットでの支払い",
+    "paidWithCash": "お客様の現金での支払い",
+    "onlyTheOwner": "この報酬を承認できるのはオーナーだけです。",
+    "getsAfterRefundAndApproval": "お客様への返金が完了し、オーナーが承認すると、{{name}}に{{amount}}が支払われます。",
+    "getsAfterApproval": "オーナーが承認すると、{{name}}に{{amount}}が支払われます。",
+    "paidAfterRefundAndApproval": "お客様への返金が完了し、オーナーが承認したら支払います。{{name}}には金額と理由をお知らせします。",
+    "paidAfterApproval": "オーナーが承認したら支払います。{{name}}には金額と理由をお知らせします。",
+    "approvedAndPaid": "オーナーが承認し、支払い済み",
+    "customerPaidFully": "お客様は全額を利用クレジットで支払い",
+    "customerPaidPartly": "お客様は一部を利用クレジットで支払い",
+    "customerPaidWith": "お客様は利用クレジット<money>{{credit}}</money>と現金<money>{{cash}}</money>で支払いました。"
+  },
+  "finalEvent": {
+    "set": "最終報酬を<money>{{amount}}</money>に設定",
+    "changed": "最終報酬を<money>{{from}}</money>から<money>{{amount}}</money>に変更",
+    "again": "最終報酬を<money>{{amount}}</money>に再設定",
+    "refund": "お客様への追加の返金",
+    "noLongerCounts": "最終報酬{{amount}}は無効になりました。"
   }
 }

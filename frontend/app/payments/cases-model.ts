@@ -1,6 +1,7 @@
 import { z } from "../validation";
 import { remedySchema } from "./model";
 import { sellerTermsSchema, productSchema } from "../resale/model";
+import { creditFundingSchema } from "../wallet/model";
 export const caseSchema = z.object({
   account_terms: productSchema.nullable().optional(),
   id: z.string(),
@@ -68,6 +69,7 @@ export const transferSchema = z.object({
   beneficiary_id: z.string().optional(),
   wallet_credit: walletCreditSchema.optional(),
   seller_settlement: sellerSettlementSchema.optional(),
+  credit_funding: creditFundingSchema.optional(),
   may_convert: z.boolean().optional(),
   wallet_conversion: z
     .object({

@@ -337,21 +337,32 @@ func (s *Store) ReleasePay(ctx context.Context, p *identity.Principal, id string
 	})
 }
 
-// payOut credits the accepted net once, if every release check passes.
+// ownerMustApprove holds when granted credit paid for the order: this pay would
+// turn that credit into cash. Zero pay moves no cash.
+func ownerMustApprove(view EarningsView, g payAgreementRow) bool {
+	return view.CreditFunding != nil && g.NetMinor != "0"
+}
+
+// payOut credits the accepted net once, if every release check passes. Every
+// booster payout goes through it, so the owner's approval is enforced here.
 func payOut(ctx context.Context, tx *ent.Tx, actor *identity.Principal, a payAssignment, g payAgreementRow, reason string, now time.Time, notify bool) error {
 	view, err := earningsView(ctx, tx.Client(), a, true)
 	if err != nil {
 		return err
 	}
 	if !view.ReleaseEligible {
-		return ErrConflict
+		// The page offers the payment only while nothing holds it.
+		return ErrPayChanged
 	}
 	amount, err := payCents(g.NetMinor, true)
 	if err != nil {
 		return err
 	}
 	if amount > 0 {
-		if err = walletledger.CreditRecorded(ctx, tx, a.boosterID, "booster_earnings", a.id, strconv.FormatInt(amount, 10), walletledger.Metadata{ActorID: actor.User.ID, Reason: reason, Context: map[string]string{"order_id": a.orderID, "agreement_id": g.ID}}, now); err != nil {
+		if ownerMustApprove(view, g) && identity.Require(actor, "owner") != nil {
+			return identity.ErrForbidden
+		}
+		if err = walletledger.CreditRecorded(ctx, tx, a.boosterID, "booster_earnings", a.id, strconv.FormatInt(amount, 10), walletledger.Metadata{ActorID: actor.User.ID, Reason: reason, Context: map[string]string{"order_id": a.orderID, "agreement_id": g.ID, "actor_role": actor.User.Role}}, now); err != nil {
 			return err
 		}
 	}
