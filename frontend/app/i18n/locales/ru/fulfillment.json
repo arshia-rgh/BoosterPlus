@@ -166,7 +166,12 @@
     "removeWindowNamed": "Удалить окно {{window}}",
     "loadingStaffCalendar": "Загрузка календаря…",
     "loadError": "Не удалось загрузить календарь.",
-    "loadingStaff": "Загрузка сотрудников…"
+    "loadingStaff": "Загрузка сотрудников…",
+    "noneDeclared": "Нет",
+    "bookingsOn": "Включено",
+    "bookingsOff": "Выключено",
+    "gameCapabilities": "Игровые навыки",
+    "regions": "Регионы"
   },
   "bookings": {
     "aProposalReservesNothingUntilStaffConfirms": "Предложение не резервирует время до подтверждения сотрудником. Перенос отменяет старую сессию и сохраняет её историю. Здесь нет сборов или изменения цены.",

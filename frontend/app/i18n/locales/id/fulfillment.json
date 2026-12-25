@@ -166,7 +166,12 @@
     "removeWindowNamed": "Hapus jendela {{window}}",
     "loadingStaffCalendar": "Memuat kalender…",
     "loadError": "Kalender tidak dapat dimuat.",
-    "loadingStaff": "Memuat staf…"
+    "loadingStaff": "Memuat staf…",
+    "noneDeclared": "Tidak ada",
+    "bookingsOn": "Aktif",
+    "bookingsOff": "Nonaktif",
+    "gameCapabilities": "Kemampuan game",
+    "regions": "Wilayah"
   },
   "bookings": {
     "aProposalReservesNothingUntilStaffConfirms": "Usulan tidak memesan waktu sebelum dikonfirmasi staf. Penjadwalan ulang membatalkan sesi lama dan menyimpan riwayatnya. Tidak ada biaya atau perubahan harga di sini.",

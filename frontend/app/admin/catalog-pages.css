@@ -64,9 +64,14 @@
   }
   /* One column no wider than the card: the segmented control below is
      max-content, so an auto column would grow to its one-line width instead
-     of letting it wrap (#683). */
-  .discount-editor .discount-picker {
+     of letting it wrap (#683, #765). */
+  .discount-editor :is(.discount-picker, .discount-choices) {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* Starts and Ends side by side only where both fit (board: beside each
+     other at 1440, under each other at 768), so the date keeps its time. */
+  .discount-schedule .discount-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   }
   /* Radio segments drawn as the canvas `.seg` (the inputs stay for forms). */
   .discount-editor .discount-segmented {
@@ -142,6 +147,16 @@
     padding: 0;
     border: 0;
     background: none;
+  }
+  /* Below 1280 the preview rows are cards: a long result wraps inside its
+     pill (DESIGN §6.6, #1050); the wide table keeps one line. */
+  @media (width < 1280px) {
+    .discount-preview .list-pill {
+      border-radius: var(--radius-lg);
+      white-space: normal;
+      text-wrap: balance;
+      text-align: center;
+    }
   }
   .discount-preview > div {
     display: flex;
@@ -272,6 +287,10 @@
   }
   .coupon-pick {
     display: none;
+  }
+  /* The example timestamp is copied as read: one line (#1050). */
+  .coupon-example {
+    white-space: nowrap;
   }
   .coupon-rails {
     min-inline-size: 0;

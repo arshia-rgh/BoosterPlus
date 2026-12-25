@@ -249,10 +249,27 @@
   .supplier-library td > .staff-small {
     display: block;
   }
+  /* A status that does not fit its card wraps (DESIGN §6.6) instead of
+     running out of the pill (#1050). */
+  .supplier-status-grid .list-pill {
+    border-radius: var(--radius-lg);
+    white-space: normal;
+    text-wrap: balance;
+    text-align: center;
+  }
+  /* Board: two columns at 768, so Purchasing has a row of its own; three at
+     1440. */
   @media (min-width: 768px) {
+    .supplier-status-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1280px) {
     .supplier-status-grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+  }
+  @media (min-width: 768px) {
     .supplier-library .staff-filters {
       grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
     }

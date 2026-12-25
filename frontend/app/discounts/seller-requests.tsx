@@ -5,6 +5,7 @@ import {
 } from "../i18n/message";
 import { createTranslator, type Translator } from "../i18n/runtime";
 import { createFormatters } from "../i18n/format";
+import { signedUSD } from "../wallet/signed";
 import type { Locale } from "../i18n/locale";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
@@ -436,16 +437,18 @@ function requestSummary(
     ...values,
   });
 }
-function difference(now: string, next: string, t: Translator, locale: Locale) {
+export function difference(
+  now: string,
+  next: string,
+  t: Translator,
+  locale: Locale,
+) {
   if (!/^[0-9]{1,12}$/.test(now) || !/^[0-9]{1,12}$/.test(next)) return "";
   const delta = BigInt(next) - BigInt(now);
   if (delta === 0n)
     return t("sellerRequests.noChange", { defaultValue: "No change" });
-  const size = createFormatters(locale).formatMoney(
-    (delta < 0n ? -delta : delta).toString(),
-    "USD",
-  );
-  return delta < 0n ? `−${size}` : `+${size}`;
+  // Signed like the finance pages: "USD -15.75" right to left (#570, #1050).
+  return signedUSD(delta.toString(), locale);
 }
 
 export function SellerRequestReview() {

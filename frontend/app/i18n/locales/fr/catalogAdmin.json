@@ -217,7 +217,7 @@
     "endsAt": "Fin",
     "fixedMinorUnitAmount": "Montant fixe en unités mineures",
     "globalUsageLimit": "Limite globale d’utilisation",
-    "iSOTimestampWithExplicitTimezoneForExample": "Horodatage ISO avec fuseau horaire explicite, par exemple 2026-09-10T00:00:00Z.",
+    "iSOTimestampWithExplicitTimezoneForExample": "Horodatage ISO avec fuseau horaire explicite, par exemple <example>{{example}}</example>.",
     "keepEditing": "Continuer la modification",
     "leaveEmptyForNoAdditionalCapAt": "Laissez vide pour ne pas ajouter de plafond. Au moins une unité mineure reste payable.",
     "leaveThisPageAndDiscardUnsavedCoupon": "Quitter cette page et abandonner les modifications du code promo non enregistrées ?",

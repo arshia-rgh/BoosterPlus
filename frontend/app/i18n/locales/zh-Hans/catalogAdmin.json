@@ -217,7 +217,7 @@
     "endsAt": "结束时间",
     "fixedMinorUnitAmount": "以最小货币单位表示的固定金额",
     "globalUsageLimit": "全局使用次数上限",
-    "iSOTimestampWithExplicitTimezoneForExample": "明确指定时区的ISO时间戳，例如2026-09-10T00:00:00Z。",
+    "iSOTimestampWithExplicitTimezoneForExample": "明确指定时区的ISO时间戳，例如<example>{{example}}</example>。",
     "keepEditing": "继续编辑",
     "leaveEmptyForNoAdditionalCapAt": "留空表示无额外上限。至少仍需支付一个最小货币单位。",
     "leaveThisPageAndDiscardUnsavedCoupon": "离开此页面并放弃未保存的优惠券更改？",
