@@ -166,7 +166,12 @@
     "removeWindowNamed": "Supprimer le créneau {{window}}",
     "loadingStaffCalendar": "Chargement du calendrier…",
     "loadError": "Impossible de charger le calendrier.",
-    "loadingStaff": "Chargement de l’équipe…"
+    "loadingStaff": "Chargement de l’équipe…",
+    "noneDeclared": "Aucune",
+    "bookingsOn": "Activé",
+    "bookingsOff": "Désactivé",
+    "gameCapabilities": "Compétences de jeu",
+    "regions": "Régions"
   },
   "bookings": {
     "aProposalReservesNothingUntilStaffConfirms": "Une proposition ne réserve rien avant confirmation par le personnel. La replanification annule l'ancienne session et conserve son historique. Aucun frais ni changement de prix n'est appliqué ici.",

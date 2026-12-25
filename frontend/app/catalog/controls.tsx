@@ -45,7 +45,7 @@ export function Text({
   change: (value: string) => void;
   multiline?: boolean;
   type?: string;
-  help?: string;
+  help?: ReactNode;
   error?: string | undefined;
   inputMode?: "numeric" | "decimal" | undefined;
   step?: number;

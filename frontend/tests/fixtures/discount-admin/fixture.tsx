@@ -1,4 +1,5 @@
 // Synthetic DISCOUNT178 staff review. Every API call stays in this in-memory fixture.
+// ?lang=ar (any supported locale) translates (#1050).
 // Same stylesheet order as the app roots: tokens.css declares the cascade
 // layer order, so it loads before any component stylesheet.
 import "../../../app/ui/tokens.css";
@@ -27,6 +28,13 @@ import type {
   Revision,
   SellerDiscount,
 } from "../../../app/discounts/admin-model";
+import { I18nProvider } from "../../../app/i18n/provider";
+import { loadResources } from "../../../app/i18n/runtime";
+import {
+  SUPPORTED_LOCALES,
+  localeDirection,
+  type Locale,
+} from "../../../app/i18n/locale";
 import "../../../app/styles.css";
 import "../../../app/ui/design-system.css";
 import "../../../app/ui/champagne.css";
@@ -34,6 +42,12 @@ import "../../../app/ui/workspace.css";
 import "../../../app/admin/admin.css";
 
 const params = new URLSearchParams(location.search);
+const requested = params.get("lang") ?? "en";
+const locale = (
+  SUPPORTED_LOCALES.includes(requested as Locale) ? requested : "en"
+) as Locale;
+document.documentElement.lang = locale;
+document.documentElement.dir = localeDirection(locale);
 const scenario = params.get("case") ?? "";
 let listReads = 0;
 let previewReads = 0;
@@ -636,23 +650,34 @@ const page = (
   element: <Frame title={title} action={action} />,
   children: [{ path, element }],
 });
+const resources = await loadResources(locale, [
+  "admin",
+  "discounts",
+  "identity",
+  "metadata",
+  "server",
+  "server-extra",
+  "ui",
+]);
 createRoot(root).render(
-  <RouterProvider
-    router={createBrowserRouter([
-      page(
-        "/admin/discounts",
-        "Discounts",
-        <DiscountsList />,
-        <NewDiscountLink />,
-      ),
-      page("/admin/discounts/new", "New discount", <NewDiscount />),
-      page(
-        "/admin/discounts/requests/:id",
-        "Seller discount request",
-        <SellerRequestReview />,
-      ),
-      page("/admin/discounts/:id", "Discount", <DiscountRecord />),
-      page("/admin/discount-rows", "Shop product editor", <Rows />),
-    ])}
-  />,
+  <I18nProvider locale={locale} resources={resources}>
+    <RouterProvider
+      router={createBrowserRouter([
+        page(
+          "/admin/discounts",
+          "Discounts",
+          <DiscountsList />,
+          <NewDiscountLink />,
+        ),
+        page("/admin/discounts/new", "New discount", <NewDiscount />),
+        page(
+          "/admin/discounts/requests/:id",
+          "Seller discount request",
+          <SellerRequestReview />,
+        ),
+        page("/admin/discounts/:id", "Discount", <DiscountRecord />),
+        page("/admin/discount-rows", "Shop product editor", <Rows />),
+      ])}
+    />
+  </I18nProvider>,
 );

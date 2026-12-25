@@ -291,7 +291,52 @@ test("paid work supports both modes, narrow booster access and reviewed completi
       "Ready to coordinate with assigned staff",
     );
     await page.goto(`/admin/orders/${accountID}?section=fulfillment`);
+    // #1050: from 1280 the mode and status pills keep one line inside their
+    // tint (DESIGN §6.6), and no word or reference in a cell splits across
+    // lines to make room. English only: this one-host test server turns a
+    // booster `?lang=` into a storefront path, which drops the booster session.
+    const size = staff.viewportSize();
     await staff.goto("/booster/orders");
+    await expect(staff.locator(".work-queue .list-pill").first()).toBeVisible();
+    for (const width of [1280, 1440]) {
+      await staff.setViewportSize({ width, height: 900 });
+      expect(
+        await staff
+          .locator(".work-queue .list-pill")
+          .evaluateAll((pills) =>
+            pills
+              .filter((pill) => pill.scrollWidth > pill.clientWidth + 1)
+              .map((pill) => pill.textContent),
+          ),
+        `pills at ${String(width)}`,
+      ).toEqual([]);
+      expect(
+        await staff.locator(".work-queue td").evaluateAll((cells) =>
+          cells.flatMap((cell) => {
+            const split: string[] = [];
+            const walker = document.createTreeWalker(
+              cell,
+              NodeFilter.SHOW_TEXT,
+            );
+            for (let node = walker.nextNode(); node; node = walker.nextNode())
+              for (const word of (node.textContent ?? "").matchAll(/\S+/g)) {
+                const range = document.createRange();
+                range.setStart(node, word.index);
+                range.setEnd(node, word.index + word[0].length);
+                const lines = new Set(
+                  [...range.getClientRects()]
+                    .filter((rect) => rect.width > 0)
+                    .map((rect) => Math.round(rect.top)),
+                );
+                if (lines.size > 1) split.push(word[0]);
+              }
+            return split;
+          }),
+        ),
+        `split words at ${String(width)}`,
+      ).toEqual([]);
+    }
+    if (size) await staff.setViewportSize(size);
     // Card #567 (board ProOrders): the status applies as it changes, the
     // search on submit, and an empty filtered list offers Clear filters.
     const queue = staff.getByRole("search", { name: "Filter assignments" });
