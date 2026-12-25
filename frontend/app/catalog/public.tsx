@@ -427,7 +427,7 @@ function PackageDetails({
   release: Release;
   pack: Package;
 }) {
-  const { t, locale, formatNumber, formatMoney } = useI18n("catalog");
+  const { t, locale, formatNumber } = useI18n("catalog");
   const [params, setParams] = useSearchParams();
   const { revalidate } = useRevalidator();
   const [details, setDetails] = useState(false);
@@ -468,6 +468,10 @@ function PackageDetails({
   const climb = variant && fixedClimb(release, service, variant, t);
   const tier = rankTier(release);
   const variantId = useId();
+  const priceId = useId();
+  // Live from the field's first focus: hydration also swaps the discount's
+  // end time to the local zone, which must not be read out on load.
+  const [live, setLive] = useState(false);
   const deliveryForm = service && variant?.preset_answers !== undefined && (
     <DynamicForm
       key={release.id + pack.key + variant.key}
@@ -622,7 +626,15 @@ function PackageDetails({
             <span className="game-subtle">
               {t("packageOverview.price", { defaultValue: "Price" })}
             </span>
-            <div className="game-money game-buy-price" data-money-slot>
+            <div
+              id={priceId}
+              className="game-money game-buy-price"
+              data-money-slot
+              // The options carry names only (#1043): a chosen variant's
+              // price is announced from here once the field has had focus.
+              aria-live={live ? "polite" : undefined}
+              aria-atomic="true"
+            >
               {variant && shown ? (
                 <DiscountedPrice
                   price={shown}
@@ -633,8 +645,8 @@ function PackageDetails({
               ) : variant ? (
                 price(variant, t, locale)
               ) : (
-                // A stale ?variant= has no price of its own; the package's
-                // options do, so ask for one rather than imply a review.
+                // A stale ?variant= has no price of its own, so ask for a
+                // choice rather than imply a review.
                 <span className="game-buy-prompt">
                   {t("packageOverview.chooseYourPackageAndContinue", {
                     defaultValue: "Choose your package and continue.",
@@ -671,29 +683,23 @@ function PackageDetails({
                 </label>
                 <select
                   id={variantId}
+                  aria-describedby={priceId}
+                  onFocus={() => {
+                    setLive(true);
+                  }}
                   value={key}
                   onChange={(event) => {
                     setKey(event.currentTarget.value);
                   }}
                 >
                   {!variant && <option value="" />}
-                  {pack.variants.map((v) => {
-                    const amount = variantPrice(release, pack.key, v);
-                    return (
-                      <option key={v.key} value={v.key}>
-                        {amount
-                          ? t("package.variantOption", {
-                              defaultValue: "{{name}} · {{price}}",
-                              name: v.name,
-                              price: formatMoney(
-                                amount.amount_minor,
-                                amount.currency,
-                              ),
-                            })
-                          : v.name}
-                      </option>
-                    );
-                  })}
+                  {/* Names only, as on the board; the price panel follows
+                      the choice and describes the field (#1043). */}
+                  {pack.variants.map((v) => (
+                    <option key={v.key} value={v.key}>
+                      {v.name}
+                    </option>
+                  ))}
                 </select>
               </div>
             ) : (

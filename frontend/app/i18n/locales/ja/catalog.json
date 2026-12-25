@@ -620,8 +620,7 @@
     "stepPay": "確認して支払う",
     "stepBooster": "ブースター割り当て",
     "stepFollow": "進捗を確認",
-    "confirmed": "価格はチェックアウト時に確定します。納期は{{minimum}}⁠〜⁠{{maximum}}時間です。",
-    "variantOption": "{{name}} · {{price}}"
+    "confirmed": "価格はチェックアウト時に確定します。納期は{{minimum}}⁠〜⁠{{maximum}}時間です。"
   },
   "configurator": {
     "tapNow": "現在のランクをタップしてください。",

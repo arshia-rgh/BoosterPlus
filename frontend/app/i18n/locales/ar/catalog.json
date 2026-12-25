@@ -680,8 +680,7 @@
     "stepPay": "المراجعة والدفع",
     "stepBooster": "تعيين المعزِّز",
     "stepFollow": "متابعة التقدّم",
-    "confirmed": "يُؤكَّد السعر عند الدفع. التسليم خلال {{minimum}}⁠–⁠{{maximum}} ساعة.",
-    "variantOption": "{{name}} · {{price}}"
+    "confirmed": "يُؤكَّد السعر عند الدفع. التسليم خلال {{minimum}}⁠–⁠{{maximum}} ساعة."
   },
   "configurator": {
     "tapNow": "اضغط على رتبتك الحالية.",

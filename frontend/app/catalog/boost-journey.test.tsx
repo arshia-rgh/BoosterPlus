@@ -297,12 +297,27 @@ it("retired variants require an explicit current selection and preserve history"
   });
   const checked = () => choice.value;
   expect(checked()).toBe("");
+  // Options carry names only; a price in a closed select was cut off (#1043).
+  expect(Array.from(choice.options, (option) => option.textContent)).toEqual([
+    "",
+    "Solo package",
+    "Duo package",
+  ]);
+  expect(choice).toHaveAccessibleDescription(
+    "Choose your package and continue.",
+  );
   expect(screen.getByRole("status")).toHaveTextContent(
     "This package variant is unavailable",
   );
   expect(
     screen.queryByRole("button", { name: /Review order|Continue/ }),
   ).toBeNull();
+  const panel = document.getElementById(
+    choice.getAttribute("aria-describedby") ?? "",
+  );
+  // Not live before the field is used, so nothing is read out on load.
+  expect(panel).not.toHaveAttribute("aria-live");
+  fireEvent.focus(choice);
   fireEvent.change(choice, { target: { value: "duo" } });
   // The URL can update a tick before the picker re-renders under a loaded
   // worker (as on the back navigation below), so wait for both.
@@ -310,6 +325,12 @@ it("retired variants require an explicit current selection and preserve history"
     expect(router.state.location.search).toBe("?variant=duo&coupon=SAVE");
     expect(checked()).toBe("duo");
   });
+  // The price the options used to carry is read from the price panel,
+  // which announces the chosen price politely once the field had focus.
+  expect(choice).toHaveAccessibleDescription(/USD\s20\.00/);
+  expect(panel).toHaveAttribute("aria-live", "polite");
+  expect(panel).toHaveAttribute("aria-atomic", "true");
+  expect(panel).toHaveTextContent(/USD\s20\.00/);
   await act(async () => {
     await router.navigate(-1);
   });
