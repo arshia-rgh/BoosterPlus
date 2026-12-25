@@ -25,7 +25,7 @@ def smoke(image, path, excluded):
         else:
             raise RuntimeError("Frontend container did not become ready")
         version = subprocess.check_output(["docker", "exec", container, "node", "--version"], text=True).strip()
-        assert version == "v24.21.0", version
+        assert version == "v24.24.0", version
         absent = subprocess.check_output(["docker", "exec", container, "node", "--input-type=module", "-e", "import {existsSync} from 'node:fs'; process.stdout.write(String(existsSync(process.argv[1])))", "build/" + excluded], text=True)
         assert absent == "false", "Other application must not be included in image"
         print(image + ": Node LTS, isolated SSR build, non-root, read-only smoke passed")

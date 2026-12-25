@@ -42,7 +42,7 @@ make test-home    # Focused desktop/mobile homepage + budgets
 make pre-commit
 ```
 
-Install development dependencies explicitly (`npm ci --include=dev`), including when the host has a production Node environment. Use the committed npm lockfile. Node 24.21.0 is the target LTS runtime; the compatibility shell has also been checked with the host Node 26.0.0.
+Install development dependencies explicitly (`npm ci --include=dev`), including when the host has a production Node environment. Use the committed npm lockfile. Node 24.24.0 is the target LTS runtime; the compatibility shell has also been checked with the host Node 26.0.0.
 
 `make pre-commit` runs Prettier, React Router type generation and strict TypeScript, ESLint with React hooks/security/accessibility rules, component tests and route coverage, a dependency audit including development packages, the production SSR build with enforced homepage asset budgets, and desktop/mobile Playwright tests with axe accessibility checks, independent storefront/admin Docker images, Trivy image scans, and non-root/read-only container smoke tests for both apps. Browser tests start an isolated production server and fail if the port is already occupied.
 
@@ -63,7 +63,7 @@ make docker-build
 make docker-run
 ```
 
-The default `boosterplus-frontend:local` image serves the storefront at `http://127.0.0.1:3000`. The `boosterplus-admin:local` image serves `/admin` independently. The Docker targets are `storefront` and `admin`, and each excludes the other build. Root `production/` remains reserved for deployment configuration (R04). The multi-stage image uses checksum-pinned Node 24.21.0 LTS archives on a digest-pinned Debian-based image. Both amd64 and arm64 build paths are defined. It contains production dependencies only, removes unused package managers, runs as `node`, and executes the SSR server directly. The gate also exercises it with a read-only filesystem and dropped capabilities. The server provides a same-origin API proxy, nonce-based CSP and browser security headers. Set public deployment configuration explicitly; building the production image alone is not launch approval.
+The default `boosterplus-frontend:local` image serves the storefront at `http://127.0.0.1:3000`. The `boosterplus-admin:local` image serves `/admin` independently. The Docker targets are `storefront` and `admin`, and each excludes the other build. Root `production/` remains reserved for deployment configuration (R04). The multi-stage image uses checksum-pinned Node 24.24.0 LTS archives on a digest-pinned Debian-based image. Both amd64 and arm64 build paths are defined. It contains production dependencies only, removes unused package managers, runs as `node`, and executes the SSR server directly. The gate also exercises it with a read-only filesystem and dropped capabilities. The server provides a same-origin API proxy, nonce-based CSP and browser security headers. Set public deployment configuration explicitly; building the production image alone is not launch approval.
 
 `make image-security` fails on fixable high/critical image findings. Full reports remain in ignored `.cache/`; npm audit includes all installed development and production dependencies and fails at low severity. These checks do not prove that every possible vulnerability is absent.
 
