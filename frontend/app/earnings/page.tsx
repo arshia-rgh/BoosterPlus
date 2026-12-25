@@ -10,17 +10,18 @@ import { separator } from "../ui/separators";
 import { RecordReturn } from "../ui/record-return";
 import { useListRetry } from "../ui/list-retry";
 import { RegionError } from "../ui/feedback";
+import { Note } from "../ui/note";
 import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { routeLine, serviceTitle } from "../fulfillment/work-presentation";
 import { formatDate, useTimeZone } from "../ui/format";
 import { LocalTime } from "../ui/local-time";
 import { Disclosure } from "../ui/primitives/disclosure";
-import { useState, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "../portal-router";
 import { useResource } from "../orders/resource";
 import { Action, ErrorNotice, Text } from "../catalog/controls";
 import MoneyInput from "../catalog/money-input";
-import { post, type APIError } from "../identity/api";
+import { APIError, get, post } from "../identity/api";
 import { refreshWallet } from "../wallet/model";
 import {
   earningsPageSchema,
@@ -28,10 +29,14 @@ import {
   declinedLine,
   earningsStatus,
   historyLabel,
+  finalAgain,
+  ownerApproves,
+  refundPending,
   releaseBlockLabel,
   type Earnings,
 } from "./model";
 import {
+  CreditPaidFacts,
   FinalPayOutcome,
   FinalPayPanel,
   agreedPay,
@@ -43,6 +48,7 @@ import { ConsentCheckbox } from "../ui/consent-checkbox";
 import { consentIssue } from "../orders/consent-issue";
 import { ActionFields, rejectInvalidFields } from "../ui/action-fields";
 import "../orders/order-workspace.css";
+import "../support/forms/forms.css";
 import AgreementHistory from "./history";
 import "./earnings.css";
 
@@ -278,7 +284,8 @@ export function payStatus(
   timeZone = "UTC",
   t: Translator = createTranslator("en"),
   locale: Locale = "en",
-) {
+  owner = false,
+): { chip: string; title?: string; line: string } {
   const { formatMoney } = createFormatters(locale);
   const name = alias(item, t);
   const amount = formatMoney(item.agreement.net_minor);
@@ -309,7 +316,21 @@ export function payStatus(
                 time: day(item.released.released_at),
               }),
         };
-  if (item.final)
+  const again = finalAgain(item);
+  if (
+    admin &&
+    !again &&
+    ownerApproves(item) &&
+    (item.final || item.release_eligible)
+  )
+    return ownerStatus(item, owner, name, amount, t);
+  // It may wait for staff instead; the booster is not told why.
+  if (!admin && item.final && !refundPending(item))
+    return {
+      chip: "Waiting",
+      line: releaseBlockLabel(item.release_blocks[0] ?? "", admin, t),
+    };
+  if (item.final && !again)
     return {
       chip: "Waiting",
       line: t(
@@ -327,6 +348,19 @@ export function payStatus(
       chip: "Waiting",
       line: t("earnings:copy.anOpenCaseOnThisOrderMustCloseFirst", {
         defaultValue: "An open case on this order must close first.",
+      }),
+    };
+  if (admin && again && item.final_refund_at)
+    return {
+      chip: "Your turn",
+      title: t("earnings:finalPay.againTitle", {
+        defaultValue: "Set {{name}}'s final pay again.",
+        name,
+      }),
+      line: t("earnings:finalPay.againLine", {
+        defaultValue:
+          "The customer got another refund after final pay was set to {{amount}}. That amount no longer counts.",
+        amount,
       }),
     };
   if (cause)
@@ -432,6 +466,96 @@ export function payStatus(
   };
 }
 
+/** Pay for an order that used spending credit waits for the owner (#1076). */
+function ownerStatus(
+  item: Earnings,
+  owner: boolean,
+  name: string,
+  amount: string,
+  t: Translator,
+) {
+  if (!item.release_eligible && !refundPending(item))
+    return {
+      chip: "Waiting",
+      line: releaseBlockLabel(item.release_blocks[0] ?? "", true, t),
+    };
+  if (!item.release_eligible)
+    return {
+      chip: "Waiting",
+      line: owner
+        ? t("earnings:credit.finalSetNeedsYou", {
+            defaultValue:
+              "Final pay is set to {{amount}}. It needs your approval once the customer's refund finishes.",
+            amount,
+          })
+        : t("earnings:credit.finalSetWaitsForOwner", {
+            defaultValue:
+              "Final pay is set to {{amount}}. It waits for the owner's approval once the customer's refund finishes.",
+            amount,
+          }),
+    };
+  const chip = owner ? "Your turn" : "Owner's turn";
+  const refunded = item.final && !!item.refunds_digest;
+  const fully = item.credit_funding?.cash_minor === "0";
+  if (refunded)
+    return {
+      chip,
+      line: owner
+        ? t("earnings:credit.refundedNeedsYou", {
+            defaultValue:
+              "The customer's refund is finished. {{name}}'s final pay of {{amount}} needs your approval.",
+            name,
+            amount,
+          })
+        : t("earnings:credit.refundedWaitsForOwner", {
+            defaultValue:
+              "Waiting for the owner. The customer's refund is finished, and only the owner can approve {{name}}'s final pay of {{amount}}.",
+            name,
+            amount,
+          }),
+    };
+  if (!owner)
+    return {
+      chip,
+      line: fully
+        ? t("earnings:credit.fullyWaitsForOwner", {
+            defaultValue:
+              "Waiting for the owner. This order was paid fully with spending credit, so only the owner can approve {{name}}'s {{amount}}.",
+            name,
+            amount,
+          })
+        : t("earnings:credit.partlyWaitsForOwner", {
+            defaultValue:
+              "Waiting for the owner. This order was paid partly with spending credit, so only the owner can approve {{name}}'s {{amount}}.",
+            name,
+            amount,
+          }),
+    };
+  return {
+    chip,
+    line: item.final
+      ? t("earnings:credit.finalNeedsYou", {
+          defaultValue:
+            "{{name}}'s final pay of {{amount}} needs your approval.",
+          name,
+          amount,
+        })
+      : fully
+        ? t("earnings:credit.fullyNeedsYou", {
+            defaultValue:
+              "Work approved. This order was paid fully with spending credit, so {{name}}'s {{amount}} needs your approval.",
+            name,
+            amount,
+          })
+        : t("earnings:credit.partlyNeedsYou", {
+            defaultValue:
+              "Work approved. This order was paid partly with spending credit, so {{name}}'s {{amount}} needs your approval.",
+            name,
+            amount,
+          }),
+  };
+}
+
 function ReleaseDialog({
   item,
   reload,
@@ -441,12 +565,20 @@ function ReleaseDialog({
   reload: () => void;
   close: () => void;
 }) {
-  const { t, formatMoney } = useI18n("earnings");
+  const { t, i18n, formatMoney } = useI18n("earnings");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  // The pay as it is now, once a decision made elsewhere refused this one.
+  const [moved, setMoved] = useState<Earnings | "unknown" | null>(null);
+  const refusal = useRef<HTMLDivElement>(null);
   const lock = useRef(false);
+  useEffect(() => {
+    if (moved) refusal.current?.focus();
+  }, [moved]);
   const name = alias(item, t);
+  const credit = ownerApproves(item) ? item.credit_funding : undefined;
+  const title = { name, amount: formatMoney(item.agreement.net_minor) };
   async function pay() {
     if (lock.current) return;
     try {
@@ -489,21 +621,104 @@ function ReleaseDialog({
       close();
       reload();
     } catch (cause) {
-      setError(cause);
-      reload();
+      if (cause instanceof APIError && cause.code === "pay_offer_changed") {
+        // A reload would close this window before it said that nothing was paid.
+        const fresh = await get(
+          prefix(true) + "/" + item.id,
+          earningsSchema,
+        ).catch(() => "unknown" as const);
+        if (fresh !== "unknown" && fresh.released) {
+          // Someone else paid it; the page says so.
+          close();
+          reload();
+        } else setMoved(fresh);
+      } else {
+        setError(cause);
+        reload();
+      }
     } finally {
       lock.current = false;
       setBusy(false);
     }
   }
+  if (moved) {
+    const done = () => {
+      close();
+      reload();
+    };
+    // The same amount can stand for a new decision, so it is not compared then.
+    const other =
+      moved !== "unknown" &&
+      item.final &&
+      moved.final &&
+      !finalAgain(moved) &&
+      moved.agreement.net_minor !== item.agreement.net_minor
+        ? moved.agreement.net_minor
+        : "";
+    return (
+      <FormDialog
+        money
+        title={
+          item.final
+            ? t("earnings:finalPay.changedTitle", {
+                defaultValue: "The final pay changed",
+              })
+            : t("earnings:finalPay.payChangedTitle", {
+                defaultValue: "The pay changed",
+              })
+        }
+        close={done}
+      >
+        <div className="final-pay-refusal" ref={refusal} tabIndex={-1}>
+          <Note
+            tone="warning"
+            urgent
+            title={t("earnings:finalPay.nothingPaid", {
+              defaultValue: "Nothing was paid.",
+            })}
+          >
+            {other ? (
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="earnings:finalPay.changedAmount"
+                defaults="The amount changed while this window was open. It is now <money>{{now}}</money>, not <money>{{before}}</money>."
+                values={{
+                  now: formatMoney(other),
+                  before: formatMoney(item.agreement.net_minor),
+                }}
+                components={{ money: <span className="money" /> }}
+              />
+            ) : (
+              t("page.thisPayChangedRefreshToSeeThe", {
+                defaultValue:
+                  "This pay changed. Refresh to see the latest before deciding.",
+              })
+            )}
+          </Note>
+        </div>
+        <div className="catalog-actions">
+          <Action variant="secondary" onClick={done}>
+            {t("earnings:finalPay.close", { defaultValue: "Close" })}
+          </Action>
+        </div>
+      </FormDialog>
+    );
+  }
   return (
     <FormDialog
       money
-      title={t("earnings:sentences.pay2", {
-        defaultValue: "Pay {{name}} {{amount}}?",
-        name: name,
-        amount: formatMoney(item.agreement.net_minor),
-      })}
+      title={
+        credit
+          ? t("earnings:credit.approveAndPayTitle", {
+              defaultValue: "Approve and pay {{name}} {{amount}}?",
+              ...title,
+            })
+          : t("earnings:sentences.pay2", {
+              defaultValue: "Pay {{name}} {{amount}}?",
+              ...title,
+            })
+      }
       close={() => {
         if (!busy) close();
       }}
@@ -516,9 +731,16 @@ function ReleaseDialog({
             name: name,
           })}
         </p>
+        {credit && <CreditPaidFacts funding={credit} />}
         <Text
           name="reason"
-          label={t("page.staffNote", { defaultValue: "Staff note" })}
+          label={
+            credit
+              ? t("credit.whyYouApproveIt", {
+                  defaultValue: "Why you approve it",
+                })
+              : t("page.staffNote", { defaultValue: "Staff note" })
+          }
           multiline
           value={note}
           change={setNote}
@@ -535,7 +757,9 @@ function ReleaseDialog({
             busy={busy}
             busyLabel={t("earnings:copy.paying", { defaultValue: "Paying…" })}
           >
-            {t("earnings:copy.payNow", { defaultValue: "Pay now" })}
+            {credit
+              ? t("credit.approveAndPay", { defaultValue: "Approve and pay" })
+              : t("earnings:copy.payNow", { defaultValue: "Pay now" })}
           </Action>
           <Action variant="secondary" disabled={busy} onClick={close}>
             {t("page.back", { defaultValue: "Back" })}
@@ -549,10 +773,12 @@ function ReleaseDialog({
 export function AgreementActions({
   item,
   admin,
+  owner = false,
   reload,
 }: {
   item: Earnings;
   admin: boolean;
+  owner?: boolean;
   reload: () => void;
 }) {
   const { t, formatMoney } = useI18n("earnings");
@@ -562,6 +788,13 @@ export function AgreementActions({
   const [terms, setTerms] = useState(item.agreement.terms);
   const [net, setNet] = useState(item.agreement.net_minor);
   const [paying, setPaying] = useState(false);
+  const [changing, setChanging] = useState<"" | "open" | "closed">("");
+  const row = useRef<HTMLDivElement>(null);
+  // "Back" returns to the button that opened the form.
+  useEffect(() => {
+    if (changing === "closed")
+      row.current?.querySelector<HTMLElement>("button:last-of-type")?.focus();
+  }, [changing]);
   const [agree, setAgree] = useState(false);
   // The missing tick is named on the box alone, not repeated in the error
   // summary (DESIGN §6.9), as orders/parts.tsx does.
@@ -694,24 +927,68 @@ export function AgreementActions({
     }
   }
   if (item.released) return null;
+  const credit = admin && ownerApproves(item);
+  // The server refuses it too; staff-agreement.tsx says whose turn it is.
+  const mayPay = !credit || owner;
+  const payLabel = credit
+    ? t("earnings:credit.approveAndPayAmount", {
+        defaultValue: "Approve and pay {{amount}}",
+        amount: formatMoney(item.agreement.net_minor),
+      })
+    : t("earnings:page.payAmount", {
+        defaultValue: "Pay {{amount}}",
+        amount: formatMoney(item.agreement.net_minor),
+      });
+  const again = finalAgain(item);
+  if (admin && item.final && (again || changing === "open"))
+    return (
+      <FinalPayPanel
+        item={item}
+        owner={owner}
+        mode={again ? "again" : "change"}
+        {...(again
+          ? {}
+          : {
+              back: () => {
+                setChanging("closed");
+              },
+            })}
+        reload={reload}
+      />
+    );
   if (admin && item.final)
     return (
       <section
         className="wallet-admin"
         aria-label={t("page.payActions", { defaultValue: "Pay actions" })}
       >
-        <Action
-          variant="primary"
-          disabled={!item.release_eligible}
-          onClick={() => {
-            setPaying(true);
-          }}
-        >
-          {t("earnings:page.payAmount", {
-            defaultValue: "Pay {{amount}}",
-            amount: formatMoney(item.agreement.net_minor),
-          })}
-        </Action>
+        <div className="final-pay-row" ref={row}>
+          {mayPay ? (
+            <Action
+              variant="primary"
+              disabled={!item.release_eligible}
+              onClick={() => {
+                setPaying(true);
+              }}
+            >
+              {payLabel}
+            </Action>
+          ) : (
+            <p className="staff-small finance-plain">
+              {t("credit.onlyTheOwner", {
+                defaultValue: "Only the owner can approve this pay.",
+              })}
+            </p>
+          )}
+          <Action
+            variant="secondary"
+            onClick={() => {
+              setChanging("open");
+            }}
+          >
+            {t("finalPay.changeFinalPay", { defaultValue: "Change final pay" })}
+          </Action>
+        </div>
         {paying && (
           <ReleaseDialog
             item={item}
@@ -726,7 +1003,7 @@ export function AgreementActions({
   if (admin && finalPayCause(item))
     return (
       <>
-        <FinalPayPanel item={item} reload={reload} />
+        <FinalPayPanel item={item} owner={owner} reload={reload} />
         {!agreedPay(item) &&
           item.agreement.state === "proposed" &&
           !item.agreement.replaces_id && (
@@ -798,7 +1075,7 @@ export function AgreementActions({
               </Action>
             </>
           )}
-          {admin && item.release_eligible && (
+          {admin && item.release_eligible && mayPay && (
             <Action
               variant="primary"
               onClick={() => {
@@ -806,10 +1083,7 @@ export function AgreementActions({
               }}
             >
               {/* §8.4: "Pay USD [AMOUNT]"; the confirm dialog names the booster. */}
-              {t("earnings:page.payAmount", {
-                defaultValue: "Pay {{amount}}",
-                amount: formatMoney(item.agreement.net_minor),
-              })}
+              {payLabel}
             </Action>
           )}
           {admin && activeOrder.has(item.order_state) && (
@@ -1245,6 +1519,10 @@ export function payChip(chip: string, t: Translator): string {
       [
         "Booster's turn",
         t("earnings:payChip.boosterTurn", { defaultValue: "Booster's turn" }),
+      ],
+      [
+        "Owner's turn",
+        t("earnings:payChip.ownerTurn", { defaultValue: "Owner's turn" }),
       ],
     ]).get(chip) ?? chip
   );

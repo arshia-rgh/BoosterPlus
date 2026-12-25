@@ -75,7 +75,7 @@ func (s *Store) PayAgreements(ctx context.Context, p *identity.Principal, id str
 	return out, err
 }
 
-func payHistory(ctx context.Context, client *ent.Client, assignment string) (events []PayEvent, err error) {
+func payHistory(ctx context.Context, client *ent.Client, assignment string, admin bool) (events []PayEvent, err error) {
 	events = []PayEvent{}
 	rows, err := client.QueryContext(ctx, "SELECT id,agreement_id,action,detail,created_at FROM booster_pay_events WHERE assignment_id=? ORDER BY created_at DESC,id DESC LIMIT 100", assignment)
 	if err != nil {
@@ -89,7 +89,41 @@ func payHistory(ctx context.Context, client *ent.Client, assignment string) (eve
 		}
 		events = append(events, e)
 	}
-	return events, rows.Err()
+	if err = rows.Err(); err != nil || !admin {
+		return events, err
+	}
+	finals, err := payFinalChanges(ctx, client, assignment)
+	if err != nil {
+		return nil, err
+	}
+	for i := range events {
+		events[i].Final = finals[events[i].ID]
+	}
+	return events, nil
+}
+
+// payFinalChanges reads each final pay with the one it replaced, if any, and
+// the first customer refund that came between the two.
+func payFinalChanges(ctx context.Context, client *ent.Client, assignment string) (out map[string]*PayFinalChange, err error) {
+	rows, err := client.QueryContext(ctx, `SELECT e.id,g.net_minor,COALESCE(p.net_minor,''),g.reason,COALESCE(NULLIF(TRIM(u.staff_alias),''),u.display_name,''),
+(SELECT MIN(r.created_at) FROM money_transfers r WHERE r.order_id=a.order_id AND r.kind='refund' AND r.state<>'cancelled' AND r.created_at>b.created_at AND r.created_at<=e.created_at)
+FROM booster_pay_events e JOIN booster_pay_assignments a ON a.id=e.assignment_id JOIN booster_pay_agreements g ON g.id=e.agreement_id LEFT JOIN users u ON u.id=e.actor_id
+LEFT JOIN booster_pay_events b ON b.assignment_id=e.assignment_id AND b.agreement_id=g.replaces_id AND b.action='final_set' LEFT JOIN booster_pay_agreements p ON p.id=b.agreement_id
+WHERE e.assignment_id=? AND e.action='final_set'`, assignment)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { err = errors.Join(err, rows.Close()) }()
+	out = map[string]*PayFinalChange{}
+	for rows.Next() {
+		var id string
+		var change PayFinalChange
+		if err = rows.Scan(&id, &change.NetMinor, &change.FromMinor, &change.Reason, &change.Name, &change.RefundAt); err != nil {
+			return nil, err
+		}
+		out[id] = &change
+	}
+	return out, rows.Err()
 }
 
 func payListIDs(ctx context.Context, client *ent.Client, query string, args []any) (ids []string, err error) {

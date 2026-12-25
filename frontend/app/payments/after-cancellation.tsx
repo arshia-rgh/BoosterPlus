@@ -4,7 +4,13 @@ import { useI18n } from "../i18n/provider";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "../portal-router";
 import { useResource } from "../orders/resource";
-import { earningsPageSchema, type Earnings } from "../earnings/model";
+import {
+  earningsPageSchema,
+  finalAgain,
+  ownerApproves,
+  refundPending,
+  type Earnings,
+} from "../earnings/model";
 import { usd } from "../wallet/model";
 import { Icon } from "../ui/icon";
 import { moneyText } from "../ui/money-text";
@@ -84,15 +90,23 @@ function boosterRow(
         done
       />
     );
-  if (share.final)
+  // After another refund the final pay is open again.
+  if (share.final && !finalAgain(share))
     return (
       <Row
         key={share.id}
         label={label}
-        status={t("afterCancellation.setAmountWaiting", {
-          defaultValue: "Set to {{amount}}, waiting for refund",
-          amount: usd(share.agreement.net_minor, locale),
-        })}
+        status={
+          ownerApproves(share) && !refundPending(share)
+            ? t("afterCancellation.setAmountWaitingForOwner", {
+                defaultValue: "Set to {{amount}}, waiting for the owner",
+                amount: usd(share.agreement.net_minor, locale),
+              })
+            : t("afterCancellation.setAmountWaiting", {
+                defaultValue: "Set to {{amount}}, waiting for refund",
+                amount: usd(share.agreement.net_minor, locale),
+              })
+        }
       >
         <Link to={link}>
           {t("afterCancellation.openBoosterPay", {

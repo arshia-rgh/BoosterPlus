@@ -365,6 +365,7 @@
     "boosterPay": "代练报酬",
     "closedWithNoPay": "已关闭，无报酬",
     "setAmountWaiting": "已设为 {{amount}}，等待退款",
+    "setAmountWaitingForOwner": "已设为 {{amount}}，等待所有者",
     "openBoosterPay": "查看代练报酬",
     "pendingAmount": "{{amount}} 等待批准",
     "sentAmount": "已发送 {{amount}}"
@@ -891,5 +892,24 @@
     "payment_reversed": "服务商报告冲正 · 工作已暂停",
     "invoice_uncertain": "发票创建未确认 · 正在检查",
     "reviewCount_other": "正在对账 · {{count, number}} 笔服务商付款需要审核"
+  },
+  "creditFunding": {
+    "buyerTitle": "买家如何支付此订单",
+    "customerTitle": "客户如何支付此订单",
+    "sellerNote": "PLAYORA未从消费额度中收到现金，但会以现金支付给卖家。",
+    "boosterNote": "PLAYORA未从消费额度中收到现金，但会以现金支付给{{name}}。",
+    "spendingCredit": "消费额度",
+    "cash": "现金",
+    "orderTotal": "订单总额",
+    "approvedByTheOwner": "所有者已批准",
+    "fullyWaitsForOwner": "等待所有者处理。买家全部使用消费额度支付，因此只有所有者可以批准卖家的 USD {{credit}}。",
+    "partlyWaitsForOwner": "等待所有者处理。买家部分使用消费额度支付，因此只有所有者可以批准卖家的 USD {{credit}}。",
+    "fullyNeedsYou": "买家全部使用消费额度支付，因此卖家的 USD {{credit}} 需要您批准。",
+    "partlyNeedsYou": "买家部分使用消费额度支付，因此卖家的 USD {{credit}} 需要您批准。",
+    "whyYouApproveIt": "批准原因",
+    "onlyStaffSeeThis": "仅工作人员可见。至少10个字符。",
+    "approveAndPaySeller": "批准并支付给卖家",
+    "submissionNote": "PLAYORA未从消费额度中收到现金，但会以现金支付给卖家。卖家看不到此信息。",
+    "onlyTheOwnerPayout": "只有所有者可以批准此付款。"
   }
 }

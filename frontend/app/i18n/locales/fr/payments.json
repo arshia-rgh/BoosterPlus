@@ -368,6 +368,7 @@
     "boosterPay": "Rémunération du booster",
     "closedWithNoPay": "Clos sans rémunération",
     "setAmountWaiting": "Fixé à {{amount}}, en attente du remboursement",
+    "setAmountWaitingForOwner": "Fixé à {{amount}}, en attente du propriétaire",
     "openBoosterPay": "Ouvrir la rémunération du booster",
     "pendingAmount": "{{amount}} en attente d’approbation",
     "sentAmount": "{{amount}} envoyés"
@@ -899,5 +900,24 @@
     "reviewCount_one": "Rapprochement en cours · {{count, number}} paiement du prestataire à examiner",
     "reviewCount_many": "Rapprochement en cours · {{count, number}} paiements du prestataire à examiner",
     "reviewCount_other": "Rapprochement en cours · {{count, number}} paiements du prestataire à examiner"
+  },
+  "creditFunding": {
+    "buyerTitle": "Comment l’acheteur a payé cette commande",
+    "customerTitle": "Comment le client a payé cette commande",
+    "sellerNote": "PLAYORA n’a reçu aucun fonds pour le crédit d’achat, mais paie le vendeur en fonds.",
+    "boosterNote": "PLAYORA n’a reçu aucun fonds pour le crédit d’achat, mais paie {{name}} en fonds.",
+    "spendingCredit": "Crédit d’achat",
+    "cash": "Fonds",
+    "orderTotal": "Total de la commande",
+    "approvedByTheOwner": "Approuvé par le propriétaire",
+    "fullyWaitsForOwner": "En attente du propriétaire. L’acheteur a tout payé avec du crédit d’achat : seul le propriétaire peut approuver USD {{credit}} pour le vendeur.",
+    "partlyWaitsForOwner": "En attente du propriétaire. L’acheteur a payé en partie avec du crédit d’achat : seul le propriétaire peut approuver USD {{credit}} pour le vendeur.",
+    "fullyNeedsYou": "L’acheteur a tout payé avec du crédit d’achat : USD {{credit}} pour le vendeur nécessite votre approbation.",
+    "partlyNeedsYou": "L’acheteur a payé en partie avec du crédit d’achat : USD {{credit}} pour le vendeur nécessite votre approbation.",
+    "whyYouApproveIt": "Motif de votre approbation",
+    "onlyStaffSeeThis": "Visible uniquement par l’équipe. Au moins 10 caractères.",
+    "approveAndPaySeller": "Approuver et payer le vendeur",
+    "submissionNote": "PLAYORA n’a reçu aucun fonds pour le crédit d’achat, mais paie le vendeur en fonds. Le vendeur ne voit pas ceci.",
+    "onlyTheOwnerPayout": "Seul le propriétaire peut approuver ce versement."
   }
 }

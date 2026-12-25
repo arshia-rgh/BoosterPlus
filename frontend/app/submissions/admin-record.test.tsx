@@ -805,7 +805,72 @@ it("keeps the seller's payout to a summary; staff decide it in Seller earnings",
   expect(
     card.getByRole("link", { name: "Review in Seller earnings" }),
   ).toBeVisible();
+  expect(card.queryByText(/spending credit/)).toBeNull();
 });
+
+it.each([
+  [false, false],
+  [true, true],
+  // Paid before the rule, so no owner approval was recorded.
+  [true, false],
+])(
+  "says how the buyer paid and who approves the payout, paid: %s, approved: %s (#1076)",
+  async (paid, approved) => {
+    offers = [offer({ state: "accepted" })];
+    progress = {
+      listing_id: listingID,
+      listing_state: "sold",
+      payout_state: paid ? "confirmed" : "verified",
+    };
+    transfers = [
+      {
+        id: "transfer",
+        state: paid ? "confirmed" : "verified",
+        amount: "216.000000",
+        currency: "usd",
+        network: "wallet",
+        updated_at: "2026-12-24T10:00:00Z",
+        credit_funding: {
+          credit_minor: "9000",
+          cash_minor: "15000",
+          total_minor: "24000",
+          ...(approved
+            ? {
+                approval: {
+                  name: "Sample owner",
+                  reason: "Checked the launch offer",
+                  at: "2026-12-24T10:00:00Z",
+                },
+              }
+            : {}),
+        },
+      },
+    ];
+    open("accepted");
+    const box = within(
+      (
+        await screen.findByRole("heading", {
+          name: "How the buyer paid for this order",
+        })
+      ).closest("section") as HTMLElement,
+    );
+    for (const amount of ["USD 90.00", "USD 150.00", "USD 240.00"])
+      expect(box.getByText(amount)).toBeVisible();
+    expect(box.getByText(/The seller doesn't see this\.$/)).toBeVisible();
+    const only = box.queryByText("Only the owner can approve this payout.");
+    const link = screen.queryByRole("link", {
+      name: "Review in Seller earnings",
+    });
+    expect(!!box.queryByText("Checked the launch offer")).toBe(approved);
+    if (paid) {
+      expect(only).toBeNull();
+      expect(link).toBeNull();
+    } else {
+      expect(only).toBeVisible();
+      expect(link).toBeVisible();
+    }
+  },
+);
 
 it.each([
   ["after the last one expired", true],

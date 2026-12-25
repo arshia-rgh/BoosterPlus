@@ -185,7 +185,11 @@
     "acceptedWalletAmountReviewedPayable": "已接受钱包金额：<money>{{amount}}</money> · 审核后应付：<money>{{payable}}</money>",
     "payoutsCouldNotLoad": "无法加载卖家付款。",
     "walletReference": "钱包 <id/>",
-    "refreshFailedDraftsKept": "无法刷新卖家付款。打款草稿已保留。记录决定或发放收益前请重试。"
+    "refreshFailedDraftsKept": "无法刷新卖家付款。打款草稿已保留。记录决定或发放收益前请重试。",
+    "buyerPaidFully": "买家全部使用消费额度支付",
+    "buyerPaidPartly": "买家部分使用消费额度支付",
+    "needsYourApproval": "需要您批准",
+    "waitingForTheOwner": "等待所有者处理"
   },
   "ownership": {
     "cancel": "取消",

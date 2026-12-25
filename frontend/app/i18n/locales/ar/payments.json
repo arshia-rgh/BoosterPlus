@@ -374,6 +374,7 @@
     "boosterPay": "أجر المعزّز",
     "closedWithNoPay": "أُغلق دون أجر",
     "setAmountWaiting": "حُدد بمبلغ {{amount}}، بانتظار رد الأموال",
+    "setAmountWaitingForOwner": "حُدد بمبلغ {{amount}}، بانتظار المالك",
     "openBoosterPay": "فتح أجر المعزّز",
     "pendingAmount": "{{amount}} بانتظار الموافقة",
     "sentAmount": "أُرسل {{amount}}"
@@ -914,5 +915,24 @@
     "reviewCount_few": "جارٍ التسوية · {{count, number}} دفعات مزود تحتاج إلى مراجعة",
     "reviewCount_many": "جارٍ التسوية · {{count, number}} دفعةً للمزود تحتاج إلى مراجعة",
     "reviewCount_other": "جارٍ التسوية · {{count, number}} دفعة مزود تحتاج إلى مراجعة"
+  },
+  "creditFunding": {
+    "buyerTitle": "كيف دفع المشتري ثمن هذا الطلب",
+    "customerTitle": "كيف دفع العميل ثمن هذا الطلب",
+    "sellerNote": "لم تتلقَّ PLAYORA نقدًا مقابل رصيد الإنفاق، لكنها تدفع للبائع نقدًا.",
+    "boosterNote": "لم تتلقَّ PLAYORA نقدًا مقابل رصيد الإنفاق، لكنها تدفع إلى {{name}} نقدًا.",
+    "spendingCredit": "رصيد الإنفاق",
+    "cash": "النقد",
+    "orderTotal": "إجمالي الطلب",
+    "approvedByTheOwner": "وافق عليه المالك",
+    "fullyWaitsForOwner": "بانتظار المالك. دفع المشتري كامل المبلغ برصيد الإنفاق، لذلك لا يمكن إلا للمالك الموافقة على مبلغ USD {{credit}} للبائع.",
+    "partlyWaitsForOwner": "بانتظار المالك. دفع المشتري جزءًا من المبلغ برصيد الإنفاق، لذلك لا يمكن إلا للمالك الموافقة على مبلغ USD {{credit}} للبائع.",
+    "fullyNeedsYou": "دفع المشتري كامل المبلغ برصيد الإنفاق، لذلك يحتاج مبلغ USD {{credit}} للبائع إلى موافقتك.",
+    "partlyNeedsYou": "دفع المشتري جزءًا من المبلغ برصيد الإنفاق، لذلك يحتاج مبلغ USD {{credit}} للبائع إلى موافقتك.",
+    "whyYouApproveIt": "سبب موافقتك",
+    "onlyStaffSeeThis": "يراه فريق العمل فقط. 10 أحرف على الأقل.",
+    "approveAndPaySeller": "وافق وادفع للبائع",
+    "submissionNote": "لم تتلقَّ PLAYORA نقدًا مقابل رصيد الإنفاق، لكنها تدفع للبائع نقدًا. لا يرى البائع هذا.",
+    "onlyTheOwnerPayout": "لا يمكن إلا للمالك الموافقة على هذه الدفعة."
   }
 }

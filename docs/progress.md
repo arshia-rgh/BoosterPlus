@@ -8,6 +8,12 @@
 - **Live:** all services running; pages answer in all seven languages; navigation passes in English, Russian and Arabic; pictures on Mobile Legends only until staff approve the other games' art.
 - **Not covered:** signed-in journeys, a real sign-in code, Safari, Firefox, real devices, screen readers, any restore.
 
+## Card #1076 owner approval for pay on credit-paid orders (25 December 2026, not released)
+
+- **Changed:** booster pay and seller proceeds for an order paid with granted spending credit are credited only by the owner; an administrator is refused, and a final pay they set stays unpaid. Finance shows how the order was paid, whose turn it is and the owner's recorded reason; the booster pay list can filter by "Owner's turn". Staff can change an unpaid final pay on every order, must set it again after another refund, and see each decision in the events; an approval of an outdated decision pays nothing and says so. The seller's submission shows staff how the buyer paid, and an approved payout stays open with its result.
+- **Checks:** TiDB integration tests for orders paid fully, partly and not with credit (administrator refused, owner paid once), the final pay after a refund, a zero final pay, an outdated approval, the same amount set again after another refund (credit and cash orders) and an old converted payout, plus the existing payout tests; Vitest for the finance pages; pictures at 390, 768 and 1440 px in English and Arabic with made-up data.
+- **Not covered:** a native speaker's review of the new strings in the six other languages; Safari, real devices, screen readers; signed-in live journeys.
+
 ## Card #17 part 1: staff credit money a top-up did not match (25 December 2026, not released)
 
 - **Changed:** on Wallet deposits the owner and Finance administrators credit what arrived as cash when a top-up is partly paid, late, overpaid or paid by an extra payment. The server works out the USD value from the payment's own quote, rounded down; each payment is credited once (migration 71). The customer's top-up row says what happened and what comes next.

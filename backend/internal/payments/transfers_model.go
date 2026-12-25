@@ -6,6 +6,7 @@ import (
 
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/payments/nowpayments"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/resale"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletledger"
 )
 
 // OutgoingProvider is separate from checkout activation: pausing sales must not erase refund history.
@@ -102,4 +103,7 @@ type TransferView struct {
 	UpdatedAt        time.Time                `json:"updated_at"`
 	// DueAt is set only in one sale's payouts, once every other condition is met.
 	DueAt *time.Time `json:"due_at,omitempty"`
+	// CreditFunding is set only for staff, when granted credit paid for the
+	// buyer's order: only the owner may approve this payout.
+	CreditFunding *walletledger.CreditFunding `json:"credit_funding,omitempty"`
 }

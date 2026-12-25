@@ -188,7 +188,11 @@
     "acceptedWalletAmountReviewedPayable": "Montant portefeuille accepté : <money>{{amount}}</money> · Montant payable examiné : <money>{{payable}}</money>",
     "payoutsCouldNotLoad": "Impossible de charger les versements aux vendeurs.",
     "walletReference": "Portefeuille <id/>",
-    "refreshFailedDraftsKept": "Impossible d’actualiser les versements aux vendeurs. Vos brouillons de versement sont conservés. Réessayez avant d’enregistrer une décision ou de verser les produits."
+    "refreshFailedDraftsKept": "Impossible d’actualiser les versements aux vendeurs. Vos brouillons de versement sont conservés. Réessayez avant d’enregistrer une décision ou de verser les produits.",
+    "buyerPaidFully": "Acheteur : payé entièrement en crédit d’achat",
+    "buyerPaidPartly": "Acheteur : payé en partie en crédit d’achat",
+    "needsYourApproval": "Nécessite votre approbation",
+    "waitingForTheOwner": "En attente du propriétaire"
   },
   "ownership": {
     "cancel": "Annuler",

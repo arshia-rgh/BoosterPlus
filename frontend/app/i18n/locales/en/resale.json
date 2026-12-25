@@ -185,7 +185,11 @@
     "acceptedWalletAmountReviewedPayable": "Accepted wallet amount: <money>{{amount}}</money> · Reviewed payable: <money>{{payable}}</money>",
     "payoutsCouldNotLoad": "We couldn't load the seller payouts.",
     "walletReference": "Wallet <id/>",
-    "refreshFailedDraftsKept": "We couldn't refresh the seller payouts. Your payout drafts are kept. Try again before recording a decision or releasing proceeds."
+    "refreshFailedDraftsKept": "We couldn't refresh the seller payouts. Your payout drafts are kept. Try again before recording a decision or releasing proceeds.",
+    "buyerPaidFully": "Buyer paid fully with spending credit",
+    "buyerPaidPartly": "Buyer paid partly with spending credit",
+    "needsYourApproval": "Needs your approval",
+    "waitingForTheOwner": "Waiting for the owner"
   },
   "summaryFields": {
     "accountCardSummary": "Account card summary",

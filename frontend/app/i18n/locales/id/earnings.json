@@ -21,7 +21,20 @@
     "agreedPrevious": "Disepakati: <money>{{amount}}</money>",
     "paidAt": "Dibayarkan ke dompet Anda pada <time/>.",
     "fullAmount": "Penuh, {{amount}}",
-    "noneAmount": "Tidak ada, {{amount}}"
+    "noneAmount": "Tidak ada, {{amount}}",
+    "changeFinalPay": "Ubah bayaran akhir",
+    "setFinalPayAgain": "Tetapkan bayaran akhir lagi",
+    "sameAmount": "Ini sudah menjadi bayaran akhir. Pilih jumlah lain.",
+    "nowAmount": "Bayaran akhir saat ini: <money>{{amount}}</money>",
+    "now": "Bayaran akhir saat ini",
+    "new": "Bayaran akhir baru",
+    "againTitle": "Tetapkan lagi bayaran akhir {{name}}.",
+    "againLine": "Pelanggan mendapat pengembalian dana lagi setelah bayaran akhir ditetapkan sebesar {{amount}}. Jumlah itu tidak berlaku lagi.",
+    "changedTitle": "Bayaran akhir berubah",
+    "payChangedTitle": "Bayaran berubah",
+    "nothingPaid": "Tidak ada yang dibayarkan.",
+    "changedAmount": "Jumlahnya berubah saat jendela ini terbuka. Sekarang <money>{{now}}</money>, bukan <money>{{before}}</money>.",
+    "close": "Tutup"
   },
   "page": {
     "wallet": "Dompet",
@@ -198,7 +211,8 @@
     "done": "Selesai",
     "yourTurn": "Giliran Anda",
     "boosterTurn": "Giliran booster",
-    "waiting": "Menunggu"
+    "waiting": "Menunggu",
+    "ownerTurn": "Giliran pemilik"
   },
   "history": {
     "loadingEarlierExactAgreementTerms": "Memuat ketentuan persis dari kesepakatan sebelumnya…",
@@ -276,5 +290,38 @@
     "orderReference": "Pesanan {{id}}",
     "proposedAmount": "Diajukan: <money>{{amount}}</money> bersih",
     "agreementsCouldNotLoad": "Kesepakatan booster tidak dapat dimuat."
+  },
+  "credit": {
+    "finalSetNeedsYou": "Bayaran akhir ditetapkan sebesar {{amount}}. Perlu persetujuan Anda setelah pengembalian dana pelanggan selesai.",
+    "finalSetWaitsForOwner": "Bayaran akhir ditetapkan sebesar {{amount}}. Menunggu persetujuan pemilik setelah pengembalian dana pelanggan selesai.",
+    "refundedNeedsYou": "Pengembalian dana pelanggan sudah selesai. Bayaran akhir {{name}} sebesar {{amount}} perlu persetujuan Anda.",
+    "refundedWaitsForOwner": "Menunggu pemilik. Pengembalian dana pelanggan sudah selesai, dan hanya pemilik yang dapat menyetujui bayaran akhir {{name}} sebesar {{amount}}.",
+    "finalNeedsYou": "Bayaran akhir {{name}} sebesar {{amount}} perlu persetujuan Anda.",
+    "fullyWaitsForOwner": "Menunggu pemilik. Pesanan ini dibayar sepenuhnya dengan kredit belanja, jadi hanya pemilik yang dapat menyetujui {{amount}} untuk {{name}}.",
+    "partlyWaitsForOwner": "Menunggu pemilik. Pesanan ini dibayar sebagian dengan kredit belanja, jadi hanya pemilik yang dapat menyetujui {{amount}} untuk {{name}}.",
+    "fullyNeedsYou": "Pekerjaan disetujui. Pesanan ini dibayar sepenuhnya dengan kredit belanja, jadi {{amount}} untuk {{name}} perlu persetujuan Anda.",
+    "partlyNeedsYou": "Pekerjaan disetujui. Pesanan ini dibayar sebagian dengan kredit belanja, jadi {{amount}} untuk {{name}} perlu persetujuan Anda.",
+    "approveAndPayTitle": "Setujui dan bayar {{amount}} kepada {{name}}?",
+    "approveAndPayAmount": "Setujui dan bayar {{amount}}",
+    "approveAndPay": "Setujui dan bayar",
+    "whyYouApproveIt": "Alasan Anda menyetujuinya",
+    "paidWithSpendingCredit": "Dibayar pelanggan dengan kredit belanja",
+    "paidWithCash": "Dibayar pelanggan dengan tunai",
+    "onlyTheOwner": "Hanya pemilik yang dapat menyetujui bayaran ini.",
+    "getsAfterRefundAndApproval": "{{name}} menerima {{amount}} setelah pengembalian dana pelanggan selesai dan pemilik menyetujuinya.",
+    "getsAfterApproval": "{{name}} menerima {{amount}} setelah pemilik menyetujuinya.",
+    "paidAfterRefundAndApproval": "Dibayarkan setelah pengembalian dana pelanggan selesai dan pemilik menyetujuinya. {{name}} diberi tahu jumlah dan alasannya.",
+    "paidAfterApproval": "Dibayarkan setelah pemilik menyetujuinya. {{name}} diberi tahu jumlah dan alasannya.",
+    "approvedAndPaid": "Disetujui pemilik dan dibayar",
+    "customerPaidFully": "Pelanggan membayar sepenuhnya dengan kredit belanja",
+    "customerPaidPartly": "Pelanggan membayar sebagian dengan kredit belanja",
+    "customerPaidWith": "Pelanggan membayar <money>{{credit}}</money> dengan kredit belanja dan <money>{{cash}}</money> tunai."
+  },
+  "finalEvent": {
+    "set": "Bayaran akhir ditetapkan sebesar <money>{{amount}}</money>",
+    "changed": "Bayaran akhir diubah dari <money>{{from}}</money> menjadi <money>{{amount}}</money>",
+    "again": "Bayaran akhir ditetapkan lagi sebesar <money>{{amount}}</money>",
+    "refund": "Pengembalian dana lain untuk pelanggan",
+    "noLongerCounts": "Bayaran akhir {{amount}} tidak berlaku lagi."
   }
 }

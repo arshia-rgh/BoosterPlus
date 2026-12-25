@@ -5,6 +5,7 @@ import { useI18n } from "../i18n/provider";
 import type { Translator } from "../i18n/runtime";
 import { useResource } from "../orders/resource";
 import { transfersSchema } from "../payments/cases-model";
+import { CreditFundingPanel } from "../payments/credit-funding";
 import { financeViewPath } from "../payments/finance-views";
 import { Link, useLocation, type Location } from "../portal-router";
 import { Line, payoutMinor, useAmounts } from "../resale/agreement-parts";
@@ -615,14 +616,25 @@ export function StaffPayout({ id, paid }: { id: string; paid: boolean }) {
           />
         </div>
       )}
-      <Link
-        className="btn submission-earnings"
-        data-variant="secondary"
-        data-size="sm"
-        to={financeViewPath("payouts")}
-      >
-        {reviewEarnings(t)}
-      </Link>
+      {row?.credit_funding && (
+        <CreditFundingPanel
+          funding={row.credit_funding}
+          submission={
+            credited || row.state === "cancelled" ? "closed" : "pending"
+          }
+        />
+      )}
+      {/* Seller earnings lists unpaid payouts only. */}
+      {!credited && (
+        <Link
+          className="btn submission-earnings"
+          data-variant="secondary"
+          data-size="sm"
+          to={financeViewPath("payouts")}
+        >
+          {reviewEarnings(t)}
+        </Link>
+      )}
     </section>
   );
 }

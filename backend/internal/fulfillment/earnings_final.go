@@ -36,12 +36,13 @@ func minorUSD(cents int64) string {
 
 // finalPayAllowed holds only where the accepted work did not finish as agreed:
 // the order ended, a former booster's share, or a finished order with a refund.
+// An unpaid final pay can be set again, also when its refund was cancelled.
 // A running order's pay changes only through an offer the booster accepts.
-func finalPayAllowed(row *ent.Order, a payAssignment, digest string) bool {
+func finalPayAllowed(row *ent.Order, a payAssignment, digest string, final bool) bool {
 	if row.State == order.StateCancelled || row.State == order.StateRejected || row.State == order.StateExpired || !a.current.Valid {
 		return true
 	}
-	return row.State == order.StateCompleted && (a.settlementRequired || digest != "")
+	return row.State == order.StateCompleted && (a.settlementRequired || digest != "" || final)
 }
 
 // FinalPay replaces the accepted amount with staff's final amount, without the
@@ -129,7 +130,7 @@ func (s *Store) FinalPay(ctx context.Context, p *identity.Principal, id string, 
 		if digest != input.RefundsDigest {
 			return ErrPayChanged
 		}
-		if !finalPayAllowed(row, a, digest) {
+		if !finalPayAllowed(row, a, digest, ceiling.ID != base.ID) {
 			return ErrPayFinalNotAllowed
 		}
 		hasCase, err := payActiveCase(ctx, tx.Client(), a.orderID)
@@ -195,7 +196,8 @@ func (s *Store) FinalPay(ctx context.Context, p *identity.Principal, id string, 
 }
 
 // releaseIfEligible pays a final amount now unless a release check still holds,
-// such as a customer refund that is still processing. In the same step as the
+// such as a customer refund that is still processing, or the pay waits for the
+// owner because granted credit paid for the order. In the same step as the
 // decision, the final-pay notice already covers the payout.
 func releaseIfEligible(ctx context.Context, tx *ent.Tx, actor *identity.Principal, a payAssignment, g payAgreementRow, reason string, now time.Time, notify bool) error {
 	released, err := payReleased(ctx, tx, a.id)
@@ -206,7 +208,8 @@ func releaseIfEligible(ctx context.Context, tx *ent.Tx, actor *identity.Principa
 	if err != nil {
 		return err
 	}
-	if !view.ReleaseEligible {
+	owner := identity.Require(actor, "owner") == nil
+	if !view.ReleaseEligible || ownerMustApprove(view, g) && !owner {
 		return nil
 	}
 	return payOut(ctx, tx, actor, a, g, reason, now, notify)

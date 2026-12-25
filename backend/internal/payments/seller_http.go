@@ -76,6 +76,9 @@ func (s *Store) sellerPayoutQueue(w http.ResponseWriter, r *http.Request, p *ide
 			if e != nil {
 				return e
 			}
+			if transfer.CreditFunding, e = sellerCredit(ctx, tx.Client(), row); e != nil {
+				return e
+			}
 			due, eligibleErr := s.sellerEligible(ctx, tx, row)
 			if eligibleErr != nil && !errors.Is(eligibleErr, ErrConflict) && !ent.IsNotFound(eligibleErr) {
 				return eligibleErr

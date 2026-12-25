@@ -490,6 +490,7 @@
     "notSet": "Not set",
     "paidAmount": "Paid {{amount}}",
     "setAmountWaiting": "Set to {{amount}}, waiting for refund",
+    "setAmountWaitingForOwner": "Set to {{amount}}, waiting for the owner",
     "openBoosterPay": "Open booster pay",
     "setFinalPay": "Set final pay",
     "pendingAmount": "{{amount}} waiting for approval",
@@ -894,5 +895,24 @@
     "invoice_uncertain": "Invoice creation unconfirmed · checking",
     "reviewCount_one": "Reconciling · {{count, number}} provider payment needs review",
     "reviewCount_other": "Reconciling · {{count, number}} provider payments need review"
+  },
+  "creditFunding": {
+    "buyerTitle": "How the buyer paid for this order",
+    "customerTitle": "How the customer paid for this order",
+    "sellerNote": "PLAYORA got no cash for the spending credit, but pays the seller in cash.",
+    "boosterNote": "PLAYORA got no cash for the spending credit, but pays {{name}} in cash.",
+    "spendingCredit": "Spending credit",
+    "cash": "Cash",
+    "orderTotal": "Order total",
+    "approvedByTheOwner": "Approved by the owner",
+    "fullyWaitsForOwner": "Waiting for the owner. The buyer paid fully with spending credit, so only the owner can approve the seller's USD {{credit}}.",
+    "partlyWaitsForOwner": "Waiting for the owner. The buyer paid partly with spending credit, so only the owner can approve the seller's USD {{credit}}.",
+    "fullyNeedsYou": "The buyer paid fully with spending credit, so the seller's USD {{credit}} needs your approval.",
+    "partlyNeedsYou": "The buyer paid partly with spending credit, so the seller's USD {{credit}} needs your approval.",
+    "whyYouApproveIt": "Why you approve it",
+    "onlyStaffSeeThis": "Only staff see this. At least 10 characters.",
+    "approveAndPaySeller": "Approve and pay seller",
+    "submissionNote": "PLAYORA got no cash for the spending credit, but pays the seller in cash. The seller doesn't see this.",
+    "onlyTheOwnerPayout": "Only the owner can approve this payout."
   }
 }

@@ -3,10 +3,12 @@
  * pay actions, dialogs and revision history are the shared ones in
  * earnings/page.tsx; this module only lays them out as the board does.
  */
+import { useContext, useEffect, useRef } from "react";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import { Link, useParams } from "../portal-router";
 import { useResource } from "../orders/resource";
+import { AuthorizedIdentity } from "../identity/frame";
 import { MoneyPage } from "../identity/shown-user";
 import { useTimeZone, formatDate } from "../ui/format";
 import { RecordReturn } from "../ui/record-return";
@@ -17,6 +19,10 @@ import { Disclosure } from "../ui/primitives/disclosure";
 import { LocalTime } from "../ui/local-time";
 import { PhoneEditNote } from "../ui/editor-lock";
 import { eventNote } from "../i18n/event-note";
+import {
+  CreditApprovalLines,
+  CreditFundingPanel,
+} from "../payments/credit-funding";
 import { financeViewPath } from "../payments/finance-views";
 import { CardHead, CardLink, Pill } from "../admin/staff-page";
 import {
@@ -24,6 +30,8 @@ import {
   earningsPageSchema,
   earningsSchema,
   historyLabel,
+  finalAgain,
+  ownerApproves,
   type Earnings,
 } from "./model";
 import { AgreementActions, orderStateLabel, payStatus } from "./page";
@@ -39,7 +47,7 @@ const path = "/admin/finance/booster-earnings";
 function noteTone(chip: string, released: boolean): NoteTone {
   if (released || chip === "Done") return "neutral";
   if (chip === "Your turn") return "info";
-  return chip === "Waiting" ? "warning" : "neutral";
+  return chip === "Waiting" || chip === "Owner's turn" ? "warning" : "neutral";
 }
 
 export function StaffAgreement() {
@@ -48,7 +56,12 @@ export function StaffAgreement() {
   const resource = useResource(`${path}/${id}`, earningsSchema);
   const timeZone = useTimeZone();
   const item = resource.error ? null : resource.data;
-  const status = item ? payStatus(item, true, timeZone, t, locale) : null;
+  const owner = useContext(AuthorizedIdentity)?.session.user?.role === "owner";
+  const status = item
+    ? payStatus(item, true, timeZone, t, locale, owner)
+    : null;
+  // The owner's approval and the payout are one step, recorded together.
+  const approval = item?.credit_funding?.approval;
   const date = (value: string | null | undefined) =>
     value ? formatDate(value, { style: "date", timeZone, locale }) : null;
   const name = item ? alias(item, t) : "";
@@ -110,7 +123,12 @@ export function StaffAgreement() {
       ) : (
         <>
           <Note
-            tone={noteTone(status.chip, !!item.released)}
+            tone={
+              finalAgain(item)
+                ? "warning"
+                : noteTone(status.chip, !!item.released)
+            }
+            title={status.title}
             {...(item.release_blocks.includes("service_review_open") &&
             // The final-pay panel links to the case itself.
             !finalPayCause(item)
@@ -212,7 +230,7 @@ export function StaffAgreement() {
                   {t("earnings:copy.finalPay", { defaultValue: "Final pay" })}
                 </dt>
                 <dd>
-                  {item.final ? (
+                  {item.final && !finalAgain(item) ? (
                     <span className="staff-money">
                       {formatMoney(item.agreement.net_minor)}
                     </span>
@@ -278,6 +296,12 @@ export function StaffAgreement() {
                 {declinedLine(item, true, t)}
               </p>
             )}
+            {item.credit_funding && (
+              <CreditFundingPanel
+                funding={item.credit_funding}
+                booster={name}
+              />
+            )}
             <Disclosure
               className="order-detail-disclosure finance-panel"
               summary={t("earnings:copy.workAndPayTerms", {
@@ -318,22 +342,26 @@ export function StaffAgreement() {
               />
               {item.released ? (
                 <p className="staff-small staff-muted finance-plain">
-                  <Trans
-                    i18n={i18n}
-                    t={t}
-                    i18nKey="staffAgreement.paidOn"
-                    defaults="Paid <money>{{amount}}</money> on <time/>."
-                    values={{ amount: formatMoney(item.released.net_minor) }}
-                    components={{
-                      money: <span className="staff-money" />,
-                      time: (
-                        <LocalTime
-                          value={item.released.released_at}
-                          style="date"
-                        />
-                      ),
-                    }}
-                  />
+                  {item.released.net_minor === "0" ? (
+                    status.line
+                  ) : (
+                    <Trans
+                      i18n={i18n}
+                      t={t}
+                      i18nKey="staffAgreement.paidOn"
+                      defaults="Paid <money>{{amount}}</money> on <time/>."
+                      values={{ amount: formatMoney(item.released.net_minor) }}
+                      components={{
+                        money: <span className="staff-money" />,
+                        time: (
+                          <LocalTime
+                            value={item.released.released_at}
+                            style="date"
+                          />
+                        ),
+                      }}
+                    />
+                  )}
                 </p>
               ) : (
                 <>
@@ -343,9 +371,24 @@ export function StaffAgreement() {
                       key={`${item.id}:${String(item.version)}`}
                       item={item}
                       admin
+                      owner={owner}
                       reload={resource.reload}
                     />
                   </div>
+                  {ownerApproves(item) &&
+                    !owner &&
+                    !finalAgain(item) &&
+                    (item.final || item.release_eligible) && (
+                      // Beside "Change final pay" there; phones hide the actions.
+                      <p
+                        className="staff-small finance-plain"
+                        data-phone-only={item.final ? "" : undefined}
+                      >
+                        {t("credit.onlyTheOwner", {
+                          defaultValue: "Only the owner can approve this pay.",
+                        })}
+                      </p>
+                    )}
                 </>
               )}
               <p className="staff-small staff-subtle finance-plain">
@@ -391,23 +434,55 @@ export function StaffAgreement() {
                     defaultValue: "Events",
                   })}
                 >
-                  {item.history.map((event) => (
-                    <div className="finance-cell" key={event.id}>
-                      <strong>{historyLabel(event.action, true, t)}</strong>
-                      <span dir="auto" className="staff-small">
-                        {eventNote(
-                          "pay",
-                          event.action,
-                          event.detail,
-                          t,
-                          locale,
-                        )}
-                      </span>
-                      <span className="staff-small staff-subtle">
-                        <LocalTime value={event.created_at} />
-                      </span>
-                    </div>
-                  ))}
+                  <div className="pay-events">
+                    {finalAgain(item) && item.final_refund_at && (
+                      <RefundEvent
+                        minor={item.agreement.net_minor}
+                        at={item.final_refund_at}
+                      />
+                    )}
+                    {item.history.map((event) =>
+                      event.final ? (
+                        <FinalEvent
+                          key={event.id}
+                          change={event.final}
+                          at={event.created_at}
+                        />
+                      ) : (
+                        <div className="finance-cell" key={event.id}>
+                          {approval && event.action === "released" ? (
+                            <>
+                              <strong>
+                                {t("credit.approvedAndPaid", {
+                                  defaultValue:
+                                    "Approved by the owner and paid",
+                                })}
+                              </strong>
+                              <CreditApprovalLines approval={approval} />
+                            </>
+                          ) : (
+                            <>
+                              <strong>
+                                {historyLabel(event.action, true, t)}
+                              </strong>
+                              <span dir="auto" className="staff-small">
+                                {eventNote(
+                                  "pay",
+                                  event.action,
+                                  event.detail,
+                                  t,
+                                  locale,
+                                )}
+                              </span>
+                              <span className="staff-small staff-subtle">
+                                <LocalTime value={event.created_at} />
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      ),
+                    )}
+                  </div>
                 </Disclosure>
               )}
             </section>
@@ -415,6 +490,80 @@ export function StaffAgreement() {
           <OrderPay item={item} />
         </>
       )}
+    </div>
+  );
+}
+
+/** One decision about the final pay, after the refund that ended the last one. */
+function FinalEvent({
+  change,
+  at,
+}: {
+  change: NonNullable<Earnings["history"][number]["final"]>;
+  at: string;
+}) {
+  const { t, i18n, formatMoney } = useI18n("earnings");
+  // Without a refund, the same amount follows one that was cancelled.
+  const [key, text] =
+    change.refund_at || change.from_minor === change.net_minor
+      ? ([
+          "earnings:finalEvent.again",
+          "Final pay set again to <money>{{amount}}</money>",
+        ] as const)
+      : change.from_minor
+        ? ([
+            "earnings:finalEvent.changed",
+            "Final pay changed from <money>{{from}}</money> to <money>{{amount}}</money>",
+          ] as const)
+        : ([
+            "earnings:finalEvent.set",
+            "Final pay set to <money>{{amount}}</money>",
+          ] as const);
+  return (
+    <>
+      <div className="finance-cell">
+        <strong>
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey={key}
+            defaults={text}
+            values={{
+              amount: formatMoney(change.net_minor),
+              from: formatMoney(change.from_minor ?? "0"),
+            }}
+            components={{ money: <span className="staff-money" /> }}
+          />
+        </strong>
+        <CreditApprovalLines
+          approval={{ name: change.name, reason: change.reason, at }}
+        />
+      </div>
+      {change.refund_at && change.from_minor && (
+        <RefundEvent minor={change.from_minor} at={change.refund_at} />
+      )}
+    </>
+  );
+}
+
+function RefundEvent({ minor, at }: { minor: string; at: string }) {
+  const { t, formatMoney } = useI18n("earnings");
+  return (
+    <div className="finance-cell">
+      <strong>
+        {t("earnings:finalEvent.refund", {
+          defaultValue: "Another refund for the customer",
+        })}
+      </strong>
+      <span className="staff-small">
+        {t("earnings:finalEvent.noLongerCounts", {
+          defaultValue: "The final pay of {{amount}} no longer counts.",
+          amount: formatMoney(minor),
+        })}
+      </span>
+      <span className="staff-small staff-subtle">
+        <LocalTime value={at} />
+      </span>
     </div>
   );
 }
@@ -427,6 +576,14 @@ function OrderPay({ item }: { item: Earnings }) {
     `${path}?${order.toString()}`,
     earningsPageSchema,
   );
+  // This list has its own request: read it again whenever the agreement was.
+  const { reload } = resource;
+  const shown = useRef(item);
+  useEffect(() => {
+    if (shown.current === item) return;
+    shown.current = item;
+    reload();
+  }, [item, reload]);
   const rows = resource.error ? undefined : resource.data?.earnings;
   const heads = [
     t("staffList.agreementColumn", { defaultValue: "Agreement" }),

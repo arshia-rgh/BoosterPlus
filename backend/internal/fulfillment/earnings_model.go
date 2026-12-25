@@ -41,9 +41,21 @@ type PayEvent struct {
 	Action      string    `json:"action"`
 	Detail      string    `json:"detail"`
 	CreatedAt   time.Time `json:"created_at"`
+	// Final is staff-only, on the events that set a final pay.
+	Final *PayFinalChange `json:"final,omitempty"`
 }
 
-// EarningsView never contains buyer identity, checkout price or customer payment evidence.
+// PayFinalChange says who set a final pay, why, and what it replaced.
+type PayFinalChange struct {
+	NetMinor  string     `json:"net_minor"`
+	FromMinor string     `json:"from_minor,omitempty"`
+	Reason    string     `json:"reason"`
+	Name      string     `json:"name"`
+	RefundAt  *time.Time `json:"refund_at,omitempty"`
+}
+
+// EarningsView never contains buyer identity. A booster's view also never contains
+// checkout price or customer payment evidence.
 type EarningsView struct {
 	ID                 string         `json:"id"`
 	OrderID            string         `json:"order_id"`
@@ -65,11 +77,18 @@ type EarningsView struct {
 	ReleaseEligible    bool           `json:"release_eligible"`
 	// Final marks a pay staff set alone after a cancellation, refund or
 	// reassignment; FinalFromMinor is the accepted amount it replaced.
-	Final          bool       `json:"final"`
-	FinalFromMinor string     `json:"final_from_minor,omitempty"`
-	ReleaseBlocks  []string   `json:"release_blocks"`
-	History        []PayEvent `json:"history"`
-	CreatedAt      time.Time  `json:"created_at"`
+	Final          bool   `json:"final"`
+	FinalFromMinor string `json:"final_from_minor,omitempty"`
+	// FinalRefundAt is staff-only: the customer refund that came after the final
+	// pay was set, so staff must set it again.
+	FinalRefundAt *time.Time `json:"final_refund_at,omitempty"`
+	ReleaseBlocks []string   `json:"release_blocks"`
+	History       []PayEvent `json:"history"`
+	CreatedAt     time.Time  `json:"created_at"`
+
+	// CreditFunding is staff-only: set when granted credit paid for the order,
+	// so only the owner may turn this pay into cash.
+	CreditFunding *walletledger.CreditFunding `json:"credit_funding,omitempty"`
 
 	// ServiceName and RankRoute name the work without buyer identity; see View.
 	ServiceName string             `json:"service_name"`

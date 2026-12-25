@@ -21,7 +21,20 @@
     "agreedPrevious": "المتفق عليه: <money>{{amount}}</money>",
     "paidAt": "دُفع إلى محفظتك في <time/>.",
     "fullAmount": "كامل، {{amount}}",
-    "noneAmount": "لا شيء، {{amount}}"
+    "noneAmount": "لا شيء، {{amount}}",
+    "changeFinalPay": "تغيير الأجر النهائي",
+    "setFinalPayAgain": "تحديد الأجر النهائي مجددًا",
+    "sameAmount": "هذا هو الأجر النهائي بالفعل. اختر مبلغًا آخر.",
+    "nowAmount": "الأجر النهائي الآن: <money>{{amount}}</money>",
+    "now": "الأجر النهائي الآن",
+    "new": "الأجر النهائي الجديد",
+    "againTitle": "حدّد الأجر النهائي لـ {{name}} مجددًا.",
+    "againLine": "حصل العميل على استرداد آخر بعد تحديد الأجر النهائي بمبلغ {{amount}}. لم يعد هذا المبلغ ساريًا.",
+    "changedTitle": "تغيّر الأجر النهائي",
+    "payChangedTitle": "تغيّر الأجر",
+    "nothingPaid": "لم يُدفع شيء.",
+    "changedAmount": "تغيّر المبلغ أثناء فتح هذه النافذة. أصبح الآن <money>{{now}}</money> بدلًا من <money>{{before}}</money>.",
+    "close": "إغلاق"
   },
   "page": {
     "wallet": "المحفظة",
@@ -198,7 +211,8 @@
     "done": "تم",
     "yourTurn": "دورك",
     "boosterTurn": "دور المعزّز",
-    "waiting": "بانتظار الإجراء"
+    "waiting": "بانتظار الإجراء",
+    "ownerTurn": "دور المالك"
   },
   "history": {
     "loadingEarlierExactAgreementTerms": "جارٍ تحميل شروط الاتفاق السابقة بدقة…",
@@ -276,5 +290,38 @@
     "orderReference": "الطلب {{id}}",
     "proposedAmount": "المقترح: الصافي <money>{{amount}}</money>",
     "agreementsCouldNotLoad": "تعذّر تحميل اتفاقات المعزّزين."
+  },
+  "credit": {
+    "finalSetNeedsYou": "حُدد الأجر النهائي بـ {{amount}}. يحتاج إلى موافقتك عند اكتمال استرداد العميل.",
+    "finalSetWaitsForOwner": "حُدد الأجر النهائي بـ {{amount}}. ينتظر موافقة المالك عند اكتمال استرداد العميل.",
+    "refundedNeedsYou": "اكتمل استرداد العميل. الأجر النهائي لـ {{name}} وقدره {{amount}} يحتاج إلى موافقتك.",
+    "refundedWaitsForOwner": "بانتظار المالك. اكتمل استرداد العميل، ولا يمكن إلا للمالك الموافقة على الأجر النهائي لـ {{name}} وقدره {{amount}}.",
+    "finalNeedsYou": "الأجر النهائي لـ {{name}} وقدره {{amount}} يحتاج إلى موافقتك.",
+    "fullyWaitsForOwner": "بانتظار المالك. دُفع هذا الطلب بالكامل برصيد الإنفاق، لذلك لا يمكن إلا للمالك الموافقة على مبلغ {{amount}} لـ {{name}}.",
+    "partlyWaitsForOwner": "بانتظار المالك. دُفع جزء من هذا الطلب برصيد الإنفاق، لذلك لا يمكن إلا للمالك الموافقة على مبلغ {{amount}} لـ {{name}}.",
+    "fullyNeedsYou": "اعتُمد العمل. دُفع هذا الطلب بالكامل برصيد الإنفاق، لذلك يحتاج مبلغ {{amount}} لـ {{name}} إلى موافقتك.",
+    "partlyNeedsYou": "اعتُمد العمل. دُفع جزء من هذا الطلب برصيد الإنفاق، لذلك يحتاج مبلغ {{amount}} لـ {{name}} إلى موافقتك.",
+    "approveAndPayTitle": "الموافقة على دفع {{amount}} إلى {{name}}؟",
+    "approveAndPayAmount": "وافق وادفع {{amount}}",
+    "approveAndPay": "وافق وادفع",
+    "whyYouApproveIt": "سبب موافقتك",
+    "paidWithSpendingCredit": "دفع العميل برصيد الإنفاق",
+    "paidWithCash": "دفع العميل نقدًا",
+    "onlyTheOwner": "لا يمكن إلا للمالك الموافقة على هذا الأجر.",
+    "getsAfterRefundAndApproval": "يتلقى {{name}} مبلغ {{amount}} عند اكتمال استرداد العميل وموافقة المالك.",
+    "getsAfterApproval": "يتلقى {{name}} مبلغ {{amount}} عند موافقة المالك.",
+    "paidAfterRefundAndApproval": "يُدفع عند اكتمال استرداد العميل وموافقة المالك. يُبلغ {{name}} بالمبلغ والسبب.",
+    "paidAfterApproval": "يُدفع عند موافقة المالك. يُبلغ {{name}} بالمبلغ والسبب.",
+    "approvedAndPaid": "وافق المالك ودُفع الأجر",
+    "customerPaidFully": "دفع العميل كامل المبلغ برصيد الإنفاق",
+    "customerPaidPartly": "دفع العميل جزءًا من المبلغ برصيد الإنفاق",
+    "customerPaidWith": "دفع العميل <money>{{credit}}</money> من رصيد الإنفاق و<money>{{cash}}</money> نقدًا."
+  },
+  "finalEvent": {
+    "set": "حُدّد الأجر النهائي بمبلغ <money>{{amount}}</money>",
+    "changed": "تغيّر الأجر النهائي من <money>{{from}}</money> إلى <money>{{amount}}</money>",
+    "again": "حُدّد الأجر النهائي مجددًا بمبلغ <money>{{amount}}</money>",
+    "refund": "استرداد آخر للعميل",
+    "noLongerCounts": "لم يعد الأجر النهائي وقدره {{amount}} ساريًا."
   }
 }

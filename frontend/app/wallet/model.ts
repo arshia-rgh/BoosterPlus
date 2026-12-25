@@ -19,6 +19,16 @@ export const balanceSchema = z.object({
     .object({ shop: minor, accounts: minor, boosting: minor })
     .default({ shop: "0", accounts: "0", boosting: "0" }),
 });
+/** Staff only (#1076): how an order that used spending credit was paid. */
+export const creditFundingSchema = z.object({
+  credit_minor: minor,
+  cash_minor: minor,
+  total_minor: minor,
+  approval: z
+    .object({ name: z.string(), reason: z.string(), at: z.string() })
+    .optional(),
+});
+export type CreditFunding = z.infer<typeof creditFundingSchema>;
 export const walletSourceSchema = z.object({
   kind: z.string(),
   id: z.string(),

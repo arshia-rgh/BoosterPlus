@@ -40605,6 +40605,9 @@
           "beneficiary_id": {
             "type": "string"
           },
+          "credit_funding": {
+            "$ref": "#/components/schemas/CreditFunding"
+          },
           "due_at": {
             "type": "string",
             "format": "date-time",
@@ -51833,6 +51836,68 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "final": {
+            "$ref": "#/components/schemas/PayFinalChange"
+          }
+        }
+      },
+      "PayFinalChange": {
+        "type": "object",
+        "description": "Staff only: who set a final pay, why, and the earlier final pay it replaced. refund_at is the customer refund that came between the two.",
+        "additionalProperties": false,
+        "required": ["net_minor", "reason", "name"],
+        "properties": {
+          "net_minor": {
+            "type": "string"
+          },
+          "from_minor": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "refund_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CreditFunding": {
+        "type": "object",
+        "description": "Staff only: how the buyer paid for an order that used granted spending credit. Only the owner may turn its booster or seller pay into cash.",
+        "additionalProperties": false,
+        "required": ["credit_minor", "cash_minor", "total_minor"],
+        "properties": {
+          "credit_minor": {
+            "type": "string"
+          },
+          "cash_minor": {
+            "type": "string"
+          },
+          "total_minor": {
+            "type": "string"
+          },
+          "approval": {
+            "type": "object",
+            "description": "The owner's recorded approval, once this pay was credited.",
+            "additionalProperties": false,
+            "required": ["name", "reason", "at"],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
           }
         }
       },
@@ -51937,11 +52002,19 @@
           "final_from_minor": {
             "type": "string"
           },
+          "final_refund_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Staff only: the customer refund that came after the final pay was set, so it must be set again."
+          },
           "release_blocks": {
             "type": "array",
             "items": {
               "type": "string"
             }
+          },
+          "credit_funding": {
+            "$ref": "#/components/schemas/CreditFunding"
           },
           "history": {
             "type": "array",

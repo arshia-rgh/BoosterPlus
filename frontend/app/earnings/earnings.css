@@ -91,6 +91,19 @@
     display: grid;
     gap: 0.5rem;
   }
+  .final-pay-refusal {
+    margin-block-end: var(--space-4);
+  }
+  .pay-events {
+    display: grid;
+    gap: 10px;
+  }
+  .final-pay-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    align-items: center;
+  }
   .final-pay-agreed,
   .final-pay-summary {
     font-weight: 600;

@@ -66,10 +66,10 @@
     overflow-wrap: anywhere;
   }
   /* Inside a payout record the fact stands between paragraphs. */
-  .transfer-record > .finance-facts {
+  .transfer-record > :is(.finance-facts, .credit-funding) {
     margin-block: var(--space-4);
   }
-  .transfer-record > .finance-facts dt {
+  .transfer-record > :is(.finance-facts, .credit-funding) dt {
     margin: 0;
     font-weight: 400;
   }
@@ -379,6 +379,30 @@
   }
   .finance-panel > p {
     margin: 0;
+  }
+  .credit-funding :is(h3, h4) {
+    margin: 0;
+    color: var(--text);
+    font-size: var(--fs-small);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  /* A reason is free text and may hold a long link. */
+  :is(.credit-funding, .pay-events) .finance-cell {
+    overflow-wrap: anywhere;
+  }
+  /* Keeps the icon beside the text on a phone. */
+  .credit-funding > .ui-note {
+    flex-wrap: nowrap;
+  }
+  /* No gap for pay actions an administrator does not have. */
+  .finance-card > [data-edit-entry]:not(:has(button, p)) {
+    display: none;
+  }
+  @media (width >= 1280px) {
+    .credit-mark {
+      min-inline-size: 170px;
+    }
   }
   @media (min-width: 768px) {
     .finance-facts {

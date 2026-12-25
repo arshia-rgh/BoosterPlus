@@ -390,6 +390,12 @@ order around a Latin game name is untested by a native reader in Arabic and
 Japanese, and "Build this boost", where Arabic `ابنِ رفع التصنيف هذا` narrows
 "boost" to rank boosting as the neutral headline does.
 
+Also needed, in all six languages, for the staff finance strings of card #1076
+(`earnings:credit.*`, `earnings:finalEvent.*`, the "Change final pay" strings in
+`earnings:finalPay.*`, `earnings:payChip.ownerTurn`, `payments:creditFunding.*`
+and the `resale:payoutQueue` marks for a buyer who paid with spending credit),
+most of all the sentences that put a booster's name and an amount together.
+
 ## Adding another language
 
 1. Add the locale and native name to the frontend locale registry and normalize

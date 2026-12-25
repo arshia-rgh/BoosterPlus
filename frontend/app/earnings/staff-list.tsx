@@ -3,6 +3,7 @@
  * agreement as a table, and whole-order totals when the list is scoped to one
  * order. Read-only; releases happen on the agreement page.
  */
+import { useContext } from "react";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import { Link, useSearchParams } from "../portal-router";
@@ -11,6 +12,7 @@ import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { useTimeZone } from "../ui/format";
 import { RegionError } from "../ui/feedback";
 import { Icon } from "../ui/icon";
+import { AuthorizedIdentity } from "../identity/frame";
 import { serviceTitle } from "../fulfillment/work-presentation";
 import { financeViewLink } from "../payments/finance-views";
 import { CardHead, CardLink, Pill, StaffFilters } from "../admin/staff-page";
@@ -51,6 +53,7 @@ export function StaffEarningsList() {
 function StaffEarningsView() {
   const { t, i18n, locale, formatMoney, formatNumber } = useI18n("earnings");
   const timeZone = useTimeZone();
+  const owner = useContext(AuthorizedIdentity)?.session.user?.role === "owner";
   const [params, setParams] = useSearchParams();
   const order = params.get("order_id") ?? "";
   const after = params.get("after") ?? "";
@@ -77,6 +80,8 @@ function StaffEarningsView() {
     });
   };
   const data = resource.error ? undefined : resource.data;
+  // One order's rows share one purchase, so its funding is said once below.
+  const funding = order ? data?.earnings[0]?.credit_funding : undefined;
   const heads = [
     t("staffList.agreementColumn", { defaultValue: "Agreement" }),
     t("staffList.boosterColumn", { defaultValue: "Booster" }),
@@ -149,6 +154,12 @@ function StaffEarningsView() {
                         defaultValue: "Agreed, not yet released",
                       }),
                     ],
+                    [
+                      "owner",
+                      t("earnings:payChip.ownerTurn", {
+                        defaultValue: "Owner's turn",
+                      }),
+                    ],
                     ["proposed", agreementState("proposed", t)],
                     ["accepted", agreementState("accepted", t)],
                     ["declined", agreementState("declined", t)],
@@ -193,13 +204,16 @@ function StaffEarningsView() {
           </p>
         ) : (
           <>
+            {/* A filtered page can be empty while later pages are not. */}
             {!data.earnings.length ? (
-              <p className="staff-panel-line">
-                {t("page.noPayAgreementsInThisViewWork", {
-                  defaultValue:
-                    "No pay agreements in this view. Work assigned before earnings agreements were introduced does not create an inferred balance.",
-                })}
-              </p>
+              !data.next && (
+                <p className="staff-panel-line">
+                  {t("page.noPayAgreementsInThisViewWork", {
+                    defaultValue:
+                      "No pay agreements in this view. Work assigned before earnings agreements were introduced does not create an inferred balance.",
+                  })}
+                </p>
+              )
             ) : (
               <div className="staff-table-wrap">
                 <table className="staff-t finance-t">
@@ -227,7 +241,14 @@ function StaffEarningsView() {
                   <tbody>
                     {data.earnings.map((item) => {
                       const [tone, status] = statusPill(item, t);
-                      const turn = payStatus(item, true, timeZone, t, locale);
+                      const turn = payStatus(
+                        item,
+                        true,
+                        timeZone,
+                        t,
+                        locale,
+                        owner,
+                      );
                       const agreed =
                         item.released?.net_minor ??
                         item.accepted_agreement?.net_minor ??
@@ -280,15 +301,30 @@ function StaffEarningsView() {
                             </div>
                           </td>
                           <td data-label={heads[2]}>
-                            <Link
-                              to={`/admin/orders/${item.order_id}`}
-                              className="finance-nowrap"
-                            >
-                              {t("staffList.orderReference", {
-                                defaultValue: "Order {{id}}",
-                                id: item.order_id.slice(0, 8),
-                              })}
-                            </Link>
+                            <div className="finance-cell">
+                              <Link
+                                to={`/admin/orders/${item.order_id}`}
+                                className="finance-nowrap"
+                              >
+                                {t("staffList.orderReference", {
+                                  defaultValue: "Order {{id}}",
+                                  id: item.order_id.slice(0, 8),
+                                })}
+                              </Link>
+                              {!order && item.credit_funding && (
+                                <span className="staff-small staff-subtle credit-mark">
+                                  {item.credit_funding.cash_minor === "0"
+                                    ? t("credit.customerPaidFully", {
+                                        defaultValue:
+                                          "Customer paid fully with spending credit",
+                                      })
+                                    : t("credit.customerPaidPartly", {
+                                        defaultValue:
+                                          "Customer paid partly with spending credit",
+                                      })}
+                                </span>
+                              )}
+                            </div>
                           </td>
                           <td data-label={heads[3]} data-end="">
                             <div className="finance-cell">
@@ -435,6 +471,21 @@ function StaffEarningsView() {
               })}
             </CardLink>
           </CardHead>
+          {funding && (
+            <p className="staff-small finance-plain">
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="credit.customerPaidWith"
+                defaults="The customer paid with <money>{{credit}}</money> spending credit and <money>{{cash}}</money> cash."
+                values={{
+                  credit: formatMoney(funding.credit_minor),
+                  cash: formatMoney(funding.cash_minor),
+                }}
+                components={{ money: <span className="staff-money" /> }}
+              />
+            </p>
+          )}
           {data.totals ? (
             <dl className="staff-kpis">
               {(

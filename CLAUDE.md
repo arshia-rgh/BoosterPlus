@@ -405,6 +405,13 @@ requires a pull request and blocks force-pushes and deletion.
   identities have none. Owner grants are spending credit that cannot be
   withdrawn. A refund restores the original cash or credit source. Customers
   never see booster pay state.
+- Booster pay and seller proceeds for an order that spending credit paid for,
+  fully or partly, become cash only when the owner approves them; the approval
+  is the payment. The server enforces it from the order's stored funding
+  sources, final pay after a refund included. Staff see how the order was paid;
+  customers, boosters and sellers never do. Accepted agreements and pay already
+  released do not change (25 December 2026, card #1076; `AGENTS.md` says who
+  decided).
 - Account sales: 10% seller commission and 5% buyer commission on the same
   base. Accepted agreements keep their own terms.
 - Discounts never stack and never go below supplier cost or what PLAYORA paid
