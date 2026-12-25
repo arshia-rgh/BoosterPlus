@@ -635,8 +635,7 @@
     "stepPay": "Vérifier et payer",
     "stepBooster": "Booster attribué",
     "stepFollow": "Suivre la progression",
-    "confirmed": "Le prix est confirmé au paiement. Livraison en {{minimum}}⁠–⁠{{maximum}} heures.",
-    "variantOption": "{{name}} · {{price}}"
+    "confirmed": "Le prix est confirmé au paiement. Livraison en {{minimum}}⁠–⁠{{maximum}} heures."
   },
   "configurator": {
     "tapNow": "Touchez votre rang actuel.",

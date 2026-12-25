@@ -408,7 +408,7 @@
     margin: 0;
   }
   /* The legacy admin 0.9rem text rule; class rules here still win. */
-  :where(.staff-page) :where(p, label) {
+  :where(.staff-page) :where(p:not(.field-error), label) {
     font-size: inherit;
   }
   .staff-id-line {

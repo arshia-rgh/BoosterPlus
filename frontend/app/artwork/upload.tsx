@@ -16,6 +16,7 @@ import {
 import "./artwork.css";
 import { Icon } from "../ui/icon";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { sending } from "../site/chunk-reload";
 
 type Choice = {
   file: File;
@@ -198,9 +199,8 @@ export default function ArtworkUpload({
         focus_x: focusX,
         focus_y: focusY,
       });
-      const response = await fetch(
-        `/api/v1/admin/artwork/${choice.id}/bytes?${query.toString()}`,
-        {
+      const response = await sending(
+        fetch(`/api/v1/admin/artwork/${choice.id}/bytes?${query.toString()}`, {
           method: "PUT",
           credentials: "same-origin",
           cache: "no-store",
@@ -211,7 +211,7 @@ export default function ArtworkUpload({
             "X-CSRF-Token": session.csrf_token,
           },
           body: choice.file,
-        },
+        }),
       );
       if (!response.ok) {
         const messages: Record<number, string> = {

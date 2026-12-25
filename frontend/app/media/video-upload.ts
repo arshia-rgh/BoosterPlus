@@ -18,6 +18,7 @@ import {
   type VideoPurpose,
   type VideoView,
 } from "./video-model";
+import { sending } from "../site/chunk-reload";
 
 /** Shared lifecycle of one slot upload (pictures and chunked videos). */
 export type UploadPhase =
@@ -558,7 +559,8 @@ export class VideoUpload extends JobStore implements UploadJob {
     if (typeof window !== "undefined")
       window.addEventListener("offline", this.offline);
     this.set({ message: "", throttledUntil: undefined });
-    void this.execute(run.signal).finally(() => {
+    // The whole run counts as sending, waits and retries too (card #442).
+    void sending(this.execute(run.signal)).finally(() => {
       if (this.run === run && typeof window !== "undefined")
         window.removeEventListener("offline", this.offline);
     });

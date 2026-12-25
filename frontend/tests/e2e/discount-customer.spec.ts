@@ -542,19 +542,18 @@ test("boost cards, service badge and estimate show server discounts", async ({
   expect(unexpected).toEqual([]);
 });
 
-test("package detail binds the reviewed discount and spells it out in options", async ({
+test("package detail binds the reviewed discount and spells it out in the price panel", async ({
   page,
 }) => {
   await isolate(page);
   await page.goto(origin + "/games/mobile-legends/packages/mythic");
-  // Card #560 (canvas Package): the variant is a select whose chosen
-  // option names its discounted price; the price panel shows the discounted
-  // price beside the original.
+  // Card #560 (canvas Package): the variant is a select in the price panel.
+  // Its options carry names only (#1043); the price panel shows the
+  // discounted price beside the original.
   const variant = page
     .getByRole("combobox", { name: "Package variant" })
     .locator("option:checked");
-  await expect(variant).toContainText("Solo queue · 5 matches");
-  await expect(variant).toContainText("USD 40.50");
+  await expect(variant).toHaveText("Solo queue · 5 matches");
   const price = page.locator(".game-buy-price");
   await expect(price).toContainText("USD 40.50");
   await expect(price).toContainText("USD 45.00");

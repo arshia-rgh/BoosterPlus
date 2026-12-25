@@ -1,5 +1,4 @@
 """Select lightweight staged checks under the current owner release policy."""
-from pathlib import PurePosixPath
 import subprocess
 
 # Owner instruction, 14 October 2026: do not automatically run the complete gate
@@ -37,22 +36,37 @@ def preparation_commands(paths=()):
             ["make", "-C", "production", "preparation-check"]]
 
 
-def scope(paths):
-    frontend = False
+# The paths each area's checks read (card #1032). The backend and frontend lists
+# must equal that area's `inputs` in .github/workflows/ci.yml; test_commit_gate
+# fails when they differ.
+AREA_INPUTS = {
+    "backend": ("backend", "docs/catalog", "docs/legal", "frontend/contracts", "frontend/tests/fixtures/mlbb-catalog"),
+    "frontend": ("frontend", "backend/api/openapi.json"),
+    # preparation-check loads jsdom from frontend/node_modules, and runs the gosec
+    # and govulncheck in .tools, whose versions backend/Makefile pins.
+    "production": ("production", "frontend/package-lock.json", "backend/Makefile"),
+}
+AREA_CHECKS = {"backend": "stage-check", "frontend": "stage-check", "production": "preparation-check"}
+DOCUMENTS = {
+    "README.md", "AGENTS.md", "CLAUDE.md", "DESIGN.md", "UI_UX_ROADMAP.md", "IMPLEMENTATION_PHASES.md",
+    # Not frontend/README.md: the frontend format check reads it.
+    "BOOSTER_PLUS_SPEC.md", "final-launch.md", "backend/README.md",
+}
+
+
+def areas(paths):
+    """The areas whose checks the staged paths need; a path no rule covers needs them all."""
+    selected = set()
     for path in paths:
-        relative = PurePosixPath(path)
-        if path.startswith(("docs/",)) or path in {
-            "README.md", "AGENTS.md", "CLAUDE.md", "UI_UX_ROADMAP.md", "IMPLEMENTATION_PHASES.md",
-            "BOOSTER_PLUS_SPEC.md", "final-launch.md", "frontend/README.md", "backend/README.md",
-        }:
+        if path in DOCUMENTS:
             continue
-        if path.startswith(("frontend/app/", "frontend/admin-app/", "frontend/booster-app/", "frontend/public/", "frontend/tests/")):
-            frontend = True
-            continue
-        # Build/server/dependency/security configuration and unknown paths need all checks.
-        if relative.parts:
-            return "full"
-    return "frontend" if frontend else "repository"
+        matched = {area for area, inputs in AREA_INPUTS.items() if any(path == item or path.startswith(item + "/") for item in inputs)}
+        if matched:
+            selected |= matched
+        elif not path.startswith("docs/"):
+            # Root build files, workflows, hooks, scripts and unknown paths.
+            return set(AREA_INPUTS)
+    return selected
 
 
 def main():
@@ -60,13 +74,17 @@ def main():
         "git", "diff", "--cached", "--no-renames", "--name-only", "-z",
     ])
     paths = [item.decode() for item in raw.split(b"\0") if item]
-    selected = scope(paths)
+    selected = areas(paths)
+    name = ", ".join(["repository", *sorted(selected)])
     if FOCUSED_DEPLOYMENT_CHECKS:
-        print(f"Required staged-change gate: {selected} (owner-directed lightweight checks; full suite not run)", flush=True)
+        print(f"Required staged-change gate: {name} (owner-directed lightweight checks; full suite not run)", flush=True)
         for command in commands(selected, True):
             subprocess.run(command, check=True)
         return
-    if selected == "full":
+    # The complete targets read across areas (the browser tests start the backend),
+    # so outside the focused policy any code change runs them all, as before #1032.
+    full = bool(selected)
+    if full:
         from service144_resume import run_if_available as service144_continuation
         if service144_continuation():
             return
@@ -76,26 +94,25 @@ def main():
         from launch_resume import run_if_available
         if run_if_available():
             return
-    if LAUNCH_SERVER_QUALIFICATION_PENDING and selected == "full" and launch_preparation_only(paths):
+    if LAUNCH_SERVER_QUALIFICATION_PENDING and full and launch_preparation_only(paths):
         print("Required gate: launch preparation; heavy/full qualification DEFERRED TO SERVER, not passed", flush=True)
         for command in preparation_commands(paths):
             subprocess.run(command, check=True)
         return
-    print(f"Required staged-change gate: {selected} (complete)", flush=True)
-    for command in commands(selected, False):
+    print(f"Required staged-change gate: {'full' if full else 'docs'} (complete)", flush=True)
+    for command in commands(set(AREA_INPUTS) if full else set(), False):
         subprocess.run(command, check=True)
 
 
 def commands(selected, focused):
     """Keep the full gate available without an environment-variable bypass."""
-    if selected == "full":
+    if not selected <= set(AREA_INPUTS):
+        raise ValueError("Unknown gate area")
+    if selected == set(AREA_INPUTS):
         return [["make", "deploy-check" if focused else "pre-commit"]]
-    result = [["make", "check-repository"]]
-    if selected == "frontend":
-        result.append(["make", "-C", "frontend", "stage-check" if focused else "pre-commit"])
-    elif selected != "repository":
-        raise ValueError("Unknown gate scope")
-    return result
+    return [["make", "check-repository"]] + [
+        ["make", "-C", area, AREA_CHECKS[area] if focused else "pre-commit"] for area in sorted(selected)
+    ]
 
 
 if __name__ == "__main__":

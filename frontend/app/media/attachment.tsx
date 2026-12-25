@@ -10,6 +10,7 @@ import { uploadError } from "./upload-error";
 import { FieldValidation } from "../ui/form-validation";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { Button } from "../ui/primitives";
+import { sending } from "../site/chunk-reload";
 
 const mediaSchema = z.object({
   id: z.string(),
@@ -149,7 +150,11 @@ export function UploadImage({
       clearInterval(timer);
     };
   }, [item, base, change, removalPending]);
-  async function upload() {
+  // The whole create-then-send counts as sending (card #442).
+  function upload() {
+    return sending(uploadOnce());
+  }
+  async function uploadOnce() {
     if (!file) return;
     focusTarget.current = "status";
     const portal = activePortal();

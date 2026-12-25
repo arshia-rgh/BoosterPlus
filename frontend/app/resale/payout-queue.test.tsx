@@ -244,9 +244,14 @@ it("requires fresh settlement review when the authoritative review token changes
       /I reviewed the accepted terms, evidence, seller response/,
     ),
   ).not.toBeChecked();
-  expect(
+  fireEvent.click(
     screen.getByRole("button", { name: "Record settlement decision" }),
-  ).toBeDisabled();
+  );
+  expect(
+    screen.getByLabelText(
+      /I reviewed the accepted terms, evidence, seller response/,
+    ),
+  ).toHaveAccessibleDescription("Tick this box to continue.");
   expect(post).not.toHaveBeenCalled();
 });
 

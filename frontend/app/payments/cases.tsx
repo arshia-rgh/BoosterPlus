@@ -213,7 +213,7 @@ function CaseConversation({
   const [after, setAfter] = useState(0),
     [note, setNote] = useState(""),
     [rationale, setRationale] = useState(""),
-    [outcome, setOutcome] = useState("retain"),
+    [outcome, setOutcome] = useState(""),
     [error, setError] = useState<unknown>(null),
     [busy, setBusy] = useState(false);
   const resource = useResource(
@@ -255,10 +255,17 @@ function CaseConversation({
   useEffect(() => {
     onDraftChange?.(!!note || !!rationale);
   }, [note, rationale, onDraftChange]);
+  // A choice answers one round: an appeal asks for a new one.
+  const [round, setRound] = useState(0);
+  if (record && record.appeals !== round) {
+    setRound(record.appeals);
+    setOutcome("");
+  }
   const accessDenied = denied(resource.error) || denied(error);
-  if (accessDenied && (note || rationale)) {
+  if (accessDenied && (note || rationale || outcome)) {
     setNote("");
     setRationale("");
+    setOutcome("");
   }
 
   const fields = useEditorValidation();
@@ -287,6 +294,16 @@ function CaseConversation({
         ...(admin && (action === "decide" || rationale !== "")
           ? textIssues("internal_rationale", rationale, 10, 2000)
           : []),
+        ...(action === "decide" && !outcome
+          ? [
+              {
+                path: "outcome",
+                message: localizedText("payments:cases.chooseADecisionError", {
+                  defaultValue: "Choose a decision.",
+                }),
+              },
+            ]
+          : []),
       ])
     )
       return;
@@ -307,6 +324,7 @@ function CaseConversation({
       );
       setNote("");
       setRationale("");
+      setOutcome("");
       setAfter(0);
       resource.reload();
       onDone?.(
@@ -703,7 +721,15 @@ function CaseConversation({
                       label={t("cases.decision", { defaultValue: "Decision" })}
                       value={outcome}
                       change={setOutcome}
-                      options={getCaseOutcomeOptions(t)}
+                      options={[
+                        [
+                          "",
+                          t("cases.chooseADecision", {
+                            defaultValue: "Choose a decision",
+                          }),
+                        ],
+                        ...getCaseOutcomeOptions(t),
+                      ]}
                     />
                     {outcome === "cancel" && (
                       <p className="case-field-help">

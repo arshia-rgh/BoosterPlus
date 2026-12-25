@@ -650,8 +650,7 @@
     "stepPay": "Проверка и оплата",
     "stepBooster": "Назначение бустера",
     "stepFollow": "Отслеживание",
-    "confirmed": "Цена подтверждается при оформлении. Срок выполнения: {{minimum}}⁠–⁠{{maximum}} ч.",
-    "variantOption": "{{name}} · {{price}}"
+    "confirmed": "Цена подтверждается при оформлении. Срок выполнения: {{minimum}}⁠–⁠{{maximum}} ч."
   },
   "configurator": {
     "tapNow": "Нажмите на свой текущий ранг.",

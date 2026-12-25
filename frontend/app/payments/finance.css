@@ -65,6 +65,14 @@
     margin: 0;
     overflow-wrap: anywhere;
   }
+  /* Inside a payout record the fact stands between paragraphs. */
+  .transfer-record > .finance-facts {
+    margin-block: var(--space-4);
+  }
+  .transfer-record > .finance-facts dt {
+    margin: 0;
+    font-weight: 400;
+  }
   .finance-evidence-item {
     display: grid;
     gap: var(--space-4);

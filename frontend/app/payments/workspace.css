@@ -356,6 +356,10 @@
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
   }
+  .finance-wallet-refund .consent,
+  .transfer-record .consent {
+    margin-block: var(--space-3);
+  }
   .wallet-financial-review fieldset fieldset,
   .transfer-record fieldset fieldset {
     margin: 0;
