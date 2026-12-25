@@ -277,8 +277,6 @@
   },
   "scenes": {
     "skipAnimation": "跳过动画",
-    "playScene": "播放场景",
-    "pauseScene": "暂停场景",
     "rotateItem": "旋转物品",
     "turnLeft": "向左转",
     "turnRight": "向右转",
@@ -305,10 +303,6 @@
     "admin": "管理",
     "pro": "Pro"
   },
-  "signIn": {
-    "pause": "暂停<hidden>背景动画</hidden>",
-    "play": "播放<hidden>背景动画</hidden>"
-  },
   "connection": {
     "lost": "连接中断。",
     "lostPage": "连接中断。此页面的信息可能已过时。",
@@ -324,5 +318,6 @@
   },
   "stepList": {
     "goBack": "{{label}}（返回）"
-  }
+  },
+  "wayBack": "返回PLAYORA"
 }

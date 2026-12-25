@@ -381,10 +381,10 @@ test("Start selling opens the account submission", async ({ page }, info) => {
     ).toBeHidden();
 });
 
-// §10.3: the portal floats and drifts with a Pause; the OS setting, the
-// account's Reduce motion and "Animated scenes: Off" keep it still and hide
-// the Pause. The questions open one at a time by keyboard.
-test("Pause, reduced motion and the questions work by keyboard", async ({
+// §10.3: the portal floats and drifts, with no button on it; the OS setting,
+// the account's Reduce motion and "Animated scenes: Off" keep it still. The
+// questions open one at a time by keyboard.
+test("reduced motion and the questions work by keyboard", async ({
   page,
 }, info) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -398,24 +398,11 @@ test("Pause, reduced motion and the questions work by keyboard", async ({
   const portal = hero.locator(".home-portal");
   await expect(portal).toHaveCSS("animation-name", "home-float");
   await expect(portal).toHaveCSS("animation-play-state", "running");
-  const pause = hero.getByRole("button", { name: "Pause background motion" });
-  await expect(pause).toBeVisible();
-  // The Pause stands still outside the floating portal, so a pointer can
-  // press it; Play is pressed by keyboard (WebKit does not focus a clicked
-  // button, so focus is placed first).
-  await pause.click();
-  await expect(hero).toHaveAttribute("data-paused", "true");
-  await expect(portal).toHaveCSS("animation-play-state", "paused");
-  const play = hero.getByRole("button", { name: "Play background motion" });
-  await play.focus();
-  await page.keyboard.press("Enter");
-  await expect(pause).toBeFocused();
-  await expect(hero).not.toHaveAttribute("data-paused", /./);
-  await expect(portal).toHaveCSS("animation-play-state", "running");
+  // The owner removed the Pause (25 December 2026, #1125).
+  await expect(hero.locator(".home-stage").getByRole("button")).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(root).toHaveAttribute("data-motion", "reduce");
   await expect(portal).toHaveCSS("animation-name", "none");
-  await expect(pause).toBeHidden();
   await page.reload();
   await expect(root).toHaveAttribute("data-hydrated", "");
   await expect(root).toHaveAttribute("data-motion", "reduce");
@@ -451,7 +438,7 @@ test("Pause, reduced motion and the questions work by keyboard", async ({
   });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect(root).not.toHaveAttribute("data-motion", /./);
-  await expect(pause).toBeVisible();
+  await expect(portal).toHaveCSS("animation-name", "home-float");
   // Card #524: "Animated scenes: Off" holds the first frame.
   await page.evaluate(() => {
     localStorage.setItem("playora.scenes", "off");
@@ -459,7 +446,6 @@ test("Pause, reduced motion and the questions work by keyboard", async ({
   await page.reload();
   await expect(hero).toHaveAttribute("data-still", "true");
   await expect(portal).toHaveCSS("animation-name", "none");
-  await expect(pause).toBeHidden();
 });
 
 test("no-JS and failed artwork preserve readable content and native game links", async ({

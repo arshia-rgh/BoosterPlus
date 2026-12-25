@@ -40,18 +40,11 @@ function srcSet(name: string, widths: number[], type: string) {
 }
 
 /** The pictures under their overlay: decorative, so hidden. */
-export default function SignInArt({
-  paused,
-  still,
-}: {
-  paused: boolean;
-  still: boolean;
-}) {
+export default function SignInArt({ still }: { still: boolean }) {
   return (
     <div
       className="sign-in-art"
       aria-hidden="true"
-      data-paused={paused || undefined}
       data-still={still || undefined}
     >
       {art.map((name, index) => {

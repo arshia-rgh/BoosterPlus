@@ -282,8 +282,6 @@
   },
   "scenes": {
     "skipAnimation": "تخطي الرسوم المتحركة",
-    "playScene": "تشغيل المشهد",
-    "pauseScene": "إيقاف المشهد مؤقتًا",
     "rotateItem": "تدوير العنصر",
     "turnLeft": "تدوير لليسار",
     "turnRight": "تدوير لليمين",
@@ -310,10 +308,6 @@
     "admin": "الإدارة",
     "pro": "Pro"
   },
-  "signIn": {
-    "pause": "إيقاف <hidden>حركة الخلفية</hidden>",
-    "play": "تشغيل <hidden>حركة الخلفية</hidden>"
-  },
   "connection": {
     "lost": "انقطع الاتصال.",
     "lostPage": "انقطع الاتصال. قد تكون معلومات هذه الصفحة قديمة.",
@@ -329,5 +323,6 @@
   },
   "stepList": {
     "goBack": "{{label}} (رجوع)"
-  }
+  },
+  "wayBack": "العودة إلى PLAYORA"
 }

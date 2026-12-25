@@ -20,7 +20,6 @@ const registerStage = vi.fn(() => {
 
 vi.mock("./gate", () => ({
   useSceneState: () => state,
-  setPaused: vi.fn(),
 }));
 vi.mock("./host", () => ({ registerStage }));
 

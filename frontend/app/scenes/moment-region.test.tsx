@@ -10,7 +10,6 @@ let atFirstEffect: (() => void) | null = null;
 const scenes = vi.hoisted(() => ({ tier: "light" }));
 vi.mock("./gate", () => ({
   useSceneState: () => ({ tier: scenes.tier, minimal: false, paused: false }),
-  setPaused: () => undefined,
 }));
 // These tests run with scene posters, as every build does; the poster-free
 // path of the unit test runner is covered in moment-region.release.test.

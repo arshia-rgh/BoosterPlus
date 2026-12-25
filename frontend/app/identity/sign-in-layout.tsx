@@ -13,7 +13,9 @@ import { SignInSceneContext } from "./sign-in-scene";
 import { brandLight } from "./sign-in-light";
 import { motionReduced, useMotionReduced } from "../ui/reduced-motion";
 import { BrandLogo } from "../brand/brand";
-import { Trans } from "react-i18next";
+import { Link, useNavigate } from "../portal-router";
+import { Icon } from "../ui/icon";
+import { stepsTo, wayBack } from "./way-back";
 import { useI18n } from "../i18n/provider";
 import "../ui/nav-link.css";
 import "./sign-in.css";
@@ -301,18 +303,60 @@ const brandLogo = (
   </svg>
 );
 
+/** Back to the PLAYORA page the visitor came from, else the homepage (#1126). */
+function WayBack() {
+  const { t } = useI18n("ui");
+  const navigate = useNavigate();
+  // Read once: the skip link adds an entry of the browser's own (#main).
+  const [from] = useState(wayBack);
+  // The page stays until the earlier one has loaded; a second click must not
+  // go back twice.
+  const leaving = useRef(false);
+  return (
+    <div className="sign-in-back">
+      <Link
+        className="btn"
+        data-variant="secondary"
+        to={from?.to ?? "/"}
+        onClick={(event) => {
+          // A new tab or window opens the address itself.
+          if (
+            !from ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey
+          )
+            return;
+          const steps = stepsTo(from.at);
+          // From the browser's own entry the link opens the address.
+          if (steps === null) return;
+          event.preventDefault();
+          if (leaving.current) return;
+          leaving.current = true;
+          void navigate(steps);
+        }}
+      >
+        <Icon name="arrow-left" directional />
+        {t("wayBack", { defaultValue: "Back to PLAYORA" })}
+      </Link>
+    </div>
+  );
+}
+
 const noSubscription = () => () => undefined;
 const notStill = () => false;
 
 /**
  * Sign-in (canvas SignIn, AdmLogin and ProLogin boards; DESIGN §7.1).
- * Customers: game pictures cross-fade behind the page (42 s, with a Pause
- * control), the PLAYORA steel plate on the stage at the inline start, lit by
- * the pointer (owner, 5 December 2026), and the card at the inline end; below
- * 1024 the plate sits above the card, as on the canvas 768 board. Staff (admin, pro): a centred column,
- * the logo and portal pill above a 480 px card, no art. The stage is
- * aria-hidden; the card's own order is unchanged. Top alignment lets an
- * error line grow downward without moving anything above.
+ * Customers: game pictures cross-fade behind the page (42 s), the way back in
+ * the top start corner (#1126), the PLAYORA steel plate on the stage at the
+ * inline start, lit by the pointer (owner, 5 December 2026), and the card at
+ * the inline end; below 1120 the plate sits above the card, as on the canvas
+ * 768 board. Staff (admin, pro): a centred column, the logo and portal pill
+ * above a 480 px card, no art. The stage is aria-hidden; the card's own order
+ * is unchanged. Top alignment lets an error line grow downward without moving
+ * anything above.
  */
 export function SignInLayout({
   enabled,
@@ -326,39 +370,17 @@ export function SignInLayout({
   portal: Portal;
   children: ReactNode;
 }) {
-  const { t, i18n } = useI18n("ui");
+  const { t } = useI18n("ui");
   const [brand, setBrand] = useState<Brand>(() =>
     brandDecided ? "still" : "wait",
   );
-  const [paused, setPaused] = useState(false);
   const scene = useContext(SignInSceneContext);
-  // Read with the layout, not the lazy art, so Pause is there on the first
-  // paint and nothing moves when the art arrives.
   const still = useSyncExternalStore(
     noSubscription,
     scene?.still ?? notStill,
     notStill,
   );
   const logo = useRef<HTMLDivElement>(null);
-  const controls = useRef<HTMLDivElement>(null);
-  // Pause sits at the viewport's foot (the language is in the card's footer
-  // row). The card's column keeps its measured height free, so larger text
-  // never puts it over the card (WCAG 1.4.4).
-  useEffect(() => {
-    const row = controls.current;
-    const stage = row?.parentElement;
-    if (!row || !stage || typeof ResizeObserver !== "function") return;
-    const observer = new ResizeObserver(() => {
-      stage.style.setProperty(
-        "--sign-in-controls-h",
-        `${String(Math.ceil(row.getBoundingClientRect().height))}px`,
-      );
-    });
-    observer.observe(row);
-    return () => {
-      observer.disconnect();
-    };
-  }, [enabled]);
   // The light pass goes with the assembly, once.
   const pass = useRef(false);
   const reduced = useMotionReduced();
@@ -412,9 +434,10 @@ export function SignInLayout({
     <div className="sign-in-layout" data-layout="scene" data-portal={portal}>
       {scene && (
         <Suspense fallback={<div className="sign-in-art" aria-hidden="true" />}>
-          {scene.art({ paused, still })}
+          {scene.art({ still })}
         </Suspense>
       )}
+      <WayBack />
       <div className="sign-in-brand" aria-hidden="true" data-brand={brand}>
         <div className="sign-in-brand-frame" ref={logo}>
           {brandLogo}
@@ -424,50 +447,6 @@ export function SignInLayout({
         <div className="sign-in-panel" data-register="ledger">
           {children}
         </div>
-      </div>
-      <div className="sign-in-controls" ref={controls}>
-        {scene && (
-          <button
-            type="button"
-            className="btn sign-in-pause"
-            // "Animated scenes: Off": hidden (CSS), but its place is kept
-            // from the first paint, before the setting is read.
-            data-still={still || undefined}
-            data-variant="secondary"
-            data-size="sm"
-            onClick={() => {
-              setPaused(!paused);
-            }}
-          >
-            <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
-              {paused ? (
-                <path d="M8 5.5v13a1 1 0 0 0 1.5.9l10-6.5a1 1 0 0 0 0-1.8l-10-6.5A1 1 0 0 0 8 5.5z" />
-              ) : (
-                <>
-                  <rect x="6" y="5" width="4" height="14" rx="1" />
-                  <rect x="14" y="5" width="4" height="14" rx="1" />
-                </>
-              )}
-            </svg>
-            {paused ? (
-              <Trans
-                i18n={i18n}
-                t={t}
-                i18nKey="signIn.play"
-                defaults="Play <hidden>background motion</hidden>"
-                components={{ hidden: <span className="visually-hidden" /> }}
-              />
-            ) : (
-              <Trans
-                i18n={i18n}
-                t={t}
-                i18nKey="signIn.pause"
-                defaults="Pause <hidden>background motion</hidden>"
-                components={{ hidden: <span className="visually-hidden" /> }}
-              />
-            )}
-          </button>
-        )}
       </div>
     </div>
   );

@@ -278,8 +278,6 @@
   },
   "scenes": {
     "skipAnimation": "Skip animation",
-    "playScene": "Play scene",
-    "pauseScene": "Pause scene",
     "rotateItem": "Rotate the item",
     "turnLeft": "Turn left",
     "turnRight": "Turn right",
@@ -306,10 +304,6 @@
     "admin": "Admin",
     "pro": "Pro"
   },
-  "signIn": {
-    "pause": "Pause <hidden>background motion</hidden>",
-    "play": "Play <hidden>background motion</hidden>"
-  },
   "connection": {
     "lost": "Connection lost.",
     "lostPage": "Connection lost. This page may be out of date.",
@@ -325,5 +319,6 @@
   },
   "stepList": {
     "goBack": "{{label}} (go back)"
-  }
+  },
+  "wayBack": "Back to PLAYORA"
 }

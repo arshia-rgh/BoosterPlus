@@ -126,7 +126,7 @@ The PLAYORA logo's **O is a split portal** between PLAY and ORA. You step into t
 
 | Register | Where | Feels like | Imagery | Density |
 |---|---|---|---|---|
-| **World** | Home, games, game hub, boosting, shop, accounts, news, reviews, How it works | Choosing your next rank | The publishers' own game art: graded hub banners, key art and skins in portals and cards, game collages, rank emblems, item renders. One slow drift and one floating game box on the home hero, both with Pause (§10) | Bands alternate `canvas` and `surface-sunken`, 48 / 64 / 96 px padding (§4.2) |
+| **World** | Home, games, game hub, boosting, shop, accounts, news, reviews, How it works | Choosing your next rank | The publishers' own game art: graded hub banners, key art and skins in portals and cards, game collages, rank emblems, item renders. One slow drift and one floating game box on the home hero (§10) | Bands alternate `canvas` and `surface-sunken`, 48 / 64 / 96 px padding (§4.2) |
 | **Ledger** | Checkout and payment, wallet, orders, messages, selling records, settings, booster (Pro) and admin panels | A calm, exact receipt | Small game marks only: thumbnails, game tags, emblems. Nothing moves near money | Compact: 24–40 px between sections |
 
 Sign-in pages stand on game art (§5.5, §7.4). Staff panels (booster and admin) are always plain Ledger, with no art behind them (invariant 21).
@@ -149,7 +149,7 @@ Sign-in pages stand on game art (§5.5, §7.4). Staff panels (booster and admin)
 2. **Colour has a job.** Jade means act, selected, done or active, or discounted; champagne means money (and review stars); a game colour means that game. No other use of any of them (§3.5).
 3. **The content supplies the colour.** The chrome stays green-black; game art, game signatures, the rank ramp and emblems carry colour.
 4. **Tone, not shadow.** Surfaces separate by the surface ladder and hairlines. One shadow exists, `shadow-float`, for floating layers.
-5. **Motion explains change.** The authored motions are listed in §10.3. Nothing moves near money. Every loop has a visible Pause and stops under reduced motion.
+5. **Motion explains change.** The authored motions are listed in §10.3. Nothing moves near money. Every loop stops under reduced motion; none carries a Pause button (owner, 25 December 2026, #1125).
 6. **One pattern per job.** One ladder, one stepper, one consent, one table, one filter row, one money formatter, one dialog.
 7. **Honest emptiness.** Empty and unavailable content takes little space; absent sections are removed, not filled.
 8. **Always know who acts next.** Every order, sale and conversation shows whose move it is in a word.
@@ -422,6 +422,7 @@ The canvas's layout breakpoints are **768, 1024 and 1280 px** (the responsive ru
 | 480 | Dialogs become full-height sheets below it; form buttons full width below it |
 | 768 | Tablet layout: tables get a 30% label column, filters and grids widen |
 | 1024 | Desktop navigation: the header links, workspace side list and staff side menu appear |
+| 1120 | The customer sign-in page only: the stage and the card stand side by side (#1126) |
 | 1200 | The configurator's estimate column (BT-03, recorded in the lint file) |
 | 1280 | Tables become real tables (below it they are label/value cards, §6.9) |
 | 1440 | The discount price-preview table that stays cards until 1440 (`cards-xl`) and the finance tab row, which fits and has no fade; also version 2's ladder pitch (D2) on pages not yet rebuilt |
@@ -737,7 +738,7 @@ Each page is drawn on the canvas at 1440, 768 and 390; build it from its boards.
 
 | Template | Structure |
 |---|---|
-| **Home** | Hero: the **game rail** (272 px: six games, each a 64 × 40 thumbnail, name and state; the current game carries a 4 × 28 marker in its colour and `aria-current`) beside the **hero portal** (`--radius-portal`, at least 580 px tall): the selected game's art with its slow drift, the shades, a Pause pill at the top end, and over the shade the game's square and state, the display line "Boosts, in-game items and accounts for [game].", a lead, and "Build a climb" (primary) + "Open the shop" (secondary). The section's glow takes the selected game's colour. A closed game replaces the actions with a notice ("[Game] is not open yet. Mobile Legends is open now."). Then the bands: "See a climb before you build it" (the ladder and "Your climb"), "What PLAYORA does" (four service cards), Featured offers, "Every game, one wallet" (game tags and the collage), How buying works (four steps), Our promises, the sell banner, questions, footer. Below 1024 the rail becomes a sideways row of 200 px items above the art, and the art is at least 560 px tall |
+| **Home** | Hero: the **game rail** (272 px: six games, each a 64 × 40 thumbnail, name and state; the current game carries a 4 × 28 marker in its colour and `aria-current`) beside the **hero portal** (`--radius-portal`, at least 580 px tall): the selected game's art with its slow drift, the shades, and over the shade the game's square and state, the display line "Boosts, in-game items and accounts for [game].", a lead, and "Build a climb" (primary) + "Open the shop" (secondary). The section's glow takes the selected game's colour. A closed game replaces the actions with a notice ("[Game] is not open yet. Mobile Legends is open now."). Then the bands: "See a climb before you build it" (the ladder and "Your climb"), "What PLAYORA does" (four service cards), Featured offers, "Every game, one wallet" (game tags and the collage), How buying works (four steps), Our promises, the sell banner, questions, footer. Below 1024 the rail becomes a sideways row of 200 px items above the art, and the art is at least 560 px tall |
 | **Games** | A band with h1 and the collage, then "Live games" and "Not open yet" as full-width rows (220 px 16:9 art, name with the game square, state pill, service chips, "Open"). A closed game's row has no "Open" action and its art is greyed (§5.5) |
 | **Game section** (hub, boosting, shop, accounts, news, reviews of one game) | The full-bleed game hero (§5.5) with the game's tabs: Overview, Boosting, Shop, Accounts, News, Reviews. The hub: "Choose a service" (2 × 2 cards with art at 42%), Featured offers with a segmented filter, questions. A paused game shows its warning notice and disables ordering on its cards with the reason |
 | **Boosting** | The custom-boost portal banner ("Build a custom boost" opens a picker dialog of three choices) and the packages (segmented by kind; three across, two at 768, one below) |
@@ -748,7 +749,7 @@ Each page is drawn on the canvas at 1440, 768 and 390; build it from its boards.
 | **Pro Today** | "Needs you" and assigned orders (three fifths) beside next session and pay (two fifths) |
 | **Admin overview** | Eight queue tiles in a 4-column grid (label, count, one line; withdrawal tiles add the held amount and the oldest age), then the oldest requests and next sessions |
 | **Admin editors** | Form and preview (about two thirds and one third), in-card tabs (Write / Preview / Publication / History), a private preview of the saved revision, an acknowledgement before publishing, the verify dialog, a leave guard |
-| **Sign-in** (all three portals) | Customer: a 900 px stage of six game pictures crossfading (each about 7 s, 42 s in all) with a Pause, the logo assembling once on a steel plate that leans toward the pointer (at most 8° / 5°), and the raised card (`--surface-2` at 92%; the canvas's 14 px backdrop blur waits for the owner, because lint bans it, and meanwhile none is built, §15.17): h1, Google, "or", email, the terms consent, "Continue with email", then the code step and, where on, the authenticator. Admin and Pro: no art, a centred column with the logo and portal pill, a 480 px card with the steps Email / Code / Authenticator, and "Resend code in [TIME]" with "Change email" beside it. The terms consent stands above "Continue with email" here too. The foot of every card holds the way back in and the language select: "Can't sign in?" (customer, booster) or "Request account recovery" (admin) opens the **"Recover your account"** dialog (its own spacing, not §6.4's: 512 px wide with 32 px padding, full screen with 20 px padding on phones, 28 px between lines, 16 px between the fields and the button in step 1, 24 px between the main button and the controls under it, 14 px text, "Check your inbox" 20 px): both email addresses, then the email code, then a sentence that an owner reviews the request and no access has been granted yet (#564). Its code step follows the page: the example 123456 in the code font, "Code expires in [TIME]." small and quiet, then one row under the main button with "Resend code in [TIME]", or "Resend code" when the time is up, and "Change email address", which wraps to its own line when it does not fit. The timers use equal-width digits, so the row does not jump. After the code expires, "This code has expired. Request a new code below." replaces the expiry line in the normal text colour, and the main button is disabled. After a resend, "New code requested. Use the newest email." stands above "Not there? Check spam." (owner, 23 December 2026, #866) |
+| **Sign-in** (all three portals) | Customer: a 900 px stage of six game pictures crossfading (each about 7 s, 42 s in all), the logo assembling once on a steel plate that leans toward the pointer (at most 8° / 5°), and the raised card (`--surface-2` at 92%; the canvas's 14 px backdrop blur waits for the owner, because lint bans it, and meanwhile none is built, §15.17): h1, Google, "or", email, the terms consent, "Continue with email", then the code step and, where on, the authenticator. **The way back** (customer only; owner, 25 December 2026, #1126): a secondary button in the top start corner with an arrow (mirrored in Arabic) and "Back to PLAYORA", 24 px from the corner, 16 px below 768, at least 44 px tall, first in the keyboard order. It scrolls with the page, very large text wraps inside it, and the wordmark starts at least 16 px under it. It goes back to the PLAYORA page the visitor came from, skipping pages that need sign-in, or else to the homepage in their language; "Change email" stays the way to go back one step. The wordmark stands above the card below 1120 px and beside it from there. Admin and Pro: no art, a centred column with the logo and portal pill, a 480 px card with the steps Email / Code / Authenticator, and "Resend code in [TIME]" with "Change email" beside it. The terms consent stands above "Continue with email" here too. The foot of every card holds the way back in and the language select: "Can't sign in?" (customer, booster) or "Request account recovery" (admin) opens the **"Recover your account"** dialog (its own spacing, not §6.4's: 512 px wide with 32 px padding, full screen with 20 px padding on phones, 28 px between lines, 16 px between the fields and the button in step 1, 24 px between the main button and the controls under it, 14 px text, "Check your inbox" 20 px): both email addresses, then the email code, then a sentence that an owner reviews the request and no access has been granted yet (#564). Its code step follows the page: the example 123456 in the code font, "Code expires in [TIME]." small and quiet, then one row under the main button with "Resend code in [TIME]", or "Resend code" when the time is up, and "Change email address", which wraps to its own line when it does not fit. The timers use equal-width digits, so the row does not jump. After the code expires, "This code has expired. Request a new code below." replaces the expiry line in the normal text colour, and the main button is disabled. After a resend, "New code requested. Use the newest email." stands above "Not there? Check spam." (owner, 23 December 2026, #866) |
 | **States** | One pattern per state on every page: §8.5 |
 
 Every page: a skip link, one h1 focused on route change, landmarks (`header`, labelled `nav`s, one `main`, `footer`).
@@ -850,8 +851,8 @@ Rank recaps use "Epic II ★1 → Mythic ★1"; plurals come from the locale (`I
 | 1.4.3 / 1.4.11 | Only pairs from §3.4; control boundaries use `--line-control` |
 | 1.4.4 / 1.4.10 | Usable at 200% zoom and 320 px with no page-level horizontal scroll (tab rows, step rows and rails scroll inside themselves) |
 | 1.4.12 | No fixed-height text containers |
-| 2.1.1 / 2.1.2 | Everything by keyboard, including the rank tiles, the rail and the floating box's Pause; dialogs trap and release focus |
-| 2.2.2 | Anything that moves for longer than 5 s has a visible Pause: the home hero (drift and float), the sign-in crossfade. Reduced motion, the account's **Reduce motion** and "Animated scenes: Off" stop them all |
+| 2.1.1 / 2.1.2 | Everything by keyboard, including the rank tiles and the rail; dialogs trap and release focus |
+| 2.2.2 | **Not met on the home hero (drift and float) and the sign-in crossfade:** they move for longer than 5 s with no Pause on the page, by the owner's decision (25 December 2026, #1125). Reduced motion and the account's **Reduce motion** stop them all; so does a saved "Animated scenes: Off", but no page shows that control now (#221) |
 | 2.3.3 | Pointer-following light and tilt are off under reduced motion |
 | 2.4.1 / 2.4.3 | Skip link to the single `<main>`; DOM order = visual order; route change focuses the h1 |
 | 2.4.7 / 2.4.11 | Focus ring never removed; sticky headers, sticky menus and edge fades never cover the focused item; a focused tab scrolls into view |
@@ -888,8 +889,8 @@ Version 2's duration names (`--dur-*`) stay until their consumers migrate.
 ### 10.2 Rules
 
 1. Animate **`transform` and `opacity`** (colour and border transitions are allowed for hover and state). No layout shift: CLS 0 on cold loads.
-2. **Motion explains a change or makes a place feel alive, and every loop can be stopped.** The canvas's motions are the list in §10.3; nothing else moves. No scroll-reveal, scroll-linked or pinned content (the one exception: the "Connection lost" notice stays in view, without motion, §8.5), motion of text, auto-advancing carousels, confetti or flashing.
-3. **A visible Pause for anything that moves longer than 5 s** (WCAG 2.2.2, `CLAUDE.md` §2.4): the home hero's Pause stops the drift and the float; the sign-in Pause stops the crossfade. A skeleton sweep stops after about 4 s and a waiting ring after 5 s, and both stay still with their label, so they need no Pause.
+2. **Motion explains a change or makes a place feel alive, and every loop stops under reduced motion.** The canvas's motions are the list in §10.3; nothing else moves. No scroll-reveal, scroll-linked or pinned content (the one exception: the "Connection lost" notice stays in view, without motion, §8.5), motion of text, auto-advancing carousels, confetti or flashing.
+3. **No Pause or Play button on moving pictures** (owner, 25 December 2026, #1125; `CLAUDE.md` §2.4): the home hero and the sign-in crossfade run until one of the settings in rule 4 stops them. No new loop is added beyond §10.3. A skeleton sweep stops after about 4 s and a waiting ring after 5 s, and both stay still with their label. Video players keep their own controls.
 4. **Reduced motion: one mechanism.** `@media (prefers-reduced-motion: reduce)` and `html[data-motion="reduce"]` (the SSR default until hydration, and the account's **Reduce motion** setting) remove every transition and animation; final states show at once and nothing stays hidden. The locked field's 400 ms wait stays: it moves nothing (§6.3). Pointer tilt and the moving light stop too. "Animated scenes: Off" stops the drift, the float, the sign-in crossfade and the coins.
 5. Interruptible: a new state cancels the old animation and sets the final state; correctness never depends on `animationend`.
 6. **Nothing moves near money** (`CLAUDE.md` §2.4). Exactly:
@@ -910,10 +911,10 @@ Version 2's duration names (`--dur-*`) stay until their consumers migrate.
 | Tab, segment, chip, switch, checkbox | Colour over `--duration-fast`; tab underline and switch knob over `--duration-base` |
 | Dialog entrance (`.rise`) | From opacity 0 and 8 px down, over `--duration-value`, `--ease-out`; none for dialogs that show an amount (§10.2) |
 | Progress bar | Fills once over `--duration-fill` |
-| Home hero drift | The art moves slowly between `scale(1.04)` and a small offset over 24 s, alternating; with the Pause |
-| Home hero float | The portal bobs 3 px down to 5 px up over 7 s and leans toward a mouse over it (at most 5° / 4°, perspective 2600 px) with a soft moving light; touch does nothing; with the same Pause |
+| Home hero drift | The art moves slowly between `scale(1.04)` and a small offset over 24 s, alternating |
+| Home hero float | The portal bobs 3 px down to 5 px up over 7 s and leans toward a mouse over it (at most 5° / 4°, perspective 2600 px) with a soft moving light; touch does nothing |
 | Home game switch | The hero art crossfades over 450 ms; the section glow takes the game's colour; the rail marker moves to the new row |
-| Sign-in stage | Six pictures crossfade, each about 7 s (42 s cycle), slowly scaling to 1.1, with a Pause. The logo assembles once (letters 700 ms, mark parts 480 ms, arcs 900 ms) when the card first appears, never again between steps; the steel plate leans toward the pointer (at most 8° / 5°) |
+| Sign-in stage | Six pictures crossfade, each about 7 s (42 s cycle), slowly scaling to 1.1. The logo assembles once (letters 700 ms, mark parts 480 ms, arcs 900 ms) when the card first appears, never again between steps; the steel plate leans toward the pointer (at most 8° / 5°) |
 | Waiting ring | Turns once per 1.2 s, only for waits over 400 ms (in a button at once), only after a press; still near money; stops after 5 s |
 | Skeleton | A `--surface-2` → `--surface-3` sweep (1.4 s) at the final size; three times (about 4 s), then rests; none under reduced motion |
 | Payment recorded | The `--success` check draws once over 300 ms; the receipt figures never move |
@@ -957,9 +958,9 @@ CSP: no inline styles in SSR (dynamic values through CSSOM `setProperty` after h
 
 ## 12. Responsive adaptations
 
-Breakpoints: **768, 1024 and 1280** carry the agreed rules; 480, 1200 and 1440 are the narrower uses listed in §4.3. All are `min-width` in code; the "below" rules here are the base styles that the `min-width` rules override.
+Breakpoints: **768, 1024 and 1280** carry the agreed rules; 480, 1120, 1200 and 1440 are the narrower uses listed in §4.3. All are `min-width` in code; the "below" rules here are the base styles that the `min-width` rules override.
 
-**Small phones and enlarged text** (what §9 asks for at 320 px and 200% text; owner, 22 December 2026, card #810). The boards show 390, 768 and 1440 px at normal text size. The home display line keeps its size (36; 72 from 768) while its longest word fits, and otherwise takes the largest size that fits, never below `--fs-h3`; in Japanese this also gives 70 instead of 72 at 1024 px. Separately, when the portal is narrower than 18rem (21.1rem in Russian; rem, so enlarged text counts), the copy moves from 40 to 20 px from the portal's edges and the state label goes below Pause. With enlarged text on a phone the home page's rank ladder may show one rank a row; at normal text size it keeps two columns. With enlarged text the featured offer cards and "Shop highlights" take fewer columns at every width, four, then two, then one, as soon as a whole amount no longer fits in a card; at normal text size their columns stay as drawn. If one amount is still wider than a full-width card, it breaks between the currency and the number, never inside the number, rather than being cut off (#1038). Larger text never makes the headline smaller.
+**Small phones and enlarged text** (what §9 asks for at 320 px and 200% text; owner, 22 December 2026, card #810). The boards show 390, 768 and 1440 px at normal text size. The home display line keeps its size (36; 72 from 768) while its longest word fits, and otherwise takes the largest size that fits, never below `--fs-h3`; in Japanese this also gives 70 instead of 72 at 1024 px. Separately, when the portal is narrower than 18rem (21.1rem in Russian; rem, so enlarged text counts), the copy moves from 40 to 20 px from the portal's edges. With enlarged text on a phone the home page's rank ladder may show one rank a row; at normal text size it keeps two columns. With enlarged text the featured offer cards and "Shop highlights" take fewer columns at every width, four, then two, then one, as soon as a whole amount no longer fits in a card; at normal text size their columns stay as drawn. If one amount is still wider than a full-width card, it breaks between the currency and the number, never inside the number, rather than being cut off (#1038). Larger text never makes the headline smaller.
 
 | Area | Below 768 | 768–1023 | 1024–1279 | 1280 and wider |
 |---|---|---|---|---|
@@ -995,7 +996,7 @@ The rules in bold are the responsive rules the designer reviewers agreed on #554
 - Glass panels and `backdrop-filter` blur (the canvas's sign-in card blur waits for the owner, §15.17); gradients on buttons or chrome surfaces.
 - Uppercase letter-spaced kickers or labels; `text-transform: uppercase`; rank names hyphenated outside a rank tile.
 - Motion near money: no count-up, slide, fade, float or glow on a price, balance or total, and no floating card that shows a price.
-- Loops without a visible Pause; motion that ignores reduced motion; scroll-linked or pinned content, except the "Connection lost" notice (§8.5); scroll-reveal; motion of text; auto-advancing carousels; confetti; flashing.
+- A Pause or Play button on moving pictures (§10.2); motion that ignores reduced motion; scroll-linked or pinned content, except the "Connection lost" notice (§8.5); scroll-reveal; motion of text; auto-advancing carousels; confetti; flashing.
 - Any 3D other than the medallion coins (§5.6); any 3D in the admin or booster apps.
 - More than one shadow value for elevation; a card inside a card (use a sunken panel).
 - Pill-shaped buttons.
@@ -1015,7 +1016,7 @@ The rules in bold are the responsive rules the designer reviewers agreed on #554
 |---|---|
 | `color-no-hex`, `color-named: never` | Everywhere except `ui/tokens.css` |
 | `declaration-no-important` | Everywhere except `overrides` and `forced-colors` blocks |
-| Allowed values only for `font-size`, `border-radius`, `z-index`, `transition-duration`; media widths 480 / 768 / 1024 / 1200 / 1280 / 1440, `min-width` only (§4.3) | Tokens only |
+| Allowed values only for `font-size`, `border-radius`, `z-index`, `transition-duration`; media widths 480 / 768 / 1024 / 1120 / 1200 / 1280 / 1440, `min-width` only (§4.3) | Tokens only |
 | `selector-max-specificity: 0,3,0`; no element selectors outside `base` | All layers |
 | Ban `text-transform: uppercase` and `backdrop-filter: blur()` | All layers |
 | Ban `style={{…}}`, raw `showModal()`, raw `<details>`, argument-less `toLocale*()` | TSX |
@@ -1033,7 +1034,7 @@ The canvas is drawn with inline styles and `!important` overrides; the build use
 - Statuses follow §3.6: a word in a pill or beside a dot.
 - Spacing comes from §4.1; World pages alternate bands (§4.2).
 - Tab rows scroll in one row, fade at each edge with hidden tabs, and show the selected tab; segmented controls wrap; tables become cards below 1280.
-- Loops have a visible Pause and stop under reduced motion.
+- Loops carry no Pause button and stop under reduced motion.
 - Cold loads measure CLS 0 at 390 and 1440 on the changed routes.
 
 ---

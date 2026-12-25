@@ -114,8 +114,8 @@ test.describe("customer scene", () => {
   test("puts the stage at the inline start and the card at the end, with no header", async ({
     page,
   }) => {
-    // Side by side from 1024; below that they stack (next test).
-    for (const width of [1440, 1280, 1024]) {
+    // Side by side from 1120; below that they stack (next test).
+    for (const width of [1440, 1280, 1120]) {
       await open(page, "/login", width);
       const layout = page.locator(".sign-in-layout");
       await expect(layout).toHaveAttribute("data-layout", "scene");
@@ -151,10 +151,10 @@ test.describe("customer scene", () => {
     }
   });
 
-  test("puts the stage above the card at 768 (canvas SignIn 768)", async ({
+  test("puts the stage above the card below 1120 (canvas SignIn 768)", async ({
     page,
   }) => {
-    for (const width of [768]) {
+    for (const width of [768, 1024, 1119]) {
       await open(page, "/login", width);
       const brand = await stage(page).boundingBox();
       const panel = await page.locator(".sign-in-panel").boundingBox();
@@ -164,6 +164,106 @@ test.describe("customer scene", () => {
       expect(panel.width).toBeLessThanOrEqual(440);
       await noOverflow(page);
     }
+  });
+
+  // Card #1126: the way back, in the top start corner.
+  for (const language of ["", "/ar", "/fr", "/id", "/ja", "/zh-hans", "/ru"])
+    test(`${language || "/en"}: the way back stands clear of the wordmark and the card`, async ({
+      page,
+    }) => {
+      const back = page.locator(".sign-in-back a");
+      await open(page, `${language}/login`, 390, 844);
+      for (const text of ["100%", "200%"]) {
+        await page.evaluate((size) => {
+          document.documentElement.style.fontSize = size;
+        }, text);
+        for (const [width, height] of [
+          [320, 568],
+          [390, 667],
+          [390, 844],
+          [768, 900],
+          [1024, 768],
+          [1120, 800],
+          [1440, 900],
+        ] as const) {
+          await page.setViewportSize({ width, height });
+          const at = `${text} ${String(width)}x${String(height)}`;
+          const box = await back.boundingBox();
+          const logo = await stage(page).locator("svg").boundingBox();
+          const panel = await page.locator(".sign-in-panel").boundingBox();
+          expect(box && logo && panel, at).toBeTruthy();
+          if (!box || !logo || !panel) return;
+          const edge = width < 768 ? 16 : 24;
+          expect(box.y, at).toBeCloseTo(edge, 0);
+          expect(
+            language === "/ar" ? width - box.x - box.width : box.x,
+            at,
+          ).toBeCloseTo(edge, 0);
+          expect(box.width, at).toBeLessThanOrEqual(width - 2 * edge);
+          expect(box.height, at).toBeGreaterThanOrEqual(44);
+          if (text === "100%") expect(box.height, at).toBeLessThan(46);
+          expect(logo.y - box.y - box.height, at).toBeGreaterThanOrEqual(15.5);
+          expect(panel.y, at).toBeGreaterThan(box.y + box.height);
+          await noOverflow(page);
+        }
+      }
+    });
+
+  test("the way back is the first stop after the skip link and scrolls with the page", async ({
+    page,
+  }) => {
+    await open(page, "/login", 390, 500);
+    const back = page.getByRole("link", { name: "Back to PLAYORA" });
+    await expect(back).toHaveAttribute("href", "/");
+    await page.locator(".skip-link").focus();
+    await page.keyboard.press("Tab");
+    await expect(back).toBeFocused();
+    const top = (await back.boundingBox())?.y ?? 0;
+    await page.evaluate(() => {
+      scrollTo(0, 100);
+    });
+    expect((await back.boundingBox())?.y).toBeCloseTo(top - 100, 0);
+  });
+
+  test("the way back returns to the page the visitor came from", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // Two pages, so a step too many would show.
+    await page.goto("/ru/terms");
+    await page.locator('a[href="/ru/contact"]').first().click();
+    await expect(page).toHaveURL(/\/ru\/contact$/);
+    await page.locator('header a[href="/ru/login"]').first().click();
+    await expect(page).toHaveURL(/\/ru\/login$/);
+    const back = page.locator(".sign-in-back a");
+    await expect(back).toHaveAttribute("href", "/ru/contact");
+    // An impatient double click goes back once.
+    await back.dblclick();
+    await expect(page).toHaveURL(/\/ru\/contact$/);
+    await page.waitForTimeout(500);
+    await expect(page).toHaveURL(/\/ru\/contact$/);
+    // A page behind sign-in keeps its own entry in between: it is skipped.
+    await page.locator('header a[href="/ru/login"]').first().click();
+    await expect(back).toHaveAttribute("href", "/ru/contact");
+    await page.evaluate(() =>
+      (
+        window as unknown as {
+          __reactRouterDataRouter: { navigate(to: string): Promise<void> };
+        }
+      ).__reactRouterDataRouter.navigate("/account"),
+    );
+    await expect(page).toHaveURL(/\/ru\/login\?returnTo=/);
+    await expect(back).toHaveAttribute("href", "/ru/contact");
+    await page.locator(".skip-link").focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/#main$/);
+    await expect(back).toHaveAttribute("href", "/ru/contact");
+    await page.goBack();
+    await back.click();
+    await expect(page).toHaveURL(/\/ru\/contact$/);
+    // A direct visit has no page before it: the homepage, in its language.
+    await page.goto("/ru/login");
+    await expect(back).toHaveAttribute("href", "/ru");
   });
 
   test("puts the stage above the centred card on phones", async ({ page }) => {
@@ -183,36 +283,20 @@ test.describe("customer scene", () => {
     }
   });
 
-  test("Pause stops the crossfade and Play resumes it", async ({ page }) => {
-    await open(page, "/login", 1440);
-    // The art chunk carries the state (sign-in-art.tsx).
-    const layout = page.locator(".sign-in-art");
-    const pause = page.getByRole("button", {
-      name: "Pause background motion",
-      exact: true,
-    });
-    await expect(pause).toBeVisible();
-    const state = () =>
-      page
-        .locator(".sign-in-frame")
-        .first()
-        .evaluate((frame) => getComputedStyle(frame).animationPlayState);
-    expect(await state()).toBe("running");
-    await pause.click();
-    await expect(layout).toHaveAttribute("data-paused", "true");
-    expect(await state()).toBe("paused");
-    const play = page.getByRole("button", {
-      name: "Play background motion",
-      exact: true,
-    });
-    await play.click();
-    await expect(layout).not.toHaveAttribute("data-paused", /.*/);
-    expect(await state()).toBe("running");
-  });
-
-  test('"Animated scenes: Off" shows one still picture and no Pause', async ({
+  test("the crossfade runs, with no motion button on the page", async ({
     page,
   }) => {
+    await open(page, "/login", 1440);
+    const frame = page.locator(".sign-in-frame").first();
+    await expect(frame).not.toHaveCSS("animation-name", "none");
+    await expect(frame).toHaveCSS("animation-play-state", "running");
+    // The owner removed the Pause (25 December 2026, #1125).
+    await expect(
+      page.getByRole("button", { name: /background motion/ }),
+    ).toHaveCount(0);
+  });
+
+  test('"Animated scenes: Off" shows one still picture', async ({ page }) => {
     await page.addInitScript(() => {
       window.localStorage.setItem("playora.scenes", "off");
     });
@@ -221,9 +305,6 @@ test.describe("customer scene", () => {
       "data-still",
       "true",
     );
-    await expect(
-      page.getByRole("button", { name: "Pause background motion" }),
-    ).toHaveCount(0);
     await expect(page.locator(".sign-in-frame:visible")).toHaveCount(1);
   });
 
@@ -349,7 +430,7 @@ test.describe("staff column", () => {
         const layout = page.locator(".sign-in-layout");
         await expect(layout).toHaveAttribute("data-layout", "column");
         await expect(
-          layout.locator(".sign-in-art, .sign-in-brand, .sign-in-controls"),
+          layout.locator(".sign-in-art, .sign-in-brand"),
         ).toHaveCount(0);
         await expect(page.locator(".sign-in-split")).toHaveCount(0);
         const mark = layout.locator("p.sign-in-mark");
@@ -416,8 +497,8 @@ for (const { portal, path } of portals) {
         await open(page, path, width, height);
         const fit = await page.evaluate(() => {
           const layout = document.querySelector(".sign-in-layout");
-          // The customer card's column reserves room for Pause; staff
-          // pages end with the card (the language is in its footer row).
+          // The customer page ends with the card's column; staff pages
+          // end with the card (the language is in its footer row).
           const last = document.querySelector(
             '[data-layout="scene"] .sign-in-form, [data-layout="column"] .sign-in-panel',
           );
@@ -442,7 +523,7 @@ for (const { portal, path } of portals) {
 }
 
 test.describe("motion off", () => {
-  test("device reduced motion shows the still logo and hides Pause", async ({
+  test("device reduced motion shows the still logo and picture", async ({
     page,
   }) => {
     await mockAuth(page, "customer");
@@ -450,9 +531,6 @@ test.describe("motion off", () => {
     await open(page, "/login", 1440);
     expect(await pathAnimations(page)).toBe(0);
     await expect(stage(page).locator("svg")).toHaveCSS("opacity", "1");
-    await expect(
-      page.getByRole("button", { name: "Pause background motion" }),
-    ).toBeHidden();
     await expect(page.locator(".sign-in-frame:visible")).toHaveCount(1);
   });
 
