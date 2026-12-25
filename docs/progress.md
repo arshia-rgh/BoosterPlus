@@ -1,5 +1,13 @@
 # Implementation progress
 
+## DESIGN262 the redesign, delivered (25 December 2026)
+
+- **Request:** the owner's approval of `0dc33b8c` and "Activate now", both typed in the release session (AGENTS.md DESIGN262).
+- **Cards:** 168 cards, 171 pull requests since RANK261; the list is on #1067.
+- **Release:** signed `0dc33b8c` live since 12:46 UTC at schema 69 (migrations 65 to 69, first attempt, about 45 seconds of downtime). CI by tree 51767396720 / 51765061566, image build 51774227572. Last scheduled backup 15:40 Tehran, restore untested; no rollback; never migrate down. See `docs/design-release-2026-12-25.md`.
+- **Live:** all services running; pages answer in all seven languages; navigation passes in English, Russian and Arabic; pictures on Mobile Legends only until staff approve the other games' art.
+- **Not covered:** signed-in journeys, a real sign-in code, Safari, Firefox, real devices, screen readers, any restore.
+
 ## Card #1050 staff and booster pages: signs, dates and overflow (25 December 2026, not released)
 
 - **Changed:** the seller request difference uses the finance pages' signed form in all seven languages; the coupon example date is one left-to-right line; the discount editor keeps Starts and Ends apart and draws its count tiles two by two; status pills stay inside on the supplier and booster lists; the staff calendar shows a read-only profile and the phone note below 768. The Russian price-preview label is "Скидка ограничена". At 1440 the Russian table still scrolls by 7 to 9 px inside its card, as a labelled keyboard stop (coordinator decision, "Done when" amended). #765 closes with it.
