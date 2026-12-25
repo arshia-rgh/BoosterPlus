@@ -78,7 +78,18 @@ pre-commit ci:
 	$(MAKE) fmt-check
 	go mod tidy -diff
 	$(MAKE) test-scripts generate-check vet lint security test-race test-integration migrate-validate build compose-check docker-build image-security
-.PHONY: stage-check
+.PHONY: stage-check commit-check
+# The commit gate's fast subset (owner, 24 December 2026, card #1036): format,
+# module, generated-code and lint checks, and race tests for PACKAGES only.
+# CI runs stage-check in full before every merge.
+PACKAGES ?= ./...
+commit-check:
+	$(MAKE) fmt-check
+	go mod tidy -diff
+	$(MAKE) generate-check lint
+	@packages=$$(go list -e -f '{{if or .GoFiles .TestGoFiles .XTestGoFiles}}{{.ImportPath}}{{end}}' $(PACKAGES)) || exit $$?; \
+	if [ -n "$$packages" ]; then printf 'go test -race -count=1 %s\n' "$$(printf '%s' "$$packages" | tr '\n' ' ')"; go test -race -count=1 $$packages; \
+	else echo "commit-check: NO Go test ran: no package in PACKAGES has files for the default build tags (integration tests need their own run)."; fi
 # Owner-directed lightweight deployment checks (14 October 2026). Run changed
 # integration scenarios explicitly; full qualification only when requested.
 stage-check:
