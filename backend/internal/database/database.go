@@ -22,8 +22,21 @@ func LogDriverTo(logger *slog.Logger) error {
 	return mysql.SetLogger(slog.NewLogLogger(logger.Handler(), slog.LevelError))
 }
 
+// MigrationTimeout limits a whole migration command and any single statement in it.
+const MigrationTimeout = 2 * time.Minute
+
 // Open validates a DSN and pings the database; it never modifies schema.
 func Open(ctx context.Context, dsn, environment string) (*sql.DB, error) {
+	return open(ctx, dsn, environment, 10*time.Second)
+}
+
+// OpenForMigration is Open for the migration commands only: a statement cut off
+// on a large table would leave its migration half done and the site stopped.
+func OpenForMigration(ctx context.Context, dsn, environment string) (*sql.DB, error) {
+	return open(ctx, dsn, environment, MigrationTimeout)
+}
+
+func open(ctx context.Context, dsn, environment string, readTimeout time.Duration) (*sql.DB, error) {
 	cfg, err := validated(dsn, environment)
 	if err != nil {
 		return nil, err
@@ -39,7 +52,7 @@ func Open(ctx context.Context, dsn, environment string) (*sql.DB, error) {
 	cfg.ParseTime = true
 	cfg.Loc = time.UTC
 	cfg.Timeout = 5 * time.Second
-	cfg.ReadTimeout = 10 * time.Second
+	cfg.ReadTimeout = readTimeout
 	cfg.WriteTimeout = 10 * time.Second
 	connector, err := mysql.NewConnector(cfg)
 	if err != nil {

@@ -27,7 +27,7 @@ bin/boosterplus db migrate up
 bin/boosterplus db migrate verify
 ```
 
-Commands that access a database read `MIGRATION_DATABASE_DSN` and `APP_ENV`. Provision the application database and least-privilege credentials separately; the runner does not create an arbitrary production database. Verified TLS is required outside development/test. Runtime connections use separate credentials without DDL privileges. The local bootstrap creates only fixed development identities on the dedicated local TiDB endpoint; it is unavailable in production.
+Commands that access a database read `MIGRATION_DATABASE_DSN` and `APP_ENV`. One command, with all its statements, may take up to 2 minutes; every other database connection drops a statement after 10 seconds. Provision the application database and least-privilege credentials separately; the runner does not create an arbitrary production database. Verified TLS is required outside development/test. Runtime connections use separate credentials without DDL privileges. The local bootstrap creates only fixed development identities on the dedicated local TiDB endpoint; it is unavailable in production.
 
 `down --steps N --acknowledge-data-loss` is restricted to development/test. Production uses reviewed forward fixes. Status/verify do not create bookkeeping tables. Migration execution snapshots validated SQL, records SHA-256 digests, and checks the journal against Goose's version log.
 
