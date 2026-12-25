@@ -386,6 +386,7 @@
     "wallet_insufficient": "钱包可用余额不足。请刷新余额后继续。",
     "topup_payment_credited": "其他人已将此付款入账。没有重复入账。",
     "topup_payment_changed": "打开后此付款已发生变化。没有任何款项入账。请关闭此窗口并核对新金额。",
+    "refund_taken_back": "其他人已收回此款项。没有重复收回。",
     "wallet_funding_changed": "您的钱包资金构成已更改。付款前请检查当前的现金与消费额度分配。",
     "wallet_frozen": "我们的团队正在核查一笔付款，期间暂停使用钱包付款和提现。",
     "permission_denied": "您没有执行此操作的权限。",

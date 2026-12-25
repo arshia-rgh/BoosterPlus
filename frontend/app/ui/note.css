@@ -49,6 +49,10 @@
   .ui-note-body > strong {
     font-weight: 600;
   }
+  /* An amount never splits between its currency and its number. */
+  .ui-note .money {
+    white-space: nowrap;
+  }
   .ui-note[data-tone="info"] {
     background: var(--info-bg);
   }

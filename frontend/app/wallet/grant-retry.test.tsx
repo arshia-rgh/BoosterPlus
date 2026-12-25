@@ -70,6 +70,7 @@ function open() {
           }),
           grants: [],
           withdrawals: [],
+          refunds: [],
           activity: { entries: [], next: "" },
         },
     error: null,

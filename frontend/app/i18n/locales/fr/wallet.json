@@ -488,7 +488,8 @@
     "review": "En cours d’examen",
     "terms_review": "Conditions de la facture en cours d’examen",
     "uncertain": "Vérification de la facture auprès de NOWPayments",
-    "credited": "Crédité au portefeuille"
+    "credited": "Crédité au portefeuille",
+    "taken_back": "Remboursé"
   },
   "depositStates": {
     "awaiting_payment": "En attente de paiement",
@@ -500,7 +501,8 @@
     "creating": "Préparation de la facture",
     "settled": "Crédité",
     "uncertain": "Enquête nécessaire",
-    "terms_review": "Vérification des conditions"
+    "terms_review": "Vérification des conditions",
+    "taken_back": "Repris"
   },
   "activityKinds": {
     "refund": "Remboursement",
@@ -514,7 +516,8 @@
     "withdrawal_completed": "Retrait envoyé",
     "withdrawal_release": "Réserve de retrait libérée",
     "legacy_refund": "Remboursement",
-    "legacy_seller_payout": "Produit de la vente du compte"
+    "legacy_seller_payout": "Produit de la vente du compte",
+    "topup_takeback": "Rechargement remboursé, prélevé"
   },
   "page": {
     "contactSupport": "Contacter l’assistance",
@@ -581,7 +584,8 @@
   "sourceTitles": {
     "unknown": "Activité historique du portefeuille",
     "topup": "Rechargement du portefeuille confirmé",
-    "withdrawal": "Retrait du portefeuille"
+    "withdrawal": "Retrait du portefeuille",
+    "topupRefunded": "Rechargement remboursé"
   },
   "withdrawalStates": {
     "failed": "Échec · fonds rendus au portefeuille",
@@ -603,7 +607,8 @@
     "held": "Fonds réservés pour votre retrait ; ils ne peuvent pas être dépensés pendant la réserve.",
     "released": "Retrait échoué ; les fonds réservés sont à nouveau disponibles.",
     "completed": "Le personnel a enregistré le transfert terminé et utilisé la réserve existante.",
-    "restricted": "Crédit d’achat restreint ; non retirable."
+    "restricted": "Crédit d’achat restreint ; non retirable.",
+    "takeBack": "Rechargement remboursé, prélevé sur les fonds disponibles."
   },
   "canvas": {
     "columnTopup": "Rechargement",
@@ -681,9 +686,11 @@
       "extra_full": "Paiement supplémentaire, complet : {{value}}",
       "full": "Payé en totalité : {{value}}",
       "unknown": "Montant reçu inconnu",
-      "refunded": "Remboursé chez NOWPayments : {{value}}",
+      "refunded": "Remboursé chez NOWPayments : {{value}} à reprendre",
       "refunded_unpaid": "Remboursé chez NOWPayments avant d’être crédité",
-      "too_small": "Moins d’un centime reçu"
+      "too_small": "Moins d’un centime reçu",
+      "refunded_missing": "Remboursé chez NOWPayments : {{value}} à reprendre, il manque {{missing}}",
+      "taken_back": "Remboursé chez NOWPayments : {{value}} repris"
     },
     "creditedLine": {
       "partial": "{{value}} sur {{amount}} crédités",
@@ -701,9 +708,10 @@
       "extra_full": "Paiement supplémentaire, complet. Un autre paiement a déjà crédité ce rechargement. Celui-ci a été payé en totalité et n’a pas été crédité.",
       "full": "Payé en totalité, mais pas crédité automatiquement. Rien n’a encore été crédité.",
       "unknown": "NOWPayments n’a pas communiqué de montant utilisable : impossible de créditer pour l’instant.",
-      "refunded": "NOWPayments indique que ce paiement a été remboursé après avoir été crédité. Il n’y a rien à créditer. Le portefeuille de {{name}} est suspendu.",
+      "refunded": "NOWPayments a remboursé ce paiement après son crédit. Le portefeuille de {{name}} est suspendu : {{value}} à reprendre.",
       "refunded_unpaid": "NOWPayments indique que ce paiement a été remboursé avant d’être crédité. Il n’y a rien à créditer.",
-      "too_small": "Ce paiement représente moins d’un centime. Il n’y a donc rien à créditer."
+      "too_small": "Ce paiement représente moins d’un centime. Il n’y a donc rien à créditer.",
+      "refunded_missing": "NOWPayments a remboursé ce paiement après son crédit. Le portefeuille de {{name}} reste suspendu : il manque {{missing}} en fonds disponibles."
     },
     "review": "Vérifier le paiement",
     "view": "Voir le paiement",
@@ -747,7 +755,10 @@
     "credit": "Créditer {{value}}",
     "nothingLeft": "Ce rechargement n’a plus de paiement à examiner.",
     "noAnswer": "NOWPayments n’a pas répondu. Réessayez dans quelques minutes.",
-    "checkFirstOld": "NOWPayments n’a pas répondu à notre dernière vérification : ces chiffres peuvent être anciens. Vérifiez d’abord le paiement chez NOWPayments. Le client pourra dépenser ou retirer ces fonds."
+    "checkFirstOld": "NOWPayments n’a pas répondu à notre dernière vérification : ces chiffres peuvent être anciens. Vérifiez d’abord le paiement chez NOWPayments. Le client pourra dépenser ou retirer ces fonds.",
+    "refundedTitle": "Paiement remboursé",
+    "takenBack": "Repris",
+    "takenBackOn": "<money>{{value}}</money> repris sur les fonds disponibles de {{name}} le <date/>."
   },
   "topupNotice": {
     "waiting": {
@@ -756,9 +767,10 @@
       "overpaid": "Nous avons crédité ce rechargement. Vous avez envoyé plus que le montant demandé.",
       "extra": "Nous avons crédité ce rechargement. Vous l’avez payé une deuxième fois.",
       "unknown": "Nous ne voyons pas encore combien est arrivé.",
-      "refunded": "NOWPayments indique que ce paiement a été remboursé.",
+      "refunded": "NOWPayments vous a renvoyé ce paiement après que nous l’avons ajouté.",
       "refunded_unpaid": "NOWPayments indique que ce paiement a été remboursé.",
-      "full": "Votre paiement est arrivé, mais il n’a pas été ajouté automatiquement."
+      "full": "Votre paiement est arrivé, mais il n’a pas été ajouté automatiquement.",
+      "taken_back": "NOWPayments vous a renvoyé ce paiement. Nous avons prélevé l’argent sur vos fonds disponibles."
     },
     "next": {
       "partial": "Nous vérifions, puis nous ajouterons ce qui est arrivé à vos fonds disponibles. N’envoyez pas le reste.",
@@ -767,8 +779,9 @@
       "extra": "Nous vérifions le deuxième paiement, puis nous l’ajouterons à vos fonds disponibles.",
       "full": "Nous vérifions, puis nous ajouterons ce qui est arrivé à vos fonds disponibles.",
       "unknown": "Nous vérifions avec NOWPayments. Ne payez pas ce rechargement une nouvelle fois.",
-      "refunded": "Votre portefeuille est suspendu pendant notre vérification. Vous n’avez rien à faire pour l’instant.",
-      "refunded_unpaid": "Nous ne l’avons pas ajouté à votre portefeuille. Si l’argent ne vous est pas revenu, contactez-nous."
+      "refunded": "Nous prélèverons l’argent sur vos fonds disponibles. Vous n’avez rien à faire.",
+      "refunded_unpaid": "Nous ne l’avons pas ajouté à votre portefeuille. Si l’argent ne vous est pas revenu, contactez-nous.",
+      "refunded_short": "Vos fonds disponibles ne suffisent pas encore."
     },
     "credited": {
       "partial": "Vous avez envoyé moins que le montant demandé. Nous avons ajouté ce qui est arrivé.",
@@ -782,7 +795,9 @@
       "overpaid": "{{amount}} reçus en plus",
       "extra": "{{amount}} reçus à nouveau",
       "late": "{{amount}} reçus",
-      "full": "{{amount}} reçus"
+      "full": "{{amount}} reçus",
+      "refunded": "{{amount}} à prélever",
+      "taken_back": "{{amount}} prélevés"
     },
     "amountAdded": {
       "partial": "{{amount}} ajoutés",
@@ -792,5 +807,86 @@
       "extra": "{{amount}} ajoutés en plus"
     },
     "message": "Contacter PLAYORA"
+  },
+  "takeBack": {
+    "why": {
+      "one": "NOWPayments a remboursé un paiement de rechargement après son crédit.",
+      "two": "NOWPayments a remboursé deux paiements de rechargement après leur crédit.",
+      "several": "NOWPayments a remboursé plusieurs paiements de rechargement après leur crédit."
+    },
+    "toTakeBack": "À reprendre",
+    "cashAfter": "Fonds disponibles après",
+    "missing": "Manquant",
+    "pausedOn": "Suspendu le",
+    "onlyCash": "L’argent est prélevé uniquement sur les fonds disponibles. Le crédit de dépense et les fonds réservés aux retraits ne changent pas.",
+    "notEnough": "Fonds disponibles insuffisants",
+    "comeBack": "Le portefeuille reste suspendu. Le client voit ce qui manque et peut toujours recharger. Quand les fonds disponibles couvrent {{value}}, revenez ici pour les reprendre et réactiver le portefeuille.",
+    "comeBackStays": "Le portefeuille reste suspendu. Le client peut toujours recharger. Quand les fonds disponibles couvrent {{value}}, revenez ici pour les reprendre.",
+    "another": "Un autre rechargement remboursé est en attente : <money>{{value}}</money> pour <topup/>.",
+    "resumesBoth": "Le portefeuille est réactivé quand les deux sont repris.",
+    "resumesAll": "Le portefeuille est réactivé quand tous sont repris.",
+    "otherPause": "Reprendre l’argent ne réactive pas le portefeuille : l’équipe Finance vérifie encore un autre rechargement.",
+    "takeAndResume": "Reprendre {{value}} et réactiver le portefeuille",
+    "take": "Reprendre {{value}}",
+    "question": "Reprendre {{value}} à {{name}} ?",
+    "about": {
+      "resumes": "Cette action est irréversible. L’argent est prélevé sur les fonds disponibles de {{name}}, et le portefeuille est réactivé aussitôt. {{name}} le voit dans l’historique du portefeuille.",
+      "open": "Cette action est irréversible. L’argent est prélevé sur les fonds disponibles de {{name}}. Le portefeuille reste suspendu, car un autre rechargement remboursé est encore en attente. {{name}} le voit dans l’historique du portefeuille.",
+      "paused": "Cette action est irréversible. L’argent est prélevé sur les fonds disponibles de {{name}}. Le portefeuille reste suspendu pour vérification financière. {{name}} le voit dans l’historique du portefeuille."
+    },
+    "reason": "Pourquoi vous le reprenez",
+    "iChecked": "J’ai vérifié chez NOWPayments que ce paiement a été remboursé",
+    "confirmResume": "Reprendre et réactiver",
+    "confirm": "Reprendre",
+    "taking": "Reprise en cours…",
+    "cashGone": "Les fonds disponibles ne suffisent plus. Rien n’a été repris.",
+    "already": "Quelqu’un d’autre a déjà repris cet argent. Rien n’a été repris à nouveau.",
+    "changed": "Quelque chose a changé depuis l’ouverture de cette fenêtre. Rien n’a été repris. Fermez-la et vérifiez à nouveau le portefeuille.",
+    "done": {
+      "resumed": "<money>{{value}}</money> repris sur les fonds disponibles le <date/>. Les dépenses et les retraits ont repris.",
+      "open": "<money>{{value}}</money> repris sur les fonds disponibles le <date/>. Le portefeuille reste suspendu, car un autre rechargement remboursé est encore en attente.",
+      "paused": "<money>{{value}}</money> repris sur les fonds disponibles le <date/>. Le portefeuille reste suspendu pour vérification financière."
+    },
+    "by": "Repris par {{name}}"
+  },
+  "pausedWithdrawal": {
+    "dontSend": "N’envoyez pas cet argent. Le portefeuille est suspendu.",
+    "why": "NOWPayments a remboursé un rechargement après son crédit. Il reste {{value}} à reprendre.",
+    "whySeveral": "NOWPayments a remboursé plusieurs rechargements après leur crédit. Il reste {{value}} à reprendre.",
+    "release": "Pas envoyé ? Libérez la réserve. Le remboursement pourra alors être repris sur le portefeuille.",
+    "releaseStays": "Pas envoyé ? Libérez la réserve. Le portefeuille reste suspendu.",
+    "onlyOwner": "Déjà envoyé ? Seul le propriétaire peut l’enregistrer. Donnez-lui le hash de transaction et l’heure d’envoi.",
+    "record": "Enregistrer un transfert déjà envoyé",
+    "recordAbout": "Uniquement si l’argent est déjà parti. PLAYORA l’a peut-être perdu, une raison écrite est donc nécessaire. Le portefeuille reste suspendu.",
+    "recordSent": "Enregistrer le transfert envoyé",
+    "recordOnlyIfLeft": "N’envoyez pas cet argent maintenant. Enregistrez-le uniquement s’il est déjà parti.",
+    "reason": "Pourquoi vous l’enregistrez",
+    "completing": "La finalisation enregistre votre transfert externe et utilise la réserve de {{amount}}. Le portefeuille reste suspendu.",
+    "confirmFailed": "Confirmez uniquement si aucun fonds n’a été envoyé. {{amount}} reviennent dans les fonds disponibles, mais le portefeuille reste suspendu.",
+    "nothingRecorded": "Rien n’a été enregistré.",
+    "addReason": "Le portefeuille a été suspendu pendant que le formulaire était ouvert. N’envoyez pas cet argent maintenant. S’il est déjà parti, ajoutez votre raison et confirmez à nouveau.",
+    "giveOwner": "Le portefeuille a été suspendu pendant que le formulaire était ouvert. Si vous avez déjà envoyé l’argent, donnez au propriétaire ce hash de transaction et l’heure d’envoi.",
+    "copyHash": "Copier le hash de transaction",
+    "hashCopied": "Hash de transaction copié.",
+    "hashCopyFailed": "Copie indisponible. Sélectionnez plutôt le hash.",
+    "sentAt": "Envoyé le <time/>",
+    "recordedPaused": "Enregistré par le propriétaire pendant la suspension du portefeuille",
+    "staysPaused": "Le portefeuille reste suspendu.",
+    "left": "Il reste {{value}} à reprendre.",
+    "leftOther": "Il est toujours suspendu pour vérification financière."
+  },
+  "pausedRefund": {
+    "title": "Les dépenses et les retraits sont suspendus.",
+    "titleShort": "Les dépenses et les retraits sont suspendus. Il vous manque {{missing}} en fonds disponibles.",
+    "enough": {
+      "one": "NOWPayments vous a renvoyé l’argent d’un de vos rechargements après que nous l’avons ajouté. Nous prélèverons {{first}} sur vos fonds disponibles. Vous pourrez ensuite dépenser et retirer à nouveau.",
+      "two": "NOWPayments vous a renvoyé l’argent de deux de vos rechargements après que nous l’avons ajouté. Nous prélèverons {{first}} et {{second}} sur vos fonds disponibles. Une fois les deux prélevés, vous pourrez dépenser et retirer à nouveau.",
+      "several": "NOWPayments vous a renvoyé l’argent de plusieurs de vos rechargements après que nous l’avons ajouté. Nous prélèverons {{total}} au total sur vos fonds disponibles. Vous pourrez ensuite dépenser et retirer à nouveau."
+    },
+    "short": {
+      "one": "NOWPayments vous a renvoyé l’argent d’un de vos rechargements après que nous l’avons ajouté. Nous devons prélever {{first}} sur vos fonds disponibles. Dès que vous aurez assez rechargé, notre équipe le prélèvera et vous pourrez dépenser et retirer à nouveau.",
+      "two": "NOWPayments vous a renvoyé l’argent de deux de vos rechargements après que nous l’avons ajouté. Nous devons prélever {{first}} et {{second}} sur vos fonds disponibles. Dès que vous aurez assez rechargé, notre équipe les prélèvera et vous pourrez dépenser et retirer à nouveau.",
+      "several": "NOWPayments vous a renvoyé l’argent de plusieurs de vos rechargements après que nous l’avons ajouté. Nous devons prélever {{total}} au total sur vos fonds disponibles. Dès que vous aurez assez rechargé, notre équipe les prélèvera et vous pourrez dépenser et retirer à nouveau."
+    }
   }
 }

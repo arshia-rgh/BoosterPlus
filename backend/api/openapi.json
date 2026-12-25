@@ -32267,6 +32267,75 @@
         ]
       }
     },
+    "/api/v1/admin/finance/wallets/{user}/refunds/{record}/take-back": {
+      "post": {
+        "operationId": "postApiV1AdminFinanceWalletsUserRefundsRecordTakeBack",
+        "summary": "Take one refunded top-up payment back from available cash, once, and resume the wallet when none is left",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminWallet"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeBackInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "record",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/admin/finance/deposits": {
       "get": {
         "operationId": "getApiV1AdminFinanceDeposits",
@@ -50595,6 +50664,14 @@
           "claimed_by_name": {
             "type": "string",
             "description": "The claiming staff member's alias, else display name."
+          },
+          "paused": {
+            "$ref": "#/components/schemas/WalletPause",
+            "description": "Set only for staff, while the wallet is paused."
+          },
+          "paused_record": {
+            "$ref": "#/components/schemas/PausedRecord",
+            "description": "Set only for staff: the owner's record of a transfer sent before the pause."
           }
         },
         "additionalProperties": false
@@ -50610,7 +50687,8 @@
             "type": "string"
           },
           "reason": {
-            "type": "string"
+            "type": "string",
+            "description": "Shown to the wallet holder on a failed withdrawal. On a completed one only the owner may give it, to record a transfer that was already sent when the wallet was paused; only staff see it."
           },
           "confirm": {
             "type": "boolean"
@@ -50641,7 +50719,8 @@
           "topups",
           "withdrawals",
           "grants",
-          "activity_next"
+          "activity_next",
+          "refunds"
         ],
         "properties": {
           "funding_available": {
@@ -50716,6 +50795,16 @@
           },
           "activity_next": {
             "type": "string"
+          },
+          "refunds": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CustomerRefunds"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -51097,7 +51186,14 @@
       "AdminWallet": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["person", "balance", "grants", "activity", "withdrawals"],
+        "required": [
+          "person",
+          "balance",
+          "grants",
+          "activity",
+          "withdrawals",
+          "refunds"
+        ],
         "properties": {
           "person": {
             "$ref": "#/components/schemas/WalletPerson"
@@ -51118,6 +51214,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WalletWithdrawal"
+            }
+          },
+          "refunds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletRefund"
             }
           }
         }
@@ -51193,7 +51295,7 @@
       "TopupNotice": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["kind", "amount_minor", "credited"],
+        "required": ["kind", "amount_minor", "credited", "short"],
         "properties": {
           "kind": {
             "type": "string",
@@ -51206,13 +51308,17 @@
               "full",
               "unknown",
               "refunded",
-              "refunded_unpaid"
+              "refunded_unpaid",
+              "taken_back"
             ]
           },
           "amount_minor": {
             "type": "string"
           },
           "credited": {
+            "type": "boolean"
+          },
+          "short": {
             "type": "boolean"
           }
         }
@@ -51254,7 +51360,9 @@
           "arrived_at",
           "checked_at",
           "unanswered",
-          "credit"
+          "credit",
+          "missing_minor",
+          "taken_back"
         ],
         "properties": {
           "record_id": {
@@ -51275,7 +51383,8 @@
               "unknown",
               "refunded",
               "refunded_unpaid",
-              "too_small"
+              "too_small",
+              "taken_back"
             ]
           },
           "status": {
@@ -51311,6 +51420,20 @@
             "type": "boolean"
           },
           "credit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopupPaymentCredit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missing_minor": {
+            "type": "string",
+            "description": "What available cash lacks to take a refunded payment back; empty otherwise."
+          },
+          "taken_back": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/TopupPaymentCredit"
@@ -52466,6 +52589,108 @@
           "form_id": {
             "type": "string",
             "description": "game_access form_sent: the open form."
+          }
+        }
+      },
+      "WalletRefund": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "record_id",
+          "topup_id",
+          "amount_minor",
+          "missing_minor",
+          "paused_at",
+          "other_pause"
+        ],
+        "properties": {
+          "record_id": {
+            "type": "string"
+          },
+          "topup_id": {
+            "type": "string"
+          },
+          "amount_minor": {
+            "type": "string"
+          },
+          "missing_minor": {
+            "type": "string",
+            "description": "What available cash lacks to cover the amount."
+          },
+          "paused_at": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "other_pause": {
+            "type": "boolean",
+            "description": "The wallet stays paused even when every refund is taken back: Finance still reviews another top-up."
+          }
+        }
+      },
+      "CustomerRefunds": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["amounts_minor", "missing_minor"],
+        "properties": {
+          "amounts_minor": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "missing_minor": {
+            "type": "string"
+          }
+        }
+      },
+      "WalletPause": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["refunds", "amount_minor"],
+        "properties": {
+          "refunds": {
+            "type": "integer"
+          },
+          "amount_minor": {
+            "type": "string"
+          }
+        }
+      },
+      "PausedRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reason", "staff", "created_at"],
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "staff": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TakeBackInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["request_key", "amount_minor", "reason", "checked"],
+        "properties": {
+          "request_key": {
+            "type": "string"
+          },
+          "amount_minor": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 2000
+          },
+          "checked": {
+            "type": "boolean"
           }
         }
       }

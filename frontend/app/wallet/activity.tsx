@@ -103,18 +103,17 @@ export function WalletEntryReceipt({
   const Title = level === 2 ? "h2" : "h3";
   const Sources = level === 2 ? "h3" : "h4";
   const kind = activityKindLabel(entry.kind, t);
+  const title = walletSourceTitle(entry.source, t);
   return (
     <article className="wallet-record wallet-entry">
       <div className="wallet-entry-heading">
         <div>
-          {kind && <p className="eyebrow">{kind}</p>}
+          {kind && kind !== title && <p className="eyebrow">{kind}</p>}
           <Title className={level === 2 ? "section-heading" : undefined}>
             {safeSource(entry.source.href) ? (
-              <Link to={entry.source.href}>
-                {walletSourceTitle(entry.source, t)}
-              </Link>
+              <Link to={entry.source.href}>{title}</Link>
             ) : (
-              walletSourceTitle(entry.source, t) ||
+              title ||
               t("activity.historicalWalletActivity", {
                 defaultValue: "Historical wallet activity",
               })
@@ -210,7 +209,7 @@ export function WalletEntryReceipt({
           aria-label={t("activity.viewFullReceiptFor", {
             defaultValue: "View full receipt for {{value}}",
             value:
-              walletSourceTitle(entry.source, t) ||
+              title ||
               t("activity.walletActivity", { defaultValue: "wallet activity" }),
           })}
         >
@@ -683,9 +682,11 @@ export default function WalletActivity({
                   }
                   description={
                     <>
-                      {activityKindLabel(entry.kind, t) && (
-                        <>{activityKindLabel(entry.kind, t)} · </>
-                      )}
+                      {activityKindLabel(entry.kind, t) &&
+                        activityKindLabel(entry.kind, t) !==
+                          walletSourceTitle(entry.source, t) && (
+                          <>{activityKindLabel(entry.kind, t)} · </>
+                        )}
                       <LocalTime value={entry.created_at} />
                     </>
                   }

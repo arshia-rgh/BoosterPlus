@@ -45,9 +45,14 @@ type WalletWithdrawal struct {
 	TransactionHash string        `json:"transaction_hash"`
 	Reason          string        `json:"reason"`
 	CreatedAt       time.Time     `json:"created_at"`
+	// Paused and PausedRecord are set only for staff.
+	Paused       *WalletPause  `json:"paused,omitempty"`
+	PausedRecord *PausedRecord `json:"paused_record,omitempty"`
 }
 
-// WalletDecision contains the staff decision and evidence for one held withdrawal.
+// WalletDecision contains the staff decision and evidence for one held
+// withdrawal. A reason on a completed one is the owner's: it records a transfer
+// that was already sent when the wallet was paused, and only staff see it.
 type WalletDecision struct {
 	SentAt          *time.Time `json:"sent_at,omitempty"`
 	State           string     `json:"state"`
@@ -133,7 +138,7 @@ func (s *Store) DecideWithdrawal(ctx context.Context, p *identity.Principal, id 
 		}
 		if input.State == "completed" {
 			hash, ok := manualHash("bsc", input.TransactionHash)
-			if !ok || input.SentAt == nil || input.SentAt.IsZero() || input.SentAt.After(s.instant()) || strings.Trim(hash, "0x") == "" || input.Reason != "" {
+			if !ok || input.SentAt == nil || input.SentAt.IsZero() || input.SentAt.After(s.instant()) || strings.Trim(hash, "0x") == "" || input.Reason != "" && !validText(input.Reason, 10, 2000) {
 				return WalletWithdrawal{}, ErrInvalid
 			}
 			sent := input.SentAt.UTC().Truncate(time.Microsecond)
@@ -145,7 +150,7 @@ func (s *Store) DecideWithdrawal(ctx context.Context, p *identity.Principal, id 
 		}
 	}
 	var out WalletWithdrawal
-	err := s.auth.StaffTransaction(ctx, p, true, func(tx *ent.Tx, current *identity.Principal) error {
+	decide := func(tx *ent.Tx, current *identity.Principal) error {
 		found, e := walletRows(ctx, tx, withdrawalColumns+" WHERE id=? FOR UPDATE", []any{id}, scanWithdrawal)
 		if e != nil {
 			return e
@@ -179,16 +184,42 @@ func (s *Store) DecideWithdrawal(ctx context.Context, p *identity.Principal, id 
 			return ErrInvalid
 		}
 		if out.State == "completed" || out.State == "failed" {
-			if out.State == input.State && out.TransactionHash == input.TransactionHash && out.Reason == input.Reason && ((out.SentAt == nil && input.SentAt == nil) || (out.SentAt != nil && input.SentAt != nil && out.SentAt.Equal(*input.SentAt))) {
+			if e = staffWithdrawals(ctx, tx, []*WalletWithdrawal{&out}); e != nil {
+				return e
+			}
+			reason := out.Reason
+			if out.PausedRecord != nil {
+				reason = out.PausedRecord.Reason
+			}
+			if out.State == input.State && out.TransactionHash == input.TransactionHash && reason == input.Reason && ((out.SentAt == nil && input.SentAt == nil) || (out.SentAt != nil && input.SentAt != nil && out.SentAt.Equal(*input.SentAt))) {
 				return nil
 			}
 			return ErrConflict
 		}
-		if out.State == "pending" && input.State != "failed" || out.State == "processing" && out.ClaimedBy != current.User.ID {
+		if out.State == "pending" && input.State != "failed" {
+			return ErrConflict
+		}
+		// A paused wallet pays nothing out. Only the owner may record a transfer
+		// that had already left, with a reason, also for another person's claim.
+		balance, e := walletledger.Lock(ctx, tx, out.UserID)
+		if e != nil {
+			return e
+		}
+		already := balance.Frozen && input.State == "completed"
+		if already && (current.User.Role != identity.RoleOwner || input.Reason == "") {
+			return walletledger.ErrFrozen
+		}
+		if !already && (out.State == "processing" && out.ClaimedBy != current.User.ID || input.State == "completed" && input.Reason != "") {
 			return ErrConflict
 		}
 		at := s.instant()
-		if e = walletledger.DecideHold(ctx, tx, out.UserID, id, out.AmountMinor, input.State == "failed", at, walletledger.Metadata{ActorID: current.User.ID, Reason: input.Reason, Context: map[string]string{"withdrawal_id": id}}); e != nil {
+		metadata := walletledger.Metadata{ActorID: current.User.ID, Reason: input.Reason, Context: map[string]string{"withdrawal_id": id}}
+		if already {
+			e = walletledger.CompletePausedHold(ctx, tx, out.UserID, id, out.AmountMinor, at, metadata)
+		} else {
+			e = walletledger.DecideHold(ctx, tx, out.UserID, id, out.AmountMinor, input.State == "failed", at, metadata)
+		}
+		if e != nil {
 			return e
 		}
 		// A hash is single-use across new withdrawals and historical manual payouts.
@@ -201,12 +232,26 @@ func (s *Store) DecideWithdrawal(ctx context.Context, p *identity.Principal, id 
 				return ErrConflict
 			}
 		}
-		_, e = tx.ExecContext(ctx, "UPDATE wallet_withdrawals SET state=?,transaction_hash=NULLIF(?,''),reason=?,decided_by=?,decided_at=?,sent_at=? WHERE id=?", input.State, input.TransactionHash, input.Reason, current.User.ID, at, input.SentAt, id)
+		// The customer reads this column, so the owner's reason stays out of it.
+		shown := input.Reason
+		if already {
+			shown = ""
+		}
+		_, e = tx.ExecContext(ctx, "UPDATE wallet_withdrawals SET state=?,transaction_hash=NULLIF(?,''),reason=?,decided_by=?,decided_at=?,sent_at=? WHERE id=?", input.State, input.TransactionHash, shown, current.User.ID, at, input.SentAt, id)
 		if e != nil {
 			return e
 		}
-		out.State, out.TransactionHash, out.Reason, out.SentAt = input.State, input.TransactionHash, input.Reason, input.SentAt
+		out.State, out.TransactionHash, out.Reason, out.SentAt = input.State, input.TransactionHash, shown, input.SentAt
+		if already {
+			return s.auditPausedTransfer(ctx, tx, current, out, input.Reason)
+		}
 		return s.audit(ctx, tx, current, "wallet_withdrawal_"+input.State, id)
+	}
+	err := s.auth.StaffTransaction(ctx, p, true, func(tx *ent.Tx, current *identity.Principal) error {
+		if e := decide(tx, current); e != nil {
+			return e
+		}
+		return staffWithdrawals(ctx, tx, []*WalletWithdrawal{&out})
 	})
 	return out, err
 }

@@ -7433,6 +7433,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/finance/wallets/{user}/refunds/{record}/take-back": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take one refunded top-up payment back from available cash, once, and resume the wallet when none is left */
+    post: operations["postApiV1AdminFinanceWalletsUserRefundsRecordTakeBack"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/finance/deposits": {
     parameters: {
       query?: never;
@@ -12643,10 +12660,15 @@ export interface components {
       person?: components["schemas"]["WalletPerson"];
       /** @description The claiming staff member's alias, else display name. */
       claimed_by_name?: string;
+      /** @description Set only for staff, while the wallet is paused. */
+      paused?: components["schemas"]["WalletPause"];
+      /** @description Set only for staff: the owner's record of a transfer sent before the pause. */
+      paused_record?: components["schemas"]["PausedRecord"];
     };
     WalletDecision: {
       state: string;
       transaction_hash: string;
+      /** @description Shown to the wallet holder on a failed withdrawal. On a completed one only the owner may give it, to record a transfer that was already sent when the wallet was paused; only staff see it. */
       reason: string;
       confirm: boolean;
       /** Format: date-time */
@@ -12671,6 +12693,7 @@ export interface components {
       withdrawals: components["schemas"]["WalletWithdrawal"][];
       grants: components["schemas"]["WalletGrant"][];
       activity_next: string;
+      refunds: components["schemas"]["CustomerRefunds"] | null;
     };
     WithdrawalQueue: {
       withdrawals: components["schemas"]["WalletWithdrawal"][];
@@ -12777,6 +12800,7 @@ export interface components {
       grants: components["schemas"]["WalletGrant"][];
       activity: components["schemas"]["WalletActivity"];
       withdrawals: components["schemas"]["WalletWithdrawal"][];
+      refunds: components["schemas"]["WalletRefund"][];
     };
     AdminTopup: {
       credited_minor: string;
@@ -12806,9 +12830,11 @@ export interface components {
         | "full"
         | "unknown"
         | "refunded"
-        | "refunded_unpaid";
+        | "refunded_unpaid"
+        | "taken_back";
       amount_minor: string;
       credited: boolean;
+      short: boolean;
     };
     TopupPaymentCredit: {
       amount_minor: string;
@@ -12831,7 +12857,8 @@ export interface components {
         | "unknown"
         | "refunded"
         | "refunded_unpaid"
-        | "too_small";
+        | "too_small"
+        | "taken_back";
       status: string;
       received: string;
       expected: string;
@@ -12845,6 +12872,9 @@ export interface components {
       checked_at: string;
       unanswered: boolean;
       credit: components["schemas"]["TopupPaymentCredit"] | null;
+      /** @description What available cash lacks to take a refunded payment back; empty otherwise. */
+      missing_minor: string;
+      taken_back: components["schemas"]["TopupPaymentCredit"] | null;
     };
     TopupCreditInput: {
       request_key: string;
@@ -13183,6 +13213,37 @@ export interface components {
       reason?: string;
       /** @description game_access form_sent: the open form. */
       form_id?: string;
+    };
+    WalletRefund: {
+      record_id: string;
+      topup_id: string;
+      amount_minor: string;
+      /** @description What available cash lacks to cover the amount. */
+      missing_minor: string;
+      /** Format: date-time */
+      paused_at: string | null;
+      /** @description The wallet stays paused even when every refund is taken back: Finance still reviews another top-up. */
+      other_pause: boolean;
+    };
+    CustomerRefunds: {
+      amounts_minor: string[];
+      missing_minor: string;
+    };
+    WalletPause: {
+      refunds: number;
+      amount_minor: string;
+    };
+    PausedRecord: {
+      reason: string;
+      staff: string;
+      /** Format: date-time */
+      created_at: string;
+    };
+    TakeBackInput: {
+      request_key: string;
+      amount_minor: string;
+      reason: string;
+      checked: boolean;
     };
   };
   responses: never;
@@ -34230,6 +34291,44 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["WalletDeposits"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  postApiV1AdminFinanceWalletsUserRefundsRecordTakeBack: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        user: string;
+        record: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TakeBackInput"];
+      };
+    };
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminWallet"];
         };
       };
       /** @description Authentication, authorization or validation rejected */

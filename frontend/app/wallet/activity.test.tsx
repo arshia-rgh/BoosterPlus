@@ -65,6 +65,21 @@ it("does not fabricate a balance for historical entries or link an unapproved de
     screen.getByText("The balance after this older entry was not recorded."),
   ).toBeVisible();
 });
+it("names a take-back once on its receipt", () => {
+  render(
+    <MemoryRouter>
+      <WalletEntryReceipt
+        entry={{
+          ...entry,
+          kind: "topup_takeback",
+          description: "Refunded top-up taken back from available cash.",
+          source: { ...entry.source, kind: "topup", title: "Refunded top-up" },
+        }}
+      />
+    </MemoryRouter>,
+  );
+  expect(screen.getByText("Refunded top-up taken back")).toBeVisible();
+});
 it("loads an old selected receipt independently and keeps existing wallet context while paging", () => {
   const id = "11111111-1111-4111-8111-111111111111";
   vi.mocked(useResource).mockImplementation((path) => ({

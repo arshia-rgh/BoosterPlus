@@ -386,6 +386,7 @@
     "wallet_insufficient": "Saldo dompet yang tersedia tidak cukup. Muat ulang saldo sebelum melanjutkan.",
     "topup_payment_credited": "Orang lain sudah mengkreditkan pembayaran ini. Tidak ada yang dikreditkan lagi.",
     "topup_payment_changed": "Pembayaran ini berubah sejak Anda membukanya. Tidak ada yang dikreditkan. Tutup jendela ini dan periksa jumlah barunya.",
+    "refund_taken_back": "Orang lain sudah mengambil kembali uang ini. Tidak ada yang diambil lagi.",
     "wallet_funding_changed": "Pendanaan dompet Anda berubah. Tinjau pembagian dana tunai dan kredit belanja saat ini sebelum membayar.",
     "wallet_frozen": "Pembayaran dan penarikan dijeda selama tim kami memeriksa pembayaran.",
     "permission_denied": "Anda tidak memiliki izin untuk tindakan ini.",

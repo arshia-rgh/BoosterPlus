@@ -1,12 +1,17 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { expect, it } from "vitest";
-import type { Topup } from "./model";
-import { TopupNotice, TopupNoticeAmount } from "./topup-notice";
+import type { Topup, Wallet } from "./model";
+import { PausedNote, TopupNotice, TopupNoticeAmount } from "./topup-notice";
 
 type Notice = NonNullable<Topup["notice"]>;
-const show = (kind: Notice["kind"], credited = false, amount = "3092") => {
-  const notice: Notice = { kind, credited, amount_minor: amount };
+const show = (
+  kind: Notice["kind"],
+  credited = false,
+  amount = "3092",
+  short = false,
+) => {
+  const notice: Notice = { kind, credited, amount_minor: amount, short };
   return render(
     <MemoryRouter>
       <TopupNotice notice={notice} />
@@ -47,9 +52,52 @@ it.each([
     "/support",
   );
 });
-it("mentions a paused wallet only when credited money was refunded", () => {
-  expect(show("refunded", false, "")).toHaveTextContent(
-    "Your wallet is paused while we check it.",
+it("says what a refund after the credit takes from the wallet", () => {
+  const view = show("refunded", false, "2000");
+  expect(view).toHaveTextContent("after we added it.");
+  expect(view).toHaveTextContent("You don't need to do anything.");
+  expect(view).toHaveTextContent("USD 20.00 to take back");
+  expect(show("refunded", false, "2000", true)).toHaveTextContent(
+    "Your available cash doesn't cover it yet.",
   );
-  expect(show("refunded_unpaid", false, "")).not.toHaveTextContent("paused");
+  expect(show("refunded_unpaid", false, "")).not.toHaveTextContent(
+    "available cash",
+  );
+});
+it("closes a refunded top-up once the money was taken back", () => {
+  const view = show("taken_back", false, "2000");
+  expect(view).toHaveTextContent("We took the money from your available cash.");
+  expect(view).toHaveTextContent("USD 20.00 taken back");
+  expect(view).not.toHaveTextContent("Under review");
+});
+const paused = (refunds: Wallet["refunds"]) =>
+  render(
+    <MemoryRouter>
+      <PausedNote refunds={refunds} />
+    </MemoryRouter>,
+  ).container;
+it("tells the customer why the wallet is paused and what happens next", () => {
+  expect(
+    paused({ amounts_minor: ["2000"], missing_minor: "0" }),
+  ).toHaveTextContent(
+    "We'll take USD 20.00 from your available cash. Then you can spend and withdraw again.",
+  );
+  expect(
+    paused({ amounts_minor: ["2000", "350"], missing_minor: "0" }),
+  ).toHaveTextContent(
+    "We'll take USD 20.00 and USD 3.50 from your available cash.",
+  );
+  expect(
+    paused({ amounts_minor: ["2000", "350", "100"], missing_minor: "0" }),
+  ).toHaveTextContent(
+    "We'll take USD 24.50 in total from your available cash.",
+  );
+});
+it("tells the customer how much is missing", () => {
+  const view = paused({ amounts_minor: ["2000"], missing_minor: "1400" });
+  expect(view).toHaveTextContent("You need USD 14.00 more in available cash.");
+  expect(view).toHaveTextContent("We need to take USD 20.00");
+});
+it("keeps the general words when a refund is not the reason", () => {
+  expect(paused(null)).toHaveTextContent("while our team reviews a payment.");
 });

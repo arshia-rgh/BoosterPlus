@@ -402,6 +402,10 @@ func TestWalletStrandedClaimAndAlreadySentProofAfterFreeze(t *testing.T) {
 		t.Fatal(err)
 	}
 	proof := payments.WalletDecision{SentAt: &held.CreatedAt, State: "completed", Confirm: true, TransactionHash: "0x" + strings.Repeat("d", 64)}
+	if _, err = f.store.DecideWithdrawal(ctx, owner, held.ID, proof, false); !errors.Is(err, walletledger.ErrFrozen) {
+		t.Fatal("paused wallet paid out without the owner's reason", err)
+	}
+	proof.Reason = "Sent before the wallet was paused."
 	if _, err = f.store.DecideWithdrawal(ctx, owner, held.ID, proof, false); err != nil {
 		t.Fatal("could not record already sent transfer", err)
 	}

@@ -8,6 +8,13 @@
 - **Live:** all services running; pages answer in all seven languages; navigation passes in English, Russian and Arabic; pictures on Mobile Legends only until staff approve the other games' art.
 - **Not covered:** signed-in journeys, a real sign-in code, Safari, Firefox, real devices, screen readers, any restore.
 
+## Card #17 part 2: refunded top-ups taken back, no payout from a paused wallet (25 December 2026, not released)
+
+- **Changed:** when NOWPayments refunds a credited top-up, the owner or a Finance administrator takes the credited amount back from available cash on the staff wallet page, once per payment, and the wallet resumes in the same step once no refund is left. Too little cash takes nothing; staff and the customer see how much is missing. A claimed withdrawal of a paused wallet can no longer be recorded as sent, except by the owner with a written reason. No migration.
+- **Checks:** see the rounds on #17; database tests for the take-back, the paused withdrawal, wallets, staff credits and privacy; the wallet browser spec.
+- **Before a release:** the owner publishes the new sentence for section 8 of the Terms of Service first. Accepted terms stay as they are.
+- **Not covered:** the real NOWPayments service, Safari, real devices, screen readers, and a native speaker's review of `wallet:takeBack.*`, `wallet:pausedRefund.*`, `wallet:pausedWithdrawal.*`, the refund texts in `wallet:paymentReview.*` and `wallet:topupNotice.*`, and `identity:errors.refund_taken_back` in all six languages.
+
 ## Card #1076 owner approval for pay on credit-paid orders (25 December 2026, not released)
 
 - **Changed:** booster pay and seller proceeds for an order paid with granted spending credit are credited only by the owner; an administrator is refused, and a final pay they set stays unpaid. Finance shows how the order was paid, whose turn it is and the owner's recorded reason; the booster pay list can filter by "Owner's turn". Staff can change an unpaid final pay on every order, must set it again after another refund, and see each decision in the events; an approval of an outdated decision pays nothing and says so. The seller's submission shows staff how the buyer paid, and an approved payout stays open with its result.
@@ -19,7 +26,7 @@
 - **Changed:** on Wallet deposits the owner and Finance administrators credit what arrived as cash when a top-up is partly paid, late, overpaid or paid by an extra payment. The server works out the USD value from the payment's own quote, rounded down; each payment is credited once (migration 71). The customer's top-up row says what happened and what comes next.
 - **Checks:** engineer (4 rounds), security (2) and two designer reviews (4 and 2) passed; database tests for credits, wallet, payments, privacy and operations; the wallet browser spec.
 - **Before a release:** count the rows of `payment_observations`; migration 71 reads that table once in full.
-- **Not in this part:** resuming a paused wallet, customer notifications, and closing a review with nothing to credit (#1143).
+- **Not in this part:** resuming a paused wallet (part 2), customer notifications, and closing a review with nothing to credit (#1143).
 - **Not covered:** the real NOWPayments service, Safari, real devices, screen readers, and a native speaker's review of `wallet:paymentReview.*`, `wallet:topupNotice.*` and the two `identity:errors.topup_payment_*` texts in all six languages.
 
 ## Card #1050 staff and booster pages: signs, dates and overflow (25 December 2026, not released)

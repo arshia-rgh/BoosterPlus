@@ -36,7 +36,7 @@ func (s *Store) TakeOverWithdrawal(ctx context.Context, p *identity.Principal, i
 		}
 		out = found[0]
 		if out.ClaimedBy == current.User.ID {
-			return nil
+			return staffWithdrawals(ctx, tx, []*WalletWithdrawal{&out})
 		}
 		former, e := tx.User.Get(ctx, out.ClaimedBy)
 		if e != nil && !ent.IsNotFound(e) {
@@ -50,8 +50,11 @@ func (s *Store) TakeOverWithdrawal(ctx context.Context, p *identity.Principal, i
 			return e
 		}
 		e = tx.AuthAudit.Create().SetID(rand.Text()).SetActorID(current.User.ID).SetActorReference(current.User.ID).SetAction("payments.wallet_withdrawal_takeover").SetTargetID(id).SetMetadata(map[string]string{"previous_staff": out.ClaimedBy, "reason": input.Reason, "external_transfer_reviewed": "true"}).SetCreatedAt(s.instant()).Exec(ctx)
+		if e != nil {
+			return e
+		}
 		out.ClaimedBy = current.User.ID
-		return e
+		return staffWithdrawals(ctx, tx, []*WalletWithdrawal{&out})
 	})
 	return out, err
 }
@@ -178,6 +181,13 @@ func (s *Store) withdrawalQueueFiltered(ctx context.Context, after string, filte
 	}
 	people, err := walletPeople(ctx, s.client, ids)
 	if err != nil {
+		return walletQueue{}, err
+	}
+	shown := make([]*WalletWithdrawal, len(result.Withdrawals))
+	for i := range shown {
+		shown[i] = &result.Withdrawals[i]
+	}
+	if err = staffWithdrawals(ctx, s.client, shown); err != nil {
 		return walletQueue{}, err
 	}
 	staff, err := staffNames(ctx, s.client, result.Withdrawals)

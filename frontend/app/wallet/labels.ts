@@ -12,6 +12,7 @@ const topupStates = new Map([
   ["failed", "Failed"],
   ["expired", "Expired"],
   ["credited", "Credited to wallet"],
+  ["taken_back", "Refunded"],
 ]);
 const withdrawalStates = new Map([
   ["pending", "Held for review"],
@@ -29,6 +30,7 @@ const depositStates = new Map([
   ["confirming", "Verifying payment"],
   ["settled", "Credited"],
   ["review", "Finance review"],
+  ["taken_back", "Taken back"],
   ["uncertain", "Needs investigation"],
   ["terms_review", "Terms review"],
   ["failed", "Failed"],
@@ -38,6 +40,7 @@ const activityKinds = new Map([
   ["purchase", "Purchase"],
   ["refund", "Refund"],
   ["topup", "Wallet top-up"],
+  ["topup_takeback", "Refunded top-up taken back"],
   ["seller_proceeds", "Account sale proceeds"],
   ["booster_earnings", "Boost earnings"],
   ["grant", "Spending credit"],
@@ -67,6 +70,7 @@ const descriptions = new Map([
   ["seller", "Staff-approved payment of your accepted seller obligation."],
   ["booster", "Agreed earnings released after a separate staff decision."],
   ["topup", "Verified funding credited to available cash."],
+  ["takeBack", "Refunded top-up taken back from available cash."],
   ["held", "Cash reserved for your withdrawal; it cannot be spent while held."],
   ["released", "Withdrawal failed; the held cash is available again."],
   [
@@ -117,8 +121,9 @@ export function walletSourceTitle(
   source: { kind: string; title: string },
   t?: Translator,
 ) {
-  const known = sourceTitles.get(source.kind);
-  return known === source.title && t
+  if (source.kind === "topup" && source.title === "Refunded top-up")
+    return activityKindLabel("topup_takeback", t) ?? source.title;
+  return sourceTitles.get(source.kind) === source.title && t
     ? t(`wallet:sourceTitles.${source.kind}`, { defaultValue: source.title })
     : source.title;
 }

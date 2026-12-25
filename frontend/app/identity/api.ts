@@ -371,6 +371,10 @@ const messages = new Map([
     "This payment changed since you opened it. Nothing was credited. Close this window and check the new amount.",
   ],
   [
+    "refund_taken_back",
+    "Someone else already took this money back. Nothing was taken again.",
+  ],
+  [
     "wallet_funding_changed",
     "Your wallet funding changed. Review the current cash and spending-credit split before paying.",
   ],

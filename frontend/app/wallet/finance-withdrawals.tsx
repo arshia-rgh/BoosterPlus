@@ -5,7 +5,7 @@
  * claims a request, sends USDT outside PLAYORA, then records the hash and
  * time. Only the claimer sees the receiving address (owner, card #570 Q4).
  */
-import { useContext, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import { Link, useSearchParams } from "../portal-router";
@@ -25,6 +25,7 @@ import type { ListTone } from "../ui/list-rows";
 import { z } from "../validation";
 import { financeViewLink } from "../payments/finance-views";
 import { usd, withdrawalSchema, type Withdrawal } from "./model";
+import { moneyText } from "./presentation";
 import "../payments/finance.css";
 import { Button } from "../ui/primitives";
 
@@ -642,7 +643,17 @@ function Fact({
   );
 }
 
-function CopyAddress({ address }: { address: string }) {
+function CopyValue({
+  value,
+  label,
+  copied,
+  failed,
+}: {
+  value: string;
+  label: string;
+  copied: string;
+  failed: string;
+}) {
   const { t } = useI18n("wallet");
   const [message, setMessage] = useState("");
   return (
@@ -652,38 +663,68 @@ function CopyAddress({ address }: { address: string }) {
         className="btn"
         data-variant="quiet"
         data-size="sm"
-        aria-label={t("finance.copyReceivingAddress", {
-          defaultValue: "Copy receiving address",
-        })}
+        aria-label={label}
         onClick={() => {
-          void navigator.clipboard.writeText(address).then(
+          void navigator.clipboard.writeText(value).then(
             () => {
-              setMessage(
-                t("finance.receivingAddressCopied", {
-                  defaultValue: "Receiving address copied.",
-                }),
-              );
+              setMessage(copied);
             },
             () => {
-              setMessage(
-                t("finance.copyUnavailableSelectTheAddress", {
-                  defaultValue: "Copy unavailable. Select the address instead.",
-                }),
-              );
+              setMessage(failed);
             },
           );
         }}
       >
         {t("finance.copy", { defaultValue: "Copy" })}
       </button>
-      <span role="status" className="visually-hidden">
+      <span role="status" className="staff-small staff-muted">
         {message}
       </span>
     </>
   );
 }
 
-type Problems = Partial<Record<"hash" | "sentAt" | "reason", string>>;
+/** A paused wallet, why, and the way to it. */
+function PauseNote({
+  item,
+  paused,
+  title,
+  refunded,
+  other,
+}: {
+  item: Withdrawal;
+  paused: NonNullable<Withdrawal["paused"]>;
+  title: string;
+  refunded: string;
+  other: string;
+}) {
+  const { t } = useI18n("wallet");
+  return (
+    <Note tone="warning" title={title}>
+      {moneyText(paused.refunds ? refunded : other)}
+      <span className="finance-note-action">
+        <Link
+          to={`/admin/finance/wallets/${item.user_id}`}
+          className="btn"
+          data-variant="secondary"
+          data-size="sm"
+        >
+          {t("paymentReview.openWallet", { defaultValue: "Open wallet" })}
+        </Link>
+      </span>
+    </Note>
+  );
+}
+
+/** Where the focus goes after a step, as selectors inside the review. */
+const focusOn = {
+  heading: "#finance-withdrawal-review-heading [tabindex]",
+  firstField: ".finance-form :is(input, textarea)",
+  firstWrong: "[aria-invalid=true]",
+};
+type Problems = Partial<
+  Record<"hash" | "sentAt" | "reason" | "ownReason", string>
+>;
 
 function WithdrawalReview({
   item,
@@ -704,23 +745,50 @@ function WithdrawalReview({
 }) {
   const { t, i18n, locale, formatMinor } = useI18n("wallet");
   const [mode, setMode] = useState<"completed" | "failed" | null>(null);
+  const section = useRef<HTMLElement>(null);
+  const [focus, setFocus] = useState({ at: "" });
+  useEffect(() => {
+    // The control that was used is gone, or a field needs attention.
+    if (focus.at)
+      section.current?.querySelector<HTMLElement>(focus.at)?.focus();
+  }, [focus]);
   const [hash, setHash] = useState("");
   const [sentAt, setSentAt] = useState("");
   const [reason, setReason] = useState("");
+  // Why the owner records a transfer although the wallet is paused.
+  const [ownReason, setOwnReason] = useState("");
   const [problems, setProblems] = useState<Problems>({});
   const [error, setError] = useState<unknown>(null);
   const [changed, setChanged] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [takeover, setTakeover] = useState(false);
+  // The request as it was when the server refused the transfer because the
+  // wallet had been paused; the re-read request then says so itself.
+  const [refused, setRefused] = useState<Withdrawal | null>(null);
+  const refusal = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (refused) refusal.current?.focus();
+  }, [refused]);
+  const paused =
+    item.paused ??
+    (refused === item ? { refunds: 0, amount_minor: "0" } : undefined);
+  const lock = useRef(false);
+  const mine = item.state === "processing" && item.claimed_by === staff;
+  const pending = item.state === "pending";
+  // Nobody pays a paused wallet out; the owner may still record what had left.
+  const stopped = item.state === "processing" ? paused : undefined;
   // A reloaded request is the fresh state the warning asked staff to review.
   const [shown, setShown] = useState(item);
   if (shown !== item) {
     setShown(item);
     setChanged(false);
+    // A form that is no longer this person's closes; the hash an administrator
+    // typed stays in the note, for the owner.
+    if (mode === "completed" && !(stopped ? owner : mine)) {
+      setMode(null);
+      if (stopped && hash.trim()) setRefused(item);
+    } else if (mode === "failed" && !mine && !pending) setMode(null);
   }
-  const [busy, setBusy] = useState(false);
-  const [takeover, setTakeover] = useState(false);
-  const lock = useRef(false);
-  const mine = item.state === "processing" && item.claimed_by === staff;
-  const pending = item.state === "pending";
   const amount = usd(item.amount_minor, locale);
   const [, word] = status(item, mine);
   const stateWord = t(`finance.withdrawalState.${word}`, {
@@ -743,15 +811,23 @@ function WithdrawalReview({
       found.sentAt = t("finance.enterAValidTransferTime", {
         defaultValue: "Enter a valid transfer time.",
       });
+    if (decision === "completed" && stopped && ownReason.trim().length < 10)
+      found.ownReason = t("finance.enterAtLeast10Characters", {
+        defaultValue: "Enter at least 10 characters.",
+      });
     if (decision === "failed" && !reason.trim())
       found.reason = t("finance.enterAReason", {
         defaultValue: "Enter a reason.",
       });
     setProblems(found);
-    if (Object.keys(found).length) return;
+    if (Object.keys(found).length) {
+      setFocus({ at: focusOn.firstWrong });
+      return;
+    }
     lock.current = true;
     setBusy(true);
     setError(null);
+    setRefused(null);
     try {
       const claim = decision === "claim";
       const result = await post(
@@ -761,7 +837,12 @@ function WithdrawalReview({
           : {
               state: decision,
               transaction_hash: decision === "completed" ? hash : "",
-              reason: decision === "failed" ? reason.trim() : "",
+              reason:
+                decision === "failed"
+                  ? reason.trim()
+                  : stopped
+                    ? ownReason.trim()
+                    : "",
               confirm: true,
               ...(decision === "completed"
                 ? { sent_at: new Date(sentTime).toISOString() }
@@ -770,13 +851,23 @@ function WithdrawalReview({
         withdrawalSchema,
       );
       setMode(null);
+      setFocus({ at: focusOn.heading });
       saved(result);
     } catch (cause) {
       // A request another staff member changed waits for an explicit
       // refresh (board "Changed"); anything else re-reads it in place.
       if (cause instanceof APIError && cause.code === "payment_conflict")
         setChanged(true);
-      else {
+      else if (
+        decision === "completed" &&
+        cause instanceof APIError &&
+        cause.code === "wallet_frozen"
+      ) {
+        // Paused while the form was open: the owner stays and adds a reason.
+        if (!owner) setMode(null);
+        setRefused(item);
+        retry();
+      } else {
         setError(cause);
         retry();
       }
@@ -785,6 +876,17 @@ function WithdrawalReview({
       setBusy(false);
     }
   }
+  const open = (next: "completed" | "failed") => {
+    setMode(next);
+    // A new record form is a new try.
+    if (next === "completed") setRefused(null);
+    setProblems({});
+    setFocus({ at: focusOn.firstField });
+  };
+  const back = () => {
+    setMode(null);
+    setFocus({ at: `[data-opens=${mode ?? ""}]` });
+  };
   const actions = (primary: React.ReactNode, failLabel = true) => (
     <div className="finance-actions">
       {primary}
@@ -793,10 +895,10 @@ function WithdrawalReview({
           type="button"
           className="btn"
           data-variant="danger"
+          data-opens="failed"
           disabled={busy}
           onClick={() => {
-            setMode("failed");
-            setProblems({});
+            open("failed");
           }}
         >
           {t("finance.failAndReleaseHold", {
@@ -806,9 +908,65 @@ function WithdrawalReview({
       )}
     </div>
   );
+  // In the open form it stands under the title, next to its fields.
+  const refusalNote = refused && stopped && (
+    <div ref={refusal} tabIndex={-1}>
+      <Note
+        tone="danger"
+        title={t("pausedWithdrawal.nothingRecorded", {
+          defaultValue: "Nothing was recorded.",
+        })}
+      >
+        {owner
+          ? t("pausedWithdrawal.addReason", {
+              defaultValue:
+                "The wallet was paused while the form was open. Don't send this money now. If it has already left, add your reason and confirm again.",
+            })
+          : t("pausedWithdrawal.giveOwner", {
+              defaultValue:
+                "The wallet was paused while the form was open. If you already sent the money, give the owner this transaction hash and the time it was sent.",
+            })}
+        {!owner && (
+          <>
+            <span className="finance-refused-line">
+              <bdi dir="ltr" className="staff-mono finance-hash">
+                {hash}
+              </bdi>
+              <CopyValue
+                value={hash}
+                label={t("pausedWithdrawal.copyHash", {
+                  defaultValue: "Copy transaction hash",
+                })}
+                copied={t("pausedWithdrawal.hashCopied", {
+                  defaultValue: "Transaction hash copied.",
+                })}
+                failed={t("pausedWithdrawal.hashCopyFailed", {
+                  defaultValue: "Copy unavailable. Select the hash instead.",
+                })}
+              />
+            </span>
+            {Number.isFinite(Date.parse(sentAt)) && (
+              <span className="finance-review-arrived">
+                <Trans
+                  i18n={i18n}
+                  t={t}
+                  i18nKey="pausedWithdrawal.sentAt"
+                  defaults="Sent <time/>"
+                  components={{
+                    time: <LocalTime value={new Date(sentAt).toISOString()} />,
+                  }}
+                />
+              </span>
+            )}
+          </>
+        )}
+      </Note>
+    </div>
+  );
   return (
     <>
       <section
+        ref={section}
         id="finance-withdrawal-review"
         className="ui-card finance-card"
         aria-labelledby="finance-withdrawal-review-heading"
@@ -824,6 +982,32 @@ function WithdrawalReview({
             </span>
           }
         />
+        {stopped && !changed && (
+          <PauseNote
+            item={item}
+            paused={stopped}
+            title={t("pausedWithdrawal.dontSend", {
+              defaultValue: "Don't send this money. The wallet is paused.",
+            })}
+            refunded={
+              stopped.refunds > 1
+                ? t("pausedWithdrawal.whySeveral", {
+                    defaultValue:
+                      "NOWPayments refunded several top-ups after they were credited. {{value}} still has to be taken back.",
+                    value: usd(stopped.amount_minor, locale),
+                  })
+                : t("pausedWithdrawal.why", {
+                    defaultValue:
+                      "NOWPayments refunded a top-up after it was credited. {{value}} still has to be taken back.",
+                    value: usd(stopped.amount_minor, locale),
+                  })
+            }
+            other={t("person.spendingAndWithdrawalsPausedForFinanceReview", {
+              defaultValue:
+                "Spending and withdrawals paused for Finance review.",
+            })}
+          />
+        )}
         {changed ? (
           <Note
             tone="warning"
@@ -931,7 +1115,21 @@ function WithdrawalReview({
                     <bdi dir="ltr" className="staff-mono">
                       {item.address}
                     </bdi>
-                    <CopyAddress address={item.address} />
+                    {!paused && (
+                      <CopyValue
+                        value={item.address}
+                        label={t("finance.copyReceivingAddress", {
+                          defaultValue: "Copy receiving address",
+                        })}
+                        copied={t("finance.receivingAddressCopied", {
+                          defaultValue: "Receiving address copied.",
+                        })}
+                        failed={t("finance.copyUnavailableSelectTheAddress", {
+                          defaultValue:
+                            "Copy unavailable. Select the address instead.",
+                        })}
+                      />
+                    )}
                   </span>
                 </Fact>
               )}
@@ -947,7 +1145,75 @@ function WithdrawalReview({
             </dl>
             <hr className="finance-rule" />
             <ErrorNotice error={error} />
-            {mine && !mode && (
+            {/* The owner's version speaks about the record form only. */}
+            {!owner && refusalNote}
+            {mine && !mode && stopped && (
+              <>
+                <p className="finance-claimed">
+                  <Pill tone="done">
+                    {t("finance.assignedToYou", {
+                      defaultValue: "Assigned to you",
+                    })}
+                  </Pill>
+                </p>
+                <p className="staff-small">
+                  {stopped.refunds
+                    ? t("pausedWithdrawal.release", {
+                        defaultValue:
+                          "Not sent? Release the hold. Then the refund can be taken back from the wallet.",
+                      })
+                    : t("pausedWithdrawal.releaseStays", {
+                        defaultValue:
+                          "Not sent? Release the hold. The wallet stays paused.",
+                      })}
+                </p>
+                {actions(null)}
+              </>
+            )}
+            {stopped && !mode && !owner && !refused && (
+              <p className="staff-small">
+                {t("pausedWithdrawal.onlyOwner", {
+                  defaultValue:
+                    "Already sent? Only the owner can record it. Give the owner the transaction hash and the time it was sent.",
+                })}
+              </p>
+            )}
+            {stopped && !mode && owner && (
+              <div className="finance-panel">
+                <p className="finance-claimed">
+                  <Pill tone="closed">
+                    {t("finance.ownerRole", { defaultValue: "Owner" })}
+                  </Pill>
+                  <strong>
+                    {t("pausedWithdrawal.record", {
+                      defaultValue: "Record a transfer that was already sent",
+                    })}
+                  </strong>
+                </p>
+                <p className="staff-small staff-muted">
+                  {t("pausedWithdrawal.recordAbout", {
+                    defaultValue:
+                      "Only if the money has already left. PLAYORA may have lost it, so a written reason is needed. The wallet stays paused.",
+                  })}
+                </p>
+                <div className="finance-actions">
+                  <button
+                    type="button"
+                    className="btn"
+                    data-variant="secondary"
+                    data-opens="completed"
+                    onClick={() => {
+                      open("completed");
+                    }}
+                  >
+                    {t("pausedWithdrawal.recordSent", {
+                      defaultValue: "Record sent transfer",
+                    })}
+                  </button>
+                </div>
+              </div>
+            )}
+            {mine && !mode && !stopped && (
               <>
                 <p className="finance-claimed">
                   <Pill tone="done">
@@ -974,10 +1240,10 @@ function WithdrawalReview({
                     type="button"
                     className="btn"
                     data-variant="primary"
+                    data-opens="completed"
                     disabled={busy}
                     onClick={() => {
-                      setMode("completed");
-                      setProblems({});
+                      open("completed");
                     }}
                   >
                     {t("finance.recordCompletedTransfer", {
@@ -1002,13 +1268,24 @@ function WithdrawalReview({
                   })}
                 </Button>,
               )}
-            {mode === "completed" && mine && (
+            {mode === "completed" && (
               <fieldset className="finance-form">
-                <legend className="visually-hidden">
+                <legend
+                  className={stopped ? "finance-form-title" : "visually-hidden"}
+                >
                   {t("finance.recordATransferAlreadySent", {
                     defaultValue: "Record a transfer already sent",
                   })}
                 </legend>
+                {refusalNote}
+                {stopped && !refused && (
+                  <p className="staff-small">
+                    {t("pausedWithdrawal.recordOnlyIfLeft", {
+                      defaultValue:
+                        "Don't send this money now. Record it only if it has already left.",
+                    })}
+                  </p>
+                )}
                 <fieldset className="busy-fields" disabled={busy}>
                   <Text
                     label={t("finance.bNBSmartChainTransactionHash", {
@@ -1043,15 +1320,40 @@ function WithdrawalReview({
                     })}
                     error={problems.sentAt}
                   />
+                  {stopped && (
+                    <Text
+                      label={t("pausedWithdrawal.reason", {
+                        defaultValue: "Why you record it",
+                      })}
+                      name="own_reason"
+                      value={ownReason}
+                      multiline
+                      change={setOwnReason}
+                      maxLength={2000}
+                      help={t("paymentReview.reasonHelp", {
+                        defaultValue:
+                          "Only staff see this. At least 10 characters.",
+                      })}
+                      error={problems.ownReason}
+                    />
+                  )}
                 </fieldset>
                 <Note>
-                  {t(
-                    "finance.completingRecordsYourExternalTransferAndConsumes",
-                    {
-                      defaultValue:
-                        "Completing records your external transfer and consumes the {{amount}} hold.",
-                      amount,
-                    },
+                  {moneyText(
+                    stopped
+                      ? t("pausedWithdrawal.completing", {
+                          defaultValue:
+                            "Completing records your external transfer and consumes the {{amount}} hold. The wallet stays paused.",
+                          amount,
+                        })
+                      : t(
+                          "finance.completingRecordsYourExternalTransferAndConsumes",
+                          {
+                            defaultValue:
+                              "Completing records your external transfer and consumes the {{amount}} hold.",
+                            amount,
+                          },
+                        ),
                   )}
                 </Note>
                 <div className="finance-actions">
@@ -1060,9 +1362,7 @@ function WithdrawalReview({
                     className="btn"
                     data-variant="quiet"
                     disabled={busy}
-                    onClick={() => {
-                      setMode(null);
-                    }}
+                    onClick={back}
                   >
                     {t("finance.back", { defaultValue: "Back" })}
                   </button>
@@ -1105,11 +1405,19 @@ function WithdrawalReview({
                   />
                 </fieldset>
                 <Note tone="warning">
-                  {t("finance.confirmOnlyIfNoFundsWereSent", {
-                    defaultValue:
-                      "Confirm only if no funds were sent. This makes {{amount}} available to the wallet holder again.",
-                    amount,
-                  })}
+                  {moneyText(
+                    paused
+                      ? t("pausedWithdrawal.confirmFailed", {
+                          defaultValue:
+                            "Confirm only if no funds were sent. {{amount}} goes back to available cash, but the wallet stays paused.",
+                          amount,
+                        })
+                      : t("finance.confirmOnlyIfNoFundsWereSent", {
+                          defaultValue:
+                            "Confirm only if no funds were sent. This makes {{amount}} available to the wallet holder again.",
+                          amount,
+                        }),
+                  )}
                 </Note>
                 <div className="finance-actions">
                   <button
@@ -1117,9 +1425,7 @@ function WithdrawalReview({
                     className="btn"
                     data-variant="quiet"
                     disabled={busy}
-                    onClick={() => {
-                      setMode(null);
-                    }}
+                    onClick={back}
                   >
                     {t("finance.back", { defaultValue: "Back" })}
                   </button>
@@ -1139,7 +1445,7 @@ function WithdrawalReview({
             )}
             {item.state === "completed" && (
               <>
-                <Note>
+                <Note tone="success">
                   <Trans
                     i18n={i18n}
                     t={t}
@@ -1165,6 +1471,24 @@ function WithdrawalReview({
                       "The wallet holder sees this transfer and its hash in their withdrawal details.",
                   })}
                 </p>
+                {item.paused_record && (
+                  <div className="finance-panel finance-review-record">
+                    <strong className="staff-small">
+                      {t("pausedWithdrawal.recordedPaused", {
+                        defaultValue:
+                          "Recorded by the owner while the wallet was paused",
+                      })}
+                    </strong>
+                    <p className="staff-small">
+                      <bdi>{item.paused_record.reason}</bdi>
+                    </p>
+                    <span className="staff-small staff-subtle">
+                      <bdi>{item.paused_record.staff}</bdi>
+                      {" · "}
+                      <LocalTime value={item.paused_record.created_at} />
+                    </span>
+                  </div>
+                )}
               </>
             )}
             {item.state === "failed" && (
@@ -1175,7 +1499,23 @@ function WithdrawalReview({
                 })}
               </Note>
             )}
-            {owner && item.state === "processing" && !mine && (
+            {paused && (item.paused_record ?? item.state === "failed") && (
+              <PauseNote
+                item={item}
+                paused={paused}
+                title={t("pausedWithdrawal.staysPaused", {
+                  defaultValue: "The wallet stays paused.",
+                })}
+                refunded={t("pausedWithdrawal.left", {
+                  defaultValue: "{{value}} still has to be taken back.",
+                  value: usd(paused.amount_minor, locale),
+                })}
+                other={t("pausedWithdrawal.leftOther", {
+                  defaultValue: "It is still paused for Finance review.",
+                })}
+              />
+            )}
+            {owner && item.state === "processing" && !mine && !mode && (
               <div className="finance-panel">
                 <p className="finance-claimed">
                   <Pill tone="closed">

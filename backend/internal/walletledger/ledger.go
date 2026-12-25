@@ -24,6 +24,9 @@ var (
 	ErrFrozen = errors.New("wallet under review")
 )
 
+// KindTakeBack is the ledger entry of a refunded top-up payment taken back.
+const KindTakeBack = "topup_takeback"
+
 // Cents accepts canonical positive USD minor units within the payment contract limit.
 func Cents(value string) (int64, error) {
 	n, err := strconv.ParseInt(value, 10, 64)
@@ -103,6 +106,34 @@ func DecideHold(ctx context.Context, tx *ent.Tx, user, reference, amount string,
 		return post(ctx, tx, user, "withdrawal_release", reference, "", n, -n, 0, at, metadata...)
 	}
 	return post(ctx, tx, user, "withdrawal_completed", reference, "", 0, -n, 0, at, metadata...)
+}
+
+// CompletePausedHold captures a withdrawal that was already sent when the wallet
+// was paused. Only the owner's recorded exception may call it (card #17).
+func CompletePausedHold(ctx context.Context, tx *ent.Tx, user, reference, amount string, at time.Time, metadata Metadata) error {
+	n, err := Cents(amount)
+	if err != nil {
+		return err
+	}
+	_, err = postMovement(ctx, tx, movement{user: user, kind: "withdrawal_completed", reference: reference, held: -n, metadata: metadata, at: at, whilePaused: true})
+	return err
+}
+
+// TakeBack removes the credit of a refunded top-up payment from available cash,
+// also while the wallet is paused for it. The payment record is the reference,
+// so a payment can be taken back only once (card #17).
+func TakeBack(ctx context.Context, tx *ent.Tx, user, record string, cents int64, at time.Time, metadata Metadata) error {
+	if cents < 1 {
+		return ErrInvalid
+	}
+	_, err := postMovement(ctx, tx, movement{user: user, kind: KindTakeBack, reference: record, cash: -cents, metadata: metadata, at: at, whilePaused: true})
+	return err
+}
+
+// Resume ends the pause that Freeze started.
+func Resume(ctx context.Context, tx *ent.Tx, user string) error {
+	_, err := tx.ExecContext(ctx, "UPDATE wallets SET version=version+1,frozen=FALSE WHERE user_id=? AND frozen=TRUE", user)
+	return err
 }
 
 // Freeze prevents further spending and new withdrawal claims after a provider reversal.

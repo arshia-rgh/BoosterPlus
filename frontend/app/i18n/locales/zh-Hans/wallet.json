@@ -488,7 +488,8 @@
     "review": "审核中",
     "terms_review": "账单条款审核中",
     "uncertain": "正在向 NOWPayments 核实发票",
-    "credited": "已入账钱包"
+    "credited": "已入账钱包",
+    "taken_back": "已退款"
   },
   "depositStates": {
     "awaiting_payment": "待付款",
@@ -500,7 +501,8 @@
     "creating": "正在准备发票",
     "settled": "已入账",
     "uncertain": "需要调查",
-    "terms_review": "条款审核"
+    "terms_review": "条款审核",
+    "taken_back": "已收回"
   },
   "activityKinds": {
     "refund": "退款",
@@ -514,7 +516,8 @@
     "withdrawal_completed": "提现已发送",
     "withdrawal_release": "提现冻结已解除",
     "legacy_refund": "退款",
-    "legacy_seller_payout": "账号销售收益"
+    "legacy_seller_payout": "账号销售收益",
+    "topup_takeback": "扣除已退款的充值"
   },
   "page": {
     "contactSupport": "联系客服",
@@ -581,7 +584,8 @@
   "sourceTitles": {
     "unknown": "历史钱包活动",
     "topup": "已确认的钱包充值",
-    "withdrawal": "钱包提现"
+    "withdrawal": "钱包提现",
+    "topupRefunded": "已退款的充值"
   },
   "withdrawalStates": {
     "failed": "提现失败 · 资金已退回钱包",
@@ -603,7 +607,8 @@
     "held": "现金已为您的提现预留；冻结期间不可消费。",
     "released": "提现失败；冻结现金已恢复可用。",
     "completed": "工作人员已记录完成的转账并使用现有冻结金额。",
-    "restricted": "受限消费额度；不可提现。"
+    "restricted": "受限消费额度；不可提现。",
+    "takeBack": "已从可用现金中扣除已退款的充值。"
   },
   "canvas": {
     "columnTopup": "充值",
@@ -681,9 +686,11 @@
       "extra_full": "额外付款（全额）：{{value}}",
       "full": "已全额付款：{{value}}",
       "unknown": "收到的金额未知",
-      "refunded": "已在 NOWPayments 退款：{{value}}",
+      "refunded": "NOWPayments 已退款：待收回 {{value}}",
       "refunded_unpaid": "入账前已在 NOWPayments 退款",
-      "too_small": "收到的金额不足一美分"
+      "too_small": "收到的金额不足一美分",
+      "refunded_missing": "NOWPayments 已退款：待收回 {{value}}，缺少 {{missing}}",
+      "taken_back": "NOWPayments 已退款：已收回 {{value}}"
     },
     "creditedLine": {
       "partial": "{{amount}} 中的 {{value}} 已入账",
@@ -701,9 +708,10 @@
       "extra_full": "额外付款（全额）。另一笔付款已使此充值入账。这一笔已全额付款，尚未入账。",
       "full": "已全额付款，但未自动入账。目前尚未入账。",
       "unknown": "NOWPayments 未报告可用的金额，因此暂时无法入账。",
-      "refunded": "NOWPayments 报告此付款在入账后已退款。没有可入账的款项。{{name}} 的钱包已暂停。",
+      "refunded": "NOWPayments 退回了这笔已入账的付款。{{name}} 的钱包已暂停：需收回 {{value}}。",
       "refunded_unpaid": "NOWPayments 报告此付款在入账前已退款。没有可入账的款项。",
-      "too_small": "这笔付款不足一美分，因此没有可入账的金额。"
+      "too_small": "这笔付款不足一美分，因此没有可入账的金额。",
+      "refunded_missing": "NOWPayments 退回了这笔已入账的付款。{{name}} 的钱包保持暂停：可用现金缺少 {{missing}}。"
     },
     "review": "审核付款",
     "view": "查看付款",
@@ -747,7 +755,10 @@
     "credit": "入账 {{value}}",
     "nothingLeft": "此充值已没有需要审核的付款。",
     "noAnswer": "NOWPayments 没有响应。请几分钟后重试。",
-    "checkFirstOld": "NOWPayments 没有响应上次检查，因此这些数字可能已过时。请先在 NOWPayments 核对此付款。客户可以消费或提现这笔现金。"
+    "checkFirstOld": "NOWPayments 没有响应上次检查，因此这些数字可能已过时。请先在 NOWPayments 核对此付款。客户可以消费或提现这笔现金。",
+    "refundedTitle": "已退款的付款",
+    "takenBack": "已收回",
+    "takenBackOn": "已于 <date/> 从 {{name}} 的可用现金中收回 <money>{{value}}</money>。"
   },
   "topupNotice": {
     "waiting": {
@@ -756,9 +767,10 @@
       "overpaid": "此次充值已入账。您发送的金额多于要求的金额。",
       "extra": "此次充值已入账。您又付了一次款。",
       "unknown": "我们暂时看不到到账金额。",
-      "refunded": "NOWPayments 报告此付款已退款。",
+      "refunded": "我们为您入账后，NOWPayments 将此付款退还给了您。",
       "refunded_unpaid": "NOWPayments 报告此付款已退款。",
-      "full": "您的付款已到账，但未自动计入。"
+      "full": "您的付款已到账，但未自动计入。",
+      "taken_back": "NOWPayments 已将此付款退还给您。我们已从您的可用现金中扣除该款项。"
     },
     "next": {
       "partial": "我们正在核对，之后会将到账金额计入您的可用现金。请不要补发剩余金额。",
@@ -767,8 +779,9 @@
       "extra": "我们正在核对第二笔付款，之后会计入您的可用现金。",
       "full": "我们正在核对，之后会将到账金额计入您的可用现金。",
       "unknown": "我们正在与 NOWPayments 核对。请不要再次为此充值付款。",
-      "refunded": "核对期间您的钱包已暂停。您现在无需任何操作。",
-      "refunded_unpaid": "我们没有将其计入您的钱包。如果款项尚未退回给您，请联系我们。"
+      "refunded": "我们会从您的可用现金中扣除该款项。您无需进行任何操作。",
+      "refunded_unpaid": "我们没有将其计入您的钱包。如果款项尚未退回给您，请联系我们。",
+      "refunded_short": "您的可用现金还不足以支付。"
     },
     "credited": {
       "partial": "您发送的金额少于此次充值要求的金额。我们已计入到账的金额。",
@@ -782,7 +795,9 @@
       "overpaid": "多收到 {{amount}}",
       "extra": "再次收到 {{amount}}",
       "late": "已收到 {{amount}}",
-      "full": "已收到 {{amount}}"
+      "full": "已收到 {{amount}}",
+      "refunded": "待扣除 {{amount}}",
+      "taken_back": "已扣除 {{amount}}"
     },
     "amountAdded": {
       "partial": "已计入 {{amount}}",
@@ -792,5 +807,86 @@
       "extra": "多付的 {{amount}} 已计入"
     },
     "message": "联系 PLAYORA"
+  },
+  "takeBack": {
+    "why": {
+      "one": "NOWPayments 退回了一笔已入账的充值付款。",
+      "two": "NOWPayments 退回了两笔已入账的充值付款。",
+      "several": "NOWPayments 退回了多笔已入账的充值付款。"
+    },
+    "toTakeBack": "待收回",
+    "cashAfter": "收回后的可用现金",
+    "missing": "缺少",
+    "pausedOn": "暂停时间",
+    "onlyCash": "款项仅从可用现金中扣除。消费额度和提现冻结资金保持不变。",
+    "notEnough": "可用现金不足",
+    "comeBack": "钱包保持暂停。客户可以看到缺少的金额，仍可充值。可用现金足够支付 {{value}} 后，请回到此处收回款项并恢复钱包。",
+    "comeBackStays": "钱包保持暂停。客户仍可充值。可用现金足够支付 {{value}} 后，请回到此处收回款项。",
+    "another": "还有一笔已退款的充值待处理：<topup/>，<money>{{value}}</money>。",
+    "resumesBoth": "两笔都收回后，钱包将恢复。",
+    "resumesAll": "全部收回后，钱包将恢复。",
+    "otherPause": "收回款项不会恢复钱包：财务仍在审核另一笔充值。",
+    "takeAndResume": "收回 {{value}} 并恢复钱包",
+    "take": "收回 {{value}}",
+    "question": "从 {{name}} 收回 {{value}}？",
+    "about": {
+      "resumes": "此操作无法撤销。款项将从 {{name}} 的可用现金中扣除，钱包会立即恢复。{{name}} 可在钱包记录中看到。",
+      "open": "此操作无法撤销。款项将从 {{name}} 的可用现金中扣除。由于还有一笔已退款的充值待处理，钱包保持暂停。{{name}} 可在钱包记录中看到。",
+      "paused": "此操作无法撤销。款项将从 {{name}} 的可用现金中扣除。钱包保持暂停，等待财务审核。{{name}} 可在钱包记录中看到。"
+    },
+    "reason": "收回原因",
+    "iChecked": "我已在 NOWPayments 核实此付款已退款",
+    "confirmResume": "收回并恢复",
+    "confirm": "收回",
+    "taking": "正在收回…",
+    "cashGone": "可用现金已不足。没有收回任何款项。",
+    "already": "其他人已收回此款项。没有重复收回。",
+    "changed": "打开此窗口后情况已发生变化。没有收回任何款项。请关闭窗口并重新核对钱包。",
+    "done": {
+      "resumed": "已于 <date/> 从可用现金中收回 <money>{{value}}</money>。消费和提现已恢复。",
+      "open": "已于 <date/> 从可用现金中收回 <money>{{value}}</money>。由于还有一笔已退款的充值待处理，钱包保持暂停。",
+      "paused": "已于 <date/> 从可用现金中收回 <money>{{value}}</money>。钱包保持暂停，等待财务审核。"
+    },
+    "by": "收回操作人：{{name}}"
+  },
+  "pausedWithdrawal": {
+    "dontSend": "请勿发送这笔款项。钱包已暂停。",
+    "why": "NOWPayments 退回了一笔已入账的充值。仍需收回 {{value}}。",
+    "whySeveral": "NOWPayments 退回了多笔已入账的充值。仍需收回 {{value}}。",
+    "release": "尚未发送？请解除冻结。之后即可从钱包收回退款。",
+    "releaseStays": "尚未发送？请解除冻结。钱包保持暂停。",
+    "onlyOwner": "已经发送？只有所有者可以记录。请将交易哈希和发送时间告诉所有者。",
+    "record": "记录已发送的转账",
+    "recordAbout": "仅限款项已经转出的情况。PLAYORA 可能已损失这笔款项，因此需要书面原因。钱包保持暂停。",
+    "recordSent": "记录已发送转账",
+    "recordOnlyIfLeft": "现在请勿发送这笔款项。仅在款项已经转出时记录。",
+    "reason": "记录原因",
+    "completing": "完成操作会记录外部转账，并使用已冻结的 {{amount}}。钱包保持暂停。",
+    "confirmFailed": "仅在未发送资金时确认。{{amount}} 将退回可用现金，但钱包保持暂停。",
+    "nothingRecorded": "没有记录任何内容。",
+    "addReason": "表单打开期间钱包被暂停。现在请勿发送这笔款项。如果款项已经转出，请填写原因并再次确认。",
+    "giveOwner": "表单打开期间钱包被暂停。如果您已发送款项，请将此交易哈希和发送时间告诉所有者。",
+    "copyHash": "复制交易哈希",
+    "hashCopied": "已复制交易哈希。",
+    "hashCopyFailed": "无法复制，请手动选择哈希。",
+    "sentAt": "发送时间：<time/>",
+    "recordedPaused": "由所有者在钱包暂停期间记录",
+    "staysPaused": "钱包保持暂停。",
+    "left": "仍需收回 {{value}}。",
+    "leftOther": "仍处于暂停状态，等待财务审核。"
+  },
+  "pausedRefund": {
+    "title": "消费和提现已暂停。",
+    "titleShort": "消费和提现已暂停。您还需要 {{missing}} 可用现金。",
+    "enough": {
+      "one": "我们为您入账后，NOWPayments 将您其中一笔充值的款项退还给了您。我们会从您的可用现金中扣除 {{first}}。之后您可以再次消费和提现。",
+      "two": "我们为您入账后，NOWPayments 将您其中两笔充值的款项退还给了您。我们会从您的可用现金中扣除 {{first}} 和 {{second}}。两笔都扣除后，您可以再次消费和提现。",
+      "several": "我们为您入账后，NOWPayments 将您多笔充值的款项退还给了您。我们会从您的可用现金中共扣除 {{total}}。之后您可以再次消费和提现。"
+    },
+    "short": {
+      "one": "我们为您入账后，NOWPayments 将您其中一笔充值的款项退还给了您。我们需要从您的可用现金中扣除 {{first}}。您充值足够的金额后，我们的团队会扣除该款项，您就可以再次消费和提现。",
+      "two": "我们为您入账后，NOWPayments 将您其中两笔充值的款项退还给了您。我们需要从您的可用现金中扣除 {{first}} 和 {{second}}。您充值足够的金额后，我们的团队会扣除这些款项，您就可以再次消费和提现。",
+      "several": "我们为您入账后，NOWPayments 将您多笔充值的款项退还给了您。我们需要从您的可用现金中共扣除 {{total}}。您充值足够的金额后，我们的团队会扣除该款项，您就可以再次消费和提现。"
+    }
   }
 }

@@ -77,6 +77,8 @@ type WalletView struct {
 	Withdrawals  []WalletWithdrawal `json:"withdrawals"`
 	Grants       []WalletGrant      `json:"grants"`
 	ActivityNext string             `json:"activity_next"`
+	// Refunds is what a paused wallet still owes for refunded top-ups.
+	Refunds *CustomerRefunds `json:"refunds"`
 }
 
 // fundingPolicy checks the published agreement independently of historical
@@ -209,6 +211,10 @@ func (s *Store) walletViewPortal(ctx context.Context, p *identity.Principal, top
 	if out.WalletBalance, err = walletBalance(ctx, tx, user); err != nil {
 		return out, err
 	}
+	var short map[string]bool
+	if out.Refunds, short, err = customerRefunds(ctx, tx, user, out.WalletBalance); err != nil {
+		return out, err
+	}
 	if out.Settings, err = walletSettings(ctx, tx); err != nil {
 		return out, err
 	}
@@ -234,7 +240,7 @@ func (s *Store) walletViewPortal(ctx context.Context, p *identity.Principal, top
 		}
 		out.Topups = append(out.Topups, selected...)
 	}
-	if err = addTopupNotices(ctx, tx, out.Topups); err != nil {
+	if err = addTopupNotices(ctx, tx, out.Topups, short); err != nil {
 		return out, err
 	}
 	if withdrawalID != "" && len(out.Withdrawals) == 50 && !slices.ContainsFunc(out.Withdrawals, func(v WalletWithdrawal) bool { return v.ID == withdrawalID }) {

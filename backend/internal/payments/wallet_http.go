@@ -92,6 +92,13 @@ func (s *Store) registerWallet(mux *http.ServeMux) {
 			}
 			return s.CreditTopupPayment(r.Context(), p, r.PathValue("topup"), r.PathValue("record"), input)
 		}},
+		"POST /api/v1/admin/finance/wallets/{user}/refunds/{record}/take-back": {"admin", func(r *http.Request, p *identity.Principal) (any, error) {
+			var input TakeBackInput
+			if err := read(r, &input); err != nil {
+				return nil, err
+			}
+			return s.TakeBackRefund(r.Context(), p, r.PathValue("user"), r.PathValue("record"), input)
+		}},
 		"GET /api/v1/admin/finance/wallet-settings": {"owner", func(r *http.Request, _ *identity.Principal) (any, error) {
 			return walletSettings(r.Context(), s.client)
 		}},

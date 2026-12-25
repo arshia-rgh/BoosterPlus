@@ -101,6 +101,7 @@ function personResource(portal = person.portal) {
           balance,
           grants: [],
           withdrawals: [],
+          refunds: [],
           activity: { entries: [], next: "" },
         },
     error: null,

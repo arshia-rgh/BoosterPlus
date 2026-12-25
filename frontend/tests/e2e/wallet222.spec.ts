@@ -1327,6 +1327,132 @@ test("failure without a refund requires a reviewed public explanation", async ({
   expect(state.requests).toEqual([]);
 });
 
+for (const width of [390, 1440]) {
+  // Card #17, part 2: a refunded top-up pauses the wallet until it is taken back.
+  test(`refunded top-up pauses the wallet ${String(width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 960 });
+    const customer = await fixture(page, "customer");
+    await page.route("**/api/v1/wallet", (route) =>
+      route.fulfill({
+        json: {
+          ...wallet,
+          frozen: true,
+          refunds: { amounts_minor: ["9250"], missing_minor: "1250" },
+          topups: [
+            {
+              ...topup,
+              state: "review",
+              notice: {
+                kind: "refunded",
+                amount_minor: "9250",
+                credited: false,
+                short: true,
+              },
+            },
+          ],
+        },
+      }),
+    );
+    await page.goto(origin + "/account/wallet");
+    await expect(
+      page.getByText("You need USD 12.50 more in available cash."),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Your available cash doesn't cover it yet."),
+    ).toBeVisible();
+    await capture(page, `customer-paused-refund-${String(width)}`);
+    expect(customer.unexpected).toEqual([]);
+  });
+  test(`staff take a refunded top-up back ${String(width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 960 });
+    const state = await fixture(page, "admin");
+    const refund = {
+      record_id: "record-17",
+      topup_id: "22200000-0000-4000-8000-000000000017",
+      amount_minor: "5000",
+      missing_minor: "0",
+      paused_at: date,
+      other_pause: false,
+    };
+    await page.route(
+      "**/api/v1/admin/finance/wallets/" + ids.customer,
+      (route) =>
+        route.fulfill({
+          json: {
+            person,
+            balance: { ...balance, frozen: true },
+            grants: [],
+            activity,
+            withdrawals: [],
+            refunds: [
+              refund,
+              {
+                ...refund,
+                record_id: "record-18",
+                topup_id: "22200000-0000-4000-8000-000000000018",
+                missing_minor: "2000",
+              },
+            ],
+          },
+        }),
+    );
+    await page.goto(origin + "/admin/finance/wallets/" + ids.customer);
+    await expect(page.getByText("resumes when both are taken")).toBeVisible();
+    await capture(page, `take-back-${String(width)}`);
+    await page
+      .getByRole("button", { name: "Take back USD 50.00", exact: true })
+      .click();
+    const dialog = page.getByRole("dialog", { name: /^Take back USD 50\.00/ });
+    await dialog
+      .getByRole("button", { name: "Take back", exact: true })
+      .click();
+    await expect(
+      dialog.getByText("Write at least 10 characters."),
+    ).toBeVisible();
+    await capture(page, `take-back-window-${String(width)}`);
+    expect(state.requests).toEqual([]);
+    expect(state.unexpected).toEqual([]);
+  });
+  test(`no new transfer from a paused wallet ${String(width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 960 });
+    const state = await fixture(page, "admin");
+    await page.route("**/api/v1/admin/finance/withdrawals?**", (route) =>
+      route.fulfill({
+        json: {
+          withdrawals: [
+            {
+              ...withdrawal,
+              person,
+              state: "processing",
+              claimed_by: "another-staff-member",
+              address: "",
+              paused: { refunds: 1, amount_minor: "5000" },
+            },
+          ],
+          next: "",
+        },
+      }),
+    );
+    await page.goto(
+      origin + "/admin/finance/withdrawals?withdrawal=" + ids.withdrawal,
+    );
+    await expect(
+      page.getByText("Don't send this money. The wallet is paused."),
+    ).toBeVisible();
+    await capture(page, `paused-withdrawal-${String(width)}`);
+    await page.getByRole("button", { name: "Record sent transfer" }).click();
+    await expect(page.getByLabel("Why you record it")).toBeVisible();
+    await capture(page, `paused-withdrawal-record-${String(width)}`);
+    expect(state.requests).toEqual([]);
+    expect(state.unexpected).toEqual([]);
+  });
+}
 for (const width of [390, 1440])
   test(`all booster shares and order totals ${String(width)}`, async ({
     page,

@@ -116,6 +116,7 @@ export const topupKind = z.enum([
   "unknown",
   "refunded",
   "refunded_unpaid",
+  "taken_back",
   "too_small",
 ]);
 export const topupSchema = z.object({
@@ -134,8 +135,15 @@ export const topupSchema = z.object({
       kind: topupKind,
       amount_minor: z.union([minor, z.literal("")]),
       credited: z.boolean(),
+      short: z.boolean().default(false),
     })
     .optional(),
+});
+const staffDecision = z.object({
+  amount_minor: minor,
+  staff: z.string(),
+  reason: z.string(),
+  created_at: z.string(),
 });
 const topupPaymentSchema = z.object({
   record_id: z.string(),
@@ -151,14 +159,9 @@ const topupPaymentSchema = z.object({
   arrived_at: z.string().nullable(),
   checked_at: z.string(),
   unanswered: z.boolean(),
-  credit: z
-    .object({
-      amount_minor: minor,
-      staff: z.string(),
-      reason: z.string(),
-      created_at: z.string(),
-    })
-    .nullable(),
+  credit: staffDecision.nullable(),
+  missing_minor: z.union([minor, z.literal("")]).default(""),
+  taken_back: staffDecision.nullable().default(null),
 });
 export const depositsSchema = z.object({
   topups: z.array(
@@ -190,8 +193,28 @@ export const withdrawalSchema = z.object({
   sent_at: z.string().nullish(),
   reason: z.string().optional(),
   created_at: z.string(),
+  paused: z
+    .object({ refunds: z.number().int(), amount_minor: minor })
+    .optional(),
+  paused_record: z
+    .object({ reason: z.string(), staff: z.string(), created_at: z.string() })
+    .optional(),
 });
+/** A credited top-up payment that was refunded and is still to be taken back. */
+export const staffRefundSchema = z.object({
+  record_id: z.string(),
+  topup_id: z.string(),
+  amount_minor: minor,
+  missing_minor: minor,
+  paused_at: z.string().nullable(),
+  other_pause: z.boolean(),
+});
+export type StaffRefund = z.infer<typeof staffRefundSchema>;
 export const walletSchema = balanceSchema.extend({
+  refunds: z
+    .object({ amounts_minor: z.array(minor).min(1), missing_minor: minor })
+    .nullable()
+    .default(null),
   grants: z.array(grantSchema).default([]),
   activity_next: z.string().default(""),
   funding_available: z.boolean().default(false),
