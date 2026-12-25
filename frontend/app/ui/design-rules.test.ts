@@ -279,8 +279,10 @@ it("sizes Direction C text with the type tokens only: the eight of §2.2 plus th
           // `--fs-numeral`: the P-2 tile plate numeral (build 27).
           // `--fs-face-*`: the aperture's typographic face (§2.2, card #456).
           // `--fs-kpi`: KPI and staff queue-tile values (§6.6, card #573).
-          // `min(…cqi)`: an accepted account's large total fits its card (#976).
-          !/^(?:var\(--fs-(?:display|h1|h2|h3|title|kpi|numeral|lead|body|control|small|micro|face-short|face-medium|face-long)\)|inherit|0|min\(var\(--fs-h1\), (?:12|4\.8)cqi\))$/.test(
+          // `min(…cqi)`: an accepted account's large total fits its card (#976);
+          // a failed offer picture's amount keeps its drawn size in the
+          // article's 96 px box (#1114).
+          !/^(?:var\(--fs-(?:display|h1|h2|h3|title|kpi|numeral|lead|body|control|small|micro|face-short|face-medium|face-long)\)|inherit|0|min\(var\(--fs-h1\), (?:12|4\.8)cqi\)|min\(var\(--fs-h3\), 25cqi\)|min\(var\(--fs-micro\), 16\.25cqi\))$/.test(
             value.trim(),
           )
         )

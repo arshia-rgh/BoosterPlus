@@ -380,6 +380,7 @@
     gap: var(--space-5);
   }
   .article-offer-media {
+    position: relative;
     display: grid;
     flex: none;
     place-items: center;
@@ -388,6 +389,27 @@
     overflow: hidden;
     border-radius: var(--radius-md);
     background: var(--surface-sunken);
+  }
+  /* Card #1114 (canvas Article boards, "Promoted picture"): a failed item
+     picture shows its amount or name (R-066) inside this 96 px box. The
+     words stand in for a picture: the box (80 px inside) caps them at the
+     drawn 20 and 13 px (25cqi, 16.25cqi), so they keep that size with
+     enlarged text while the title beside them grows. */
+  .article-offer-media .shop-amount-tile {
+    container-type: inline-size;
+    gap: var(--space-0-5);
+    padding-inline: var(--space-2);
+  }
+  .article-offer-media .shop-amount-tile strong {
+    /* stylelint-disable-next-line playora/token-values -- drawn fixed in the 96 px box at 200% text too, card #1114 */
+    font-size: min(var(--fs-h3), 25cqi);
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .article-offer-media .shop-amount-tile span {
+    /* stylelint-disable-next-line playora/token-values -- drawn fixed in the 96 px box at 200% text too, card #1114 */
+    font-size: min(var(--fs-micro), 16.25cqi);
+    line-height: 1.2;
   }
   .article-offer-media .shop-item-cutout {
     inline-size: 100%;
@@ -441,5 +463,23 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-3);
+  }
+}
+
+/* Card #1114: the name in the failed-picture box. In this layer, since its
+   selector ties with shop-board.css's and the build may load that later. */
+@layer overrides {
+  .article-offer-media .shop-amount-tile::before {
+    display: -webkit-box;
+    overflow: hidden;
+    /* stylelint-disable-next-line playora/token-values -- drawn fixed in the 96 px box at 200% text too, card #1114 */
+    font-size: min(var(--fs-micro), 16.25cqi);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    /* A Latin name on an Arabic page keeps its "…" at its own end. */
+    unicode-bidi: plaintext;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
   }
 }
