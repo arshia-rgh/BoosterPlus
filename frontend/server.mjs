@@ -258,6 +258,16 @@ app.use("/api", (req, res) => {
     headers["x-playora-request-origin"] = origins[portal];
   }
   headers["x-booster-client-ip"] = req.ip;
+  // Node only marks where a body ends for some methods; an unmarked one would
+  // reach the API as the next request on a connection that visitors share. Our
+  // API reads bodies on these methods only, and they are always sent in chunks.
+  const carriesBody = ["POST", "PUT", "PATCH"].includes(req.method);
+  if (carriesBody) headers["transfer-encoding"] = "chunked";
+  else if (
+    req.headers["transfer-encoding"] ||
+    Number(req.headers["content-length"]) > 0
+  )
+    return res.status(400).set("Connection", "close").end();
   // One video chunk (4 MiB, the same body limit as other /bytes uploads) may
   // take up to the client's 90 s budget. Streams get a longer idle allowance
   // so a paused player is not cut before the backend's own write deadline.
@@ -367,7 +377,8 @@ app.use("/api", (req, res) => {
     res.on("close", () => {
       if (!res.writableFinished) upstream.destroy();
     });
-  req.pipe(upstream);
+  if (carriesBody) req.pipe(upstream);
+  else upstream.end();
 });
 const staticOptions = {
   setHeaders(res) {
