@@ -7,9 +7,7 @@ help:
 	@printf '%s\n' 'bootstrap: install pinned tools/dependencies' 'hooks: install owner-approved staged checks' 'stage-check: lightweight static/security/unit/build checks' 'deploy-check: lightweight checks plus deployment configuration' 'full-gate / pre-commit: complete qualification; run only when the owner requests it'
 bootstrap:
 	python3 scripts/install-trivy.py
-	$(MAKE) -C backend bootstrap
-	cd backend && GOBIN=$(CURDIR)/.tools go install github.com/zricethezav/gitleaks/v8@v8.30.1
-	cd backend && GOBIN=$(CURDIR)/.tools go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+	$(MAKE) -C backend bootstrap bootstrap-scanners
 	$(MAKE) -C frontend install
 	cd frontend && npx playwright install chromium
 	$(MAKE) hooks
