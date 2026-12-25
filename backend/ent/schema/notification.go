@@ -31,5 +31,7 @@ func (Notification) Fields() []ent.Field {
 func (Notification) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("user_id", "message_id").Unique().StorageKey("notification_message"),
+		index.Fields("user_id", "id").StorageKey("notification_recent"),
+		index.Fields("user_id", "read_at").StorageKey("notification_unread"),
 	}
 }

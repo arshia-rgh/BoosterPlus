@@ -17,6 +17,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run --coverage",
     "test:watch": "vitest",
+    "test:related": "vitest related --run --passWithNoTests",
     "test:e2e": "python3 ../scripts/browser-tests.py",
     "test:e2e:load": "playwright test --list > /dev/null",
     "security": "node scripts/audit.mjs",
