@@ -1487,6 +1487,16 @@ var (
 				Unique:  true,
 				Columns: []*schema.Column{NotificationsColumns[1], NotificationsColumns[3]},
 			},
+			{
+				Name:    "notification_recent",
+				Unique:  false,
+				Columns: []*schema.Column{NotificationsColumns[1], NotificationsColumns[0]},
+			},
+			{
+				Name:    "notification_unread",
+				Unique:  false,
+				Columns: []*schema.Column{NotificationsColumns[1], NotificationsColumns[5]},
+			},
 		},
 	}
 	// OrdersColumns holds the columns for the "orders" table.
