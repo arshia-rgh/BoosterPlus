@@ -39,6 +39,8 @@ type WalletTopup struct {
 	State           string    `json:"state"`
 	CheckoutURL     string    `json:"checkout_url"`
 	CreatedAt       time.Time `json:"created_at"`
+	// Notice is set only on the customer's own list; staff read the payments.
+	Notice *TopupNotice `json:"notice,omitempty"`
 }
 
 const topupColumns = "SELECT id,request_key,amount_minor,state,checkout_url,created_at,settings_version,rate_mode,fee_mode,policy_id FROM wallet_topups"
@@ -247,7 +249,29 @@ func (s *Store) observeTopup(ctx context.Context, tx *ent.Tx, record *ent.Paymen
 			return "", "", "", err
 		}
 	}
-	if row.payment != "" && row.payment != p.ID {
+	credit, err := topupCreditFor(ctx, tx, record.ID)
+	if err != nil {
+		return "", "", "", err
+	}
+	extra := row.payment != "" && row.payment != p.ID
+	if credit != nil || extra {
+		refunded := record.RefundedAt != nil || p.Status == "refunded"
+		switch {
+		case credit != nil && refunded:
+			if err = walletledger.Freeze(ctx, tx, row.user); err != nil {
+				return "", "", "", err
+			}
+			_, err = tx.ExecContext(ctx, "UPDATE wallet_topups SET state='review',checkout_url='' WHERE id=?", id)
+			return "exception", "payment_reversed", id, err
+		case credit != nil && credit.grown(cents, p):
+			return "exception", "funds_review", id, nil
+		case credit != nil:
+			return "settled", "", id, nil
+		case refunded:
+			return "closed", "", id, nil // never credited, so nothing to take back
+		}
+	}
+	if extra {
 		paid, e := p.ActuallyPaid.Rational()
 		if e != nil {
 			return "", "", "", e
@@ -267,6 +291,9 @@ func (s *Store) observeTopup(ctx context.Context, tx *ent.Tx, record *ent.Paymen
 		return "exception", "payment_reversed", id, err
 	}
 	state, issue := topupDecision(p)
+	if worth, known := topupWorth(cents, p); issue == "overpaid" && known && worth <= cents {
+		issue = "" // less than a cent extra: nothing to credit
+	}
 	if row.payment != "" {
 		// A pending provider observation cannot reverse a previously credited entry.
 		if state == "settled" || state == "confirming" || state == "awaiting_payment" {

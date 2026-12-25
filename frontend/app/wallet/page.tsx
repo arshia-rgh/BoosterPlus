@@ -40,6 +40,7 @@ import { Note } from "../ui/note";
 import WalletActivity from "./activity";
 import { SpendingCreditSummary } from "./summary";
 import SelectedGrant from "./grant-receipt";
+import { TopupNotice, TopupNoticeAmount } from "./topup-notice";
 import { PreparationDialog } from "../payments/preparation-dialog";
 import { WorkspaceDialog } from "../ui/detail-dialog";
 import { moneyText, walletReceiptHref } from "./presentation";
@@ -60,7 +61,14 @@ function TopupRow({ item }: { item: Topup }) {
           }),
         )}
       </h3>
-      <p>{topupLabel(item.state, t)}</p>
+      {item.notice ? (
+        <div className="wl-notice-receipt">
+          <TopupNoticeAmount notice={item.notice} />
+          <TopupNotice notice={item.notice} />
+        </div>
+      ) : (
+        <p>{topupLabel(item.state, t)}</p>
+      )}
       <p>
         {t("page.exchangeRateProcessingFeePaid", {
           defaultValue:
@@ -75,7 +83,8 @@ function TopupRow({ item }: { item: Topup }) {
               : "PLAYORA",
         })}
       </p>
-      {["review", "terms_review", "uncertain"].includes(item.state) ? (
+      {!item.notice &&
+      ["review", "terms_review", "uncertain"].includes(item.state) ? (
         <p>
           <Trans
             i18n={i18n}
@@ -413,6 +422,7 @@ export default function WalletPage() {
       : state === "completed"
         ? t("canvas.pillPaid", { defaultValue: "Paid" })
         : withdrawalLabel(state, t);
+  const explained = data?.topups.some((v) => v.notice);
   const shortfall = params.get("amount") ?? "";
   const grantID = params.get("grant") ?? "";
   const fundingOff =
@@ -545,7 +555,7 @@ export default function WalletPage() {
                 data-size="sm"
                 to="/support"
               >
-                {t("page.contactSupport", { defaultValue: "Contact support" })}
+                {t("topupNotice.message", { defaultValue: "Message PLAYORA" })}
               </Link>
             }
           >
@@ -649,16 +659,24 @@ export default function WalletPage() {
               >
                 <thead>
                   <tr>
-                    <th scope="col" data-w="30" data-primary>
+                    <th
+                      scope="col"
+                      data-w={explained ? "24" : "30"}
+                      data-primary
+                    >
                       {columns.topup}
                     </th>
-                    <th scope="col" data-w="20">
+                    <th scope="col" data-w={explained ? "17" : "20"}>
                       {columns.rate}
                     </th>
-                    <th scope="col" data-w="25">
+                    <th scope="col" data-w={explained ? "37" : "25"}>
                       {columns.status}
                     </th>
-                    <th scope="col" data-w="25" data-numeric>
+                    <th
+                      scope="col"
+                      data-w={explained ? "22" : "25"}
+                      data-numeric
+                    >
                       {columns.amount}
                     </th>
                   </tr>
@@ -683,14 +701,27 @@ export default function WalletPage() {
                           : t("page.floating", { defaultValue: "Floating" })}
                       </td>
                       <td data-label={columns.status}>
-                        <ListPill tone={topupTone(v.state)}>
-                          {topupPill(v.state)}
-                        </ListPill>
+                        {v.notice ? (
+                          <TopupNotice notice={v.notice} />
+                        ) : (
+                          <ListPill tone={topupTone(v.state)}>
+                            {topupPill(v.state)}
+                          </ListPill>
+                        )}
                       </td>
                       <td data-label={columns.amount} data-numeric>
-                        <span className="money">
-                          {usd(v.amount_minor, locale)}
-                        </span>
+                        {v.notice ? (
+                          <span className="wl-notice-amount">
+                            <span className="money">
+                              {usd(v.amount_minor, locale)}
+                            </span>
+                            <TopupNoticeAmount notice={v.notice} />
+                          </span>
+                        ) : (
+                          <span className="money">
+                            {usd(v.amount_minor, locale)}
+                          </span>
+                        )}
                       </td>
                     </tr>
                   ))}

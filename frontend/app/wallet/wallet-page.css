@@ -229,6 +229,28 @@
     flex-direction: column;
     gap: 2px;
   }
+  /* A top-up whose money needs a check: what happened, then what comes next. */
+  .wl-notice {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    font-size: var(--fs-small);
+    text-align: start;
+  }
+  /* The words may wrap in a long language; a figure never does. */
+  .wl-notice-amount {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    text-align: end;
+    white-space: normal;
+  }
+  .wl-notice-receipt {
+    display: grid;
+    gap: var(--space-4);
+  }
   /* A text action ends its row; in a stacked card it is the last line. */
   .wl-action-cell {
     text-align: end;
@@ -244,6 +266,9 @@
       table-layout: fixed;
     }
     /* The board's column shares (inline styles are not allowed). */
+    .wl-table th[data-w="17"] {
+      inline-size: 17%;
+    }
     .wl-table th[data-w="18"] {
       inline-size: 18%;
     }
@@ -252,6 +277,9 @@
     }
     .wl-table th[data-w="22"] {
       inline-size: 22%;
+    }
+    .wl-table th[data-w="24"] {
+      inline-size: 24%;
     }
     .wl-table th[data-w="25"] {
       inline-size: 25%;
@@ -264,6 +292,9 @@
     }
     .wl-table th[data-w="30"] {
       inline-size: 30%;
+    }
+    .wl-table th[data-w="37"] {
+      inline-size: 37%;
     }
     .wl-table th[data-w="40"] {
       inline-size: 40%;
@@ -478,6 +509,9 @@
     .wl-pair {
       grid-template-columns: minmax(0, 1fr);
     }
+    :where(.wl-page) :is(.wl-notice, .ui-note) > .btn[data-size="sm"] {
+      min-block-size: 44px;
+    }
   }
   /* Form buttons stack full width on phones (DESIGN §6.4, the 480 step). */
   @media not (min-width: 480px) {
@@ -492,6 +526,10 @@
     .wl-facts,
     .wl-facts[data-columns="2"] {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .wl-table .wl-notice {
+      align-items: flex-end;
+      text-align: end;
     }
     .wl-step-sep {
       inline-size: 12px;
@@ -509,6 +547,9 @@
     :where(.wl-page) .ui-note > .ui-note-body + :is(a, button) {
       margin-block: calc((var(--fs-control) * 1.5 - var(--control-h-md)) / 2);
     }
+  }
+  /* Below 1024 a small button is a full 44 px target, so the rule above fits it too. */
+  @media (min-width: 1024px) {
     :where(.wl-page) .ui-note > .ui-note-body + [data-size="sm"] {
       margin-block: calc((var(--fs-control) * 1.5 - var(--control-h-sm)) / 2);
     }
@@ -522,6 +563,10 @@
   /* 768–1279: an action cell starts in the value column like the other values. */
   @media (min-width: 768px) and (not (min-width: 1280px)) {
     .wl-action-cell {
+      text-align: start;
+    }
+    .wl-notice-amount {
+      align-items: flex-start;
       text-align: start;
     }
     /* The borderless button's label, not its box, lines up with the other values. */

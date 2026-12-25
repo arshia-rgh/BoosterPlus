@@ -14,6 +14,7 @@ import {
   activity,
   wallet,
   topup,
+  partialPayment,
   withdrawal,
   earnings,
   accepted,
@@ -304,8 +305,17 @@ async function fixture(
       return send({
         topups: [
           { ...topup, person },
-          { ...topup, id: "review-topup", person, state: "review" },
-        ],
+          {
+            ...topup,
+            id: "review-topup",
+            person,
+            state: "review",
+            payments: [partialPayment],
+          },
+        ].filter((item) => {
+          const one = new URL(route.request().url()).searchParams.get("topup");
+          return !one || item.id === one;
+        }),
         next: "",
       });
     if (p === "/admin/finance/wallet-activity") {
@@ -809,6 +819,25 @@ for (const width of [390, 1440]) {
           .getByRole("button", { name: "Grant spending credit", exact: true })
           .click();
       await capture(page, `${name}-${String(width)}`);
+      if (name === "deposits") {
+        // Card #17: the payment opens below the list with the focus in it.
+        await page.getByRole("button", { name: "Review payment" }).click();
+        const review = page.getByRole("region", { name: "Payment to review" });
+        await expect(review).toBeFocused();
+        await capture(page, `deposit-payment-${String(width)}`);
+        await review
+          .getByRole("button", { name: "Credit USD 12.40 as cash" })
+          .click();
+        await page
+          .getByRole("dialog", { name: /^Credit USD 12\.40 to/ })
+          .getByRole("button", { name: "Credit USD 12.40" })
+          .click();
+        await expect(
+          page.getByText("Write at least 10 characters."),
+        ).toBeVisible();
+        await capture(page, `deposit-credit-${String(width)}`);
+        await page.getByRole("button", { name: "Back", exact: true }).click();
+      }
       if (grants)
         await page
           .getByRole("button", { name: "Close Grant spending credit" })

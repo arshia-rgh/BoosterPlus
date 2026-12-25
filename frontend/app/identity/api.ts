@@ -363,6 +363,14 @@ const messages = new Map([
     "Your available balance is too low. Refresh your balance before continuing.",
   ],
   [
+    "topup_payment_credited",
+    "Someone else already credited this payment. Nothing was credited again.",
+  ],
+  [
+    "topup_payment_changed",
+    "This payment changed since you opened it. Nothing was credited. Close this window and check the new amount.",
+  ],
+  [
     "wallet_funding_changed",
     "Your wallet funding changed. Review the current cash and spending-credit split before paying.",
   ],

@@ -92,7 +92,7 @@ export function LedgerTable({
 
 /** Whose move a top-up is (board pills): amber to pay, jade credited. */
 export function topupTone(state: string): ListTone {
-  if (state === "awaiting_payment") return "action";
+  if (["awaiting_payment", "review"].includes(state)) return "action";
   if (["settled", "credited"].includes(state)) return "done";
   if (state === "failed") return "problem";
   if (state === "expired") return "closed";

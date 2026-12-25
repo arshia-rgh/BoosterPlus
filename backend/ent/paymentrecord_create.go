@@ -136,6 +136,34 @@ func (_c *PaymentRecordCreate) SetData(v map[string]interface{}) *PaymentRecordC
 	return _c
 }
 
+// SetFirstPaidAt sets the "first_paid_at" field.
+func (_c *PaymentRecordCreate) SetFirstPaidAt(v time.Time) *PaymentRecordCreate {
+	_c.mutation.SetFirstPaidAt(v)
+	return _c
+}
+
+// SetNillableFirstPaidAt sets the "first_paid_at" field if the given value is not nil.
+func (_c *PaymentRecordCreate) SetNillableFirstPaidAt(v *time.Time) *PaymentRecordCreate {
+	if v != nil {
+		_c.SetFirstPaidAt(*v)
+	}
+	return _c
+}
+
+// SetRefundedAt sets the "refunded_at" field.
+func (_c *PaymentRecordCreate) SetRefundedAt(v time.Time) *PaymentRecordCreate {
+	_c.mutation.SetRefundedAt(v)
+	return _c
+}
+
+// SetNillableRefundedAt sets the "refunded_at" field if the given value is not nil.
+func (_c *PaymentRecordCreate) SetNillableRefundedAt(v *time.Time) *PaymentRecordCreate {
+	if v != nil {
+		_c.SetRefundedAt(*v)
+	}
+	return _c
+}
+
 // SetCheckedAt sets the "checked_at" field.
 func (_c *PaymentRecordCreate) SetCheckedAt(v time.Time) *PaymentRecordCreate {
 	_c.mutation.SetCheckedAt(v)
@@ -376,6 +404,14 @@ func (_c *PaymentRecordCreate) createSpec() (*PaymentRecord, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.Data(); ok {
 		_spec.SetField(paymentrecord.FieldData, field.TypeJSON, value)
 		_node.Data = value
+	}
+	if value, ok := _c.mutation.FirstPaidAt(); ok {
+		_spec.SetField(paymentrecord.FieldFirstPaidAt, field.TypeTime, value)
+		_node.FirstPaidAt = &value
+	}
+	if value, ok := _c.mutation.RefundedAt(); ok {
+		_spec.SetField(paymentrecord.FieldRefundedAt, field.TypeTime, value)
+		_node.RefundedAt = &value
 	}
 	if value, ok := _c.mutation.CheckedAt(); ok {
 		_spec.SetField(paymentrecord.FieldCheckedAt, field.TypeTime, value)

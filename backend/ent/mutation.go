@@ -48838,6 +48838,8 @@ type PaymentRecordMutation struct {
 	state         *string
 	issue         *string
 	data          *map[string]interface{}
+	first_paid_at *time.Time
+	refunded_at   *time.Time
 	checked_at    *time.Time
 	created_at    *time.Time
 	clearedFields map[string]struct{}
@@ -49343,6 +49345,104 @@ func (m *PaymentRecordMutation) ResetData() {
 	m.data = nil
 }
 
+// SetFirstPaidAt sets the "first_paid_at" field.
+func (m *PaymentRecordMutation) SetFirstPaidAt(t time.Time) {
+	m.first_paid_at = &t
+}
+
+// FirstPaidAt returns the value of the "first_paid_at" field in the mutation.
+func (m *PaymentRecordMutation) FirstPaidAt() (r time.Time, exists bool) {
+	v := m.first_paid_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFirstPaidAt returns the old "first_paid_at" field's value of the PaymentRecord entity.
+// If the PaymentRecord object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentRecordMutation) OldFirstPaidAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFirstPaidAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFirstPaidAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFirstPaidAt: %w", err)
+	}
+	return oldValue.FirstPaidAt, nil
+}
+
+// ClearFirstPaidAt clears the value of the "first_paid_at" field.
+func (m *PaymentRecordMutation) ClearFirstPaidAt() {
+	m.first_paid_at = nil
+	m.clearedFields[paymentrecord.FieldFirstPaidAt] = struct{}{}
+}
+
+// FirstPaidAtCleared returns if the "first_paid_at" field was cleared in this mutation.
+func (m *PaymentRecordMutation) FirstPaidAtCleared() bool {
+	_, ok := m.clearedFields[paymentrecord.FieldFirstPaidAt]
+	return ok
+}
+
+// ResetFirstPaidAt resets all changes to the "first_paid_at" field.
+func (m *PaymentRecordMutation) ResetFirstPaidAt() {
+	m.first_paid_at = nil
+	delete(m.clearedFields, paymentrecord.FieldFirstPaidAt)
+}
+
+// SetRefundedAt sets the "refunded_at" field.
+func (m *PaymentRecordMutation) SetRefundedAt(t time.Time) {
+	m.refunded_at = &t
+}
+
+// RefundedAt returns the value of the "refunded_at" field in the mutation.
+func (m *PaymentRecordMutation) RefundedAt() (r time.Time, exists bool) {
+	v := m.refunded_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRefundedAt returns the old "refunded_at" field's value of the PaymentRecord entity.
+// If the PaymentRecord object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentRecordMutation) OldRefundedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRefundedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRefundedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRefundedAt: %w", err)
+	}
+	return oldValue.RefundedAt, nil
+}
+
+// ClearRefundedAt clears the value of the "refunded_at" field.
+func (m *PaymentRecordMutation) ClearRefundedAt() {
+	m.refunded_at = nil
+	m.clearedFields[paymentrecord.FieldRefundedAt] = struct{}{}
+}
+
+// RefundedAtCleared returns if the "refunded_at" field was cleared in this mutation.
+func (m *PaymentRecordMutation) RefundedAtCleared() bool {
+	_, ok := m.clearedFields[paymentrecord.FieldRefundedAt]
+	return ok
+}
+
+// ResetRefundedAt resets all changes to the "refunded_at" field.
+func (m *PaymentRecordMutation) ResetRefundedAt() {
+	m.refunded_at = nil
+	delete(m.clearedFields, paymentrecord.FieldRefundedAt)
+}
+
 // SetCheckedAt sets the "checked_at" field.
 func (m *PaymentRecordMutation) SetCheckedAt(t time.Time) {
 	m.checked_at = &t
@@ -49449,7 +49549,7 @@ func (m *PaymentRecordMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *PaymentRecordMutation) Fields() []string {
-	fields := make([]string, 0, 12)
+	fields := make([]string, 0, 14)
 	if m.account != nil {
 		fields = append(fields, paymentrecord.FieldAccount)
 	}
@@ -49479,6 +49579,12 @@ func (m *PaymentRecordMutation) Fields() []string {
 	}
 	if m.data != nil {
 		fields = append(fields, paymentrecord.FieldData)
+	}
+	if m.first_paid_at != nil {
+		fields = append(fields, paymentrecord.FieldFirstPaidAt)
+	}
+	if m.refunded_at != nil {
+		fields = append(fields, paymentrecord.FieldRefundedAt)
 	}
 	if m.checked_at != nil {
 		fields = append(fields, paymentrecord.FieldCheckedAt)
@@ -49514,6 +49620,10 @@ func (m *PaymentRecordMutation) Field(name string) (ent.Value, bool) {
 		return m.Issue()
 	case paymentrecord.FieldData:
 		return m.Data()
+	case paymentrecord.FieldFirstPaidAt:
+		return m.FirstPaidAt()
+	case paymentrecord.FieldRefundedAt:
+		return m.RefundedAt()
 	case paymentrecord.FieldCheckedAt:
 		return m.CheckedAt()
 	case paymentrecord.FieldCreatedAt:
@@ -49547,6 +49657,10 @@ func (m *PaymentRecordMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldIssue(ctx)
 	case paymentrecord.FieldData:
 		return m.OldData(ctx)
+	case paymentrecord.FieldFirstPaidAt:
+		return m.OldFirstPaidAt(ctx)
+	case paymentrecord.FieldRefundedAt:
+		return m.OldRefundedAt(ctx)
 	case paymentrecord.FieldCheckedAt:
 		return m.OldCheckedAt(ctx)
 	case paymentrecord.FieldCreatedAt:
@@ -49630,6 +49744,20 @@ func (m *PaymentRecordMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetData(v)
 		return nil
+	case paymentrecord.FieldFirstPaidAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFirstPaidAt(v)
+		return nil
+	case paymentrecord.FieldRefundedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRefundedAt(v)
+		return nil
 	case paymentrecord.FieldCheckedAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -49692,6 +49820,12 @@ func (m *PaymentRecordMutation) ClearedFields() []string {
 	if m.FieldCleared(paymentrecord.FieldLeaseUntil) {
 		fields = append(fields, paymentrecord.FieldLeaseUntil)
 	}
+	if m.FieldCleared(paymentrecord.FieldFirstPaidAt) {
+		fields = append(fields, paymentrecord.FieldFirstPaidAt)
+	}
+	if m.FieldCleared(paymentrecord.FieldRefundedAt) {
+		fields = append(fields, paymentrecord.FieldRefundedAt)
+	}
 	return fields
 }
 
@@ -49708,6 +49842,12 @@ func (m *PaymentRecordMutation) ClearField(name string) error {
 	switch name {
 	case paymentrecord.FieldLeaseUntil:
 		m.ClearLeaseUntil()
+		return nil
+	case paymentrecord.FieldFirstPaidAt:
+		m.ClearFirstPaidAt()
+		return nil
+	case paymentrecord.FieldRefundedAt:
+		m.ClearRefundedAt()
 		return nil
 	}
 	return fmt.Errorf("unknown PaymentRecord nullable field %s", name)
@@ -49746,6 +49886,12 @@ func (m *PaymentRecordMutation) ResetField(name string) error {
 		return nil
 	case paymentrecord.FieldData:
 		m.ResetData()
+		return nil
+	case paymentrecord.FieldFirstPaidAt:
+		m.ResetFirstPaidAt()
+		return nil
+	case paymentrecord.FieldRefundedAt:
+		m.ResetRefundedAt()
 		return nil
 	case paymentrecord.FieldCheckedAt:
 		m.ResetCheckedAt()

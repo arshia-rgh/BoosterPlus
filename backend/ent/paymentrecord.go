@@ -38,6 +38,10 @@ type PaymentRecord struct {
 	Issue string `json:"issue,omitempty"`
 	// Data holds the value of the "data" field.
 	Data map[string]interface{} `json:"data,omitempty"`
+	// FirstPaidAt holds the value of the "first_paid_at" field.
+	FirstPaidAt *time.Time `json:"first_paid_at,omitempty"`
+	// RefundedAt holds the value of the "refunded_at" field.
+	RefundedAt *time.Time `json:"refunded_at,omitempty"`
 	// CheckedAt holds the value of the "checked_at" field.
 	CheckedAt time.Time `json:"checked_at,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
@@ -56,7 +60,7 @@ func (*PaymentRecord) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullInt64)
 		case paymentrecord.FieldID, paymentrecord.FieldAccount, paymentrecord.FieldPaymentID, paymentrecord.FieldAttemptID, paymentrecord.FieldManualJobID, paymentrecord.FieldLeaseOwner, paymentrecord.FieldState, paymentrecord.FieldIssue:
 			values[i] = new(sql.NullString)
-		case paymentrecord.FieldLeaseUntil, paymentrecord.FieldCheckedAt, paymentrecord.FieldCreatedAt:
+		case paymentrecord.FieldLeaseUntil, paymentrecord.FieldFirstPaidAt, paymentrecord.FieldRefundedAt, paymentrecord.FieldCheckedAt, paymentrecord.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -142,6 +146,20 @@ func (_m *PaymentRecord) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field data: %w", err)
 				}
 			}
+		case paymentrecord.FieldFirstPaidAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field first_paid_at", values[i])
+			} else if value.Valid {
+				_m.FirstPaidAt = new(time.Time)
+				*_m.FirstPaidAt = value.Time
+			}
+		case paymentrecord.FieldRefundedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field refunded_at", values[i])
+			} else if value.Valid {
+				_m.RefundedAt = new(time.Time)
+				*_m.RefundedAt = value.Time
+			}
 		case paymentrecord.FieldCheckedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field checked_at", values[i])
@@ -221,6 +239,16 @@ func (_m *PaymentRecord) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("data=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Data))
+	builder.WriteString(", ")
+	if v := _m.FirstPaidAt; v != nil {
+		builder.WriteString("first_paid_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.RefundedAt; v != nil {
+		builder.WriteString("refunded_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("checked_at=")
 	builder.WriteString(_m.CheckedAt.Format(time.ANSIC))

@@ -7,8 +7,9 @@ import { Link, useSearchParams } from "../portal-router";
 import { Note } from "../ui/note";
 import { z } from "../validation";
 import { useResource } from "../orders/resource";
+import { PaymentReview, PaymentStatus, depositState } from "./payment-review";
 import {
-  topupSchema,
+  depositsSchema,
   usd,
   walletEntrySchema,
   walletPersonSchema,
@@ -20,17 +21,9 @@ import { CardHead, Pill, StaffFilters } from "../admin/staff-page";
 import type { ListTone } from "../ui/list-rows";
 import { RegionError } from "../ui/feedback";
 import { Icon } from "../ui/icon";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import "../payments/finance.css";
 
-const depositsSchema = z.object({
-  topups: z.array(
-    topupSchema
-      .omit({ checkout_url: true })
-      .extend({ user_id: z.string(), person: walletPersonSchema }),
-  ),
-  next: z.string(),
-});
 export const staffActivitySchema = z.object({
   entries: z.array(
     walletEntrySchema.extend({
@@ -253,6 +246,10 @@ export function Deposits() {
 function DepositsView() {
   const { t, locale, i18n } = useI18n("wallet");
   const [params, update] = useFilters();
+  const [reviewing, setReviewing] = useState("");
+  const [asked, setAsked] = useState(0);
+  const table = useRef<HTMLTableElement>(null);
+  const list = useRef<HTMLElement>(null);
   const after = params.get("after") ?? "";
   const query = new URLSearchParams({
     state: params.get("state") ?? "",
@@ -274,193 +271,235 @@ function DepositsView() {
   ];
   const rows = resource.error ? undefined : resource.data?.topups;
   return (
-    <section
-      className="ui-card finance-card"
-      aria-labelledby="finance-deposits-heading"
-    >
-      <CardHead
-        id="finance-deposits-heading"
-        title={t("staffHistory.walletDeposits", {
-          defaultValue: "Wallet deposits",
-        })}
-        note={t("staffHistory.allWalletTopUpRequestsIncludingWaitingCredited", {
-          defaultValue:
-            "All wallet top-up requests, including waiting, credited and review states. A requested deposit is not available wallet cash until confirmed.",
-        })}
+    <>
+      <section
+        ref={list}
+        tabIndex={-1}
+        className="ui-card finance-card"
+        aria-labelledby="finance-deposits-heading"
       >
-        <Link
-          to={financeViewLink("reconcile", params)}
-          className="btn"
-          data-variant="secondary"
-        >
-          {t("staffHistory.openReconciliation", {
-            defaultValue: "Open reconciliation",
+        <CardHead
+          id="finance-deposits-heading"
+          title={t("staffHistory.walletDeposits", {
+            defaultValue: "Wallet deposits",
           })}
-        </Link>
-      </CardHead>
-      {params.get("topup") && (
-        <Note tone="info">
-          <Trans
-            i18n={i18n}
-            t={t}
-            i18nKey="staffHistory.showingTheSelectedDeposit"
-            defaults="Showing the selected deposit. <link/>"
-            components={{
-              link: (
-                <Link to={financeViewLink("deposits", params)}>
-                  {t("staffHistory.viewAllDeposits", {
-                    defaultValue: "View all deposits",
-                  })}
-                </Link>
-              ),
+          note={t(
+            "staffHistory.allWalletTopUpRequestsIncludingWaitingCredited",
+            {
+              defaultValue:
+                "All wallet top-up requests, including waiting, credited and review states. A requested deposit is not available wallet cash until confirmed.",
+            },
+          )}
+        >
+          <Link
+            to={financeViewLink("reconcile", params)}
+            className="btn"
+            data-variant="secondary"
+          >
+            {t("staffHistory.openReconciliation", {
+              defaultValue: "Open reconciliation",
+            })}
+          </Link>
+        </CardHead>
+        {params.get("topup") && (
+          <Note tone="info">
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="staffHistory.showingTheSelectedDeposit"
+              defaults="Showing the selected deposit. <link/>"
+              components={{
+                link: (
+                  <Link to={financeViewLink("deposits", params)}>
+                    {t("staffHistory.viewAllDeposits", {
+                      defaultValue: "View all deposits",
+                    })}
+                  </Link>
+                ),
+              }}
+            />
+          </Note>
+        )}
+        <div className="finance-filters finance-filter-row">
+          <StaffFilters
+            label={t("staffHistory.filterDeposits", {
+              defaultValue: "Filter deposits",
+            })}
+            search={{
+              key: "user_id",
+              id: true,
+              label: t("staffHistory.customerID", {
+                defaultValue: "Customer ID",
+              }),
+              placeholder: t("staffHistory.fullCustomerID", {
+                defaultValue: "Full customer ID",
+              }),
+              value: params.get("user_id") ?? "",
+            }}
+            selects={[
+              {
+                key: "state",
+                label: t("staffHistory.depositStatus", {
+                  defaultValue: "Deposit status",
+                }),
+                value: params.get("state") ?? "",
+                options: [
+                  [
+                    "",
+                    t("staffHistory.allStatuses", {
+                      defaultValue: "All statuses",
+                    }),
+                  ],
+                  ...Object.keys(statusLabels)
+                    .filter((key) => key !== "new")
+                    .map((key) => [key, depositLabel(key, t)] as const),
+                ],
+              },
+            ]}
+            apply={(key, value) => {
+              update({ [key]: value, topup: "" });
             }}
           />
-        </Note>
-      )}
-      <div className="finance-filters finance-filter-row">
-        <StaffFilters
-          label={t("staffHistory.filterDeposits", {
-            defaultValue: "Filter deposits",
+          <button
+            type="button"
+            className="btn"
+            data-variant="secondary"
+            disabled={resource.loading}
+            onClick={resource.reload}
+          >
+            {t("staffHistory.refreshDeposits", {
+              defaultValue: "Refresh deposits",
+            })}
+          </button>
+        </div>
+        <LedgerBody
+          pager={
+            <HistoryPages
+              next={resource.data?.next ?? ""}
+              after={after}
+              page={(value) => {
+                update({ after: value });
+              }}
+            />
+          }
+          resource={resource}
+          count={rows?.length}
+          failed={t("staffHistory.depositsCouldNotLoad", {
+            defaultValue: "We couldn't load the deposits.",
           })}
-          search={{
-            key: "user_id",
-            id: true,
-            label: t("staffHistory.customerID", {
-              defaultValue: "Customer ID",
-            }),
-            placeholder: t("staffHistory.fullCustomerID", {
-              defaultValue: "Full customer ID",
-            }),
-            value: params.get("user_id") ?? "",
-          }}
-          selects={[
-            {
-              key: "state",
-              label: t("staffHistory.depositStatus", {
-                defaultValue: "Deposit status",
-              }),
-              value: params.get("state") ?? "",
-              options: [
-                [
-                  "",
-                  t("staffHistory.allStatuses", {
-                    defaultValue: "All statuses",
-                  }),
-                ],
-                ...Object.keys(statusLabels)
-                  .filter((key) => key !== "new")
-                  .map((key) => [key, depositLabel(key, t)] as const),
-              ],
-            },
-          ]}
-          apply={(key, value) => {
-            update({ [key]: value, topup: "" });
+          loading={t("staffHistory.loadingDeposits", {
+            defaultValue: "Loading deposits…",
+          })}
+          empty={t("staffHistory.noDepositsMatchTheseFilters", {
+            defaultValue: "No deposits match these filters.",
+          })}
+        >
+          <div className="staff-table-wrap">
+            <table className="staff-t finance-t" ref={table}>
+              <caption className="visually-hidden">
+                {t("staffHistory.walletDeposits", {
+                  defaultValue: "Wallet deposits",
+                })}
+              </caption>
+              <Head
+                heads={heads}
+                widths={["19", "16", "12", "17", "22", "14"]}
+                end={2}
+              />
+              <tbody>
+                {rows?.map((item) => (
+                  <tr key={item.id} id={`topup-${item.id}`}>
+                    <td data-label={heads[0]}>
+                      <div className="finance-cell">
+                        <span>
+                          {t("staffHistory.topUpLabel", {
+                            defaultValue: "Top-up",
+                          })}{" "}
+                          <bdi
+                            dir="ltr"
+                            className="staff-mono"
+                            id={`topup-ref-${item.id}`}
+                          >
+                            {item.id.slice(0, 8)}
+                          </bdi>
+                        </span>
+                        <span className="staff-small staff-subtle">
+                          {t("staffHistory.acceptedSettings", {
+                            defaultValue: "Accepted settings {{version}}",
+                            version: item.settings_version,
+                          })}
+                        </span>
+                      </div>
+                    </td>
+                    <td data-label={heads[1]}>
+                      <WalletLink person={item.person} />
+                    </td>
+                    <td data-label={heads[2]} data-end="">
+                      <span className="staff-money">
+                        {usd(item.amount_minor, locale)}
+                      </span>
+                    </td>
+                    <td data-label={heads[3]}>
+                      {t(
+                        `staffHistory.terms.${item.rate_mode}.${item.fee_mode}`,
+                        {
+                          defaultValue: `${
+                            item.rate_mode === "fixed" ? "Fixed" : "Floating"
+                          } rate · ${
+                            item.fee_mode === "customer"
+                              ? "Customer"
+                              : "PLAYORA"
+                          } pays processing fee`,
+                        },
+                      )}
+                    </td>
+                    <td data-label={heads[4]}>
+                      <div className="finance-cell finance-review-status">
+                        <Pill
+                          tone={depositTones[depositState(item)] ?? "working"}
+                        >
+                          {depositLabel(depositState(item), t)}
+                        </Pill>
+                        <PaymentStatus
+                          item={item}
+                          review={() => {
+                            setReviewing(item.id);
+                            setAsked((count) => count + 1);
+                          }}
+                        />
+                      </div>
+                    </td>
+                    <td data-label={heads[5]}>
+                      <span className="staff-small staff-subtle staff-num">
+                        <LocalTime value={item.created_at} />
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </LedgerBody>
+      </section>
+      {reviewing && (
+        <PaymentReview
+          key={reviewing}
+          id="payment-review"
+          topup={reviewing}
+          asked={asked}
+          changed={resource.reload}
+          close={() => {
+            // Back to the button that opened this section, or to the list when
+            // the credited top-up has left the filtered table.
+            const opener = table.current?.querySelector<HTMLElement>(
+              `[id="topup-${reviewing}"] button`,
+            );
+            (opener ?? list.current)?.focus();
+            setReviewing("");
           }}
         />
-        <button
-          type="button"
-          className="btn"
-          data-variant="secondary"
-          disabled={resource.loading}
-          onClick={resource.reload}
-        >
-          {t("staffHistory.refreshDeposits", {
-            defaultValue: "Refresh deposits",
-          })}
-        </button>
-      </div>
-      <LedgerBody
-        pager={
-          <HistoryPages
-            next={resource.data?.next ?? ""}
-            after={after}
-            page={(value) => {
-              update({ after: value });
-            }}
-          />
-        }
-        resource={resource}
-        count={rows?.length}
-        failed={t("staffHistory.depositsCouldNotLoad", {
-          defaultValue: "We couldn't load the deposits.",
-        })}
-        loading={t("staffHistory.loadingDeposits", {
-          defaultValue: "Loading deposits…",
-        })}
-        empty={t("staffHistory.noDepositsMatchTheseFilters", {
-          defaultValue: "No deposits match these filters.",
-        })}
-      >
-        <div className="staff-table-wrap">
-          <table className="staff-t finance-t">
-            <caption className="visually-hidden">
-              {t("staffHistory.walletDeposits", {
-                defaultValue: "Wallet deposits",
-              })}
-            </caption>
-            <Head
-              heads={heads}
-              widths={["19", "14", "13", "24", "15", "15"]}
-              end={2}
-            />
-            <tbody>
-              {rows?.map((item) => (
-                <tr key={item.id} id={`topup-${item.id}`}>
-                  <td data-label={heads[0]}>
-                    <div className="finance-cell">
-                      <span>
-                        {t("staffHistory.topUpLabel", {
-                          defaultValue: "Top-up",
-                        })}{" "}
-                        <bdi dir="ltr" className="staff-mono">
-                          {item.id.slice(0, 8)}
-                        </bdi>
-                      </span>
-                      <span className="staff-small staff-subtle">
-                        {t("staffHistory.acceptedSettings", {
-                          defaultValue: "Accepted settings {{version}}",
-                          version: item.settings_version,
-                        })}
-                      </span>
-                    </div>
-                  </td>
-                  <td data-label={heads[1]}>
-                    <WalletLink person={item.person} />
-                  </td>
-                  <td data-label={heads[2]} data-end="">
-                    <span className="staff-money">
-                      {usd(item.amount_minor, locale)}
-                    </span>
-                  </td>
-                  <td data-label={heads[3]}>
-                    {t(
-                      `staffHistory.terms.${item.rate_mode}.${item.fee_mode}`,
-                      {
-                        defaultValue: `${
-                          item.rate_mode === "fixed" ? "Fixed" : "Floating"
-                        } rate · ${
-                          item.fee_mode === "customer" ? "Customer" : "PLAYORA"
-                        } pays processing fee`,
-                      },
-                    )}
-                  </td>
-                  <td data-label={heads[4]}>
-                    <Pill tone={depositTones[item.state] ?? "working"}>
-                      {depositLabel(item.state, t)}
-                    </Pill>
-                  </td>
-                  <td data-label={heads[5]}>
-                    <span className="staff-small staff-subtle staff-num">
-                      <LocalTime value={item.created_at} />
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </LedgerBody>
-    </section>
+      )}
+    </>
   );
 }
 
