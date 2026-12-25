@@ -13,6 +13,9 @@ import { SignInSceneContext } from "./sign-in-scene";
 import { brandLight } from "./sign-in-light";
 import { motionReduced, useMotionReduced } from "../ui/reduced-motion";
 import { BrandLogo } from "../brand/brand";
+import { Link, useNavigate } from "../portal-router";
+import { Icon } from "../ui/icon";
+import { stepsTo, wayBack } from "./way-back";
 import { useI18n } from "../i18n/provider";
 import "../ui/nav-link.css";
 import "./sign-in.css";
@@ -300,17 +303,60 @@ const brandLogo = (
   </svg>
 );
 
+/** Back to the PLAYORA page the visitor came from, else the homepage (#1126). */
+function WayBack() {
+  const { t } = useI18n("ui");
+  const navigate = useNavigate();
+  // Read once: the skip link adds an entry of the browser's own (#main).
+  const [from] = useState(wayBack);
+  // The page stays until the earlier one has loaded; a second click must not
+  // go back twice.
+  const leaving = useRef(false);
+  return (
+    <div className="sign-in-back">
+      <Link
+        className="btn"
+        data-variant="secondary"
+        to={from?.to ?? "/"}
+        onClick={(event) => {
+          // A new tab or window opens the address itself.
+          if (
+            !from ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey
+          )
+            return;
+          const steps = stepsTo(from.at);
+          // From the browser's own entry the link opens the address.
+          if (steps === null) return;
+          event.preventDefault();
+          if (leaving.current) return;
+          leaving.current = true;
+          void navigate(steps);
+        }}
+      >
+        <Icon name="arrow-left" directional />
+        {t("wayBack", { defaultValue: "Back to PLAYORA" })}
+      </Link>
+    </div>
+  );
+}
+
 const noSubscription = () => () => undefined;
 const notStill = () => false;
 
 /**
  * Sign-in (canvas SignIn, AdmLogin and ProLogin boards; DESIGN §7.1).
- * Customers: game pictures cross-fade behind the page (42 s), the PLAYORA steel plate on the stage at the inline start, lit by
- * the pointer (owner, 5 December 2026), and the card at the inline end; below
- * 1024 the plate sits above the card, as on the canvas 768 board. Staff (admin, pro): a centred column,
- * the logo and portal pill above a 480 px card, no art. The stage is
- * aria-hidden; the card's own order is unchanged. Top alignment lets an
- * error line grow downward without moving anything above.
+ * Customers: game pictures cross-fade behind the page (42 s), the way back in
+ * the top start corner (#1126), the PLAYORA steel plate on the stage at the
+ * inline start, lit by the pointer (owner, 5 December 2026), and the card at
+ * the inline end; below 1120 the plate sits above the card, as on the canvas
+ * 768 board. Staff (admin, pro): a centred column, the logo and portal pill
+ * above a 480 px card, no art. The stage is aria-hidden; the card's own order
+ * is unchanged. Top alignment lets an error line grow downward without moving
+ * anything above.
  */
 export function SignInLayout({
   enabled,
@@ -391,6 +437,7 @@ export function SignInLayout({
           {scene.art({ still })}
         </Suspense>
       )}
+      <WayBack />
       <div className="sign-in-brand" aria-hidden="true" data-brand={brand}>
         <div className="sign-in-brand-frame" ref={logo}>
           {brandLogo}

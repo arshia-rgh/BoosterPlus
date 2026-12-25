@@ -2,7 +2,7 @@
    2026, card #556). Customers: six game pictures cross-fade behind the page
    under a dark overlay, the steel plate on the stage at the inline start
    (sign-in-layout.tsx draws it, sign-in-light.ts lights it) and the card at
-   the inline end from 1024; below that the plate sits above the card. From
+   the inline end from 1120; below that the plate sits above the card. From
    768 the card's top edge is pinned, never centred, so a step, an error line
    or the Google button arriving grows it downward and nothing shifts (audit
    §5, R-010); phones centre it as the 390 board does. Staff: a centred
@@ -141,6 +141,23 @@
     display: none;
   }
 
+  /* The way back (card #1126): the secondary button in the start corner. It
+     scrolls with the page, and very large text wraps inside it. */
+  .sign-in-back {
+    position: absolute;
+    display: flex;
+    z-index: var(--z-raised);
+    inset-block-start: var(--space-4);
+    inset-inline-start: var(--space-4);
+    max-inline-size: calc(100% - 2 * var(--space-4));
+  }
+  .sign-in-back .btn {
+    min-block-size: 44px;
+    text-align: start;
+  }
+  .sign-in-back .icon {
+    flex: none;
+  }
   .sign-in-brand {
     position: relative;
     display: flex;
@@ -185,13 +202,22 @@
   /* Phones: the plate and card sit in the middle of the screen (SignIn
      390 board). Placed from the email step's drawn height (730 px), not the
      live one, so nothing above moves when Google, an error or the next step
-     changes it; on a shorter screen they start at the top. */
+     changes it. On a shorter screen they start at the top, 2.25rem down, so
+     the plate stays clear of the way back at any text size. */
   @media not (min-width: 768px) {
     .sign-in-layout[data-layout="scene"] {
-      padding-block-start: max(0px, (100svh - 45.625rem) / 2);
+      padding-block-start: max(2.25rem, (100svh - 45.625rem) / 2);
     }
   }
   @media (min-width: 768px) {
+    .sign-in-layout[data-layout="scene"] {
+      padding-block-start: 2.25rem;
+    }
+    .sign-in-back {
+      inset-block-start: var(--space-6);
+      inset-inline-start: var(--space-6);
+      max-inline-size: calc(100% - 2 * var(--space-6));
+    }
     .sign-in-brand {
       flex: 1 1 560px;
       padding: var(--space-12);
@@ -207,8 +233,9 @@
   /* Side by side on one full-height row: the stage keeps the plate in the
      middle of the screen, and the card starts where a typical card would
      sit centred on the canvas board. */
-  @media (min-width: 1024px) {
+  @media (min-width: 1120px) {
     .sign-in-layout[data-layout="scene"] {
+      padding-block-start: 0;
       flex-wrap: nowrap;
     }
     .sign-in-brand {
@@ -374,5 +401,13 @@
     .sign-in-brand-logo .brand-metal {
       filter: none;
     }
+  }
+}
+@layer overrides {
+  /* The board's padding and 1.2: two lines of 200% text still clear the plate. */
+  .sign-in-back .btn {
+    padding: var(--space-1) 18px;
+    padding-inline-start: 14px;
+    line-height: 1.2;
   }
 }

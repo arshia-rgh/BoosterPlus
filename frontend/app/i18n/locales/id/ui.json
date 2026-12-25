@@ -318,5 +318,6 @@
   },
   "stepList": {
     "goBack": "{{label}} (kembali)"
-  }
+  },
+  "wayBack": "Kembali ke PLAYORA"
 }

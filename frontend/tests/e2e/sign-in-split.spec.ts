@@ -114,8 +114,8 @@ test.describe("customer scene", () => {
   test("puts the stage at the inline start and the card at the end, with no header", async ({
     page,
   }) => {
-    // Side by side from 1024; below that they stack (next test).
-    for (const width of [1440, 1280, 1024]) {
+    // Side by side from 1120; below that they stack (next test).
+    for (const width of [1440, 1280, 1120]) {
       await open(page, "/login", width);
       const layout = page.locator(".sign-in-layout");
       await expect(layout).toHaveAttribute("data-layout", "scene");
@@ -151,10 +151,10 @@ test.describe("customer scene", () => {
     }
   });
 
-  test("puts the stage above the card at 768 (canvas SignIn 768)", async ({
+  test("puts the stage above the card below 1120 (canvas SignIn 768)", async ({
     page,
   }) => {
-    for (const width of [768]) {
+    for (const width of [768, 1024, 1119]) {
       await open(page, "/login", width);
       const brand = await stage(page).boundingBox();
       const panel = await page.locator(".sign-in-panel").boundingBox();
@@ -164,6 +164,106 @@ test.describe("customer scene", () => {
       expect(panel.width).toBeLessThanOrEqual(440);
       await noOverflow(page);
     }
+  });
+
+  // Card #1126: the way back, in the top start corner.
+  for (const language of ["", "/ar", "/fr", "/id", "/ja", "/zh-hans", "/ru"])
+    test(`${language || "/en"}: the way back stands clear of the wordmark and the card`, async ({
+      page,
+    }) => {
+      const back = page.locator(".sign-in-back a");
+      await open(page, `${language}/login`, 390, 844);
+      for (const text of ["100%", "200%"]) {
+        await page.evaluate((size) => {
+          document.documentElement.style.fontSize = size;
+        }, text);
+        for (const [width, height] of [
+          [320, 568],
+          [390, 667],
+          [390, 844],
+          [768, 900],
+          [1024, 768],
+          [1120, 800],
+          [1440, 900],
+        ] as const) {
+          await page.setViewportSize({ width, height });
+          const at = `${text} ${String(width)}x${String(height)}`;
+          const box = await back.boundingBox();
+          const logo = await stage(page).locator("svg").boundingBox();
+          const panel = await page.locator(".sign-in-panel").boundingBox();
+          expect(box && logo && panel, at).toBeTruthy();
+          if (!box || !logo || !panel) return;
+          const edge = width < 768 ? 16 : 24;
+          expect(box.y, at).toBeCloseTo(edge, 0);
+          expect(
+            language === "/ar" ? width - box.x - box.width : box.x,
+            at,
+          ).toBeCloseTo(edge, 0);
+          expect(box.width, at).toBeLessThanOrEqual(width - 2 * edge);
+          expect(box.height, at).toBeGreaterThanOrEqual(44);
+          if (text === "100%") expect(box.height, at).toBeLessThan(46);
+          expect(logo.y - box.y - box.height, at).toBeGreaterThanOrEqual(15.5);
+          expect(panel.y, at).toBeGreaterThan(box.y + box.height);
+          await noOverflow(page);
+        }
+      }
+    });
+
+  test("the way back is the first stop after the skip link and scrolls with the page", async ({
+    page,
+  }) => {
+    await open(page, "/login", 390, 500);
+    const back = page.getByRole("link", { name: "Back to PLAYORA" });
+    await expect(back).toHaveAttribute("href", "/");
+    await page.locator(".skip-link").focus();
+    await page.keyboard.press("Tab");
+    await expect(back).toBeFocused();
+    const top = (await back.boundingBox())?.y ?? 0;
+    await page.evaluate(() => {
+      scrollTo(0, 100);
+    });
+    expect((await back.boundingBox())?.y).toBeCloseTo(top - 100, 0);
+  });
+
+  test("the way back returns to the page the visitor came from", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // Two pages, so a step too many would show.
+    await page.goto("/ru/terms");
+    await page.locator('a[href="/ru/contact"]').first().click();
+    await expect(page).toHaveURL(/\/ru\/contact$/);
+    await page.locator('header a[href="/ru/login"]').first().click();
+    await expect(page).toHaveURL(/\/ru\/login$/);
+    const back = page.locator(".sign-in-back a");
+    await expect(back).toHaveAttribute("href", "/ru/contact");
+    // An impatient double click goes back once.
+    await back.dblclick();
+    await expect(page).toHaveURL(/\/ru\/contact$/);
+    await page.waitForTimeout(500);
+    await expect(page).toHaveURL(/\/ru\/contact$/);
+    // A page behind sign-in keeps its own entry in between: it is skipped.
+    await page.locator('header a[href="/ru/login"]').first().click();
+    await expect(back).toHaveAttribute("href", "/ru/contact");
+    await page.evaluate(() =>
+      (
+        window as unknown as {
+          __reactRouterDataRouter: { navigate(to: string): Promise<void> };
+        }
+      ).__reactRouterDataRouter.navigate("/account"),
+    );
+    await expect(page).toHaveURL(/\/ru\/login\?returnTo=/);
+    await expect(back).toHaveAttribute("href", "/ru/contact");
+    await page.locator(".skip-link").focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/#main$/);
+    await expect(back).toHaveAttribute("href", "/ru/contact");
+    await page.goBack();
+    await back.click();
+    await expect(page).toHaveURL(/\/ru\/contact$/);
+    // A direct visit has no page before it: the homepage, in its language.
+    await page.goto("/ru/login");
+    await expect(back).toHaveAttribute("href", "/ru");
   });
 
   test("puts the stage above the centred card on phones", async ({ page }) => {
