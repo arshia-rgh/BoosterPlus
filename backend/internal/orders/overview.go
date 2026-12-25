@@ -83,9 +83,14 @@ func (s *Store) unreadThreads(ctx context.Context, userID string) ([]UnreadThrea
 }
 
 func (s *Store) overviewOrders(ctx context.Context, userID string, states ...order.State) ([]Summary, bool, error) {
+	// Only what summary shows; titles read their part of the snapshot (card #1056).
 	rows, err := s.client.Order.Query().Where(order.UserIDEQ(userID), order.StateIn(states...)).
-		Order(ent.Desc(order.FieldUpdatedAt), ent.Desc(order.FieldID)).Limit(6).All(ctx)
+		Order(ent.Desc(order.FieldUpdatedAt), ent.Desc(order.FieldID)).Limit(6).
+		Select(order.FieldID, order.FieldVersion, order.FieldKind, order.FieldState, order.FieldSlug, order.FieldService, order.FieldPackageKey, order.FieldVariantKey, order.FieldGameName, order.FieldCreatedAt, order.FieldUpdatedAt, order.FieldShopSnapshot, order.FieldAccountSnapshot).All(ctx)
 	if err != nil {
+		return nil, false, err
+	}
+	if err = titleSnapshots(ctx, s.client, rows); err != nil {
 		return nil, false, err
 	}
 	items := make([]Summary, 0, min(len(rows), 5))
