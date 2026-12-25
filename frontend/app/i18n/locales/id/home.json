@@ -50,8 +50,6 @@
     "notOpen": "{{game}} belum dibuka.",
     "otherOpen": "{{game}} sudah dibuka.",
     "artwork": "Gambar {{game}}",
-    "play": "Putar <hidden>animasi latar</hidden>",
-    "pause": "Jeda <hidden>animasi latar</hidden>",
     "announce": "{{game}}: {{state}}"
   },
   "climb": {

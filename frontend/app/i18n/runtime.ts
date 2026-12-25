@@ -21,6 +21,16 @@ export function createI18n(
   resources: Resource = englishResources,
   namespace = "common",
 ) {
+  return buildI18n(locale, resources, namespace, (own) => structuredClone(own));
+}
+
+function buildI18n(
+  locale: Locale,
+  resources: Resource,
+  namespace: string,
+  // The copy keeps i18next off the shared catalog modules.
+  copy: (ownResources: Resource) => Resource,
+) {
   const instance = createInstance();
   const ownResources: Resource = {
     ...resources,
@@ -43,7 +53,7 @@ export function createI18n(
     fallbackLng: "en",
     supportedLngs: [...SUPPORTED_LOCALES],
     load: "currentOnly",
-    resources: structuredClone(ownResources),
+    resources: copy(ownResources),
     ns: [
       ...new Set(
         Object.values(ownResources).flatMap((language) =>
@@ -92,13 +102,45 @@ export function createI18n(
   return instance;
 }
 
+// Card #1061: the root layouts render on every router state change and each
+// meta() asks again, so translators are kept per resources object, language
+// and namespace, and share one copy of that object. Each request loads its own
+// object (loadResources), so nothing kept crosses requests. Only fixed
+// translators leave this module, never their instances; a kept translator is
+// shared, so never assign its lng, ns or keyPrefix. Without resources nothing
+// is kept.
+const kept = new WeakMap<
+  Resource,
+  { copy?: Resource; translators: Map<string, Translator> }
+>();
+
 /** Pure-function and metadata callers pass the request's locale and resources explicitly. */
 export function createTranslator(
   locale: Locale = DEFAULT_LOCALE,
   resources?: Resource,
   namespace = "common",
 ): Translator {
-  return createI18n(locale, resources, namespace).getFixedT(locale, namespace);
+  if (!resources)
+    return createI18n(locale, resources, namespace).getFixedT(
+      locale,
+      namespace,
+    );
+  let entry = kept.get(resources);
+  if (!entry) {
+    entry = { translators: new Map() };
+    kept.set(resources, entry);
+  }
+  const key = `${locale} ${namespace}`;
+  let translator = entry.translators.get(key);
+  if (!translator) {
+    const shared = entry;
+    translator = buildI18n(locale, resources, namespace, (own) => {
+      shared.copy ??= structuredClone(own);
+      return shared.copy;
+    }).getFixedT(locale, namespace);
+    entry.translators.set(key, translator);
+  }
+  return translator;
 }
 
 export function availableNamespaces(): string[] {

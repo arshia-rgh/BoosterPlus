@@ -8,7 +8,7 @@
   :root {
     /* Large media cards and game collages. */
     --radius-xl: 24px;
-    /* One ambient art drift in a World hero, always with a visible Pause. */
+    /* One ambient art drift in a World hero. */
     --dur-ambient: 24s;
     /* Game signatures (2.1): only that game's own marks, never an action or
        a status; the glow sits behind its art, never behind text or money. */

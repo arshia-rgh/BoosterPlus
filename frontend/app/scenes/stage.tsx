@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { setPaused, useSceneState } from "./gate";
+import { useSceneState } from "./gate";
 import { useI18n } from "../i18n/provider";
 import type {
   SceneFactory,
@@ -28,7 +28,6 @@ const loaders: Partial<
 const idle: StageStatus = {
   live: false,
   ready: false,
-  ambient: false,
   moment: null,
 };
 
@@ -114,7 +113,7 @@ export function Stage({
   minWidth?: number | undefined;
 }) {
   const { t } = useI18n("ui");
-  const { tier, minimal, paused } = useSceneState();
+  const { tier, minimal } = useSceneState();
   const element = useRef<HTMLDivElement>(null);
   const handle = useRef<StageHandle | null>(null);
   const latest = useRef({ model, select, hover, probe, onStatus });
@@ -235,20 +234,6 @@ export function Stage({
         <div className="stage-poster" aria-hidden="true">
           {poster}
         </div>
-        {status.ambient && (
-          <button
-            type="button"
-            className="btn stage-control"
-            data-variant="secondary"
-            onClick={() => {
-              setPaused(!paused);
-            }}
-          >
-            {paused
-              ? t("scenes.playScene", { defaultValue: "Play scene" })
-              : t("scenes.pauseScene", { defaultValue: "Pause scene" })}
-          </button>
-        )}
       </div>
       {children}
     </>

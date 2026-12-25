@@ -612,6 +612,48 @@ func TestAvailabilityMatchesMigrationStartupReadiness(t *testing.T) {
 	}
 }
 
+// Card #1057: readiness requires the notice list and unread count indexes;
+// an older schema never starts the new application, and notices are kept.
+func TestNotificationIndexesMigrationStartupReadiness(t *testing.T) {
+	ctx := t.Context()
+	db := testDB(t)
+	r := runner(t, db)
+	if err := r.Apply(ctx, 69); err != nil {
+		t.Fatal(err)
+	}
+	insertBare(t, db, "notifications", map[string]any{"id": "kept", "user_id": "person", "message_id": "message", "kind": "order_customer"})
+	if err := database.Ready(ctx, db); err == nil {
+		t.Fatal("the previous schema must not start this application")
+	}
+	if err := r.Apply(ctx, 70); err != nil {
+		t.Fatal(err)
+	}
+	var kept int
+	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM notifications WHERE id='kept' AND user_id='person' AND read_at IS NULL").Scan(&kept); err != nil || kept != 1 {
+		t.Fatal("the migration changed an existing notice:", kept, err)
+	}
+	if err := r.Down(ctx, 1); err == nil || !strings.Contains(err.Error(), "notification indexes are forward-only") {
+		t.Fatal("notification indexes rollback must be refused:", err)
+	}
+	if err := r.Apply(ctx, 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.Ready(ctx, db); err != nil {
+		t.Fatal("migrated schema must pass actual API/worker startup readiness:", err)
+	}
+	for name, columns := range map[string]string{"notification_recent": "user_id, id", "notification_unread": "user_id, read_at"} {
+		if _, err := db.ExecContext(ctx, "DROP INDEX "+name+" ON notifications"); err != nil {
+			t.Fatal(err)
+		}
+		if err := database.Ready(ctx, db); err == nil {
+			t.Fatal("a schema without " + name + " must not pass readiness")
+		}
+		if _, err := db.ExecContext(ctx, "CREATE INDEX "+name+" ON notifications ("+columns+")"); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 // Card #564 (owner, 21 December 2026): a session signed in over HTTP carries
 // only a browser family and an OS family from its User-Agent, listed on
 // /me/sessions. The raw header and the client address are stored nowhere on

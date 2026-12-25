@@ -358,8 +358,7 @@ stay Latin in every language; no promise and no count.
   French and Russian verbs agree with the subject.
 - The homepage (card #559, rebuilt to the canvas) uses `home:hero.*` (the
   h1 "Boosts, in‑game items and accounts for {{game}}." with a non-breaking
-  hyphen, the rail label, the state words, the portal actions, Pause/Play and
-  the "{{game}}: {{state}}" announcement after a game switch), `home:climb.*`
+  hyphen, the rail label, the state words, the portal actions and the "{{game}}: {{state}}" announcement after a game switch), `home:climb.*`
   (the rank ladder, its hints, "Priced in the next step" and the reason a
   climb cannot be ordered: the game is not open, or its boosting is not
   available), `home:offers.*`, `home:services.*`, `home:wallet.*`,

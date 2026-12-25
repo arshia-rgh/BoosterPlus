@@ -19,7 +19,7 @@ vi.mock("./stage", () => ({
   }) => {
     models.push(model);
     useEffect(() => {
-      onStatus({ live: true, ready: true, ambient: false, moment: null });
+      onStatus({ live: true, ready: true, moment: null });
     }, [onStatus]);
     return <div data-testid="item-stage">{children}</div>;
   },

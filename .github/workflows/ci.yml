@@ -109,8 +109,13 @@ jobs:
             # shortcut: kept by hand, so a new cross-area read must be added
             # here; upgrade to a repository-check guard if this list grows.
             inputs: backend docs/catalog docs/legal frontend/contracts frontend/tests/fixtures/mlbb-catalog
-          - area: frontend
+          # The frontend checks run as two parallel jobs with the same inputs
+          # (card #1033): the Vitest run, and everything else in stage-check.
+          # Each has its own pass marker, found by its job name.
+          - area: frontend-tests
             # frontend/Makefile contract-update copies the backend contract.
+            inputs: frontend backend/api/openapi.json
+          - area: frontend-static
             inputs: frontend backend/api/openapi.json
     env:
       GOSUMDB: sum.golang.org
@@ -198,24 +203,27 @@ jobs:
         run: make -C backend stage-check
 
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        if: matrix.area == 'frontend' && steps.skip.outputs.skip != 'true'
+        if: startsWith(matrix.area, 'frontend-') && steps.skip.outputs.skip != 'true'
         with:
           node-version-file: frontend/.node-version
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Install locked frontend dependencies
-        if: matrix.area == 'frontend' && steps.skip.outputs.skip != 'true'
+        if: startsWith(matrix.area, 'frontend-') && steps.skip.outputs.skip != 'true'
         run: make -C frontend install
-      - name: Frontend static, security, component tests and builds
-        if: matrix.area == 'frontend' && steps.skip.outputs.skip != 'true'
-        run: make -C frontend stage-check
+      - name: Frontend component tests with coverage
+        if: matrix.area == 'frontend-tests' && steps.skip.outputs.skip != 'true'
+        run: make -C frontend test
+      - name: Frontend static, security, builds and server tests
+        if: matrix.area == 'frontend-static' && steps.skip.outputs.skip != 'true'
+        run: make -C frontend stage-static
       - name: Install the portal test's browser
-        if: matrix.area == 'frontend' && steps.skip.outputs.skip != 'true'
+        if: matrix.area == 'frontend-static' && steps.skip.outputs.skip != 'true'
         timeout-minutes: 5
         working-directory: frontend
         run: node_modules/.bin/playwright install --with-deps --only-shell chromium
       - name: Portal browser test on the built apps
-        if: matrix.area == 'frontend' && steps.skip.outputs.skip != 'true'
+        if: matrix.area == 'frontend-static' && steps.skip.outputs.skip != 'true'
         timeout-minutes: 10
         working-directory: frontend
         run: npm run test:portals

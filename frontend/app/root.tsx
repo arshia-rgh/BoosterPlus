@@ -23,6 +23,7 @@ import "./ui/controls.css";
 import "./styles.css";
 import { SiteFooter, SiteHeader, type HomeGame } from "./ui/site-chrome";
 import { RouteFocus } from "./ui/route-focus";
+import { WayBackRecord } from "./identity/way-back";
 import { ToastRegion } from "./ui/primitives/toast";
 import { NavigationProgress } from "./ui/navigation-progress";
 import { FoundationHead, MotionRoot } from "./ui/foundation";
@@ -167,6 +168,7 @@ export function Layout({ children }: { children: ReactNode }) {
                   </a>
                   <MotionRoot scenesOff={signInScene.still} />
                   <RouteFocus />
+                  <WayBackRecord open={!workspace} />
                   {!entry && !booster && (
                     <SiteHeader
                       games={data?.navigation}

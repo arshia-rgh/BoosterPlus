@@ -633,7 +633,7 @@ const createStoryScene: SceneFactory = (context) => {
       // Effects: an arrival burst once the camera has settled on a
       // chapter; the Handoff follows its approach. Full tier and running
       // and not paused (the story has no ambient loop of its own, so the
-      // shared Pause preference is read directly).
+      // shared paused state is read directly).
       const allowed = full && !context.paused?.();
       // The burst plays as the picture settles, before the text is read.
       if (to && t >= 0.9 && arrivedAt !== to.name) {

@@ -8,7 +8,16 @@ import designRules from "./scripts/stylelint-design-rules.mjs";
 // added in BT-03 round 2 for owner decision D2 (ladder ≥ 84 px pitch): the
 // configurator keeps one column with the bottom bar below 1440 and starts
 // the 8/4 split at 1440, where ten stops get ≥ 84 px each.
-const mediaWidths = ["480px", "768px", "1024px", "1200px", "1280px", "1440px"];
+// 1120px: the sign-in stage and card stand side by side (560 + 560), #1126.
+const mediaWidths = [
+  "480px",
+  "768px",
+  "1024px",
+  "1120px",
+  "1200px",
+  "1280px",
+  "1440px",
+];
 // Round 34: 100–600 (550, 560 included), and the keywords that inherit.
 const weights = /^(?:[1-5]\d\d|600|normal|inherit)$/;
 

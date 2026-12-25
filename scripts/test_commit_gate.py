@@ -68,6 +68,9 @@ class GateScopeTest(unittest.TestCase):
     def test_area_inputs_match_ci(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/ci.yml").read_text()
         found = re.findall(r"- area: (\S+)\n(?:[ \t]*#.*\n)*[ \t]*inputs: (.+)", workflow)
+        # Every matrix entry has its inputs, and every area has a check step that names it (card #1033).
+        self.assertEqual(len(found), len(re.findall(r"^\s*- area: ", workflow, re.M)))
+        self.assertEqual(set(re.findall(r"matrix\.area == '([\w-]+)'", workflow)), {name for name, _ in found})
         # A split area such as frontend-tests still belongs to its first word.
         self.assertEqual({name.split("-")[0] for name, _ in found}, {"backend", "frontend"})
         for name, inputs in found:

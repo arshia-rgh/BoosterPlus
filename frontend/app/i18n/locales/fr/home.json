@@ -50,8 +50,6 @@
     "notOpen": "{{game}} n’est pas encore ouvert.",
     "otherOpen": "{{game}} est ouvert.",
     "artwork": "Illustration de {{game}}",
-    "play": "Lecture <hidden>de l’animation d’arrière-plan</hidden>",
-    "pause": "Pause <hidden>de l’animation d’arrière-plan</hidden>",
     "announce": "{{game}} : {{state}}"
   },
   "climb": {
