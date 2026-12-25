@@ -1,11 +1,11 @@
 ARG TARGETARCH
 FROM node:24-bookworm-slim@sha256:ba849c60be29959425b8734d57b8b4b7d56f98edd9504c9af091d5281095a71e AS node-amd64
-# The LTS patch archive is checksum-pinned until the official Docker tag is available.
-ADD --checksum=sha256:6e1db87ef58b8819e5d5402eff1536491b18edd8eb7bee5ef7897876e88dc5ff https://nodejs.org/dist/v24.21.0/node-v24.21.0-linux-x64.tar.gz /tmp/node.tar.gz
+# The checksum-pinned LTS archive sets the exact Node version on top of the older pinned base image.
+ADD --checksum=sha256:dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937 https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.gz /tmp/node.tar.gz
 RUN tar -xzf /tmp/node.tar.gz -C /usr/local --strip-components=1 && rm /tmp/node.tar.gz
 
 FROM node:24-bookworm-slim@sha256:ba849c60be29959425b8734d57b8b4b7d56f98edd9504c9af091d5281095a71e AS node-arm64
-ADD --checksum=sha256:724282c3b43aec998aa9527380465b45d229e021b58035f5f4f63095eabfe5d5 https://nodejs.org/dist/v24.21.0/node-v24.21.0-linux-arm64.tar.gz /tmp/node.tar.gz
+ADD --checksum=sha256:b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8 https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-arm64.tar.gz /tmp/node.tar.gz
 RUN tar -xzf /tmp/node.tar.gz -C /usr/local --strip-components=1 && rm /tmp/node.tar.gz
 
 FROM node-${TARGETARCH} AS node-runtime
