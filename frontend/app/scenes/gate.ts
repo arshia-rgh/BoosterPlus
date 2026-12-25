@@ -58,6 +58,7 @@ export function selectTier(env: SceneEnvironment): TierChoice {
 /* ── Browser state ─────────────────────────────────────────────────────── */
 
 const preferenceKey = "playora.scenes";
+/** Rest frames for scripts/render-scene-posters.mjs, the only writer. */
 const pausedKey = "playora.scenes.paused";
 const capKey = "playora.scenes.cap";
 
@@ -70,8 +71,8 @@ function storage(kind: "local" | "session") {
 }
 /**
  * In-memory state is the source of truth for this document; storage only
- * mirrors it, best effort. So Pause, Off and a runtime downgrade still apply
- * when storage is blocked or throws (WCAG 2.2.2 must not depend on it).
+ * mirrors it, best effort. So Off and a runtime downgrade still apply when
+ * storage is blocked or throws.
  */
 const memory = new Map<string, string | null>();
 function read(kind: "local" | "session", key: string) {
@@ -230,11 +231,6 @@ export function currentSceneState(): SceneState {
 
 export function setPreference(value: ScenePreference) {
   write("local", preferenceKey, value === "auto" ? null : value);
-  notify();
-}
-
-export function setPaused(paused: boolean) {
-  write("session", pausedKey, paused ? "1" : null);
   notify();
 }
 

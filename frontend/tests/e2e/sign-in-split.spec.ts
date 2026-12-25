@@ -183,36 +183,20 @@ test.describe("customer scene", () => {
     }
   });
 
-  test("Pause stops the crossfade and Play resumes it", async ({ page }) => {
-    await open(page, "/login", 1440);
-    // The art chunk carries the state (sign-in-art.tsx).
-    const layout = page.locator(".sign-in-art");
-    const pause = page.getByRole("button", {
-      name: "Pause background motion",
-      exact: true,
-    });
-    await expect(pause).toBeVisible();
-    const state = () =>
-      page
-        .locator(".sign-in-frame")
-        .first()
-        .evaluate((frame) => getComputedStyle(frame).animationPlayState);
-    expect(await state()).toBe("running");
-    await pause.click();
-    await expect(layout).toHaveAttribute("data-paused", "true");
-    expect(await state()).toBe("paused");
-    const play = page.getByRole("button", {
-      name: "Play background motion",
-      exact: true,
-    });
-    await play.click();
-    await expect(layout).not.toHaveAttribute("data-paused", /.*/);
-    expect(await state()).toBe("running");
-  });
-
-  test('"Animated scenes: Off" shows one still picture and no Pause', async ({
+  test("the crossfade runs, with no motion button on the page", async ({
     page,
   }) => {
+    await open(page, "/login", 1440);
+    const frame = page.locator(".sign-in-frame").first();
+    await expect(frame).not.toHaveCSS("animation-name", "none");
+    await expect(frame).toHaveCSS("animation-play-state", "running");
+    // The owner removed the Pause (25 December 2026, #1125).
+    await expect(
+      page.getByRole("button", { name: /background motion/ }),
+    ).toHaveCount(0);
+  });
+
+  test('"Animated scenes: Off" shows one still picture', async ({ page }) => {
     await page.addInitScript(() => {
       window.localStorage.setItem("playora.scenes", "off");
     });
@@ -221,9 +205,6 @@ test.describe("customer scene", () => {
       "data-still",
       "true",
     );
-    await expect(
-      page.getByRole("button", { name: "Pause background motion" }),
-    ).toHaveCount(0);
     await expect(page.locator(".sign-in-frame:visible")).toHaveCount(1);
   });
 
@@ -349,7 +330,7 @@ test.describe("staff column", () => {
         const layout = page.locator(".sign-in-layout");
         await expect(layout).toHaveAttribute("data-layout", "column");
         await expect(
-          layout.locator(".sign-in-art, .sign-in-brand, .sign-in-controls"),
+          layout.locator(".sign-in-art, .sign-in-brand"),
         ).toHaveCount(0);
         await expect(page.locator(".sign-in-split")).toHaveCount(0);
         const mark = layout.locator("p.sign-in-mark");
@@ -416,8 +397,8 @@ for (const { portal, path } of portals) {
         await open(page, path, width, height);
         const fit = await page.evaluate(() => {
           const layout = document.querySelector(".sign-in-layout");
-          // The customer card's column reserves room for Pause; staff
-          // pages end with the card (the language is in its footer row).
+          // The customer page ends with the card's column; staff pages
+          // end with the card (the language is in its footer row).
           const last = document.querySelector(
             '[data-layout="scene"] .sign-in-form, [data-layout="column"] .sign-in-panel',
           );
@@ -442,7 +423,7 @@ for (const { portal, path } of portals) {
 }
 
 test.describe("motion off", () => {
-  test("device reduced motion shows the still logo and hides Pause", async ({
+  test("device reduced motion shows the still logo and picture", async ({
     page,
   }) => {
     await mockAuth(page, "customer");
@@ -450,9 +431,6 @@ test.describe("motion off", () => {
     await open(page, "/login", 1440);
     expect(await pathAnimations(page)).toBe(0);
     await expect(stage(page).locator("svg")).toHaveCSS("opacity", "1");
-    await expect(
-      page.getByRole("button", { name: "Pause background motion" }),
-    ).toBeHidden();
     await expect(page.locator(".sign-in-frame:visible")).toHaveCount(1);
   });
 

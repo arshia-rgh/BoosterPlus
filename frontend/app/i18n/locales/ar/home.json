@@ -50,8 +50,6 @@
     "notOpen": "{{game}} لم تُفتح بعد.",
     "otherOpen": "{{game}} مفتوحة الآن.",
     "artwork": "رسومات {{game}}",
-    "play": "تشغيل <hidden>حركة الخلفية</hidden>",
-    "pause": "إيقاف <hidden>حركة الخلفية</hidden>",
     "announce": "{{game}}: {{state}}"
   },
   "climb": {

@@ -163,7 +163,6 @@ export type ScrollProbe = () => {
 export type StageStatus = {
   live: boolean;
   ready: boolean;
-  ambient: boolean;
   moment: "playing" | "done" | null;
 };
 
@@ -182,8 +181,8 @@ export interface SceneContext {
   /** A moment reached its final frame. */
   finished?: (() => void) | undefined;
   /**
-   * The visitor's Pause preference, read live (the story has no ambient
-   * loop of its own, but its bounded effects stop under Pause).
+   * Rest frames for the poster script, read live: no ambient loop and no
+   * bounded effects.
    */
   paused?: (() => boolean) | undefined;
 }

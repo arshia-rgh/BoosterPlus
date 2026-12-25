@@ -277,8 +277,6 @@
   },
   "scenes": {
     "skipAnimation": "Lewati animasi",
-    "playScene": "Putar adegan",
-    "pauseScene": "Jeda adegan",
     "rotateItem": "Putar item",
     "turnLeft": "Putar ke kiri",
     "turnRight": "Putar ke kanan",
@@ -304,10 +302,6 @@
     "closeNavigation": "Tutup navigasi",
     "admin": "Admin",
     "pro": "Pro"
-  },
-  "signIn": {
-    "pause": "Jeda <hidden>animasi latar</hidden>",
-    "play": "Putar <hidden>animasi latar</hidden>"
   },
   "connection": {
     "lost": "Koneksi terputus.",

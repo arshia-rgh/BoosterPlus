@@ -375,7 +375,7 @@ const createPortalScene: SceneFactory = (context) => {
           view.diorama.setOpacity(layer, view.fade.value);
         if (view.effect) {
           view.effect.group.visible = view.fade.value > 0.5;
-          // Bounded burst; the Pause preference stops and clears it.
+          // Bounded burst; the paused state stops and clears it.
           if (view.effect.step(now, allowed)) more = true;
         }
       });

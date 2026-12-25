@@ -40,8 +40,8 @@ export const shortName = (game: Game) =>
 /**
  * The home hero (card #559, DESIGN §7.4, §10.3): the game rail beside the
  * selected game's portal. Rail items are ordinary links to `?game=`; the
- * portal shows the game's banner with its slow drift and float, a Pause, the
- * game's state, the display line, and its actions or a notice. Motion stops
+ * portal shows the game's banner with its slow drift and float, the game's
+ * state, the display line, and its actions or a notice. Motion stops
  * for reduced motion, the account's Reduce motion and "Animated scenes: Off".
  */
 export function HomeHero({
@@ -60,7 +60,6 @@ export function HomeHero({
   const pending = usePendingGame(lead);
   const current = pending ?? game.slug;
   const still = useSyncExternalStore(onSceneState, scenesOff, () => false);
-  const [paused, setPaused] = useState(false);
   const rail = useRef<HTMLUListElement>(null);
   // The selected item in view on load when the rail scrolls: across below
   // 1024, down from 1024 (#692). Only the list scrolls, never the page.
@@ -138,7 +137,6 @@ export function HomeHero({
     <section
       className="home-hero"
       data-game={game.slug}
-      data-paused={paused || undefined}
       data-still={still || undefined}
       aria-busy={current !== game.slug || undefined}
       aria-labelledby="home-title"
@@ -209,15 +207,7 @@ export function HomeHero({
             </ul>
           </nav>
         </div>
-        <HeroPortal
-          game={game}
-          closed={closed}
-          paused={paused}
-          still={still}
-          togglePause={() => {
-            setPaused(!paused);
-          }}
-        >
+        <HeroPortal game={game} closed={closed}>
           <p className="home-hero-state">
             <span className="home-game-square" aria-hidden="true" />
             {stateWord(game)}
@@ -294,19 +284,12 @@ export function HomeHero({
 function HeroPortal({
   game,
   closed,
-  paused,
-  still,
-  togglePause,
   children,
 }: {
   game: Game;
   closed: boolean;
-  paused: boolean;
-  still: boolean;
-  togglePause: () => void;
   children: React.ReactNode;
 }) {
-  const { t, i18n } = useI18n("home");
   const art = bannerSources(game.slug, game.art_approved);
   // The art shown before a switch stays under the new one while it fades in.
   const [shown, setShown] = useState({
@@ -338,47 +321,7 @@ function HeroPortal({
         media,
       });
   return (
-    // The Pause control sits on the still stage, not on the floating portal,
-    // so it never moves under the pointer.
     <div className="home-stage">
-      <button
-        type="button"
-        className="btn home-pause"
-        data-variant="secondary"
-        data-size="sm"
-        // First in the DOM: the tab order matches where it is drawn.
-        // "Animated scenes: Off": hidden, but its place is kept.
-        data-still={still || undefined}
-        onClick={togglePause}
-      >
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18">
-          {paused ? (
-            <path d="M8 5.5v13a1 1 0 0 0 1.5.9l10-6.5a1 1 0 0 0 0-1.8l-10-6.5A1 1 0 0 0 8 5.5z" />
-          ) : (
-            <>
-              <rect x="6" y="5" width="4" height="14" rx="1" />
-              <rect x="14" y="5" width="4" height="14" rx="1" />
-            </>
-          )}
-        </svg>
-        {paused ? (
-          <Trans
-            i18n={i18n}
-            t={t}
-            i18nKey="hero.play"
-            defaults="Play <hidden>background motion</hidden>"
-            components={{ hidden: <span className="visually-hidden" /> }}
-          />
-        ) : (
-          <Trans
-            i18n={i18n}
-            t={t}
-            i18nKey="hero.pause"
-            defaults="Pause <hidden>background motion</hidden>"
-            components={{ hidden: <span className="visually-hidden" /> }}
-          />
-        )}
-      </button>
       <div
         className="home-portal"
         data-closed={closed || undefined}

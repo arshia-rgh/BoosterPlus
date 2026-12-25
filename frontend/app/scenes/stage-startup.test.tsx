@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const gate = vi.hoisted(() => ({ tier: "light" }));
 vi.mock("./gate", () => ({
   useSceneState: () => ({ tier: gate.tier, minimal: false, paused: false }),
-  setPaused: () => undefined,
 }));
 // Evaluating the host module is what pulls Three.js in: count evaluations.
 const host = vi.hoisted(() => ({ imported: 0, registered: 0 }));

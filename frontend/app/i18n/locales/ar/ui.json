@@ -282,8 +282,6 @@
   },
   "scenes": {
     "skipAnimation": "تخطي الرسوم المتحركة",
-    "playScene": "تشغيل المشهد",
-    "pauseScene": "إيقاف المشهد مؤقتًا",
     "rotateItem": "تدوير العنصر",
     "turnLeft": "تدوير لليسار",
     "turnRight": "تدوير لليمين",
@@ -309,10 +307,6 @@
     "closeNavigation": "إغلاق التنقل",
     "admin": "الإدارة",
     "pro": "Pro"
-  },
-  "signIn": {
-    "pause": "إيقاف <hidden>حركة الخلفية</hidden>",
-    "play": "تشغيل <hidden>حركة الخلفية</hidden>"
   },
   "connection": {
     "lost": "انقطع الاتصال.",

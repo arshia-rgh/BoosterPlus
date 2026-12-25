@@ -280,8 +280,6 @@
   },
   "scenes": {
     "skipAnimation": "Пропустить анимацию",
-    "playScene": "Воспроизвести сцену",
-    "pauseScene": "Приостановить сцену",
     "rotateItem": "Повернуть предмет",
     "turnLeft": "Повернуть влево",
     "turnRight": "Повернуть вправо",
@@ -307,10 +305,6 @@
     "closeNavigation": "Закрыть навигацию",
     "admin": "Администрирование",
     "pro": "Pro"
-  },
-  "signIn": {
-    "pause": "Остановить <hidden>анимацию фона</hidden>",
-    "play": "Запустить <hidden>анимацию фона</hidden>"
   },
   "connection": {
     "lost": "Соединение потеряно.",

@@ -446,8 +446,8 @@ booster use `?lang=`.
   that game's own markers and as a soft glow behind its art; never on actions,
   money or body text. `DESIGN.md` §3.5 says exactly where each colour may and
   may not appear (owner, 13 December 2026). OS reduced motion, the account's
-  **Reduce motion** setting and "Animated scenes: Off" are honoured. Anything
-  that moves for longer than 5 seconds needs a visible Pause.
+  **Reduce motion** setting and "Animated scenes: Off" are honoured. Moving
+  pictures carry no Pause or Play button (owner, 25 December 2026, #1125).
 - The audit invariants in `docs/redesign/00-audit.md` §5 and the rules in this
   file take precedence over `DESIGN.md` and the canvas; where the canvas
   breaks one, `DESIGN.md` says so and the invariant is built. `DESIGN.md`

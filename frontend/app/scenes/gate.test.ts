@@ -63,8 +63,8 @@ describe("selectTier (threejs-experience-spec §4.2)", () => {
   });
 });
 
-describe("scene state without Web Storage (WCAG 2.2.2)", () => {
-  it("keeps Pause, Off and a downgrade in memory when storage throws", async () => {
+describe("scene state without Web Storage", () => {
+  it("keeps Off in memory when storage throws", async () => {
     const gate = await import("./gate");
     const get = vi
       .spyOn(Storage.prototype, "getItem")
@@ -77,14 +77,11 @@ describe("scene state without Web Storage (WCAG 2.2.2)", () => {
         throw new Error("blocked");
       });
     try {
-      gate.setPaused(true);
-      expect(gate.currentSceneState().paused).toBe(true);
       gate.setPreference("off");
       expect(gate.readPreference()).toBe("off");
     } finally {
       get.mockRestore();
       set.mockRestore();
-      gate.setPaused(false);
       gate.setPreference("auto");
     }
   });

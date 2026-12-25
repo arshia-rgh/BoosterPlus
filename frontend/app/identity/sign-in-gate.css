@@ -7,14 +7,6 @@
    or the Google button arriving grows it downward and nothing shifts (audit
    §5, R-010); phones centre it as the 390 board does. Staff: a centred
    column, no art. */
-@layer base {
-  /* A focused field never scrolls under the fixed Pause control. */
-  html:has(.sign-in-layout[data-layout="scene"]) {
-    scroll-padding-block-end: calc(
-      var(--control-h-md) + var(--space-6) + var(--space-4)
-    );
-  }
-}
 @layer features {
   body:has(.sign-in-layout) {
     background: var(--canvas);
@@ -126,9 +118,6 @@
       opacity: 0;
     }
   }
-  .sign-in-art[data-paused] .sign-in-frame {
-    animation-play-state: paused;
-  }
   /* Still: the OS setting, the account's Reduce motion and "Animated
      scenes: Off" show the first picture only. */
   :where(.sign-in-art[data-still]) .sign-in-frame {
@@ -144,21 +133,12 @@
     .sign-in-picture:not(:first-child) {
       display: none;
     }
-    .sign-in-pause {
-      visibility: hidden;
-    }
   }
   :where(html[data-motion="reduce"]) .sign-in-frame {
     animation: none;
   }
   :where(html[data-motion="reduce"]) .sign-in-picture:not(:first-child) {
     display: none;
-  }
-  /* Hidden but holding its place: the page paints with data-motion="reduce"
-     until hydration, and Pause arriving then would move the language. */
-  :where(html[data-motion="reduce"]) .sign-in-pause,
-  .sign-in-pause[data-still] {
-    visibility: hidden;
   }
 
   .sign-in-brand {
@@ -189,15 +169,7 @@
     flex: 1 1 100%;
     align-items: flex-start;
     justify-content: center;
-    /* Room under the card for Pause and the language: their measured
-       height (sign-in-layout.tsx) and the stage's foot, plus a gap. Before
-       it is measured, their height at the reader's text size (px controls
-       plus rem text; wrapped onto two rows at 390). */
     padding: var(--space-4);
-    padding-block-end: calc(
-      var(--sign-in-controls-h, var(--control-h-md)) + var(--space-6) +
-        var(--space-4)
-    );
   }
   .sign-in-form .sign-in-panel {
     inline-size: 100%;
@@ -209,34 +181,6 @@
     --sign-in-card: color-mix(in srgb, var(--surface-2) 92%, transparent);
     background: var(--sign-in-card);
     box-shadow: inset 0 0 0 1px var(--line);
-  }
-  /* Pause at the viewport's start corner (SignIn board: 24 px in), so it
-     stays in view however tall the card grows (DESIGN §9). The form's
-     padding keeps the card clear of it at the end of the page, and the
-     scroll padding keeps a focused control clear of it while scrolling. */
-  .sign-in-controls {
-    position: fixed;
-    inset-block-end: var(--space-6);
-    inset-inline-start: var(--space-6);
-    display: flex;
-  }
-  .sign-in-pause {
-    position: relative;
-    gap: var(--space-2);
-    border-radius: var(--radius-pill);
-  }
-  .sign-in-pause svg {
-    flex: none;
-    inline-size: 18px;
-    block-size: 18px;
-    fill: currentColor;
-  }
-  /* Looks 38 px tall; taps land on 44 px (owner, 13 December 2026). */
-  .sign-in-pause::after {
-    position: absolute;
-    inset-block: min(0px, calc((100% - 44px) / 2));
-    inset-inline: 0;
-    content: "";
   }
   /* Phones: the plate and card sit in the middle of the screen (SignIn
      390 board). Placed from the email step's drawn height (730 px), not the
@@ -255,10 +199,6 @@
     .sign-in-form {
       flex: 0 1 560px;
       padding: var(--space-12) var(--space-16);
-      padding-block-end: calc(
-        var(--sign-in-controls-h, var(--control-h-md)) + var(--space-6) +
-          var(--space-4)
-      );
     }
     .sign-in-form .sign-in-panel {
       padding: 36px;

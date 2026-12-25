@@ -277,8 +277,6 @@
   },
   "scenes": {
     "skipAnimation": "アニメーションをスキップ",
-    "playScene": "シーンを再生",
-    "pauseScene": "シーンを一時停止",
     "rotateItem": "アイテムを回転",
     "turnLeft": "左に回す",
     "turnRight": "右に回す",
@@ -304,10 +302,6 @@
     "closeNavigation": "ナビゲーションを閉じる",
     "admin": "管理",
     "pro": "Pro"
-  },
-  "signIn": {
-    "pause": "一時停止<hidden>（背景アニメーション）</hidden>",
-    "play": "再生<hidden>（背景アニメーション）</hidden>"
   },
   "connection": {
     "lost": "接続が切れました。",

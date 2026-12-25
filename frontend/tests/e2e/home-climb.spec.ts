@@ -467,8 +467,8 @@ for (const lang of ["en", "ar"] as const)
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     });
 
-// Card #810: a long word must never widen the portal, and Pause with it, past
-// the screen. Dota 2 is not open here, so its state label is the longest one.
+// Card #810: a long word must never widen the portal past the screen. Dota 2
+// is not open here, so its state label is the longest one.
 for (const lang of ["en", "ar", "ru", "ja"] as const)
   test(`the hero and ladder fit phones and enlarged text (${lang})`, async ({
     page,
@@ -523,17 +523,9 @@ for (const lang of ["en", "ar", "ru", "ja"] as const)
             };
             const title = words("#home-title");
             const state = words(".home-hero-state");
-            const pause = find(".home-pause").getBoundingClientRect();
-            for (const [name, rect] of Object.entries({ title, pause }))
+            for (const [name, rect] of Object.entries({ title, state }))
               if (rect.left < -1 || rect.right > edge + 1)
                 issues.push(`${name} leaves the screen`);
-            if (
-              Math.min(state.right, pause.right) >
-                Math.max(state.left, pause.left) &&
-              Math.min(state.bottom, pause.bottom) >
-                Math.max(state.top, pause.top)
-            )
-              issues.push("Pause covers the state");
             // Whole words below 200%. Japanese has no spaces: there a run of
             // katakana ("アイテム") stays whole at normal text size, in Chromium
             // only: WebKit may break a line between any two katakana.

@@ -489,16 +489,11 @@ it("starts selling only while the game takes accounts", () => {
   ).toBeInTheDocument();
 });
 
-it("pauses the portal's motion, and keeps it still with Animated scenes off (#524)", () => {
-  const { unmount } = show();
-  const hero = document.querySelector(".home-hero");
-  fireEvent.click(
-    screen.getByRole("button", { name: "Pause background motion" }),
-  );
-  expect(hero).toHaveAttribute("data-paused", "true");
-  expect(
-    screen.getByRole("button", { name: "Play background motion" }),
-  ).toBeInTheDocument();
+it("has no motion button on the portal, and keeps it still with Animated scenes off (#1125, #524)", () => {
+  const { container, unmount } = show();
+  // The owner removed the Pause (25 December 2026): the stage holds links only.
+  expect(container.querySelector(".home-stage")).toBeInTheDocument();
+  expect(container.querySelector(".home-stage button")).toBeNull();
   unmount();
   window.localStorage.setItem("playora.scenes", "off");
   show();
@@ -527,16 +522,11 @@ it("stops and restarts the portal's motion when Animated scenes changes on the o
   };
   show();
   const hero = document.querySelector(".home-hero");
-  const pause = screen.getByRole("button", {
-    name: "Pause background motion",
-  });
   expect(hero).not.toHaveAttribute("data-still");
   change("off");
   expect(hero).toHaveAttribute("data-still", "true");
-  expect(pause).toHaveAttribute("data-still", "true");
   change("on");
   expect(hero).not.toHaveAttribute("data-still");
-  expect(pause).not.toHaveAttribute("data-still");
 });
 
 it("draws a game's collage and sell art only when staff approved it (#374)", () => {

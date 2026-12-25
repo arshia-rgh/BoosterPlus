@@ -50,8 +50,6 @@
     "notOpen": "{{game}} is not open yet.",
     "otherOpen": "{{game}} is open now.",
     "artwork": "{{game}} artwork",
-    "play": "Play <hidden>background motion</hidden>",
-    "pause": "Pause <hidden>background motion</hidden>",
     "announce": "{{game}}: {{state}}"
   },
   "climb": {
