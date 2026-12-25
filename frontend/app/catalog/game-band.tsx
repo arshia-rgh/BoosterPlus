@@ -100,7 +100,11 @@ export function GameBand({
               article image is its LCP (one high-priority image a page). */}
           <BoardPicture
             sources={picture}
-            sizes="100vw"
+            phone={hub ? picture.hub : undefined}
+            // The band sits behind a shade: a phone takes the 960 file, not
+            // the 1920 its screen density would ask for, and on the tall hub
+            // only the slice it sees (#1118).
+            sizes="(max-width: 480px) 240px, 100vw"
             width={1920}
             height={960}
             priority={section !== "news"}

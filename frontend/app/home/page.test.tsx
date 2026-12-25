@@ -577,6 +577,32 @@ it("draws a game's collage and sell art only when staff approved it (#374)", () 
   expect(closed.container.querySelector(".home-sell img")).toBe(null);
 });
 
+it("lets the rail pictures a phone doesn't show wait (#1118)", () => {
+  const games = [mlbb, dota, wow].map((game) => ({
+    ...game,
+    art_approved: true,
+  }));
+  const { container } = render(
+    <RouterProvider
+      router={createMemoryRouter([
+        {
+          path: "/",
+          element: (
+            <HomePage
+              loaderData={{ ...base, catalog: { ...catalog, games } }}
+            />
+          ),
+        },
+      ])}
+    />,
+  );
+  expect(
+    [...container.querySelectorAll(".home-rail-thumb img")].map((image) =>
+      image.getAttribute("loading"),
+    ),
+  ).toEqual([null, null, "lazy"]);
+});
+
 it("fades the last game's art out when the next game has none", async () => {
   const games = {
     ...catalog,
@@ -598,6 +624,29 @@ it("fades the last game's art out when the next game has none", async () => {
   const router = createMemoryRouter([{ path: "/", element: <Switching /> }]);
   const { container } = render(<RouterProvider router={router} />);
   expect(container.querySelectorAll(".home-portal-art")).toHaveLength(1);
+  // Phones load the slice, and only that one is preloaded (#1118).
+  const phone = "(max-width: 480px)";
+  expect(
+    [...container.querySelectorAll(".home-portal-layer source")].map(
+      (source) => [
+        source.getAttribute("media"),
+        /-banner-(phone|1920)/.exec(source.getAttribute("srcset") ?? "")?.[1],
+      ],
+    ),
+  ).toEqual([
+    [phone, "phone"],
+    [phone, "phone"],
+    [null, "1920"],
+  ]);
+  const preloads = [
+    ...document.head.querySelectorAll(
+      'link[rel="preload"][href*="mlbb-banner"]',
+    ),
+  ];
+  expect(preloads.map((link) => link.getAttribute("media"))).toEqual([
+    phone,
+    `not all and ${phone}`,
+  ]);
   // Nothing is announced on first render, only after a switch (#373).
   const said = () => container.querySelector('.home-hero [role="status"]');
   expect(said()).toBeEmptyDOMElement();

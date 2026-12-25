@@ -29,6 +29,9 @@ export function usePendingGame(lead: Game | undefined) {
 
 /** "Animated scenes: Off" (cards #524, #605): read after hydration, and live. */
 const scenesOff = () => readPreference() === "off";
+/** Phones load a slice of the hero picture, 720 px wide: at most 658 of its
+ * pixels show up to this width (#1118). */
+const PHONE = "(max-width: 480px)";
 
 /** The canvas's short name for a game ("MLBB"), else its name. */
 export const shortName = (game: Game) =>
@@ -158,7 +161,7 @@ export function HomeHero({
             aria-label={t("hero.chooseGame", { defaultValue: "Choose a game" })}
           >
             <ul ref={rail}>
-              {games.map((item) => {
+              {games.map((item, index) => {
                 const thumb = gameThumbnail(item.slug, item.art_approved);
                 const open =
                   gameState(item) !== "paused" && gameState(item) !== "notOpen";
@@ -179,6 +182,9 @@ export function HomeHero({
                           <picture>
                             <source type="image/avif" srcSet={thumb.avif} />
                             <img
+                              // A phone shows two; the others wait until the
+                              // hero picture is on its way (#1118).
+                              loading={index > 1 ? "lazy" : undefined}
                               src={thumb.src}
                               srcSet={thumb.webp}
                               alt=""
@@ -321,11 +327,16 @@ function HeroPortal({
   };
   if (art)
     // The hero picture is the page's largest paint: fetched first.
-    preload(art.avif, {
-      as: "image",
-      type: "image/avif",
-      fetchPriority: "high",
-    });
+    for (const [href, media] of [
+      [art.phone.avif, PHONE],
+      [art.avif, `not all and ${PHONE}`],
+    ] as const)
+      preload(href, {
+        as: "image",
+        type: "image/avif",
+        fetchPriority: "high",
+        media,
+      });
   return (
     // The Pause control sits on the still stage, not on the floating portal,
     // so it never moves under the pointer.
@@ -452,6 +463,8 @@ function PortalArt({
           onDone?.();
       }}
     >
+      <source media={PHONE} type="image/avif" srcSet={art.phone.avif} />
+      <source media={PHONE} srcSet={art.phone.webp} />
       <source type="image/avif" srcSet={art.avif} />
       <img
         className="home-portal-art"

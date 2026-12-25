@@ -64,8 +64,9 @@ for (const [name, limit] of [
 // Card #374: every file of the game art kit (app/catalog/game-art.json),
 // approved or not, under its export's ceiling. A game card adds its files
 // and its kit record; it needs no line here. The homepage loads the
-// thumbnails (game rail) and the 1920 banner (hero); the 640 and 960
-// banners are the game hub's, kept here as no other budget checks them.
+// thumbnails (game rail) and the 1920 banner or, on phones, its cut (hero);
+// the 640, 960 and hub banners are the game pages', kept here as no other
+// budget checks them.
 const kit = JSON.parse(
   await readFile(new URL("../app/catalog/game-art.json", import.meta.url)),
 );
@@ -81,6 +82,8 @@ for (const art of Object.values(kit)) {
     for (const [width, limit] of [
       [640, 60000],
       [960, 90000],
+      ["phone", 60000],
+      ["hub", 60000],
       [1920, 180000],
     ])
       both(`app/catalog/banners/${art.name}-banner-${width}`, limit);

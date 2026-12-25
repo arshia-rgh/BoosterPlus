@@ -12,7 +12,7 @@ import { approvedArt } from "../catalog/game-art";
  */
 const files = import.meta.glob<string>(
   [
-    "../catalog/banners/*-banner-1920.{avif,webp}",
+    "../catalog/banners/*-banner-{1920,phone}.{avif,webp}",
     "../catalog/pictures/{mlbb-lunox-divine-goddess,mlbb-pharsa-empress-phoenix,mlbb-gusion-night-owl,mlbb-ling-serene-plume,mlbb-kagura-official-wallpaper,dota-kez,lol-genesis-nightbringer-yasuo,valorant-veto,wildrift-syndra-skin,wow-echoes-of-the-worldcore-key-art}-{480,960}.{avif,webp}",
     "../catalog/pictures/{mlbb-alucard-dark-armour,dota-muerta,lol-classic-champions-key-art,valorant-hush,wildrift-kayn-skin,wow-kaelthas-kiljaeden-sunwell}-{960,1440,1920}.{avif,webp}",
   ],
@@ -44,20 +44,25 @@ export function pictureSources(stem: string): Sources | undefined {
 
 /** The hero portal's picture: the game's 1920 banner, only while its kit
  * art is approved (card #374: unlicensed art never reaches customers).
- * Only the 1920 file: the portal covers it at 1349 CSS px wide at 390 and
- * 1525 at 768 and 1440, so a 640 or 960 file would be upscaled at any width. */
+ * Not the 640 or 960 file: the portal covers the picture at 1349 CSS px wide
+ * at 390 and 1525 at 768 and 1440. A phone sees only a slice of that, so it
+ * gets the slice alone, cut from the 1920 file at the banner's own x position
+ * (#1118): the same pixels and frame for less than half the bytes. */
 export function bannerSources(
   slug: string,
   approved: boolean | undefined,
-): Sources | undefined {
+): (Sources & { phone: Omit<Sources, "src"> }) | undefined {
   const art = approvedArt(slug, approved);
-  const file = (type: string) =>
-    art?.banner
-      ? files[`../catalog/banners/${art.name}-banner-1920.${type}`]
-      : undefined;
-  const avif = file("avif");
-  const webp = file("webp");
-  return avif && webp ? { avif, webp, src: webp } : undefined;
+  if (!art?.banner) return;
+  const file = (cut: string, type: string) =>
+    files[`../catalog/banners/${art.name}-banner-${cut}.${type}`] ?? "";
+  const webp = file("1920", "webp");
+  return {
+    avif: file("1920", "avif"),
+    webp,
+    src: webp,
+    phone: { avif: file("phone", "avif"), webp: file("phone", "webp") },
+  };
 }
 
 type GamePictures = {

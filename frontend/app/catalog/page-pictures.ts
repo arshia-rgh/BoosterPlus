@@ -10,7 +10,7 @@ import type { ServiceKind } from "./public-discovery";
  */
 const files = import.meta.glob<string>(
   [
-    "./banners/*-banner-{640,1920}.{avif,webp}",
+    "./banners/*-banner-{640,960,1920,hub}.{avif,webp}",
     "./pictures/mlbb-granger-legend-{960,1920}.{avif,webp}",
     // The custom-boost card is 1248 px wide at 1440 (impeccable P2-4).
     "./pictures/mlbb-lunox-divine-goddess-{1440,1920}.{avif,webp}",
@@ -23,11 +23,17 @@ export type Sources = { avif: string; webp: string; src: string };
 
 // shortcut: a copy of home/pictures.ts pictureSources over this glob; share
 // it when home's JS budget has room for the extra module.
-function sources(dir: string, stem: string): Sources | undefined {
+function sources(
+  dir: string,
+  stem: string,
+  without?: number,
+): Sources | undefined {
   const found = Object.entries(files)
     .flatMap(([path, url]) => {
       const match = /\/([a-z0-9-]+)-(\d+)\.(avif|webp)$/.exec(path);
-      return path.startsWith(`./${dir}/`) && match?.[1] === stem
+      return path.startsWith(`./${dir}/`) &&
+        match?.[1] === stem &&
+        Number(match[2]) !== without
         ? [{ url, width: Number(match[2]), avif: match[3] === "avif" }]
         : [];
     })
@@ -41,21 +47,35 @@ function sources(dir: string, stem: string): Sources | undefined {
   return src ? { avif: set(true), webp: set(false), src } : undefined;
 }
 
-/** The band's picture: Mobile Legends' canvas picture, else the game's banner. */
-export function bandPicture(slug: string, approved: boolean | undefined) {
+/** The band's picture: Mobile Legends' canvas picture, else the game's banner.
+ * 640 px is too soft for a band, and a row keeps its own two widths. `hub` is
+ * the slice a phone sees in the hub's tall band, cut at the band's own x
+ * position in game-band.css (#1118). */
+export function bandPicture(
+  slug: string,
+  approved: boolean | undefined,
+): (Sources & { hub: Omit<Sources, "src"> }) | undefined {
   const art = approvedArt(slug, approved);
   if (!art) return;
-  return slug === "mobile-legends"
-    ? sources("pictures", "mlbb-granger-legend")
-    : art.banner
-      ? sources("banners", `${art.name}-banner`)
-      : undefined;
+  const picture =
+    slug === "mobile-legends"
+      ? sources("pictures", "mlbb-granger-legend")
+      : art.banner
+        ? sources("banners", `${art.name}-banner`, 640)
+        : undefined;
+  const hub = (type: string) =>
+    files[`./banners/${art.name}-banner-hub.${type}`] ?? "";
+  return (
+    picture && { ...picture, hub: { avif: hub("avif"), webp: hub("webp") } }
+  );
 }
 
 /** A game row's 16:9 picture on /games: the game's banner (canvas "art"). */
 export function rowPicture(slug: string, approved: boolean | undefined) {
   const art = approvedArt(slug, approved);
-  return art?.banner ? sources("banners", `${art.name}-banner`) : undefined;
+  return art?.banner
+    ? sources("banners", `${art.name}-banner`, 960)
+    : undefined;
 }
 
 /** The Games collage: each game's picture and the canvas's short label. */
