@@ -50,8 +50,6 @@
     "notOpen": "{{game}}: пока не открыто.",
     "otherOpen": "{{game}}: открыто.",
     "artwork": "Арт {{game}}",
-    "play": "Запустить <hidden>анимацию фона</hidden>",
-    "pause": "Остановить <hidden>анимацию фона</hidden>",
     "announce": "{{game}}: {{state}}"
   },
   "climb": {

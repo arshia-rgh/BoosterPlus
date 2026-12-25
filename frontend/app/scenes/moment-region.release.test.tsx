@@ -5,7 +5,6 @@ import { expect, it, vi } from "vitest";
 // the unit test runner; every build ships the posters since the 3D release).
 vi.mock("./gate", () => ({
   useSceneState: () => ({ tier: "static", minimal: false, paused: false }),
-  setPaused: () => undefined,
 }));
 vi.mock("./stage", () => ({
   Stage: () => <div data-testid="moment-stage" />,

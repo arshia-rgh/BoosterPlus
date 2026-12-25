@@ -360,20 +360,6 @@
   .home-portal:not(:has(.home-portal-art)) .home-shade {
     display: none;
   }
-  .home-pause {
-    min-block-size: 44px;
-    position: absolute;
-    inset-block-start: 20px;
-    inset-inline-end: 20px;
-    z-index: var(--z-raised);
-    border-radius: var(--radius-pill);
-  }
-  .home-pause svg {
-    fill: currentcolor;
-  }
-  .home-pause[data-still] {
-    visibility: hidden;
-  }
   .home-portal-copy {
     position: relative;
     display: flex;
@@ -435,20 +421,15 @@
     align-self: flex-start;
   }
   /* #810: below these portal widths (in rem, so enlarged text counts) the
-     copy moves to 20 px from the edges and clear of Pause, which a long
-     state label would run under. */
+     copy moves to 20 px from the edges. */
   @container (width < 21.1rem) {
     .home-portal-copy:lang(ru) {
       --home-copy-pad: 20px;
-
-      padding-block-start: calc(20px + max(44px, 1.75rem) + var(--space-3));
     }
   }
   @container (width < 18rem) {
     .home-portal-copy {
       --home-copy-pad: 20px;
-
-      padding-block-start: calc(20px + max(44px, 1.75rem) + var(--space-3));
     }
   }
   /* Only here can the longest Russian word still be too wide. */
@@ -461,17 +442,15 @@
     }
   }
 
-  /* §10.3: the drift (24 s) and the float (7 s), with the Pause. The
-     tilt and the light follow the pointer only while the hero moves. */
+  /* §10.3: the drift (24 s) and the float (7 s). The tilt and the light
+     follow the pointer only while the hero moves. */
   .home-portal-art {
     animation: home-drift var(--dur-ambient) ease-in-out infinite alternate;
-    animation-play-state: var(--home-play, running);
   }
   .home-portal {
     /* The board's 7 s float, a 24th-to-7 share of the ambient drift. */
     animation: home-float calc(var(--dur-ambient) * 7 / 24) ease-in-out infinite
       alternate;
-    animation-play-state: var(--home-play, running);
     transform: var(
       --home-tilt,
       perspective(2600px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))
@@ -497,11 +476,6 @@
   }
   .home-portal:hover::before {
     opacity: var(--home-light, 1);
-  }
-  .home-hero[data-paused] {
-    --home-play: paused;
-    --home-tilt: none;
-    --home-light: 0;
   }
   /* Still: the OS setting, the account's Reduce motion and "Animated
      scenes: Off" hold the first frame. */
@@ -1516,9 +1490,6 @@
       --home-tilt: none;
       --home-light: 0;
     }
-    .home-pause {
-      visibility: hidden;
-    }
   }
   :where(html[data-motion="reduce"]) .home-portal,
   :where(html[data-motion="reduce"]) .home-portal-art {
@@ -1527,10 +1498,5 @@
   :where(html[data-motion="reduce"]) .home-hero {
     --home-tilt: none;
     --home-light: 0;
-  }
-  /* Hidden but holding its place: the page paints with data-motion="reduce"
-     until hydration, and Pause arriving then would move the copy. */
-  :where(html[data-motion="reduce"]) .home-pause {
-    visibility: hidden;
   }
 }

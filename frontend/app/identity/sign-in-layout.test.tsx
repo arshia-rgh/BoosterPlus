@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -43,8 +43,8 @@ it("opens the customer card first, with the picture and wordmark stage hidden fr
   await vi.waitFor(() => {
     expect(container.querySelectorAll(".sign-in-art picture")).toHaveLength(6);
   });
-  const [art, brand, form, controls] = Array.from(layout?.children ?? []);
-  expect(layout?.children).toHaveLength(4);
+  const [art, brand, form] = Array.from(layout?.children ?? []);
+  expect(layout?.children).toHaveLength(3);
   // The art and the plate come first in the DOM but are hidden, so the card
   // is the first thing assistive technology reaches.
   expect(art).toHaveClass("sign-in-art");
@@ -67,17 +67,9 @@ it("opens the customer card first, with the picture and wordmark stage hidden fr
   expect(panel).toHaveClass("sign-in-panel");
   expect(panel).toHaveAttribute("data-register", "ledger");
   expect(panel).toContainElement(screen.getByRole("heading", { level: 1 }));
-  expect(controls).toHaveClass("sign-in-controls");
-  // The board's pill: an icon and "Pause", named in full; the language is
-  // in the card's footer row (sign-in-forms.tsx), not on the stage.
-  const pause = within(controls as HTMLElement).getByRole("button", {
-    name: "Pause background motion",
-  });
-  expect(pause).toHaveTextContent("Pause background motion");
-  expect(pause.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
-  expect(pause.querySelector(".visually-hidden")).toHaveTextContent(
-    "background motion",
-  );
+  // No motion control (owner, 25 December 2026, #1125); the language is in
+  // the card's footer row (sign-in-forms.tsx), not on the stage.
+  expect(screen.queryByRole("button")).toBeNull();
   expect(screen.queryByRole("combobox", { name: "Language" })).toBeNull();
   expect(container.querySelector("aside, section, figure")).toBeNull();
   expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
@@ -106,41 +98,15 @@ it.each([
     expect(panel).toHaveClass("sign-in-panel");
     expect(panel).toHaveAttribute("data-register", "ledger");
     expect(panel).toContainElement(screen.getByRole("heading", { level: 1 }));
-    // No game art, no steel plate and no motion control for staff.
+    // No game art and no steel plate for staff.
     expect(
       container.querySelector(".sign-in-art, .sign-in-brand, picture, svg"),
-    ).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: /background motion/ }),
     ).toBeNull();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   },
 );
 
-it("pauses and plays the background pictures from the Pause control", () => {
-  const { container } = render(
-    <Frame>
-      <SignInLayout enabled portal="customer">
-        <h1>Sign in</h1>
-      </SignInLayout>
-    </Frame>,
-  );
-  const layout = container.querySelector(".sign-in-art");
-  expect(layout).not.toHaveAttribute("data-paused");
-  fireEvent.click(
-    screen.getByRole("button", { name: "Pause background motion" }),
-  );
-  expect(layout).toHaveAttribute("data-paused", "true");
-  fireEvent.click(
-    screen.getByRole("button", { name: "Play background motion" }),
-  );
-  expect(layout).not.toHaveAttribute("data-paused");
-  expect(
-    screen.getByRole("button", { name: "Pause background motion" }),
-  ).toBeInTheDocument();
-});
-
-it("holds the pictures still and hides the Pause control with Animated scenes: Off", () => {
+it("holds the pictures still with Animated scenes: Off", () => {
   window.localStorage.setItem("playora.scenes", "off");
   const { container } = render(
     <Frame>
@@ -153,11 +119,6 @@ it("holds the pictures still and hides the Pause control with Animated scenes: O
     "data-still",
     "true",
   );
-  // Hidden by CSS (sign-in-gate.css) but kept in place, so nothing moves
-  // when the setting is read after the first paint.
-  expect(
-    screen.getByRole("button", { name: "Pause background motion" }),
-  ).toHaveAttribute("data-still", "true");
 });
 
 it("waits during the loader, plays once, then settles still", () => {
@@ -216,7 +177,7 @@ it("renders only its children when the layout is off", () => {
   expect(container).toHaveTextContent("Account");
 });
 
-it("draws no art and no Pause where the root provides no scene (the staff builds)", () => {
+it("draws no art where the root provides no scene (the staff builds)", () => {
   const { container } = render(
     <MemoryRouter>
       <SignInLayout enabled portal="customer">
@@ -225,40 +186,5 @@ it("draws no art and no Pause where the root provides no scene (the staff builds
     </MemoryRouter>,
   );
   expect(container.querySelector(".sign-in-art")).toBeNull();
-  expect(
-    screen.queryByRole("button", { name: /background motion/ }),
-  ).toBeNull();
   expect(screen.getByRole("heading", { name: "Sign in" })).toBeVisible();
-});
-
-it("keeps the measured height of Pause free under the card, so larger text never covers it", () => {
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      constructor(private readonly changed: () => void) {}
-      observe() {
-        this.changed();
-      }
-      disconnect() {}
-    },
-  );
-  const measure = vi
-    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
-    .mockImplementation(function (this: HTMLElement) {
-      // Two wrapped rows at 200% text on a phone.
-      return {
-        height: this.classList.contains("sign-in-controls") ? 211.4 : 0,
-      } as DOMRect;
-    });
-  const { container } = render(
-    <Frame>
-      <SignInLayout enabled portal="customer">
-        <h1>Sign in</h1>
-      </SignInLayout>
-    </Frame>,
-  );
-  const layout = container.querySelector(".sign-in-layout") as HTMLElement;
-  expect(layout.style.getPropertyValue("--sign-in-controls-h")).toBe("212px");
-  measure.mockRestore();
-  vi.unstubAllGlobals();
 });

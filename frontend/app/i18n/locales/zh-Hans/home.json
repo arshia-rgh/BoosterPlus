@@ -50,8 +50,6 @@
     "notOpen": "{{game}} 尚未开放。",
     "otherOpen": "{{game}} 已开放。",
     "artwork": "{{game}} 美术图",
-    "play": "播放<hidden>背景动画</hidden>",
-    "pause": "暂停<hidden>背景动画</hidden>",
     "announce": "{{game}}：{{state}}"
   },
   "climb": {

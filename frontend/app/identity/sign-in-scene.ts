@@ -2,8 +2,8 @@ import { createContext, type ReactNode } from "react";
 
 export type SignInScene = {
   /** The pictures behind the page (sign-in-art.tsx, loaded lazily). */
-  art: (props: { paused: boolean; still: boolean }) => ReactNode;
-  /** "Animated scenes: Off": one still picture and no Pause. */
+  art: (props: { still: boolean }) => ReactNode;
+  /** "Animated scenes: Off": one still picture. */
   still: () => boolean;
 };
 

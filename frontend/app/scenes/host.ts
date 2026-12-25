@@ -332,12 +332,6 @@ class Host {
     const status: StageStatus = {
       live: reg === this.live && !this.lost,
       ready: reg === this.live && reg.ready && !this.lost,
-      ambient:
-        reg === this.live &&
-        reg.ready &&
-        this.tier === "full" &&
-        !this.minimal &&
-        !!reg.instance?.ambient,
       moment: reg.moment,
     };
     const key = JSON.stringify(status);
@@ -530,10 +524,7 @@ class Host {
         window as unknown as { __playoraInstance?: SceneInstance }
       ).__playoraInstance = instance;
     if (this.canvas) {
-      const control = reg.element.querySelector(
-        ".stage-control:not([data-place='skip'])",
-      );
-      reg.element.insertBefore(this.canvas, control);
+      reg.element.append(this.canvas);
     }
     reg.ready = true;
     this.interaction = performance.now();
