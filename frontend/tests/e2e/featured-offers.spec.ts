@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { offerColumns, offerPriceProblems } from "./offer-price-layout";
 import { createServer, type ViteDevServer } from "vite";
 import { fileURLToPath } from "node:url";
 
@@ -59,7 +60,7 @@ function offer(fields: Record<string, unknown>) {
   };
 }
 
-async function isolate(page: Page) {
+async function isolate(page: Page, amount = "1185000") {
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request(),
       path = new URL(request.url()).pathname;
@@ -100,6 +101,10 @@ async function isolate(page: Page) {
             remaining: 12,
             remaining_basis: "inventory",
             priority: 2,
+            // #1038: a struck old price and a coupon line on a picked offer.
+            original_minor: "1234599",
+            amount_minor: amount,
+            coupon_code: "SPRING",
           }),
           offer({
             key: "read",
@@ -213,6 +218,97 @@ for (const width of [320, 390, 1280]) {
     await expect(first).toContainText("Ends in 59 minutes");
   });
 }
+
+// #1038: an amount never breaks, the new price keeps the card's last line,
+// and the old price is grey, at every width and with 200% text.
+test("picked offers keep whole amounts and the price on the last line", async ({
+  page,
+}, info) => {
+  await page.clock.install({ time: NOW });
+  await isolate(page);
+  for (const [width, text] of [
+    [320, 100],
+    [360, 100],
+    [390, 100],
+    [430, 100],
+    [768, 100],
+    [1024, 100],
+    [1440, 100],
+    [320, 200],
+    [390, 200],
+    // The narrowest cards at 200%: a 36rem row (two columns) and the
+    // first four-column width.
+    [608, 200],
+    [768, 200],
+    [1216, 200],
+    [1440, 200],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${origin}/games/mobile-legends`);
+    if (text !== 100)
+      await page.addStyleTag({
+        content: `html { font-size: ${String(text)}%; }`,
+      });
+    const section = page.getByRole("region", { name: "Featured offers" });
+    await expect(section.locator(".game-offer")).toHaveCount(2);
+    await expect(section).toContainText("SPRING");
+    await section.screenshot({
+      path: info.outputPath(
+        `offer-prices-${String(width)}-${String(text)}.png`,
+      ),
+    });
+    expect(
+      await offerPriceProblems(page, "game"),
+      `${String(width)} px, ${String(text)}%`,
+    ).toEqual([]);
+    // Columns as drawn at normal text; with enlarged text four, then two,
+    // then one, as DESIGN §12 says (#1038).
+    const drawn = width < 768 ? 2 : 4;
+    const { columns, expected } = await offerColumns(
+      page,
+      ".game-offers",
+      drawn,
+    );
+    expect(columns).toBe(expected);
+    if (text === 100) expect(columns).toBe(drawn);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+});
+
+// #1038, DESIGN §12: on the game page too, an amount wider than a
+// full-width card breaks between currency and number, never inside the
+// number, and is never cut off. (This fixture has no language routes; the
+// homepage spec covers Russian's no-break space.)
+test("an amount too wide for one column breaks only at the currency", async ({
+  page,
+}) => {
+  await page.clock.install({ time: NOW });
+  await isolate(page, "12345678999");
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto(`${origin}/games/mobile-legends`);
+  await expect(page.locator(".game-offer")).toHaveCount(2);
+  await page.addStyleTag({ content: "html { font-size: 200%; }" });
+  expect(await offerPriceProblems(page, "game", true)).toEqual([]);
+  // It really is too wide: two lines, currency and number.
+  const lines = await page
+    .locator(".game-amount", { hasText: /123\D?456\D?789/ })
+    .first()
+    .evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return new Set(
+        [...range.getClientRects()]
+          .filter((rect) => rect.width > 0)
+          .map((rect) => Math.round(rect.top)),
+      ).size;
+    });
+  expect(lines).toBe(2);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+});
 
 test("reduced motion keeps featured cards still, without sheen, glow or lift", async ({
   page,

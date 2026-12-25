@@ -119,6 +119,32 @@
   .game-offer-money .immersive-meta {
     margin: 0;
   }
+  /* A picked offer (#1038, DESIGN §6.7): the prices keep the card's last
+     line, the old price stands beside the new one or above it, and the
+     stock and end date go to the line above when they do not fit. */
+  .game-offer-money[data-picked] {
+    flex-wrap: wrap-reverse;
+    align-items: baseline;
+    row-gap: 2px;
+  }
+  .game-offer-money[data-picked] > .game-money {
+    flex: 0 1 auto;
+    flex-wrap: wrap-reverse;
+    justify-content: flex-start;
+    gap: 0 var(--space-2);
+  }
+  .game-amount {
+    white-space: nowrap;
+  }
+  .game-offer-money[data-picked] del {
+    color: var(--text-subtle);
+    font-weight: 400;
+  }
+  .game-offer-meta {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-3);
+  }
   .game-link {
     display: inline-flex;
     align-items: center;
@@ -579,6 +605,29 @@
     }
     .game-offer-body {
       padding: var(--space-4);
+    }
+  }
+
+  /* Enlarged text (#1038, DESIGN §12): the offer row drops to two columns,
+     then one, as soon as a whole amount no longer fits; rem counts the
+     text size, so at normal text the columns stay as drawn (a 320 px
+     phone's row is exactly 18rem). "Shop highlights" (#1044) share it. */
+  :has(> .game-offers) {
+    container: offer-row / inline-size;
+  }
+  @container offer-row (inline-size < 36rem) {
+    .game-offers {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @container offer-row (inline-size < 18rem) {
+    .game-offers {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    /* Still too wide for a whole card: break at the space between
+       currency and number, never inside the number. */
+    .game-amount {
+      white-space: normal;
     }
   }
 
