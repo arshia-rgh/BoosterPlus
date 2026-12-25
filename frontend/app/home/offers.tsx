@@ -18,7 +18,7 @@ import { PackageTilePrice } from "../catalog/package-tile-price";
 import { PublishedPrice } from "../shop/published-price";
 import type { Package } from "../catalog/model";
 import type { PublicProduct } from "../shop/model";
-import type { PriceView } from "../ui/price";
+import { CurrencyAmount, type PriceView } from "../ui/price";
 import { TitleText } from "../ui/title-text";
 import { tabularFigures } from "../ui/tabular-figures";
 import { percentLabel } from "../ui/price-line-label";
@@ -61,7 +61,7 @@ export function HomeOffers({
   seed: DiscoverySeed | null;
   priced: PricedItems | null;
 }) {
-  const { t, formatMoney, locale } = useI18n("home");
+  const { t, locale } = useI18n("home");
   const resource = useResource(
     `/catalog/games/${encodeURIComponent(slug)}/discovery?metrics=off`,
     discoveryViewSchema,
@@ -118,17 +118,25 @@ export function HomeOffers({
           }
           price={
             <>
-              {formatMoney(offer.amount_minor, offer.currency)}
+              <span className="home-amount">
+                <CurrencyAmount
+                  currency={offer.currency}
+                  amount={offer.amount_minor}
+                />
+              </span>
               {offer.original_minor && (
                 <>
                   {" "}
-                  <del>
+                  <del className="home-amount">
                     <span className="visually-hidden">
                       {t("offers.originalPrice", {
                         defaultValue: "Original price",
                       })}{" "}
                     </span>
-                    {formatMoney(offer.original_minor, offer.currency)}
+                    <CurrencyAmount
+                      currency={offer.currency}
+                      amount={offer.original_minor}
+                    />
                   </del>
                 </>
               )}
@@ -149,6 +157,7 @@ export function HomeOffers({
               {offer.ends_at && <EndsIn at={offer.ends_at} now={now} />}
             </>
           }
+          picked
         />
       ))
     : [
@@ -231,6 +240,7 @@ function OfferCard({
   badge,
   price,
   meta,
+  picked = false,
 }: {
   to: string;
   plate: ReactNode;
@@ -239,6 +249,8 @@ function OfferCard({
   badge?: string | undefined;
   price: ReactNode;
   meta?: ReactNode;
+  /** An offer staff picked: its prices keep the card's last line (#1038). */
+  picked?: boolean;
 }) {
   return (
     <li className="home-offer">
@@ -258,7 +270,7 @@ function OfferCard({
           </Link>
         </h3>
         {/* OA-1: the money check watches each price for stillness. */}
-        <div className="home-offer-money">
+        <div className="home-offer-money" data-picked={picked ? "" : undefined}>
           <div className="home-money" data-money-slot data-money-card>
             {price}
           </div>
