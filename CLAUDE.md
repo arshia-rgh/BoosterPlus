@@ -241,7 +241,9 @@ push**:
   that contained `main` has the branch head's tree). The `backend` and
   `frontend` areas skip their checks only when the marker check in `ci.yml`
   (card #429) confirms that the same area inputs already passed under its
-  conditions. A green run may include such skips.
+  conditions. The frontend area runs as two parallel jobs, `frontend-tests`
+  and `frontend-static`, each with its own marker (card #1033). A green run
+  may include such skips.
 - A PR may be merged when CI is green on its own head commit and it merges
   into `main` without conflicts (owner, 7 December 2026). It does not have to
   contain current `origin/main`, and it is not synced or rerun before merge.

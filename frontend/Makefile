@@ -32,11 +32,13 @@ pre-commit ci:
 	npm run pre-commit
 	$(MAKE) docker-build image-security
 	python3 scripts/container-smoke.py
-.PHONY: stage-check commit-check
+.PHONY: stage-check stage-static commit-check
 # Owner-directed lightweight deployment checks (14 October 2026). Run changed
 # browser scenarios explicitly and retain evidence; full suite only on request.
-stage-check: commit-check
+stage-check: stage-static
 	npm run test
+# Every stage-check step except the Vitest run. CI runs the two as parallel jobs (card #1033).
+stage-static: commit-check
 	npm run build
 	npm run test:server
 # The commit gate's fast subset (owner, 24 December 2026, card #1036). The gate adds
