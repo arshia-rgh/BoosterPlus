@@ -51,6 +51,16 @@ A release does not replace the mounted gateway file `/srv/playora/releases/99f60
 - The worker logs "outgoing discovery requires attention" every minute, as it has since October (#278). That code did not change.
 - The one console error on storefront pages is the Cloudflare analytics script, refused from this network, as before.
 
+## Shop terms after the release (#171)
+
+At 17:44 Tehran on 25 December the live shop's old refund and fee texts were replaced, following `docs/shop-update-terms-2026-12-24.md`. The owner saw the full list and the new texts, then answered in the release session: "Yes, change the refund, fee and review texts on exactly these 139 products." This approval is consumed.
+
+- Report before: 139 published Mobile Legends products to change, templates 86 Diamonds, Twilight Pass and Weekly Diamond Pass (all Global) among them; nothing skipped, unsupported or with other wording. The list was the same right before the run.
+- Run (operator `owner-design262-shop-terms-2026-12-25`): 139 changed, 0 skipped. All 139 got the new refund and fee texts, and 134 also a review text; five already had it.
+- Report after: 0 left to change.
+- Public shop, all pages before and after: the same 139 products with the approved texts. Only the three texts, the version and the publication ID differ; prices and availability are unchanged.
+- Not checked: that a new automated product copies the new texts (next automation run), and an older order's terms on live. Integration tests cover both.
+
 ## Not covered
 
 Signed-in journeys on live, a real sign-in code by email, Safari, Firefox, real devices, screen readers, and any restore. The list of known failing browser tests is on #412.
