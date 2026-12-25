@@ -39,6 +39,12 @@
 
 (portal_headers) {
 	encode zstd gzip
+	# Only these methods carry a body in our API. Any other body is dropped here.
+	# Caddy ignores an empty "set", so this names a variable that is never set.
+	@unexpectedBody not method POST PUT PATCH
+	request_body @unexpectedBody {
+		set {http.vars.no_body}
+	}
 	request_body {
 		max_size 6MB
 	}

@@ -10,6 +10,7 @@ import { createHmac, randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { readFile, readdir } from "node:fs/promises";
 import { isbot } from "isbot";
+import { connect } from "node:net";
 
 async function listen(server) {
   server.listen(0, "127.0.0.1");
@@ -1501,5 +1502,111 @@ test(
         assert.equal(await mutationFinished.promise, true);
       },
     );
+  },
+);
+
+test(
+  "the API proxy keeps one request one request, whatever body it carries",
+  { timeout: 20000 },
+  async (t) => {
+    const seen = [];
+    const backend = createServer((req, res) => {
+      let size = 0;
+      req.on("data", (chunk) => (size += chunk.length));
+      req.on("end", () => {
+        seen.push(`${req.method} ${req.url} ${size}`);
+        res.end("ok");
+      });
+    });
+    backend.on("clientError", (error, socket) => {
+      seen.push(error.code);
+      socket.destroy();
+    });
+    const apiPort = await listen(backend);
+    const frontendPort = await port();
+    const child = spawn(process.execPath, ["server.mjs"], {
+      env: {
+        ...process.env,
+        APP_ENV: "test",
+        FRONTEND_APP: "storefront",
+        PORT: String(frontendPort),
+        API_ORIGIN: `http://127.0.0.1:${apiPort}`,
+        PROXY_SHARED_KEY: randomBytes(32).toString("hex"),
+      },
+      stdio: "ignore",
+    });
+    t.after(async () => {
+      await stop(child);
+      backend.closeAllConnections();
+      backend.close();
+    });
+    await started(child, `http://127.0.0.1:${frontendPort}/healthz`);
+    const send = (text) =>
+      new Promise((resolve, reject) => {
+        let answer = "";
+        const socket = connect(frontendPort, "127.0.0.1", () =>
+          socket.write(text),
+        );
+        socket.on("data", (chunk) => (answer += chunk));
+        socket.on("error", reject);
+        socket.on("close", () => resolve(answer.split("\r\n")[0]));
+      });
+    const inner = "GET /inner HTTP/1.1\r\nHost: inner\r\n\r\n";
+    const framings = [
+      `Content-Length: ${inner.length}\r\n\r\n${inner}`,
+      `Transfer-Encoding: chunked\r\n\r\n${inner.length.toString(16)}\r\n${inner}\r\n0\r\n\r\n`,
+    ];
+    for (const method of [
+      "GET",
+      "HEAD",
+      "OPTIONS",
+      "TRACE",
+      "DELETE",
+      "POST",
+      "PUT",
+      "PATCH",
+    ])
+      for (const framing of framings) {
+        seen.length = 0;
+        const line = await send(
+          `${method} /api/v1/outer HTTP/1.1\r\nHost: outer\r\nConnection: close\r\n${framing}`,
+        );
+        // A second round trip on the shared connection shows anything left over.
+        await send(
+          "GET /api/v1/next HTTP/1.1\r\nHost: next\r\nConnection: close\r\n\r\n",
+        );
+        const refused = !["POST", "PUT", "PATCH"].includes(method);
+        assert.match(line, refused ? /^HTTP\/1.1 400 / : /^HTTP\/1.1 200 /);
+        assert.deepEqual(
+          seen,
+          refused
+            ? ["GET /api/v1/next 0"]
+            : [`${method} /api/v1/outer ${inner.length}`, "GET /api/v1/next 0"],
+          `${method} ${framing.split(":")[0]}`,
+        );
+      }
+    // An unfinished hidden request must not swallow the next visitor's request,
+    // also when more headers than Node keeps hide the length.
+    const unfinished = "GET /inner HTTP/1.1\r\nHost: inner\r\nX-Rest: ";
+    for (const method of ["GET", "DELETE"])
+      for (const filler of ["", "a:\r\n".repeat(1100)]) {
+        seen.length = 0;
+        await send(
+          `${method} /api/v1/outer HTTP/1.1\r\nHost: outer\r\nConnection: close\r\n${filler}Content-Length: ${unfinished.length}\r\n\r\n${unfinished}`,
+        );
+        await send(
+          "GET /api/v1/visitor HTTP/1.1\r\nHost: visitor\r\nConnection: close\r\n\r\n",
+        );
+        assert.equal(seen.at(-1), "GET /api/v1/visitor 0");
+        assert.ok(!seen.some((entry) => entry.includes("/inner")));
+      }
+    for (const method of ["GET", "DELETE", "POST"]) {
+      seen.length = 0;
+      const line = await send(
+        `${method} /api/v1/empty HTTP/1.1\r\nHost: outer\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`,
+      );
+      assert.match(line, /^HTTP\/1.1 200 /);
+      assert.deepEqual(seen, [`${method} /api/v1/empty 0`]);
+    }
   },
 );

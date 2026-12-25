@@ -1,8 +1,8 @@
 """MEDIA211 runtime check of the production gateway Caddyfile (Docker required).
 
 Runs the signed gateway image with the repository Caddyfile on an isolated
-internal network against an echo upstream, then checks client-IP trust and the
-media host. The only change to the Caddyfile is the trusted range: the real
+internal network against an echo upstream, then checks client-IP trust, the
+media host and that only POST, PUT and PATCH pass a body on. The only change to the Caddyfile is the trusted range: the real
 Cloudflare list (untrusted case) or the client's own address (trusted case),
 because a test cannot originate from Cloudflare's network.
 Usage: python3 -I gateway_client_ip_test.py GATEWAY_IMAGE
@@ -22,7 +22,7 @@ ECHO = """{
 }
 :3000 {
 	header Set-Cookie "probe=upstream"
-	respond `{"xff":"{http.request.header.X-Forwarded-For}","cf":"{http.request.header.CF-Connecting-IP}","tci":"{http.request.header.True-Client-IP}","cookie":"{http.request.header.Cookie}","path":"{http.request.uri}"}` 200
+	respond `{"xff":"{http.request.header.X-Forwarded-For}","cf":"{http.request.header.CF-Connecting-IP}","tci":"{http.request.header.True-Client-IP}","cookie":"{http.request.header.Cookie}","path":"{http.request.uri}","body":"{http.request.body}"}` 200
 }
 """
 CLOUDFLARE = {"173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22", "141.101.64.0/18", "108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20", "197.234.240.0/22", "198.41.128.0/17", "162.158.0.0/15", "104.16.0.0/13", "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22", "2400:cb00::/32", "2606:4700::/32", "2803:f800::/32", "2405:b500::/32", "2405:8100::/32", "2a06:98c0::/29", "2c0f:f248::/32"}
@@ -84,6 +84,16 @@ def main(image):
                 body = json.loads(out.stdout[out.stdout.index("{"):])
                 ok = body["cookie"] == "" and body["xff"] == client_ip and "Set-Cookie" not in out.stdout and "noindex" in out.stdout
                 results.append(dict(case="media-allowed " + path.split("?")[0], ok=ok))
+            for host in ("customer.test", "admin.test", "booster.test", "media.test"):
+                for method, want in (("GET", ""), ("HEAD", None), ("OPTIONS", ""), ("DELETE", ""), ("TRACE", ""), ("POST", "extra"), ("PUT", "extra"), ("PATCH", "extra")):
+                    if host == "media.test" and method != "GET":
+                        continue
+                    for framing in ("Content-Length: 5\\r\\n\\r\\nextra", "Transfer-Encoding: chunked\\r\\n\\r\\n5\\r\\nextra\\r\\n0\\r\\n\\r\\n"):
+                        # The gateway drops a request whose client hangs up, so the pipe stays open.
+                        raw = "%s %s HTTP/1.1\\r\\nHost: %s\\r\\nConnection: close\\r\\n%s" % (method, VIDEO, host, framing)
+                        out = run("run", "--rm", "--network", network, "--entrypoint", "sh", image, "-c", "(printf '" + raw + "'; sleep 1) | nc -w 5 gateway-untrusted 8080", check=False).stdout
+                        ok = " 200 " in out.split("\n")[0] and (want is None or '"body":"%s"' % want in out)
+                        results.append(dict(case="body %s %s %s" % (host, method, framing.split(":")[0]), ok=ok))
             for method, path in (("POST", VIDEO), ("GET", "/api/v1/me"), ("GET", "/"), ("GET", VIDEO + "/x"), ("GET", "/api/v1/media/videos/11111111-1111-4111-8111-111111111111/content")):
                 out = fetch("untrusted", "media.test", path, method=method)
                 results.append(dict(case="media-refused %s %s" % (method, path), ok=" 404 " in out.stdout and '"path"' not in out.stdout))
