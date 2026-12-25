@@ -1,5 +1,13 @@
 # Implementation progress
 
+## CREDIT263 wallet credits and refunds, delivered (26 December 2026)
+
+- **Request:** the owner's approval of the preparation of `1e3a0e86` and "Activate now", both typed in the release session (AGENTS.md CREDIT263).
+- **Cards:** #17, #1033, #1034, #1036, #1056, #1057, #1061, #1076, #1080, #1114, #1125, #1126, #1139, #1149.
+- **Release:** signed `1e3a0e86` live since 22:40 UTC on 25 December at schema 71 (migrations 70 and 71, first attempt, about 65 seconds of downtime). CI by tree 51853452176 / 51852494543, image build 51853754645. Last scheduled backup 25 December, 15:40 Tehran, restore untested; no rollback; never migrate down. See `docs/credit-release-2026-12-26.md`.
+- **Live:** all services running; pages answer in all seven languages; navigation passes in English, Russian and Arabic.
+- **Not covered:** signed-in journeys, so the new staff wallet pages were not opened on live; the real NOWPayments service; a real sign-in code; Safari, Firefox, real devices, screen readers; any restore.
+
 ## DESIGN262 the redesign, delivered (25 December 2026)
 
 - **Request:** the owner's approval of `0dc33b8c` and "Activate now", both typed in the release session (AGENTS.md DESIGN262).
