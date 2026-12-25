@@ -27,6 +27,7 @@ import { invalidNumericFields } from "../ui/numeric-fields";
 import { retryTime, retryLabel } from "../ui/retry-time";
 import { z } from "../validation";
 import type { components } from "../api/schema";
+import { sending } from "../site/chunk-reload";
 
 export const userSchema = z.object({
   portal: z.enum(["customer", "admin", "booster"]),
@@ -401,7 +402,19 @@ export class APIError extends Error {
   retryAt?: number;
   issues: FieldIssue[] = [];
 }
-async function read(
+// A send counts until its answer is read, so a failed chunk never reloads
+// the page in the middle of a payment or message (card #442).
+function read(
+  path: string,
+  portal: Portal,
+  body?: unknown,
+  csrf?: string,
+  signal?: AbortSignal,
+): Promise<unknown> {
+  const work = readOnce(path, portal, body, csrf, signal);
+  return body === undefined ? work : sending(work);
+}
+async function readOnce(
   path: string,
   portal: Portal,
   body?: unknown,

@@ -5,7 +5,7 @@
 /* stylelint-disable playora/token-values -- legacy, removed with its family (M13) */
 @layer legacy {
   :root {
-    --price-was: var(--text-muted);
+    --price-was: var(--text-subtle);
     --offer-fill: var(--money);
     --offer-ink: var(--surface-1);
     --offer-soft-text: var(--money-soft);

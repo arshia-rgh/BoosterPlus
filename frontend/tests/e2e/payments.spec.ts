@@ -229,12 +229,15 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
     const approveRefund = approvalDialog.getByRole("button", {
       name: "Credit customer wallet",
     });
-    await expect(approveRefund).toBeDisabled();
-    await approvalDialog
-      .getByRole("checkbox", {
-        name: `I reviewed USD 4.00 cash and USD 0.00 spending credit for ${buyer.display_name || "this customer"} (wallet ${buyer.id})`,
-      })
-      .check();
+    const reviewed = approvalDialog.getByRole("checkbox", {
+      name: `I reviewed USD 4.00 cash and USD 0.00 spending credit for ${buyer.display_name || "this customer"} (wallet ${buyer.id})`,
+    });
+    await approveRefund.click();
+    await expect(reviewed).toBeFocused();
+    await expect(reviewed).toHaveAccessibleDescription(
+      "Tick this box to continue.",
+    );
+    await reviewed.check();
     await approveRefund.click();
     await page.getByText(/^Refund history ·/).click();
     await expect(page.getByText("Credited to wallet · USD 4.00")).toBeVisible();

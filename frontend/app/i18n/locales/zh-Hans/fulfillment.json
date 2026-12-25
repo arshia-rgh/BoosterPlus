@@ -166,7 +166,12 @@
     "removeWindowNamed": "删除时段 {{window}}",
     "loadingStaffCalendar": "正在加载日历…",
     "loadError": "无法加载日历。",
-    "loadingStaff": "正在加载员工…"
+    "loadingStaff": "正在加载员工…",
+    "noneDeclared": "无",
+    "bookingsOn": "开启",
+    "bookingsOff": "关闭",
+    "gameCapabilities": "游戏能力",
+    "regions": "地区"
   },
   "bookings": {
     "aProposalReservesNothingUntilStaffConfirms": "提议须经员工确认后才会预留时间。重新安排会取消原场次并保留其记录。此处不会收取费用或更改价格。",

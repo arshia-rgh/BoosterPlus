@@ -612,6 +612,7 @@
     "cancel": "取消",
     "group": "套餐分组",
     "hours": "{{minimum}}–{{maximum}} 小时",
+    "off": "减 {{percent}}",
     "note": "价格在结账时确认。套餐内容固定；其他需求请选择定制代练。"
   },
   "package": {
@@ -620,8 +621,7 @@
     "stepPay": "确认并支付",
     "stepBooster": "分配代练",
     "stepFollow": "跟踪进度",
-    "confirmed": "价格在结账时确认。交付时间 {{minimum}}⁠–⁠{{maximum}} 小时。",
-    "variantOption": "{{name}} · {{price}}"
+    "confirmed": "价格在结账时确认。交付时间 {{minimum}}⁠–⁠{{maximum}} 小时。"
   },
   "configurator": {
     "tapNow": "点按您当前的段位。",

@@ -6,6 +6,7 @@ import { Icon } from "../ui/icon";
 import { tabularFigures } from "../ui/tabular-figures";
 import { TitleText } from "../ui/title-text";
 import { percentLabel } from "../ui/price-line-label";
+import { CurrencyAmount } from "../ui/price";
 import { useResource } from "../orders/resource";
 import { serviceHref } from "../experience/navigation";
 import { PublishedPrice } from "../shop/published-price";
@@ -110,7 +111,7 @@ export function HubServices({
       </div>
       {offered.length ? (
         <ul className="game-services">
-          {offered.map((item, index) => {
+          {offered.map((item) => {
             const words = copy[item.service];
             const count =
               item.state === "active" && item.service !== "news"
@@ -130,8 +131,6 @@ export function HubServices({
                       sizes="(min-width: 1024px) 260px, 42vw"
                       width={480}
                       height={240}
-                      // The first row is above the fold on desktop.
-                      eager={index < 2}
                     />
                   )}
                 </span>
@@ -281,7 +280,7 @@ export function HubOffers({
   seed: DiscoverySeed | null | undefined;
   priced: HubPriced | null | undefined;
 }) {
-  const { t, formatMoney, formatNumber, locale } = useI18n("catalog");
+  const { t, formatNumber, locale } = useI18n("catalog");
   const [filter, setFilter] = useState<Filter>("all");
   const slug = release.slug;
   const game = release.configuration.name;
@@ -354,17 +353,25 @@ export function HubOffers({
             }
             price={
               <>
-                {formatMoney(offer.amount_minor, offer.currency)}
+                <span className="game-amount">
+                  <CurrencyAmount
+                    currency={offer.currency}
+                    amount={offer.amount_minor}
+                  />
+                </span>
                 {offer.original_minor && (
                   <>
                     {" "}
-                    <del>
+                    <del className="game-amount">
                       <span className="visually-hidden">
                         {t("gameDiscovery.originalPrice", {
                           defaultValue: "Original price",
                         })}{" "}
                       </span>
-                      {formatMoney(offer.original_minor, offer.currency)}
+                      <CurrencyAmount
+                        currency={offer.currency}
+                        amount={offer.original_minor}
+                      />
                     </del>
                   </>
                 )}
@@ -396,6 +403,7 @@ export function HubOffers({
               </>
             }
             coupon={offer.coupon_code}
+            picked
           />
         ));
     // eslint-disable-next-line security/detect-object-injection -- only is the closed Filter union.
@@ -511,6 +519,7 @@ function OfferCard({
   price,
   meta,
   coupon,
+  picked = false,
 }: {
   to: string;
   plate: ReactNode;
@@ -520,6 +529,8 @@ function OfferCard({
   price: ReactNode;
   meta?: ReactNode;
   coupon?: string | undefined;
+  /** An offer staff picked: its prices keep the card's last line (#1038). */
+  picked?: boolean;
 }) {
   const { t, i18n } = useI18n("catalog");
   return (
@@ -527,7 +538,7 @@ function OfferCard({
       <div className="game-offer-media">
         {plate}
         {badge && (
-          <span className="badge" data-kind="discount">
+          <span className="badge" data-kind="discount" data-on="picture">
             {badge}
           </span>
         )}
@@ -553,7 +564,7 @@ function OfferCard({
           </span>
         )}
         {/* OA-1: the money check watches each price for stillness. */}
-        <div className="game-offer-money">
+        <div className="game-offer-money" data-picked={picked ? "" : undefined}>
           <div className="game-money" data-money-slot data-money-card>
             {price}
           </div>

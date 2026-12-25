@@ -9,7 +9,15 @@ import {
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { APIError, get, post } from "../identity/api";
-import { SellerRequestQueue, SellerRequestReview } from "./seller-requests";
+import {
+  difference,
+  SellerRequestQueue,
+  SellerRequestReview,
+} from "./seller-requests";
+import { I18nProvider } from "../i18n/provider";
+import { createTranslator, loadResources } from "../i18n/runtime";
+import { SUPPORTED_LOCALES } from "../i18n/locale";
+import { signedUSD } from "../wallet/signed";
 import { requestID, sellerRequest } from "./test-data";
 
 import { PageHeader, PageTitleProvider } from "../ui/page-header";
@@ -347,4 +355,62 @@ it("keeps the title and offers a secondary Try again when the request fails to l
     expect(screen.queryByRole("alert")).toBeNull();
   });
   expect(get).toHaveBeenCalledTimes(2);
+});
+
+// #1050: the sign belongs to the number, as on the finance pages (#570), so
+// right to left it reads "USD -21.00", never "USD 21.00-".
+it.each(SUPPORTED_LOCALES)(
+  "signs the change like the finance pages in %s",
+  async (locale) => {
+    const t = createTranslator(
+      locale,
+      await loadResources(locale, ["discounts"]),
+      "discounts",
+    );
+    expect(difference("21000", "18900", t, locale)).toBe(
+      signedUSD("-2100", locale),
+    );
+    expect(difference("18900", "21000", t, locale)).toBe(
+      signedUSD("2100", locale),
+    );
+    expect(difference("18900", "18900", t, locale)).toBe(
+      t("sellerRequests.noChange"),
+    );
+    if (locale === "ar") {
+      // The signed figure is isolated left to right after the code.
+      expect(difference("21000", "18900", t, locale)).toMatch(
+        /^\u200f?\u2066-21\.00\u2069\sUSD$/,
+      );
+      expect(difference("18900", "21000", t, locale)).toMatch(
+        /^\u200f?\u2066\+21\.00\u2069\sUSD$/,
+      );
+    }
+  },
+);
+
+it("shows the Arabic change column with the sign beside its number", async () => {
+  vi.mocked(get).mockResolvedValue(sellerRequest());
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/admin/discounts/requests/:id",
+        element: <SellerRequestReview />,
+      },
+    ],
+    { initialEntries: [`/admin/discounts/requests/${requestID}`] },
+  );
+  render(
+    <I18nProvider
+      locale="ar"
+      resources={await loadResources("ar", ["discounts", "ui", "admin"])}
+    >
+      <RouterProvider router={router} />
+    </I18nProvider>,
+  );
+  const figures = await screen.findByRole("table");
+  const changes = [...figures.querySelectorAll("td .staff-num")].map(
+    (cell) => cell.textContent,
+  );
+  expect(changes).toContain(signedUSD("-2100", "ar"));
+  for (const change of changes) expect(change).not.toMatch(/[-\u2212]$/);
 });

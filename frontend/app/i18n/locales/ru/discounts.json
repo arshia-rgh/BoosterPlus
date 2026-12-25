@@ -263,7 +263,7 @@
     "chooseTheDiscountAndItsItemsTo": "Выберите скидку и позиции для предпросмотра цен.",
     "updatingPreview": "Обновление предпросмотра…",
     "lowerPrice": "Более низкая цена",
-    "limitedReduction": "Ограниченное снижение",
+    "limitedReduction": "Скидка ограничена",
     "betterDiscount": "Более выгодная скидка",
     "theLowestEligiblePriceAppliesWithOne": "Применяется самая низкая подходящая цена: одна скидка на позицию. На исключённые позиции может действовать другая скидка.",
     "scheduledOverlap": "{{name}} ({{percent}}, запланировано) охватывает {{countLabel}} из этих позиций",

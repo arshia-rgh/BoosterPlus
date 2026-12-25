@@ -68,8 +68,8 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: backend/go.mod
-          # The backend job owns the go.sum-keyed cache; saving a smaller one
-          # first from here would leave the backend job cold.
+          # The backend job owns the Go cache; saving a smaller one first from
+          # here would leave the backend job cold.
           cache: false
       - name: Install pinned static and security tools
         run: |
@@ -188,7 +188,11 @@ jobs:
         if: matrix.area == 'backend' && steps.skip.outputs.skip != 'true'
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          # backend/Makefile sets the build flags (card #1035). A change there
+          # needs a new cache, because a run that hits its key never saves again.
+          cache-dependency-path: |
+            backend/go.sum
+            backend/Makefile
       - name: Install pinned backend tools
         if: matrix.area == 'backend' && steps.skip.outputs.skip != 'true'
         run: make -C backend bootstrap

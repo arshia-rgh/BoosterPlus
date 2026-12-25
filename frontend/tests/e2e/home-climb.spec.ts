@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { offerColumns, offerPriceProblems } from "./offer-price-layout";
 import AxeBuilder from "@axe-core/playwright";
 import { createServer, type ViteDevServer } from "vite";
 import { fileURLToPath } from "node:url";
@@ -67,7 +68,7 @@ type EstimateRequest = {
   answers: Record<string, unknown>;
 };
 /** Answers every API read; returns the estimate requests as they come. */
-async function isolate(page: Page) {
+async function isolate(page: Page, longAmount?: string) {
   const estimates: EstimateRequest[] = [];
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
@@ -101,6 +102,10 @@ async function isolate(page: Page) {
         promotions: [
           offer({
             original_minor: "5990",
+            ...(longAmount && {
+              amount_minor: longAmount,
+              original_minor: undefined,
+            }),
             remaining: 3,
             rank_route: {
               from: { rank: "option_10", label: "Grandmaster V" },
@@ -309,6 +314,87 @@ test("the rail switches to a game that is not open yet, and the hero and ranks s
   await rail.getByRole("link", { name: /Mobile Legends/ }).click();
   await expect(page).toHaveURL(`${origin}/`);
   await expect(hero).toHaveAttribute("data-game", "mobile-legends");
+});
+
+// #1038: the picked offers' amounts never break and the new price keeps
+// the card's last line, in every language, from 320 px up.
+for (const lang of ["en", "ar", "fr", "id", "ja", "zh-Hans", "ru"] as const)
+  test(`picked offers keep whole amounts in ${lang}`, async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await isolate(page);
+    for (const width of [320, 360, 390, 430, 768, 1440] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`${origin}/?lang=${lang}`);
+      await expect(page.locator(".home-offer")).toHaveCount(4);
+      await page.locator(".home-offers").screenshot({
+        path: info.outputPath(`offer-prices-${lang}-${String(width)}.png`),
+      });
+      expect(
+        await offerPriceProblems(page, "home"),
+        `${String(width)} px`,
+      ).toEqual([]);
+      const drawn = width < 1024 ? 2 : 4;
+      const { columns } = await offerColumns(page, ".home-offers", drawn);
+      expect(columns).toBe(drawn);
+    }
+  });
+
+// #1038: with 200% text the offers drop columns, down to one, so a whole
+// amount stays inside its card; the drawn columns return at normal size.
+for (const width of [320, 390, 768, 1024, 1440] as const)
+  test(`picked offers fit enlarged text at ${String(width)}px`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width, height: 900 });
+    await isolate(page);
+    await page.goto(`${origin}/?lang=ar`);
+    await expect(page.locator(".home-offer")).toHaveCount(4);
+    await page.addStyleTag({ content: "html { font-size: 200%; }" });
+    expect(await offerPriceProblems(page, "home")).toEqual([]);
+    const { columns, expected } = await offerColumns(
+      page,
+      ".home-offers",
+      width < 1024 ? 2 : 4,
+    );
+    expect(columns).toBe(expected);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  });
+
+// #1038, DESIGN §12: an amount wider than a full-width card breaks between
+// currency and number, never inside the number, and is never cut off; in
+// Russian, whose formatter joins them with a no-break space, too.
+test("an amount too wide for one column breaks only at the currency", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 900 });
+  await isolate(page, "12345678999");
+  await page.goto(`${origin}/?lang=ru`);
+  await expect(page.locator(".home-offer")).toHaveCount(4);
+  await page.addStyleTag({ content: "html { font-size: 200%; }" });
+  expect(await offerPriceProblems(page, "home", true)).toEqual([]);
+  // It really is too wide: two lines, currency and number.
+  const lines = await page
+    .locator(".home-amount", { hasText: /123.456.789/ })
+    .first()
+    .evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return new Set(
+        [...range.getClientRects()]
+          .filter((rect) => rect.width > 0)
+          .map((rect) => Math.round(rect.top)),
+      ).size;
+    });
+  expect(lines).toBe(2);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
 });
 
 // Card #559: the ladder and the offer plates keep every word whole, nothing

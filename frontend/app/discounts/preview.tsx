@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "../i18n/provider";
 import { errorMessage } from "../identity/api";
 import { Disclosure } from "../ui/primitives/disclosure";
@@ -22,6 +23,43 @@ export type PreviewState =
   | { kind: "loading"; data?: Preview | undefined }
   | { kind: "ready"; data: Preview; more: boolean }
   | { kind: "error"; error: unknown };
+
+// The price table may run a few pixels past its column (Russian at 1440,
+// #1050): it then scrolls inside the card, and only then is it a tab stop,
+// so keyboard users can scroll it (WCAG 2.1.1, as purchase-steps.tsx).
+function TableWrap({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      setScrolls(element.scrollWidth > element.clientWidth + 1);
+    });
+    observer.observe(element);
+    if (element.firstElementChild) observer.observe(element.firstElementChild);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+  return (
+    <div
+      className="staff-table-wrap"
+      ref={ref}
+      tabIndex={scrolls ? 0 : undefined}
+      role={scrolls ? "region" : undefined}
+      aria-label={scrolls ? label : undefined}
+    >
+      {children}
+    </div>
+  );
+}
 
 function needsPriceReview(item: PreviewItem) {
   return (
@@ -340,7 +378,11 @@ export function PreviewPanel({
             </p>
           ) : (
             <>
-              <div className="staff-table-wrap">
+              <TableWrap
+                label={t("preview.affectedItems", {
+                  defaultValue: "Affected items",
+                })}
+              >
                 <table className="staff-t" data-cards="xl">
                   <caption>
                     {t("preview.affectedItems", {
@@ -387,7 +429,7 @@ export function PreviewPanel({
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableWrap>
               {notes && <p className="staff-small staff-subtle">{notes}</p>}
             </>
           )}

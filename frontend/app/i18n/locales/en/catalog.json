@@ -612,6 +612,7 @@
     "cancel": "Cancel",
     "group": "Package group",
     "hours": "{{minimum}}–{{maximum}} hours",
+    "off": "{{percent}} off",
     "note": "Prices are confirmed at checkout. Packages are fixed in scope; choose a custom boost for anything else."
   },
   "package": {
@@ -620,8 +621,7 @@
     "stepPay": "Review and pay",
     "stepBooster": "Booster assigned",
     "stepFollow": "Follow progress",
-    "confirmed": "Price is confirmed at checkout. Delivery {{minimum}}⁠–⁠{{maximum}} hours.",
-    "variantOption": "{{name}} · {{price}}"
+    "confirmed": "Price is confirmed at checkout. Delivery {{minimum}}⁠–⁠{{maximum}} hours."
   },
   "configurator": {
     "tapNow": "Tap your current rank.",

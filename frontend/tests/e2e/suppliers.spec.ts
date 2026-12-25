@@ -91,13 +91,39 @@ test("private library and exact pricing are readable across responsive layouts",
 }, info) => {
   await page.goto(origin + "/admin/shop/suppliers");
   await expect(page.getByText("2 imported products · 2 offers")).toBeVisible();
-  for (const width of [1440, 768, 320]) {
+  for (const width of [1440, 1024, 768, 320]) {
     await page.setViewportSize({ width, height: 1000 });
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    // #1050: a catalog status stays inside its pill and the pill inside its
+    // card; at 768 the board gives Purchasing a row of its own.
+    expect(
+      await page.locator(".supplier-status-grid").evaluate((grid) => {
+        const card = grid.getBoundingClientRect();
+        return [...grid.querySelectorAll(".list-pill")]
+          .filter((pill) => {
+            const box = pill.getBoundingClientRect();
+            return (
+              pill.scrollWidth > pill.clientWidth + 1 ||
+              box.left < card.left - 1 ||
+              box.right > card.right + 1
+            );
+          })
+          .map((pill) => pill.textContent);
+      }),
+    ).toEqual([]);
+    if (width === 768)
+      expect(
+        await page
+          .locator(".supplier-status-grid")
+          .evaluate(
+            (grid) =>
+              getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+          ),
+      ).toBe(2);
     await page.screenshot({
       path: info.outputPath(`library-${String(width)}.png`),
       fullPage: true,

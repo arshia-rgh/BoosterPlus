@@ -26,6 +26,19 @@ it("starts a validated anonymous read bound to the exact game and full query", a
   expect(options.redirect).toBe("error");
   expect(JSON.stringify(options.headers)).not.toContain("private");
 });
+it("reads the shop without the code delivery filter of an old link (#1044)", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify({ items: [], next: "" }))),
+  );
+  const result = await loadShopPage(
+    new Request("https://playora.test/games/mlbb/shop?method=code&q=pass"),
+    "mlbb",
+  );
+  expect(result?.path).toBe("/games/mlbb/shop?q=pass");
+});
 it.each([
   new Response("unavailable", { status: 503 }),
   new Response("{}"),

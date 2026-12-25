@@ -38,6 +38,7 @@ import { ListPill, ListSkeleton } from "../ui/list-rows";
 import { RegionError } from "../ui/feedback";
 import { Note } from "../ui/note";
 import { WorkHead } from "./work-head";
+import { PhoneEditNote } from "../ui/editor-lock";
 import { Button } from "../ui/primitives";
 function ProfileEditor({
   profile,
@@ -216,11 +217,63 @@ function ProfileEditor({
     </FieldValidation>
   );
 }
+/** The staffing profile to read on a phone, where it cannot be edited. */
+function ProfileFacts({ profile }: { profile: CalendarProfile }) {
+  const { t, locale } = useI18n("fulfillment");
+  const list = (tags: string[]) =>
+    tags.length
+      ? new Intl.ListFormat(locale, { type: "unit" }).format(tags)
+      : t("calendar.noneDeclared", { defaultValue: "None" });
+  const facts: [string, string][] = [
+    [
+      t("calendar.calendarTimeZoneIANA", {
+        defaultValue: "Calendar time zone (IANA)",
+      }),
+      profile.timezone,
+    ],
+    [
+      t("calendar.acceptNewSessionBookings", {
+        defaultValue: "Accept new session bookings",
+      }),
+      profile.enabled
+        ? t("calendar.bookingsOn", { defaultValue: "On" })
+        : t("calendar.bookingsOff", { defaultValue: "Off" }),
+    ],
+    [
+      t("calendar.gameCapabilities", { defaultValue: "Game capabilities" }),
+      list(profile.game_tags),
+    ],
+    [
+      t("calendar.regions", { defaultValue: "Regions" }),
+      list(profile.region_tags),
+    ],
+  ];
+  return (
+    <Card>
+      <div className="work-card-head">
+        <h2>
+          {t("calendar.staffingProfile", { defaultValue: "Staffing profile" })}
+        </h2>
+      </div>
+      <dl className="work-facts">
+        {facts.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>
+              <bdi>{value}</bdi>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
+  );
+}
 type CalendarEditState = { dirty: boolean; busy: boolean; uncertain: boolean };
 function Calendar({
   base,
   heading,
   aside,
+  phoneFacts = false,
   onEditState,
   onSettled,
 }: {
@@ -229,6 +282,9 @@ function Calendar({
   heading: (pill: ReactNode, refresh: ReactNode) => ReactNode;
   /** More cards under the staffing profile (the Pro agenda). */
   aside?: ReactNode;
+  /** Staff calendar: below 768 the profile editor is hidden (R-088), so a
+   * phone shows the profile to read (board PhoneAdmCalendar). */
+  phoneFacts?: boolean;
   onEditState?: (state: CalendarEditState) => void;
   /** Called once the calendar has answered, for R-007; `failed` when it has no data. */
   onSettled?: (failed: boolean) => void;
@@ -622,6 +678,11 @@ function Calendar({
                   </fieldset>
                 </Card>
               </div>
+              {phoneFacts && (
+                <div data-phone-only>
+                  <ProfileFacts profile={data.profile} />
+                </div>
+              )}
             </div>
             <div className="work-col" data-edit-entry>
               <fieldset
@@ -961,11 +1022,14 @@ export function AdminCalendar() {
       {/* A plain wrapper: .work-page's display would override [hidden]. */}
       <div hidden={!settled}>
         <div className="work-page">
+          {/* Board PhoneAdmCalendar: under the page header, above the picker. */}
+          {id && <PhoneEditNote />}
           {staffCard}
           {id && (
             <Calendar
               key={id}
               base={`/admin/staff/${id}/calendar`}
+              phoneFacts
               onSettled={calendarReady}
               onEditState={setEditState}
               // The header and picker stay mounted across switches (focus stays

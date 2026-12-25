@@ -335,8 +335,10 @@ const reveal = (locator) =>
  */
 async function featuredRow(tab, label) {
   // Card #384: the home's catalog cards hold their price in a money slot.
+  // Cards #560 and #1044: the hub and the shop's highlights hold theirs in
+  // the hub's money row.
   const featured = tab.locator(
-    ".featured-row-price, .home-offer > [data-money-slot]",
+    ".featured-row-price, :is(.home-offer-money, .game-offer-money) > [data-money-slot]",
   );
   // Only the hub's row is in the server render. The boosting list, the shop
   // and the accounts list read their promotions in the browser and show the
@@ -360,7 +362,7 @@ async function featuredRow(tab, label) {
     const still = await settled(tab);
     await reveal(featured.first());
     await tab
-      .locator(".featured-row-card, .home-offer")
+      .locator(".featured-row-card, .home-offer, .game-offers > li")
       .first()
       .hover({ force: true });
     const prices = await watch(tab, `${label} featured prices`, 12, 70);

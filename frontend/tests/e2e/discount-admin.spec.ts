@@ -575,3 +575,118 @@ for (const width of [1280, 1366, 1440])
         .evaluate((head) => getComputedStyle(head).position),
     ).toBe("sticky");
   });
+
+/** #1050 and #765: every segmented control (Applies to, Starts, Ends) stays
+ * inside its card, Starts and Ends never cover each other, and the end date
+ * shows its whole value, from tablet to desktop and in longer languages. */
+async function choicesInside(page: Page) {
+  return page.evaluate(async () => {
+    // The preview's scroll stop is set one frame after a resize (#1050).
+    for (let frame = 0; frame < 2; frame++)
+      await new Promise(requestAnimationFrame);
+    const problems: string[] = [];
+    for (const control of document.querySelectorAll(
+      ".discount-editor .discount-segmented",
+    )) {
+      const card = control.closest(".discount-card");
+      if (!card) continue;
+      const style = getComputedStyle(card);
+      const box = card.getBoundingClientRect();
+      const left = box.left + parseFloat(style.paddingLeft) - 1;
+      const right = box.right - parseFloat(style.paddingRight) + 1;
+      for (const node of [control, ...control.querySelectorAll("label")]) {
+        const rect = node.getBoundingClientRect();
+        if (rect.width && (rect.left < left || rect.right > right))
+          problems.push(`past its card: ${node.textContent}`);
+        if (node.scrollWidth > node.clientWidth + 1)
+          problems.push(`words past their box: ${node.textContent}`);
+      }
+    }
+    const columns = [
+      ...document.querySelectorAll(".discount-schedule .discount-grid > *"),
+    ].map((column) => column.getBoundingClientRect());
+    columns.forEach((a, i) => {
+      columns.slice(i + 1).forEach((b) => {
+        if (
+          a.left < b.right &&
+          b.left < a.right &&
+          a.top < b.bottom &&
+          b.top < a.bottom
+        )
+          problems.push("Starts and Ends overlap");
+      });
+    });
+    // The price preview table fits its card, except Russian at 1440, where
+    // it may scroll inside the card as a labelled keyboard stop (#1050).
+    for (const wrap of document.querySelectorAll(
+      ".discount-preview .staff-table-wrap",
+    )) {
+      const scrolls = wrap.scrollWidth > wrap.clientWidth + 1;
+      if (scrolls && document.documentElement.lang !== "ru")
+        problems.push(
+          `preview table scrolls: ${String(wrap.scrollWidth - wrap.clientWidth)} px`,
+        );
+      if (
+        scrolls !==
+        (wrap.getAttribute("tabindex") === "0" &&
+          wrap.getAttribute("role") === "region" &&
+          Boolean(wrap.getAttribute("aria-label")))
+      )
+        problems.push(
+          `preview scroll stop wrong (scrolls: ${String(scrolls)})`,
+        );
+    }
+    // Price preview counts: each label and figure stays in its own tile.
+    // The board draws the counts two by two at every width.
+    for (const grid of document.querySelectorAll(".discount-tiles")) {
+      const columns = new Set(
+        [...grid.children].map((tile) =>
+          Math.round(tile.getBoundingClientRect().left),
+        ),
+      ).size;
+      if (columns !== 2) problems.push(`tiles in ${String(columns)} columns`);
+    }
+    for (const tile of document.querySelectorAll(".discount-tiles > div")) {
+      const box = tile.getBoundingClientRect();
+      for (const text of tile.querySelectorAll("dt, dd")) {
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        for (const rect of range.getClientRects())
+          if (rect.left < box.left - 1 || rect.right > box.right + 1) {
+            problems.push(`past its tile: ${text.textContent}`);
+            break;
+          }
+      }
+    }
+    for (const field of document.querySelectorAll<HTMLInputElement>(
+      '.discount-schedule input[type="datetime-local"]',
+    ))
+      if (field.getBoundingClientRect().width < 200)
+        problems.push(`date field too narrow: ${String(field.clientWidth)}`);
+    return problems;
+  });
+}
+
+for (const lang of ["en", "ar", "fr", "ru"])
+  test(`discount editor choices stay inside their cards in ${lang}`, async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== "desktop", "tablet and desktop widths");
+    for (const path of [
+      "/admin/discounts/new",
+      "/admin/discounts/00000000-0000-4000-8000-000000000001",
+    ]) {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(`${origin}${path}?lang=${lang}`);
+      await expect(page.locator(".discount-schedule")).toBeVisible();
+      if (path.endsWith("0001"))
+        await expect(page.locator(".discount-tiles")).toBeVisible();
+      for (const width of [768, 900, 1024, 1280, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(
+          await choicesInside(page),
+          `${path} at ${String(width)}`,
+        ).toEqual([]);
+      }
+    }
+  });

@@ -792,3 +792,55 @@ it("holds one placeholder until the staff list and the first calendar answer (ca
   expect(screen.getByText("Selected staff member")).toBeVisible();
   expect(screen.getByLabelText("Choose staff")).toBeVisible();
 });
+
+// #1050 (board PhoneAdmCalendar): below 768 the staff profile editor is
+// hidden (R-088), so the page keeps the note and the profile to read. The
+// admin shell's CSS shows `data-phone-only` only on phones; jsdom shows both.
+it("gives staff a read-only profile with the phone note in its place", () => {
+  managedCalendar();
+  // The note stands under the page header, above the staff picker.
+  const note = screen.getByRole("note");
+  expect(note).toHaveTextContent("Editing needs a larger screen.");
+  expect(note).toHaveAttribute("data-phone-only");
+  expect(
+    note.compareDocumentPosition(screen.getByLabelText("Choose staff")) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  const phone = document
+    .querySelector(".work-facts")
+    ?.closest<HTMLElement>("[data-phone-only]");
+  expect(phone).toBeTruthy();
+  const facts = within(phone as HTMLElement);
+  expect(
+    facts.getByRole("heading", { level: 2, name: "Staffing profile" }),
+  ).toBeVisible();
+  expect(
+    [...(phone as HTMLElement).querySelectorAll("dt, dd")].map(
+      (node) => node.textContent,
+    ),
+  ).toEqual([
+    "Calendar time zone (IANA)",
+    "UTC",
+    "Accept new session bookings",
+    "On",
+    "Game capabilities",
+    "mlbb",
+    "Regions",
+    "global",
+  ]);
+  // Nothing on it can change the profile.
+  expect(facts.queryByRole("textbox")).toBeNull();
+  expect(facts.queryByRole("switch")).toBeNull();
+  expect(facts.queryByRole("button")).toBeNull();
+  // The editor it replaces is the one the shell hides on phones.
+  expect(
+    screen
+      .getByRole("button", { name: "Save calendar profile" })
+      .closest("[data-edit-entry]"),
+  ).not.toBeNull();
+});
+
+it("keeps the booster's own profile editable on a phone, with no read-only copy", () => {
+  setup();
+  expect(document.querySelector("[data-phone-only]")).toBeNull();
+});

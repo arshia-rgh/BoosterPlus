@@ -43,6 +43,10 @@ import { MedallionContext } from "./catalog/medallion-slot";
 // gate nor three is in the initial graph. Staff roots have no provider.
 import { loadMedallion } from "./catalog/medallion-loader";
 import { SignInSceneContext, type SignInScene } from "./identity/sign-in-scene";
+import { installChunkReload } from "./site/chunk-reload";
+
+// One silent reload when an on-demand chunk is gone after a release (#442).
+if (typeof window !== "undefined") installChunkReload();
 
 // The customer sign-in art, in its own chunk (sign-in-scene.ts).
 const SignInArt = lazy(() => import("./identity/sign-in-art"));

@@ -257,7 +257,7 @@ function CouponFacts({ coupon }: { coupon: Coupon }) {
 }
 
 export default function Coupons() {
-  const { t, formatNumber } = useI18n("catalogAdmin");
+  const { t, i18n, formatNumber } = useI18n("catalogAdmin");
   // Below 768 coupons are for reading (DESIGN §7.4).
   const locked = useEditorLock();
   const [items, setItems] = useState<Coupon[]>([]),
@@ -1076,13 +1076,22 @@ export default function Coupons() {
                         change={(starts_at) => {
                           update({ starts_at });
                         }}
-                        help={t(
-                          "coupons.iSOTimestampWithExplicitTimezoneForExample",
-                          {
-                            defaultValue:
-                              "ISO timestamp with explicit timezone, for example 2026-09-10T00:00:00Z.",
-                          },
-                        )}
+                        help={
+                          // The example is copied as typed: kept left to right by
+                          // markup, not invisible marks that would go into the field.
+                          <Trans
+                            i18n={i18n}
+                            t={t}
+                            i18nKey="coupons.iSOTimestampWithExplicitTimezoneForExample"
+                            defaults="ISO timestamp with explicit timezone, for example <example>{{example}}</example>."
+                            values={{ example: "2026-09-10T00:00:00Z" }}
+                            components={{
+                              example: (
+                                <bdi dir="ltr" className="coupon-example" />
+                              ),
+                            }}
+                          />
+                        }
                       />
                       <Text
                         label={t("coupons.endsAt", { defaultValue: "Ends at" })}

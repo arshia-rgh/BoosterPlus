@@ -166,7 +166,12 @@
     "removeWindowNamed": "枠 {{window}} を削除",
     "loadingStaffCalendar": "カレンダーを読み込み中…",
     "loadError": "カレンダーを読み込めませんでした。",
-    "loadingStaff": "スタッフを読み込み中…"
+    "loadingStaff": "スタッフを読み込み中…",
+    "noneDeclared": "なし",
+    "bookingsOn": "オン",
+    "bookingsOff": "オフ",
+    "gameCapabilities": "対応ゲーム",
+    "regions": "地域"
   },
   "bookings": {
     "aProposalReservesNothingUntilStaffConfirms": "提案はスタッフが確定するまで予約されません。日程を変更すると元のセッションは取り消され、履歴は残ります。ここでは料金や価格の変更はありません。",

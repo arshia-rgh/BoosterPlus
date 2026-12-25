@@ -612,7 +612,7 @@
       "cta": "Lire les actualités"
     },
     "kicker": "{{service}} · {{game}}",
-    "off": "{{percent}} de réduction",
+    "off": "−{{percent}}",
     "filterAll": "Tout",
     "offerType": "Type d’offre",
     "discountEnds": "Fin de la réduction"
@@ -627,6 +627,7 @@
     "cancel": "Annuler",
     "group": "Groupe de packs",
     "hours": "{{minimum}}–{{maximum}} heures",
+    "off": "{{percent}} de réduction",
     "note": "Les prix sont confirmés au paiement. Le contenu des packs est fixe ; pour tout le reste, choisissez un boost personnalisé."
   },
   "package": {
@@ -635,8 +636,7 @@
     "stepPay": "Vérifier et payer",
     "stepBooster": "Booster attribué",
     "stepFollow": "Suivre la progression",
-    "confirmed": "Le prix est confirmé au paiement. Livraison en {{minimum}}⁠–⁠{{maximum}} heures.",
-    "variantOption": "{{name}} · {{price}}"
+    "confirmed": "Le prix est confirmé au paiement. Livraison en {{minimum}}⁠–⁠{{maximum}} heures."
   },
   "configurator": {
     "tapNow": "Touchez votre rang actuel.",

@@ -166,7 +166,12 @@
     "removeWindowNamed": "Remove window {{window}}",
     "loadingStaffCalendar": "Loading the calendar…",
     "loadError": "We couldn’t load the calendar.",
-    "loadingStaff": "Loading staff…"
+    "loadingStaff": "Loading staff…",
+    "noneDeclared": "None",
+    "bookingsOn": "On",
+    "bookingsOff": "Off",
+    "gameCapabilities": "Game capabilities",
+    "regions": "Regions"
   },
   "bookings": {
     "aProposalReservesNothingUntilStaffConfirms": "A proposal reserves nothing until staff confirms it. Rescheduling cancels the old session and keeps its history. No fee or price change is applied here.",

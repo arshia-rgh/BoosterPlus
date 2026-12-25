@@ -29,7 +29,7 @@
     margin-top: 0.3rem;
   }
   .ui-price-range-reference s {
-    color: var(--text-muted);
+    color: var(--price-was);
     font-size: var(--fs-small);
   }
   .ui-price-range-endpoints {

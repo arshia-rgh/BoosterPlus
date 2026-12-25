@@ -808,6 +808,17 @@ it("moves focus to the order banner once a payment made here is recorded", async
   expect(screen.getByText("Order status")).toHaveFocus();
 });
 
+// Card #1045: the amount is champagne as drawn, and the tick keeps its exact
+// accessible name (the posted acceptance is checked in the first test).
+it("shows the consent amount in champagne without changing the tick's name", () => {
+  setup("2000");
+  show(<Checkout detail={detail} admin={false} changed={vi.fn()} />);
+  const consent = screen.getByRole("checkbox", {
+    name: "I agree to the payment terms and to pay USD 12.34 this way.",
+  });
+  const money = consent.closest("label")?.querySelector(".money");
+  expect(money).toHaveTextContent(/^USD 12\.34$/);
+});
 it("keeps focus on the busy Pay and locks only the other controls (#681)", async () => {
   setup("2000");
   let finish: (value: unknown) => void = () => undefined;

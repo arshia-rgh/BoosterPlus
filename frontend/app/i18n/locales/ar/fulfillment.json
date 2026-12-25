@@ -166,7 +166,12 @@
     "removeWindowNamed": "إزالة الفترة {{window}}",
     "loadingStaffCalendar": "جارٍ تحميل التقويم…",
     "loadError": "تعذّر تحميل التقويم.",
-    "loadingStaff": "جارٍ تحميل الموظفين…"
+    "loadingStaff": "جارٍ تحميل الموظفين…",
+    "noneDeclared": "لا شيء",
+    "bookingsOn": "مفعّل",
+    "bookingsOff": "متوقف",
+    "gameCapabilities": "مهارات الألعاب",
+    "regions": "المناطق"
   },
   "bookings": {
     "aProposalReservesNothingUntilStaffConfirms": "لا يحجز المقترح أي وقت حتى يؤكده الموظفون. تلغي إعادة الجدولة الجلسة السابقة وتحتفظ بسجلها. لا تُطبق هنا رسوم أو تغييرات في السعر.",

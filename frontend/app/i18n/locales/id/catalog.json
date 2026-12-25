@@ -612,6 +612,7 @@
     "cancel": "Batal",
     "group": "Grup paket",
     "hours": "{{minimum}}–{{maximum}} jam",
+    "off": "Diskon {{percent}}",
     "note": "Harga dikonfirmasi saat checkout. Isi paket sudah tetap; pilih boost kustom untuk kebutuhan lain."
   },
   "package": {
@@ -620,8 +621,7 @@
     "stepPay": "Tinjau dan bayar",
     "stepBooster": "Booster ditugaskan",
     "stepFollow": "Pantau progres",
-    "confirmed": "Harga dikonfirmasi saat checkout. Pengiriman {{minimum}}⁠–⁠{{maximum}} jam.",
-    "variantOption": "{{name}} · {{price}}"
+    "confirmed": "Harga dikonfirmasi saat checkout. Pengiriman {{minimum}}⁠–⁠{{maximum}} jam."
   },
   "configurator": {
     "tapNow": "Ketuk rank Anda saat ini.",

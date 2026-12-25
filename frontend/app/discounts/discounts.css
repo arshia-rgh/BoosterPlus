@@ -323,16 +323,12 @@
   }
   .discount-tiles {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    /* Two by two at every width, as the AdmDiscount boards draw (#1050). */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0;
     margin: 0;
     padding-block: 0.25rem;
     border-block: 1px solid var(--line);
-  }
-  @media (max-width: 760px) {
-    .discount-tiles {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
   }
   .discount-tiles div {
     padding: 0.7rem 0.8rem;
@@ -341,6 +337,9 @@
   .discount-tiles dt {
     color: var(--muted);
     font-size: var(--fs-micro);
+    /* A long label stays in its own tile. */
+    hyphens: auto;
+    overflow-wrap: break-word;
   }
   .discount-tiles dd {
     margin: 0.15rem 0 0;
@@ -529,13 +528,11 @@
   .discount-tiles div:last-child {
     border-inline-end: 0;
   }
-  @media (max-width: 760px) {
-    .discount-tiles div:nth-child(2) {
-      border-inline-end: 0;
-    }
-    .discount-tiles div:nth-child(-n + 2) {
-      border-bottom: 1px solid var(--line);
-    }
+  .discount-tiles div:nth-child(2) {
+    border-inline-end: 0;
+  }
+  .discount-tiles div:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--line);
   }
 }
 /* stylelint-enable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/selector-element-outside-base, playora/token-values, selector-max-specificity */
@@ -607,6 +604,15 @@
     .discount-preview .staff-t tr > :is(th, td) {
       padding-inline: 10px;
     }
+  }
+}
+
+/* Where the table still runs past its column (Russian at 1440), it scrolls
+   inside the card, as the board's .scrollx draws, with a scrollbar to show
+   it (#1050). */
+@layer features {
+  .discount-preview .staff-table-wrap {
+    scrollbar-width: thin;
   }
 }
 
