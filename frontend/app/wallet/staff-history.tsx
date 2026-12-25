@@ -43,6 +43,7 @@ const statusLabels: Record<string, string> = {
   confirming: "Verifying payment",
   settled: "Credited",
   review: "Finance review",
+  taken_back: "Taken back",
   uncertain: "Needs investigation",
   terms_review: "Terms review",
   failed: "Failed",
@@ -55,6 +56,7 @@ const depositTones: Record<string, ListTone> = {
   confirming: "working",
   settled: "done",
   review: "action",
+  taken_back: "closed",
   uncertain: "action",
   terms_review: "action",
   failed: "problem",
@@ -65,6 +67,7 @@ const activityTones: Record<string, ListTone> = {
   refund: "done",
   legacy_refund: "done",
   topup: "working",
+  topup_takeback: "closed",
   grant: "closed",
   seller_proceeds: "done",
   legacy_seller_payout: "done",
@@ -767,10 +770,14 @@ function FinanceWalletActivityView({
                 <tr key={item.id}>
                   <td data-label={heads[0]}>
                     <Pill tone={activityTones[item.kind] ?? "closed"}>
-                      {activityKindLabel(item.kind, t) ??
-                        t("staffHistory.walletMovement", {
-                          defaultValue: "Wallet movement",
-                        })}
+                      {item.kind === "topup_takeback"
+                        ? t("sourceTitles.topupRefunded", {
+                            defaultValue: "Refunded top-up",
+                          })
+                        : (activityKindLabel(item.kind, t) ??
+                          t("staffHistory.walletMovement", {
+                            defaultValue: "Wallet movement",
+                          }))}
                     </Pill>
                   </td>
                   {!person && (
@@ -788,6 +795,9 @@ function FinanceWalletActivityView({
                   </td>
                   <td data-label={at(3)} data-prose="">
                     <div className="finance-cell">
+                      {item.kind === "topup_takeback" && (
+                        <span>{walletDescription(item.description, t)}</span>
+                      )}
                       <span id={`entry-${item.id}`}>
                         {item.reason
                           ? t("staffHistory.internalReason", {

@@ -386,6 +386,7 @@
     "wallet_insufficient": "Le solde disponible du portefeuille est insuffisant. Actualisez-le avant de continuer.",
     "topup_payment_credited": "Quelqu’un d’autre a déjà crédité ce paiement. Rien n’a été crédité à nouveau.",
     "topup_payment_changed": "Ce paiement a changé depuis que vous l’avez ouvert. Rien n’a été crédité. Fermez cette fenêtre et vérifiez le nouveau montant.",
+    "refund_taken_back": "Quelqu’un d’autre a déjà repris cet argent. Rien n’a été repris à nouveau.",
     "wallet_funding_changed": "La composition de votre portefeuille a changé. Vérifiez la répartition actuelle entre fonds et crédit d’achat avant de payer.",
     "wallet_frozen": "Les paiements et les retraits sont suspendus pendant que notre équipe examine un paiement.",
     "permission_denied": "Vous n’avez pas l’autorisation d’effectuer cette action.",

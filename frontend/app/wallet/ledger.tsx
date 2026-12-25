@@ -95,7 +95,7 @@ export function topupTone(state: string): ListTone {
   if (["awaiting_payment", "review"].includes(state)) return "action";
   if (["settled", "credited"].includes(state)) return "done";
   if (state === "failed") return "problem";
-  if (state === "expired") return "closed";
+  if (["expired", "taken_back"].includes(state)) return "closed";
   return "working";
 }
 

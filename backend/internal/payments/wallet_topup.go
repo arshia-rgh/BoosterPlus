@@ -220,6 +220,13 @@ func (s *Store) observeTopup(ctx context.Context, tx *ent.Tx, record *ent.Paymen
 	if row.account != record.Account || record.AttemptID != "" && record.AttemptID != id {
 		return "exception", "reference_mismatch", record.AttemptID, nil
 	}
+	taken, err := refundTaken(ctx, tx, record.ID)
+	if err != nil {
+		return "", "", "", err
+	}
+	if taken {
+		return "closed", "", id, nil // the same refund again: the wallet does not pause twice
+	}
 	if row.state == "terms_review" {
 		return "exception", "invoice_terms_mismatch", id, nil
 	}

@@ -1,7 +1,8 @@
 import { useI18n } from "../i18n/provider";
 import { Link } from "../portal-router";
 import { ListPill } from "../ui/list-rows";
-import { usd, type Topup } from "./model";
+import { Note } from "../ui/note";
+import { usd, type Topup, type Wallet } from "./model";
 import { moneyText } from "./presentation";
 
 type Notice = NonNullable<Topup["notice"]>;
@@ -37,8 +38,12 @@ const waiting = new Map<string, [why: string, next: string]>(
       "We're checking it with NOWPayments. Don't pay again for this top-up.",
     ],
     refunded: [
-      "NOWPayments reports this payment as refunded.",
-      "Your wallet is paused while we check it. You don't need to do anything now.",
+      "NOWPayments sent this payment back to you after we added it.",
+      "We'll take the money from your available cash. You don't need to do anything.",
+    ],
+    taken_back: [
+      "NOWPayments sent this payment back to you. We took the money from your available cash.",
+      "",
     ],
     refunded_unpaid: [
       "NOWPayments reports this payment as refunded.",
@@ -62,6 +67,8 @@ const amounts = new Map<string, [waiting: string, credited: string]>(
     overpaid: ["{{amount}} extra received", "{{amount}} extra added"],
     extra: ["{{amount}} received again", "{{amount}} extra added"],
     full: ["{{amount}} received", "{{amount}} added"],
+    refunded: ["{{amount}} to take back", ""],
+    taken_back: ["{{amount}} taken back", ""],
   }),
 );
 
@@ -69,23 +76,30 @@ const amounts = new Map<string, [waiting: string, credited: string]>(
 export function TopupNotice({ notice }: { notice: Notice }) {
   const { t } = useI18n("wallet");
   const kind = kindOf(notice);
+  const taken = kind === "taken_back";
   const [why, next] = notice.credited
     ? [credited.get(kind), ""]
     : (waiting.get(kind) ?? ["", ""]);
   const group = notice.credited ? "credited" : "waiting";
   return (
     <div className="wl-notice">
-      <ListPill tone={notice.credited ? "done" : "action"}>
-        {notice.credited
-          ? t("canvas.pillCredited", { defaultValue: "Credited" })
-          : t("topupStates.review", { defaultValue: "Under review" })}
+      <ListPill tone={taken ? "closed" : notice.credited ? "done" : "action"}>
+        {taken
+          ? t("topupStates.taken_back", { defaultValue: "Refunded" })
+          : notice.credited
+            ? t("canvas.pillCredited", { defaultValue: "Credited" })
+            : t("topupStates.review", { defaultValue: "Under review" })}
       </ListPill>
       {why && (
         <span>{t(`topupNotice.${group}.${kind}`, { defaultValue: why })}</span>
       )}
       {next && (
         <span className="wl-muted">
-          {t(`topupNotice.next.${kind}`, { defaultValue: next })}
+          {kind === "refunded" && notice.short
+            ? t("topupNotice.next.refunded_short", {
+                defaultValue: "Your available cash doesn't cover it yet.",
+              })
+            : t(`topupNotice.next.${kind}`, { defaultValue: next })}
         </span>
       )}
       {["unknown", "refunded_unpaid"].includes(kind) && (
@@ -120,5 +134,72 @@ export function TopupNoticeAmount({ notice }: { notice: Notice }) {
         ),
       )}
     </span>
+  );
+}
+
+const refundWords = new Map<string, [enough: string, short: string]>(
+  Object.entries({
+    one: [
+      "NOWPayments sent the money for one of your top-ups back to you after we added it. We'll take {{first}} from your available cash. Then you can spend and withdraw again.",
+      "NOWPayments sent the money for one of your top-ups back to you after we added it. We need to take {{first}} from your available cash. Once you've topped up enough, our team takes it and you can spend and withdraw again.",
+    ],
+    two: [
+      "NOWPayments sent the money for two of your top-ups back to you after we added it. We'll take {{first}} and {{second}} from your available cash. After both, you can spend and withdraw again.",
+      "NOWPayments sent the money for two of your top-ups back to you after we added it. We need to take {{first}} and {{second}} from your available cash. Once you've topped up enough, our team takes it and you can spend and withdraw again.",
+    ],
+    several: [
+      "NOWPayments sent the money for several of your top-ups back to you after we added it. We'll take {{total}} in total from your available cash. After that, you can spend and withdraw again.",
+      "NOWPayments sent the money for several of your top-ups back to you after we added it. We need to take {{total}} in total from your available cash. Once you've topped up enough, our team takes it and you can spend and withdraw again.",
+    ],
+  }),
+);
+
+/** Why the wallet is paused, and what happens next for refunded top-ups. */
+export function PausedNote({ refunds }: { refunds: Wallet["refunds"] }) {
+  const { t, locale } = useI18n("wallet");
+  const message = (
+    <Link className="btn" data-variant="secondary" data-size="sm" to="/support">
+      {t("topupNotice.message", { defaultValue: "Message PLAYORA" })}
+    </Link>
+  );
+  if (!refunds)
+    return (
+      <Note tone="warning" action={message}>
+        {t("canvas.paused", {
+          defaultValue:
+            "Spending and withdrawals are paused while our team reviews a payment.",
+        })}
+      </Note>
+    );
+  const { amounts_minor: owed, missing_minor: missing } = refunds;
+  const short = missing !== "0";
+  const count =
+    owed.length === 1 ? "one" : owed.length === 2 ? "two" : "several";
+  const total = owed.reduce((sum, item) => sum + BigInt(item), 0n).toString();
+  return (
+    <Note
+      tone="warning"
+      title={moneyText(
+        short
+          ? t("pausedRefund.titleShort", {
+              defaultValue:
+                "Spending and withdrawals are paused. You need {{missing}} more in available cash.",
+              missing: usd(missing, locale),
+            })
+          : t("pausedRefund.title", {
+              defaultValue: "Spending and withdrawals are paused.",
+            }),
+      )}
+      action={message}
+    >
+      {moneyText(
+        t(`pausedRefund.${short ? "short" : "enough"}.${count}`, {
+          defaultValue: refundWords.get(count)?.[short ? 1 : 0],
+          first: usd(owed[0] ?? "0", locale),
+          second: usd(owed[1] ?? "0", locale),
+          total: usd(total, locale),
+        }),
+      )}
+    </Note>
   );
 }

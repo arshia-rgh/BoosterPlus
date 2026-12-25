@@ -488,7 +488,8 @@
     "review": "Sedang ditinjau",
     "terms_review": "Ketentuan tagihan sedang ditinjau",
     "uncertain": "Memeriksa faktur dengan NOWPayments",
-    "credited": "Dikreditkan ke dompet"
+    "credited": "Dikreditkan ke dompet",
+    "taken_back": "Dikembalikan"
   },
   "depositStates": {
     "awaiting_payment": "Menunggu pembayaran",
@@ -500,7 +501,8 @@
     "creating": "Menyiapkan faktur",
     "settled": "Dikreditkan",
     "uncertain": "Perlu diselidiki",
-    "terms_review": "Tinjauan ketentuan"
+    "terms_review": "Tinjauan ketentuan",
+    "taken_back": "Diambil kembali"
   },
   "activityKinds": {
     "refund": "Pengembalian dana",
@@ -514,7 +516,8 @@
     "withdrawal_completed": "Penarikan dikirim",
     "withdrawal_release": "Penahanan penarikan dilepas",
     "legacy_refund": "Pengembalian dana",
-    "legacy_seller_payout": "Hasil penjualan akun"
+    "legacy_seller_payout": "Hasil penjualan akun",
+    "topup_takeback": "Top up yang dikembalikan diambil kembali"
   },
   "page": {
     "contactSupport": "Hubungi dukungan",
@@ -581,7 +584,8 @@
   "sourceTitles": {
     "unknown": "Aktivitas dompet historis",
     "topup": "Top up dompet terkonfirmasi",
-    "withdrawal": "Penarikan dompet"
+    "withdrawal": "Penarikan dompet",
+    "topupRefunded": "Top up yang dikembalikan"
   },
   "withdrawalStates": {
     "failed": "Gagal · dana dikembalikan",
@@ -603,7 +607,8 @@
     "held": "Tunai dicadangkan untuk penarikan; tidak dapat dibelanjakan selama ditahan.",
     "released": "Penarikan gagal; tunai yang ditahan tersedia kembali.",
     "completed": "Staf mencatat transfer selesai dan menggunakan penahanan yang ada.",
-    "restricted": "Kredit belanja terbatas; tidak dapat ditarik."
+    "restricted": "Kredit belanja terbatas; tidak dapat ditarik.",
+    "takeBack": "Top up yang dikembalikan diambil kembali dari tunai tersedia."
   },
   "canvas": {
     "columnTopup": "Top up",
@@ -681,9 +686,11 @@
       "extra_full": "Pembayaran tambahan, penuh: {{value}}",
       "full": "Dibayar penuh: {{value}}",
       "unknown": "Jumlah yang diterima tidak diketahui",
-      "refunded": "Dikembalikan di NOWPayments: {{value}}",
+      "refunded": "Dikembalikan di NOWPayments: {{value}} perlu diambil kembali",
       "refunded_unpaid": "Dikembalikan di NOWPayments sebelum dikreditkan",
-      "too_small": "Kurang dari satu sen diterima"
+      "too_small": "Kurang dari satu sen diterima",
+      "refunded_missing": "Dikembalikan di NOWPayments: {{value}} perlu diambil kembali, kurang {{missing}}",
+      "taken_back": "Dikembalikan di NOWPayments: {{value}} sudah diambil kembali"
     },
     "creditedLine": {
       "partial": "{{value}} dari {{amount}} dikreditkan",
@@ -701,9 +708,10 @@
       "extra_full": "Pembayaran tambahan, penuh. Pembayaran lain sudah mengkreditkan top up ini. Yang ini dibayar penuh dan belum dikreditkan.",
       "full": "Dibayar penuh, tetapi tidak dikreditkan otomatis. Belum ada yang dikreditkan.",
       "unknown": "NOWPayments tidak melaporkan jumlah yang bisa dipakai, jadi belum bisa dikreditkan.",
-      "refunded": "NOWPayments melaporkan pembayaran ini dikembalikan setelah dikreditkan. Tidak ada yang perlu dikreditkan. Dompet {{name}} ditangguhkan.",
+      "refunded": "NOWPayments mengembalikan pembayaran ini setelah dikreditkan. Dompet {{name}} dijeda: {{value}} harus diambil kembali.",
       "refunded_unpaid": "NOWPayments melaporkan pembayaran ini dikembalikan sebelum dikreditkan. Tidak ada yang perlu dikreditkan.",
-      "too_small": "Pembayaran ini bernilai kurang dari satu sen, jadi tidak ada yang dikreditkan."
+      "too_small": "Pembayaran ini bernilai kurang dari satu sen, jadi tidak ada yang dikreditkan.",
+      "refunded_missing": "NOWPayments mengembalikan pembayaran ini setelah dikreditkan. Dompet {{name}} tetap dijeda: tunai tersedia kurang {{missing}}."
     },
     "review": "Tinjau pembayaran",
     "view": "Lihat pembayaran",
@@ -747,7 +755,10 @@
     "credit": "Kreditkan {{value}}",
     "nothingLeft": "Top up ini tidak lagi memiliki pembayaran yang perlu ditinjau.",
     "noAnswer": "NOWPayments tidak menjawab. Coba lagi dalam beberapa menit.",
-    "checkFirstOld": "NOWPayments tidak menjawab pemeriksaan terakhir kami, jadi angka ini mungkin sudah lama. Periksa dulu pembayarannya di sana. Pelanggan dapat membelanjakan atau menarik dana tunai ini."
+    "checkFirstOld": "NOWPayments tidak menjawab pemeriksaan terakhir kami, jadi angka ini mungkin sudah lama. Periksa dulu pembayarannya di sana. Pelanggan dapat membelanjakan atau menarik dana tunai ini.",
+    "refundedTitle": "Pembayaran yang dikembalikan",
+    "takenBack": "Diambil kembali",
+    "takenBackOn": "<money>{{value}}</money> diambil kembali dari tunai tersedia milik {{name}} pada <date/>."
   },
   "topupNotice": {
     "waiting": {
@@ -756,9 +767,10 @@
       "overpaid": "Top up ini sudah kami kreditkan. Anda mengirim lebih dari yang diminta.",
       "extra": "Top up ini sudah kami kreditkan. Anda membayarnya lagi.",
       "unknown": "Kami belum bisa melihat berapa yang sudah tiba.",
-      "refunded": "NOWPayments melaporkan pembayaran ini sudah dikembalikan.",
+      "refunded": "NOWPayments mengirim kembali pembayaran ini kepada Anda setelah kami menambahkannya.",
       "refunded_unpaid": "NOWPayments melaporkan pembayaran ini sudah dikembalikan.",
-      "full": "Pembayaran Anda sudah tiba, tetapi tidak ditambahkan secara otomatis."
+      "full": "Pembayaran Anda sudah tiba, tetapi tidak ditambahkan secara otomatis.",
+      "taken_back": "NOWPayments mengirim kembali pembayaran ini kepada Anda. Kami sudah mengambil uangnya dari tunai tersedia Anda."
     },
     "next": {
       "partial": "Kami sedang memeriksanya. Setelah itu, yang sudah tiba kami tambahkan ke tunai tersedia Anda. Jangan kirim sisanya.",
@@ -767,8 +779,9 @@
       "extra": "Kami sedang memeriksa pembayaran kedua. Setelah itu kami tambahkan ke tunai tersedia Anda.",
       "full": "Kami sedang memeriksanya. Setelah itu, yang sudah tiba kami tambahkan ke tunai tersedia Anda.",
       "unknown": "Kami sedang memeriksanya dengan NOWPayments. Jangan bayar lagi untuk top up ini.",
-      "refunded": "Dompet Anda ditangguhkan selama kami memeriksanya. Anda tidak perlu melakukan apa pun sekarang.",
-      "refunded_unpaid": "Kami tidak menambahkannya ke dompet Anda. Jika uangnya belum kembali kepada Anda, kirim pesan kepada kami."
+      "refunded": "Kami akan mengambil uangnya dari tunai tersedia Anda. Anda tidak perlu melakukan apa pun.",
+      "refunded_unpaid": "Kami tidak menambahkannya ke dompet Anda. Jika uangnya belum kembali kepada Anda, kirim pesan kepada kami.",
+      "refunded_short": "Tunai tersedia Anda belum mencukupi."
     },
     "credited": {
       "partial": "Anda mengirim kurang dari jumlah yang diminta untuk top up ini. Kami menambahkan yang sudah tiba.",
@@ -782,7 +795,9 @@
       "overpaid": "{{amount}} kelebihan diterima",
       "extra": "{{amount}} diterima lagi",
       "late": "{{amount}} diterima",
-      "full": "{{amount}} diterima"
+      "full": "{{amount}} diterima",
+      "refunded": "{{amount}} akan diambil kembali",
+      "taken_back": "{{amount}} sudah diambil kembali"
     },
     "amountAdded": {
       "partial": "{{amount}} ditambahkan",
@@ -792,5 +807,86 @@
       "extra": "{{amount}} kelebihan ditambahkan"
     },
     "message": "Kirim pesan ke PLAYORA"
+  },
+  "takeBack": {
+    "why": {
+      "one": "NOWPayments mengembalikan satu pembayaran top up setelah dikreditkan.",
+      "two": "NOWPayments mengembalikan dua pembayaran top up setelah dikreditkan.",
+      "several": "NOWPayments mengembalikan beberapa pembayaran top up setelah dikreditkan."
+    },
+    "toTakeBack": "Yang perlu diambil kembali",
+    "cashAfter": "Tunai tersedia sesudahnya",
+    "missing": "Kekurangan",
+    "pausedOn": "Dijeda pada",
+    "onlyCash": "Uang diambil hanya dari tunai tersedia. Kredit belanja dan tunai yang ditahan untuk penarikan tetap seperti semula.",
+    "notEnough": "Tunai tersedia tidak cukup",
+    "comeBack": "Dompet tetap dijeda. Pelanggan melihat kekurangannya dan masih dapat melakukan top up. Setelah tunai tersedia mencukupi {{value}}, kembali ke sini untuk mengambilnya kembali dan mengaktifkan dompet lagi.",
+    "comeBackStays": "Dompet tetap dijeda. Pelanggan masih dapat melakukan top up. Setelah tunai tersedia mencukupi {{value}}, kembali ke sini untuk mengambilnya kembali.",
+    "another": "Top up lain yang dikembalikan masih terbuka: <money>{{value}}</money> untuk <topup/>.",
+    "resumesBoth": "Dompet aktif lagi setelah keduanya diambil kembali.",
+    "resumesAll": "Dompet aktif lagi setelah semuanya diambil kembali.",
+    "otherPause": "Mengambil kembali uang ini tidak mengaktifkan dompet: Keuangan masih meninjau top up lain.",
+    "takeAndResume": "Ambil kembali {{value}} dan aktifkan dompet lagi",
+    "take": "Ambil kembali {{value}}",
+    "question": "Ambil kembali {{value}} dari {{name}}?",
+    "about": {
+      "resumes": "Tindakan ini tidak dapat dibatalkan. Uang diambil dari tunai tersedia milik {{name}}, dan dompet langsung aktif lagi. {{name}} melihatnya di riwayat dompet.",
+      "open": "Tindakan ini tidak dapat dibatalkan. Uang diambil dari tunai tersedia milik {{name}}. Dompet tetap dijeda karena top up lain yang dikembalikan masih terbuka. {{name}} melihatnya di riwayat dompet.",
+      "paused": "Tindakan ini tidak dapat dibatalkan. Uang diambil dari tunai tersedia milik {{name}}. Dompet tetap dijeda untuk tinjauan Keuangan. {{name}} melihatnya di riwayat dompet."
+    },
+    "reason": "Alasan mengambil kembali",
+    "iChecked": "Saya sudah memeriksa di NOWPayments bahwa pembayaran ini dikembalikan",
+    "confirmResume": "Ambil kembali dan aktifkan",
+    "confirm": "Ambil kembali",
+    "taking": "Mengambil kembali…",
+    "cashGone": "Tunai tersedia sudah tidak cukup. Tidak ada yang diambil.",
+    "already": "Orang lain sudah mengambil kembali uang ini. Tidak ada yang diambil lagi.",
+    "changed": "Ada yang berubah sejak Anda membuka jendela ini. Tidak ada yang diambil. Tutup jendela ini dan periksa dompet lagi.",
+    "done": {
+      "resumed": "<money>{{value}}</money> diambil kembali dari tunai tersedia pada <date/>. Belanja dan penarikan aktif lagi.",
+      "open": "<money>{{value}}</money> diambil kembali dari tunai tersedia pada <date/>. Dompet tetap dijeda karena top up lain yang dikembalikan masih terbuka.",
+      "paused": "<money>{{value}}</money> diambil kembali dari tunai tersedia pada <date/>. Dompet tetap dijeda untuk tinjauan Keuangan."
+    },
+    "by": "Diambil kembali oleh {{name}}"
+  },
+  "pausedWithdrawal": {
+    "dontSend": "Jangan kirim uang ini. Dompet dijeda.",
+    "why": "NOWPayments mengembalikan satu top up setelah dikreditkan. {{value}} masih harus diambil kembali.",
+    "whySeveral": "NOWPayments mengembalikan beberapa top up setelah dikreditkan. {{value}} masih harus diambil kembali.",
+    "release": "Belum dikirim? Lepas penahanannya. Setelah itu pengembalian dana dapat diambil kembali dari dompet.",
+    "releaseStays": "Belum dikirim? Lepas penahanannya. Dompet tetap dijeda.",
+    "onlyOwner": "Sudah dikirim? Hanya pemilik yang dapat mencatatnya. Berikan hash transaksi dan waktu pengirimannya kepada pemilik.",
+    "record": "Catat transfer yang sudah dikirim",
+    "recordAbout": "Hanya jika uang sudah keluar. PLAYORA mungkin kehilangan uang itu, jadi alasan tertulis diperlukan. Dompet tetap dijeda.",
+    "recordSent": "Catat transfer terkirim",
+    "recordOnlyIfLeft": "Jangan kirim uang ini sekarang. Catat hanya jika uang sudah keluar.",
+    "reason": "Alasan Anda mencatatnya",
+    "completing": "Penyelesaian mencatat transfer eksternal Anda dan menggunakan penahanan {{amount}}. Dompet tetap dijeda.",
+    "confirmFailed": "Konfirmasi hanya jika belum ada dana dikirim. {{amount}} kembali ke tunai tersedia, tetapi dompet tetap dijeda.",
+    "nothingRecorded": "Tidak ada yang dicatat.",
+    "addReason": "Dompet dijeda saat formulir terbuka. Jangan kirim uang ini sekarang. Jika uang sudah keluar, tambahkan alasan Anda dan konfirmasi lagi.",
+    "giveOwner": "Dompet dijeda saat formulir terbuka. Jika Anda sudah mengirim uangnya, berikan hash transaksi ini dan waktu pengirimannya kepada pemilik.",
+    "copyHash": "Salin hash transaksi",
+    "hashCopied": "Hash transaksi disalin.",
+    "hashCopyFailed": "Salin tidak tersedia. Pilih hash-nya secara manual.",
+    "sentAt": "Dikirim <time/>",
+    "recordedPaused": "Dicatat oleh pemilik saat dompet dijeda",
+    "staysPaused": "Dompet tetap dijeda.",
+    "left": "{{value}} masih harus diambil kembali.",
+    "leftOther": "Dompet masih dijeda untuk tinjauan Keuangan."
+  },
+  "pausedRefund": {
+    "title": "Belanja dan penarikan dijeda.",
+    "titleShort": "Belanja dan penarikan dijeda. Tunai tersedia Anda masih kurang {{missing}}.",
+    "enough": {
+      "one": "NOWPayments mengirim kembali uang dari salah satu top up Anda setelah kami menambahkannya. Kami akan mengambil {{first}} dari tunai tersedia Anda. Setelah itu Anda dapat berbelanja dan menarik dana lagi.",
+      "two": "NOWPayments mengirim kembali uang dari dua top up Anda setelah kami menambahkannya. Kami akan mengambil {{first}} dan {{second}} dari tunai tersedia Anda. Setelah keduanya, Anda dapat berbelanja dan menarik dana lagi.",
+      "several": "NOWPayments mengirim kembali uang dari beberapa top up Anda setelah kami menambahkannya. Kami akan mengambil total {{total}} dari tunai tersedia Anda. Setelah itu Anda dapat berbelanja dan menarik dana lagi."
+    },
+    "short": {
+      "one": "NOWPayments mengirim kembali uang dari salah satu top up Anda setelah kami menambahkannya. Kami perlu mengambil {{first}} dari tunai tersedia Anda. Setelah top up Anda cukup, tim kami mengambilnya dan Anda dapat berbelanja dan menarik dana lagi.",
+      "two": "NOWPayments mengirim kembali uang dari dua top up Anda setelah kami menambahkannya. Kami perlu mengambil {{first}} dan {{second}} dari tunai tersedia Anda. Setelah top up Anda cukup, tim kami mengambilnya dan Anda dapat berbelanja dan menarik dana lagi.",
+      "several": "NOWPayments mengirim kembali uang dari beberapa top up Anda setelah kami menambahkannya. Kami perlu mengambil total {{total}} dari tunai tersedia Anda. Setelah top up Anda cukup, tim kami mengambilnya dan Anda dapat berbelanja dan menarik dana lagi."
+    }
   }
 }

@@ -38,7 +38,6 @@ import { SelectedEntry } from "./activity";
 import { PersonActivity } from "./staff-history";
 import { CardHead, Pill } from "../admin/staff-page";
 import { RegionError } from "../ui/feedback";
-import { Note } from "../ui/note";
 import { Icon } from "../ui/icon";
 import "../payments/finance.css";
 import { SpendingCreditSummary } from "./summary";
@@ -46,6 +45,7 @@ import {
   balanceSchema,
   creditCategoryLabel,
   grantSchema,
+  staffRefundSchema,
   usd,
   uuid,
   walletActivitySchema,
@@ -54,6 +54,7 @@ import {
   refreshWallet,
 } from "./model";
 import SelectedGrant from "./grant-receipt";
+import { WalletPause, type Answer } from "./take-back";
 import "./wallet.css";
 const personWalletSchema = z.object({
   person: walletPersonSchema,
@@ -61,6 +62,7 @@ const personWalletSchema = z.object({
   grants: z.array(grantSchema),
   activity: walletActivitySchema,
   withdrawals: z.array(withdrawalSchema),
+  refunds: z.array(staffRefundSchema).default([]),
 });
 const grantResult = z.object({ grant: grantSchema, balance: balanceSchema });
 const grantInput = z.object({
@@ -539,7 +541,16 @@ export default function PersonWallet() {
     `/admin/finance/wallets/${id}`,
     personWalletSchema,
   );
+  const refresh = () => {
+    resource.reload();
+    setRefreshes((count) => count + 1);
+  };
   const value = resource.error ? null : resource.data;
+  // Until the wallet is read again, the answer to a take-back is the newest.
+  const [answer, setAnswer] = useState<{ to: unknown; now: Answer } | null>(
+    null,
+  );
+  const latest = value && answer?.to === value ? answer.now : value;
   const name = value ? value.person.display_name || value.person.email : "";
   const booster = value?.person.portal === "booster";
   const owner = identity?.session.user?.role === "owner";
@@ -564,7 +575,7 @@ export default function PersonWallet() {
           retry={resource.reload}
           busy={resource.loading}
         />
-      ) : !value ? (
+      ) : !value || !latest ? (
         <p className="staff-panel-line finance-loading" role="status">
           <Icon name="hourglass-medium" />
           <span>
@@ -621,10 +632,7 @@ export default function PersonWallet() {
                   data-variant="secondary"
                   data-size="sm"
                   disabled={resource.loading}
-                  onClick={() => {
-                    resource.reload();
-                    setRefreshes(refreshes + 1);
-                  }}
+                  onClick={refresh}
                 >
                   {t("person.refreshWallet", {
                     defaultValue: "Refresh wallet",
@@ -651,14 +659,18 @@ export default function PersonWallet() {
                 )}
               </div>
             </div>
-            {value.balance.frozen && (
-              <Note tone="warning">
-                {t("person.spendingAndWithdrawalsPausedForFinanceReview", {
-                  defaultValue:
-                    "Spending and withdrawals paused for Finance review.",
-                })}
-              </Note>
-            )}
+            <WalletPause
+              key={id}
+              user={id}
+              name={name}
+              balance={latest.balance}
+              refunds={latest.refunds}
+              answered={(now) => {
+                setAnswer({ to: value, now });
+              }}
+              reload={refresh}
+              heading={heading}
+            />
             <dl className="staff-kpis staff-kpis-2">
               <div className="staff-kpi">
                 <dt className="staff-kpi-label">
@@ -667,7 +679,7 @@ export default function PersonWallet() {
                   })}
                 </dt>
                 <dd className="staff-kpi-value staff-money">
-                  {usd(value.balance.available_minor, locale)}
+                  {usd(latest.balance.available_minor, locale)}
                 </dd>
               </div>
               <div className="staff-kpi">
@@ -677,7 +689,7 @@ export default function PersonWallet() {
                   })}
                 </dt>
                 <dd className="staff-kpi-value staff-money">
-                  {usd(value.balance.held_minor, locale)}
+                  {usd(latest.balance.held_minor, locale)}
                 </dd>
               </div>
             </dl>

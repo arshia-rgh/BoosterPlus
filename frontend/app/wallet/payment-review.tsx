@@ -1,25 +1,22 @@
-import { useEffect, useId, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { Trans } from "react-i18next";
 import { CardHead } from "../admin/staff-page";
-import { Check, ErrorNotice, Text } from "../catalog/controls";
-import { APIError, post } from "../identity/api";
+import { ErrorNotice } from "../catalog/controls";
+import { post } from "../identity/api";
 import { useI18n } from "../i18n/provider";
-import { localizedText } from "../i18n/message";
 import type { Translator } from "../i18n/runtime";
 import type { Locale } from "../i18n/locale";
 import { useResource } from "../orders/resource";
 import { paymentStateLabel } from "../payments/labels";
 import { networkLabel } from "../payments/routes";
 import { Link } from "../portal-router";
-import { useActionValidation } from "../ui/action-validation";
 import { RegionError } from "../ui/feedback";
-import { FieldValidation, type FieldIssue } from "../ui/form-validation";
 import { LocalTime } from "../ui/local-time";
 import { isAmount } from "../ui/money";
 import { Note } from "../ui/note";
 import { Button } from "../ui/primitives";
-import { canReceiveFocus, Dialog } from "../ui/primitives/dialog";
 import { z } from "../validation";
+import { DecisionDialog } from "./decision-dialog";
 import {
   depositsSchema,
   topupKind,
@@ -28,10 +25,16 @@ import {
   type TopupPayment,
 } from "./model";
 import { moneyText } from "./presentation";
+import { TakenBack } from "./take-back";
 import "../payments/finance.css";
 
 const refunded = (payment: TopupPayment) =>
-  payment.kind === "refunded" || payment.kind === "refunded_unpaid";
+  ["refunded", "refunded_unpaid", "taken_back"].includes(payment.kind);
+/** A refund that available cash does not cover has its own words. */
+const wording = (payment: TopupPayment) =>
+  payment.kind === "refunded" && Number(payment.missing_minor) > 0
+    ? "refunded_missing"
+    : payment.kind;
 /** Money nobody has decided on yet. */
 const waiting = (payment: TopupPayment) =>
   !payment.credit && !refunded(payment) && payment.kind !== "too_small";
@@ -40,7 +43,8 @@ export const depositState = (item: Deposit) =>
   item.payments.some(waiting) ? "review" : item.state;
 
 /** One whole sentence per case, so every language can word it freely. */
-const lines: Record<z.infer<typeof topupKind>, [open: string, done: string]> = {
+type Wording = z.infer<typeof topupKind> | "refunded_missing";
+const lineWords: Record<Wording, [open: string, done: string]> = {
   partial: [
     "Partly paid: {{value}} of {{amount}}",
     "{{value}} of {{amount}} credited",
@@ -57,11 +61,16 @@ const lines: Record<z.infer<typeof topupKind>, [open: string, done: string]> = {
   ],
   full: ["Paid in full: {{value}}", "Payment of {{value}} credited"],
   unknown: ["Amount received is not known", ""],
-  refunded: ["Refunded at NOWPayments: {{value}}", ""],
+  refunded: ["Refunded at NOWPayments: {{value}} to take back", ""],
+  refunded_missing: [
+    "Refunded at NOWPayments: {{value}} to take back, {{missing}} missing",
+    "",
+  ],
+  taken_back: ["Refunded at NOWPayments: {{value}} taken back", ""],
   refunded_unpaid: ["Refunded at NOWPayments before it was credited", ""],
   too_small: ["Less than one cent arrived", ""],
 };
-const reasons: Record<z.infer<typeof topupKind>, string> = {
+const reasonWords: Record<Wording, string> = {
   partial:
     "Partly paid. The customer sent less than the top-up asked for. Nothing was credited yet.",
   late: "Paid late. The money arrived after the payment link expired. Nothing was credited yet.",
@@ -75,12 +84,17 @@ const reasons: Record<z.infer<typeof topupKind>, string> = {
   unknown:
     "NOWPayments did not report a usable amount, so it can't be credited yet.",
   refunded:
-    "NOWPayments reports this payment as refunded after it was credited. There is nothing to credit. {{name}}'s wallet is paused.",
+    "NOWPayments refunded this payment after it was credited. {{name}}'s wallet is paused: {{value}} has to be taken back.",
+  refunded_missing:
+    "NOWPayments refunded this payment after it was credited. {{name}}'s wallet stays paused: {{missing}} is missing in available cash.",
+  taken_back: "",
   refunded_unpaid:
     "NOWPayments reports this payment as refunded before it was credited. There is nothing to credit.",
   too_small:
     "Less than one cent arrived with this payment, so there is nothing to credit.",
 };
+const lines = new Map(Object.entries(lineWords));
+const reasons = new Map(Object.entries(reasonWords));
 
 const value = (payment: TopupPayment, locale: Locale) =>
   usd(payment.value_minor || "0", locale);
@@ -94,15 +108,17 @@ function paymentLine(
   locale: Locale,
 ) {
   const done = payment.credit && !refunded(payment);
-  return t(
-    `wallet:paymentReview.${done ? "creditedLine" : "line"}.${payment.kind}`,
-    {
-      defaultValue: lines[payment.kind][done ? 1 : 0],
-      // Plain text here (the Amount column is the money), but a figure stays whole.
-      value: value(payment, locale).replaceAll(" ", "\u00a0"),
-      amount: usd(item.amount_minor, locale).replaceAll(" ", "\u00a0"),
-    },
-  );
+  const kind = wording(payment);
+  return t(`wallet:paymentReview.${done ? "creditedLine" : "line"}.${kind}`, {
+    defaultValue: lines.get(kind)?.[done ? 1 : 0],
+    missing: usd(payment.missing_minor || "0", locale).replaceAll(
+      " ",
+      "\u00a0",
+    ),
+    // Plain text here (the Amount column is the money), but a figure stays whole.
+    value: value(payment, locale).replaceAll(" ", "\u00a0"),
+    amount: usd(item.amount_minor, locale).replaceAll(" ", "\u00a0"),
+  });
 }
 
 /** The table's second line and button for a top-up with money to look at. */
@@ -132,7 +148,7 @@ export function PaymentStatus({
         aria-describedby={`topup-ref-${item.id}`}
         onClick={review}
       >
-        {first.credit && !refunded(first)
+        {first.taken_back || (first.credit && !refunded(first))
           ? t("paymentReview.view", { defaultValue: "View payment" })
           : t("paymentReview.review", { defaultValue: "Review payment" })}
       </button>
@@ -182,7 +198,9 @@ export function PaymentReview({
     if (loaded) region.current?.scrollIntoView({ block: "start" });
   }, [loaded]);
   const item = resource.data?.topups[0];
-  const done = !!item?.payments[0]?.credit && !item.payments.some(refunded);
+  // The most urgent payment comes first; a decided one leads only a finished list.
+  const first = item?.payments[0];
+  const done = !!first?.credit && !item?.payments.some(refunded);
   return (
     <section
       id={id}
@@ -198,7 +216,11 @@ export function PaymentReview({
             ? t("paymentReview.creditedTitle", {
                 defaultValue: "Payment credited",
               })
-            : t("paymentReview.title", { defaultValue: "Payment to review" })
+            : first?.taken_back
+              ? t("paymentReview.refundedTitle", {
+                  defaultValue: "Refunded payment",
+                })
+              : t("paymentReview.title", { defaultValue: "Payment to review" })
         }
         note={
           <>
@@ -290,9 +312,11 @@ function Payment({
     </Link>
   );
   const amount = value(payment, locale);
-  const why = t(`paymentReview.why.${payment.kind}`, {
-    defaultValue: reasons[payment.kind],
+  const kind = wording(payment);
+  const why = t(`paymentReview.why.${kind}`, {
+    defaultValue: reasons.get(kind),
     value: amount,
+    missing: usd(payment.missing_minor || "0", locale),
     name,
   });
   const coin = (raw: string) => (
@@ -302,10 +326,24 @@ function Payment({
     </bdi>
   );
   const reported = isAmount(payment.received) && Number(payment.received) > 0;
-  const { credit } = payment;
+  const { credit, taken_back: taken } = payment;
   return (
     <div className="finance-review-payment">
-      {credit && !refunded(payment) ? (
+      {taken ? (
+        <Note tone="success" action={openWallet}>
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey="paymentReview.takenBackOn"
+            defaults="<money>{{value}}</money> taken back from {{name}}'s available cash on <date/>."
+            values={{ value: amount, name }}
+            components={{
+              money: <span className="money" />,
+              date: <LocalTime value={taken.created_at} />,
+            }}
+          />
+        </Note>
+      ) : credit && !refunded(payment) ? (
         <Note tone="success" action={openWallet}>
           <Trans
             i18n={i18n}
@@ -348,7 +386,7 @@ function Payment({
         </div>
         <div>
           <dt>
-            {credit
+            {credit && !refunded(payment)
               ? t("paymentReview.creditedTotal", {
                   defaultValue: "Credited in total",
                 })
@@ -356,7 +394,15 @@ function Payment({
                   defaultValue: "Already credited",
                 })}
           </dt>
-          <dd className="staff-money">{usd(item.credited_minor, locale)}</dd>
+          <dd className="staff-money">
+            {/* The total no longer holds what was taken back: show it as it was. */}
+            {usd(
+              (
+                BigInt(item.credited_minor) + BigInt(taken?.amount_minor ?? 0)
+              ).toString(),
+              locale,
+            )}
+          </dd>
         </div>
         <div>
           <dt>{t("paymentReview.payment", { defaultValue: "Payment" })}</dt>
@@ -402,11 +448,17 @@ function Payment({
         </div>
         <div>
           <dt>
-            {payment.kind === "overpaid"
-              ? t("paymentReview.extraInUsd", { defaultValue: "Extra, in USD" })
-              : t("paymentReview.receivedInUsd", {
-                  defaultValue: "Received, in USD",
-                })}
+            {taken
+              ? t("paymentReview.takenBack", { defaultValue: "Taken back" })
+              : payment.kind === "refunded"
+                ? t("takeBack.toTakeBack", { defaultValue: "To take back" })
+                : payment.kind === "overpaid"
+                  ? t("paymentReview.extraInUsd", {
+                      defaultValue: "Extra, in USD",
+                    })
+                  : t("paymentReview.receivedInUsd", {
+                      defaultValue: "Received, in USD",
+                    })}
           </dt>
           <dd>
             {payment.value_minor ? (
@@ -476,6 +528,15 @@ function Payment({
           <span className="staff-small staff-subtle">
             <LocalTime value={credit.created_at} />
           </span>
+        </div>
+      )}
+      {taken && (
+        <div className="finance-panel">
+          <TakenBack
+            staff={taken.staff}
+            reason={taken.reason}
+            at={taken.created_at}
+          />
         </div>
       )}
     </div>
@@ -596,180 +657,58 @@ function CreditDialog({
   close: () => void;
 }) {
   const { t, locale } = useI18n("wallet");
-  // One key for this window: a repeat after a lost answer is the same credit.
-  const [key] = useState(() => crypto.randomUUID());
-  const [reason, setReason] = useState("");
-  const [checked, setChecked] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-  const lock = useRef(false);
-  // Once decided, the button that opened this window goes away.
-  const decided = useRef(false);
-  const back = useRef<HTMLButtonElement>(null);
-  const form = useActionValidation();
-  const note = useId();
   const amount = value(payment, locale);
-  const code = error instanceof APIError ? error.code : "";
-  const ended =
-    code === "topup_payment_credited" || code === "topup_payment_changed";
-  useEffect(() => {
-    // The credit button is gone; keep the focus inside the window.
-    if (ended) back.current?.focus();
-  }, [ended]);
-  async function credit() {
-    if (lock.current) return;
-    const issues: FieldIssue[] = [];
-    if (reason.trim().length < 10)
-      issues.push({
-        path: "reason",
-        message: localizedText("wallet:paymentReview.shortReason", {
-          defaultValue: "Write at least 10 characters.",
-        }),
-      });
-    if (!checked)
-      issues.push({
-        path: "checked",
-        message: localizedText("ui:consentCheckbox.tickThisBoxToContinue", {
-          defaultValue: "Tick this box to continue.",
-        }),
-      });
-    if (!form.check(issues)) return;
-    lock.current = true;
-    setBusy(true);
-    setError(null);
-    try {
-      await post(
-        `/admin/finance/deposits/${topup}/payments/${payment.record_id}/credit`,
-        {
-          request_key: key,
-          amount_minor: payment.value_minor,
-          reason: reason.trim(),
-          checked: true,
-        },
-        depositsSchema,
-      );
-      decided.current = true;
-      close();
-      reload();
-    } catch (cause) {
-      setError(cause);
-      // Read the new amount before the credit is offered again.
-      if (
-        cause instanceof APIError &&
-        ["topup_payment_credited", "topup_payment_changed"].includes(cause.code)
-      ) {
-        decided.current = true;
-        reload();
-      }
-    } finally {
-      lock.current = false;
-      setBusy(false);
-    }
-  }
   return (
-    <Dialog
-      size="md"
-      money
-      className="staff-dialog"
+    <DecisionDialog
       title={t("paymentReview.creditQuestion", {
         defaultValue: "Credit {{value}} to {{name}}?",
         value: amount,
         name,
       })}
-      closeLabel={t("ui:detailDialog.close", { defaultValue: "Close" })}
-      closeDisabled={busy}
-      initialFocus="heading"
-      returnFocus={(opener) => {
-        if (!decided.current && canReceiveFocus(opener)) opener.focus();
-        else section.current?.focus({ preventScroll: true });
-      }}
-      onCancel={() => {
-        if (!busy) close();
-      }}
-    >
-      <p className="staff-muted" id={note}>
-        {t("paymentReview.cannotBeUndone", {
-          defaultValue:
-            "This can't be undone. The money goes to {{name}}'s wallet as cash. This payment can't be credited again.",
-          name,
-        })}
-      </p>
-      <FieldValidation value={form.validation}>
-        <fieldset
-          className="finance-form"
-          disabled={busy || ended}
-          aria-describedby={note}
-        >
-          <Text
-            name="reason"
-            label={t("paymentReview.reason", {
-              defaultValue: "Why you credit it",
-            })}
-            multiline
-            value={reason}
-            change={setReason}
-            maxLength={2000}
-            help={t("paymentReview.reasonHelp", {
-              defaultValue: "Only staff see this. At least 10 characters.",
-            })}
-          />
-          <Check
-            name="checked"
-            label={t("paymentReview.iChecked", {
+      about={t("paymentReview.cannotBeUndone", {
+        defaultValue:
+          "This can't be undone. The money goes to {{name}}'s wallet as cash. This payment can't be credited again.",
+        name,
+      })}
+      reasonLabel={t("paymentReview.reason", {
+        defaultValue: "Why you credit it",
+      })}
+      checkLabel={t("paymentReview.iChecked", {
+        defaultValue: "I checked this payment and the amount at NOWPayments",
+      })}
+      confirm={t("paymentReview.credit", {
+        defaultValue: "Credit {{value}}",
+        value: amount,
+      })}
+      confirming={t("paymentReview.crediting", { defaultValue: "Crediting…" })}
+      refusals={
+        new Map([
+          [
+            "topup_payment_credited",
+            t("paymentReview.creditedMeanwhile", {
               defaultValue:
-                "I checked this payment and the amount at NOWPayments",
-            })}
-            value={checked}
-            change={setChecked}
-          />
-        </fieldset>
-      </FieldValidation>
-      {code === "topup_payment_credited" ? (
-        <Note tone="danger">
-          {t("paymentReview.creditedMeanwhile", {
-            defaultValue:
-              "Someone else already credited this payment. Nothing was credited again.",
-          })}
-        </Note>
-      ) : code === "topup_payment_changed" ? (
-        <Note tone="danger">
-          {t("paymentReview.changedMeanwhile", {
-            defaultValue:
-              "This payment changed since you opened it. Nothing was credited. Close this window and check the new amount.",
-          })}
-        </Note>
-      ) : (
-        <ErrorNotice error={error} />
-      )}
-      <div className="staff-dialog-foot">
-        <button
-          ref={back}
-          type="button"
-          className="btn"
-          data-variant="quiet"
-          disabled={busy}
-          onClick={close}
-        >
-          {ended
-            ? t("ui:detailDialog.close", { defaultValue: "Close" })
-            : t("paymentReview.back", { defaultValue: "Back" })}
-        </button>
-        {!ended && (
-          <Button
-            className="btn"
-            onClick={() => void credit()}
-            busy={busy}
-            busyLabel={t("paymentReview.crediting", {
-              defaultValue: "Crediting…",
-            })}
-          >
-            {t("paymentReview.credit", {
-              defaultValue: "Credit {{value}}",
-              value: amount,
-            })}
-          </Button>
-        )}
-      </div>
-    </Dialog>
+                "Someone else already credited this payment. Nothing was credited again.",
+            }),
+          ],
+          [
+            "topup_payment_changed",
+            t("paymentReview.changedMeanwhile", {
+              defaultValue:
+                "This payment changed since you opened it. Nothing was credited. Close this window and check the new amount.",
+            }),
+          ],
+        ])
+      }
+      send={async (decision) => {
+        await post(
+          `/admin/finance/deposits/${topup}/payments/${payment.record_id}/credit`,
+          { ...decision, amount_minor: payment.value_minor },
+          depositsSchema,
+        );
+      }}
+      section={section}
+      reload={reload}
+      close={close}
+    />
   );
 }

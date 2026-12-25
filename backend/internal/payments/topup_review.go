@@ -55,9 +55,13 @@ type TopupPayment struct {
 	// Unanswered means the last check got no answer from the provider.
 	Unanswered bool                `json:"unanswered"`
 	Credit     *TopupPaymentCredit `json:"credit"`
+	// MissingMinor is what available cash lacks to take a refunded payment back.
+	MissingMinor string `json:"missing_minor"`
+	// TakenBack is the staff decision that took a refunded payment back.
+	TakenBack *TopupPaymentCredit `json:"taken_back"`
 }
 
-// TopupPaymentCredit is the recorded staff decision.
+// TopupPaymentCredit is one recorded staff decision about a payment's money.
 type TopupPaymentCredit struct {
 	AmountMinor string    `json:"amount_minor"`
 	Staff       string    `json:"staff"`
@@ -71,6 +75,9 @@ type TopupNotice struct {
 	Kind        string `json:"kind"`
 	AmountMinor string `json:"amount_minor"`
 	Credited    bool   `json:"credited"`
+	// Short means available cash does not cover a refunded payment yet.
+	Short  bool `json:"short"`
+	record string
 }
 
 // topupWorth is received ÷ expected × the amount asked for, from the payment's
@@ -99,15 +106,15 @@ func topupWorth(amount int64, p nowpayments.Payment) (int64, bool) {
 func reviewTopupPayment(row topupEvidence, p nowpayments.Payment, refunded bool) (kind string, value int64, creditable bool) {
 	own, extra := row.payment != "" && row.payment == p.ID, row.payment != "" && row.payment != p.ID
 	amount, err := walletledger.Cents(row.amount)
+	if err == nil && own && refunded {
+		return topupRefunded, amount, false // also when the invoice contradicted its terms
+	}
 	if err != nil || slices.Contains([]string{"new", "creating", "uncertain", "terms_review"}, row.state) {
 		return "", 0, false
 	}
 	worth, known := topupWorth(amount, p)
 	if refunded {
-		switch {
-		case own:
-			return topupRefunded, amount, false
-		case extra:
+		if extra {
 			return "", 0, false
 		}
 		return topupRefundedUnpaid, worth, false
@@ -186,7 +193,7 @@ func placeholders(ids []string) (string, []any) {
 }
 
 // topupReview holds the payments of one top-up that staff act on, undecided
-// ones first, and the cash that top-up has put in the wallet so far.
+// ones first, and the cash from that top-up that was not taken back.
 type topupReview struct {
 	payments []TopupPayment
 	credited int64
@@ -204,11 +211,14 @@ func topupReviews(ctx context.Context, db walletledger.DB, ids []string) (map[st
 		checked                 time.Time
 		kind, amount, reason    sql.NullString
 		at, paid, refunded      sql.NullTime
+		cash                    int64
+		back, backStaff, backBy sql.NullString
+		backAt                  sql.NullTime
 		payment                 nowpayments.Payment
 	}
 	in, args := placeholders(ids)
-	rows, err := walletRows(ctx, db, "SELECT t.id,t.amount_minor,t.state,COALESCE(t.invoice_id,''),COALESCE(t.credited_payment_id,''),r.id,r.data,r.issue,r.checked_at,r.first_paid_at,r.refunded_at,c.kind,c.amount_minor,c.reason,c.created_at,COALESCE(CASE WHEN a.staff_alias<>'' THEN a.staff_alias ELSE a.display_name END,'') FROM wallet_topups t JOIN payment_records r ON r.account=t.merchant_account AND r.attempt_id=t.id LEFT JOIN wallet_topup_credits c ON c.record_id=r.id LEFT JOIN users a ON a.id=c.actor_id WHERE t.id IN "+in+" ORDER BY r.created_at,r.id", args, func(s scanner) (v row, e error) {
-		if e = s.Scan(&v.id, &v.terms.amount, &v.terms.state, &v.terms.invoice, &v.terms.payment, &v.record, &v.data, &v.issue, &v.checked, &v.paid, &v.refunded, &v.kind, &v.amount, &v.reason, &v.at, &v.staff); e != nil {
+	rows, err := walletRows(ctx, db, "SELECT t.id,t.amount_minor,t.state,COALESCE(t.invoice_id,''),COALESCE(t.credited_payment_id,''),r.id,r.data,r.issue,r.checked_at,r.first_paid_at,r.refunded_at,c.kind,c.amount_minor,c.reason,c.created_at,COALESCE(CASE WHEN a.staff_alias<>'' THEN a.staff_alias ELSE a.display_name END,''),COALESCE(w.available_minor,0),-e.available_delta,e.reason,CASE WHEN b.staff_alias<>'' THEN b.staff_alias ELSE b.display_name END,e.created_at FROM wallet_topups t JOIN payment_records r ON r.account=t.merchant_account AND r.attempt_id=t.id LEFT JOIN wallet_topup_credits c ON c.record_id=r.id LEFT JOIN users a ON a.id=c.actor_id LEFT JOIN wallets w ON w.user_id=t.user_id LEFT JOIN wallet_entries e ON e.kind='"+walletledger.KindTakeBack+"' AND e.reference_id=r.id LEFT JOIN users b ON b.id=e.actor_id WHERE t.id IN "+in+" ORDER BY r.created_at,r.id", args, func(s scanner) (v row, e error) {
+		if e = s.Scan(&v.id, &v.terms.amount, &v.terms.state, &v.terms.invoice, &v.terms.payment, &v.record, &v.data, &v.issue, &v.checked, &v.paid, &v.refunded, &v.kind, &v.amount, &v.reason, &v.at, &v.staff, &v.cash, &v.back, &v.backBy, &v.backStaff, &v.backAt); e != nil {
 			return v, e
 		}
 		return v, json.Unmarshal([]byte(v.data), &v.payment)
@@ -227,28 +237,31 @@ func topupReviews(ctx context.Context, db walletledger.DB, ids []string) (map[st
 			item.ArrivedAt = &v.paid.Time
 		}
 		automatic := v.terms.payment == v.payment.ID && (!v.kind.Valid || v.kind.String == topupOverpaid)
+		var put int64 // what this payment put in the wallet
 		if automatic {
-			amount, e := walletledger.Cents(v.terms.amount)
-			if e != nil {
-				return nil, e
+			if put, err = walletledger.Cents(v.terms.amount); err != nil {
+				return nil, err
 			}
-			review.credited += amount
 		}
 		if v.kind.Valid {
 			amount, e := walletledger.Cents(v.amount.String)
 			if e != nil {
 				return nil, e
 			}
-			review.credited += amount
+			put += amount
 			kind, value, creditable = v.kind.String, amount, false
 			if v.refunded.Valid {
-				kind = topupRefunded
-				if automatic {
-					value = review.credited // both credits came from this payment
-				}
+				kind, value = topupRefunded, put
 			}
 			item.Credit = &TopupPaymentCredit{AmountMinor: v.amount.String, Staff: v.staff, Reason: v.reason.String, CreatedAt: v.at.Time}
 		}
+		if v.back.Valid {
+			kind, value, put = topupTakenBack, put, 0
+			item.TakenBack = &TopupPaymentCredit{AmountMinor: v.back.String, Staff: v.backStaff.String, Reason: v.backBy.String, CreatedAt: v.backAt.Time}
+		} else if kind == topupRefunded {
+			item.MissingMinor = missingCash(value, v.cash)
+		}
+		review.credited += put
 		if kind != "" {
 			item.Kind, item.Creditable = kind, creditable
 			if kind != topupUnknown {
@@ -272,6 +285,8 @@ func (p TopupPayment) rank() int {
 		return 0
 	case p.Kind == topupUnknown:
 		return 1
+	case p.Kind == topupTakenBack:
+		return 3
 	case p.Credit == nil || p.Kind == topupRefunded:
 		return 2
 	}
@@ -294,11 +309,12 @@ func (r topupReview) notice() *TopupNotice {
 	if shown.Kind == topupTooSmall {
 		return nil // nothing comes next, so the ordinary state says enough
 	}
-	return &TopupNotice{Kind: shown.Kind, AmountMinor: shown.ValueMinor, Credited: shown.rank() == 3}
+	return &TopupNotice{Kind: shown.Kind, AmountMinor: shown.ValueMinor, Credited: shown.rank() == 3 && shown.Kind != topupTakenBack, record: shown.RecordID}
 }
 
 // addTopupNotices explains unmatched money on the customer's own top-ups.
-func addTopupNotices(ctx context.Context, db walletledger.DB, topups []WalletTopup) error {
+// "short" holds the refunded payments that available cash does not cover.
+func addTopupNotices(ctx context.Context, db walletledger.DB, topups []WalletTopup, short map[string]bool) error {
 	ids := make([]string, len(topups))
 	for i, v := range topups {
 		ids[i] = v.ID
@@ -308,7 +324,10 @@ func addTopupNotices(ctx context.Context, db walletledger.DB, topups []WalletTop
 		return err
 	}
 	for i := range topups {
-		topups[i].Notice = reviews[topups[i].ID].notice()
+		if notice := reviews[topups[i].ID].notice(); notice != nil {
+			notice.Short = short[notice.record]
+			topups[i].Notice = notice
+		}
 	}
 	return nil
 }
@@ -380,6 +399,10 @@ func (s *Store) CreditTopupPayment(ctx context.Context, p *identity.Principal, t
 		// The first credit closes the top-up, so no later report can credit it
 		// automatically; any other payment is an extra one from here on.
 		if _, e = tx.ExecContext(ctx, "UPDATE wallet_topups SET credited_payment_id=?,state='settled',checkout_url='' WHERE id=? AND credited_payment_id IS NULL", payment.ID, topup); e != nil {
+			return e
+		}
+		// Money that still counts again, after an earlier payment was taken back.
+		if _, e = tx.ExecContext(ctx, "UPDATE wallet_topups SET state='settled' WHERE id=? AND state='taken_back'", topup); e != nil {
 			return e
 		}
 		if _, e = tx.PaymentRecord.UpdateOneID(recordID).SetState("settled").SetIssue("").Save(ctx); e != nil {

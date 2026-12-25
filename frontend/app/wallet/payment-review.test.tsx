@@ -94,7 +94,8 @@ function open(item: object) {
   fireEvent.click(button);
   return button;
 }
-const section = () => screen.getByRole("region", { name: /^Payment/ });
+const section = () =>
+  screen.getByRole("region", { name: /^(Refunded p|P)ayment/ });
 function fill() {
   fireEvent.click(
     screen.getByRole("button", { name: "Credit USD 30.92 as cash" }),
@@ -268,22 +269,77 @@ it("explains a payment worth less than a cent and offers no credit", () => {
   expect(screen.queryByRole("button", { name: /^Credit/ })).toBeNull();
 });
 
-it("offers no credit for a refund, and leads to the wallet", () => {
-  open({
-    ...topup,
-    credited_minor: "5000",
-    payments: [
-      { ...payment, kind: "refunded", creditable: false, value_minor: "5000" },
-    ],
-  });
+const refunded = {
+  ...topup,
+  credited_minor: "5000",
+  payments: [
+    {
+      ...payment,
+      kind: "refunded",
+      creditable: false,
+      value_minor: "5000",
+      missing_minor: "0",
+    },
+  ],
+};
+it("says what a refund takes back, and leaves the action to the wallet", () => {
+  open(refunded);
+  expect(screen.getAllByRole("row")[1]).toHaveTextContent(
+    "Refunded at NOWPayments: USD 50.00 to take back",
+  );
   expect(section()).toHaveTextContent(
-    "There is nothing to credit. Maya's wallet is paused.",
+    "Maya's wallet is paused: USD 50.00 has to be taken back.",
   );
   expect(screen.getByRole("link", { name: "Open wallet" })).toHaveAttribute(
     "href",
     "/admin/finance/wallets/customer",
   );
-  expect(screen.queryByRole("button", { name: /^Credit/ })).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: /^(Credit|Take back)/ }),
+  ).toBeNull();
+});
+
+it("says how much cash a refund still misses", () => {
+  open({
+    ...refunded,
+    payments: [{ ...refunded.payments[0], missing_minor: "1250" }],
+  });
+  expect(screen.getAllByRole("row")[1]).toHaveTextContent(
+    "USD 50.00 to take back, USD 12.50 missing",
+  );
+  expect(section()).toHaveTextContent(
+    "USD 12.50 is missing in available cash.",
+  );
+});
+
+it("shows who took a refund back, when and why", () => {
+  open({
+    ...refunded,
+    state: "taken_back",
+    credited_minor: "0",
+    payments: [
+      {
+        ...refunded.payments[0],
+        kind: "taken_back",
+        taken_back: {
+          ...credit,
+          amount_minor: "5000",
+          reason: "Refund checked",
+        },
+      },
+    ],
+  });
+  const row = screen.getAllByRole("row")[1];
+  expect(row).toHaveTextContent("Taken back");
+  expect(row).toHaveTextContent(
+    "Refunded at NOWPayments: USD 50.00 taken back",
+  );
+  expect(section()).toHaveTextContent(
+    "USD 50.00 taken back from Maya's available cash on",
+  );
+  expect(section()).toHaveTextContent("Taken back by Sam");
+  expect(section()).toHaveTextContent("Already creditedUSD 50.00");
+  expect(section()).toHaveTextContent("Refund checked");
 });
 
 it("shows a credited top-up with an uncredited extra payment as Finance review", () => {

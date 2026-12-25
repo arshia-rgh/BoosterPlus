@@ -550,7 +550,8 @@
     "uncertain": "Checking invoice with NOWPayments",
     "failed": "Failed",
     "expired": "Expired",
-    "credited": "Credited to wallet"
+    "credited": "Credited to wallet",
+    "taken_back": "Refunded"
   },
   "withdrawalStates": {
     "pending": "Held for review",
@@ -571,7 +572,8 @@
     "uncertain": "Needs investigation",
     "terms_review": "Terms review",
     "failed": "Failed",
-    "expired": "Expired"
+    "expired": "Expired",
+    "taken_back": "Taken back"
   },
   "activityKinds": {
     "purchase": "Purchase",
@@ -585,7 +587,8 @@
     "withdrawal_completed": "Withdrawal sent",
     "withdrawal_release": "Withdrawal hold released",
     "legacy_refund": "Refund",
-    "legacy_seller_payout": "Account sale proceeds"
+    "legacy_seller_payout": "Account sale proceeds",
+    "topup_takeback": "Refunded top-up taken back"
   },
   "descriptions": {
     "recorded": "Recorded wallet movement.",
@@ -598,12 +601,14 @@
     "held": "Cash reserved for your withdrawal; it cannot be spent while held.",
     "released": "Withdrawal failed; the held cash is available again.",
     "completed": "Staff recorded the completed transfer and consumed the existing hold.",
-    "restricted": "Restricted spending credit; it cannot be withdrawn."
+    "restricted": "Restricted spending credit; it cannot be withdrawn.",
+    "takeBack": "Refunded top-up taken back from available cash."
   },
   "sourceTitles": {
     "topup": "Confirmed wallet top-up",
     "withdrawal": "Wallet withdrawal",
-    "unknown": "Historical wallet activity"
+    "unknown": "Historical wallet activity",
+    "topupRefunded": "Refunded top-up"
   },
   "canvas": {
     "columnTopup": "Top-up",
@@ -681,9 +686,11 @@
       "extra_full": "Extra payment, full: {{value}}",
       "full": "Paid in full: {{value}}",
       "unknown": "Amount received is not known",
-      "refunded": "Refunded at NOWPayments: {{value}}",
+      "refunded": "Refunded at NOWPayments: {{value}} to take back",
       "refunded_unpaid": "Refunded at NOWPayments before it was credited",
-      "too_small": "Less than one cent arrived"
+      "too_small": "Less than one cent arrived",
+      "refunded_missing": "Refunded at NOWPayments: {{value}} to take back, {{missing}} missing",
+      "taken_back": "Refunded at NOWPayments: {{value}} taken back"
     },
     "creditedLine": {
       "partial": "{{value}} of {{amount}} credited",
@@ -701,9 +708,10 @@
       "extra_full": "Extra payment, full. Another payment already credited this top-up. This one was paid in full and was not credited.",
       "full": "Paid in full, but not credited automatically. Nothing was credited yet.",
       "unknown": "NOWPayments did not report a usable amount, so it can't be credited yet.",
-      "refunded": "NOWPayments reports this payment as refunded after it was credited. There is nothing to credit. {{name}}'s wallet is paused.",
+      "refunded": "NOWPayments refunded this payment after it was credited. {{name}}'s wallet is paused: {{value}} has to be taken back.",
       "refunded_unpaid": "NOWPayments reports this payment as refunded before it was credited. There is nothing to credit.",
-      "too_small": "Less than one cent arrived with this payment, so there is nothing to credit."
+      "too_small": "Less than one cent arrived with this payment, so there is nothing to credit.",
+      "refunded_missing": "NOWPayments refunded this payment after it was credited. {{name}}'s wallet stays paused: {{missing}} is missing in available cash."
     },
     "review": "Review payment",
     "view": "View payment",
@@ -747,7 +755,10 @@
     "credit": "Credit {{value}}",
     "nothingLeft": "This top-up has no payment to review any more.",
     "noAnswer": "NOWPayments didn't answer. Try again in a few minutes.",
-    "checkFirstOld": "NOWPayments didn't answer our last check, so these figures may be old. Check the payment there first. The customer can spend or withdraw this cash."
+    "checkFirstOld": "NOWPayments didn't answer our last check, so these figures may be old. Check the payment there first. The customer can spend or withdraw this cash.",
+    "refundedTitle": "Refunded payment",
+    "takenBack": "Taken back",
+    "takenBackOn": "<money>{{value}}</money> taken back from {{name}}'s available cash on <date/>."
   },
   "topupNotice": {
     "waiting": {
@@ -756,9 +767,10 @@
       "overpaid": "We credited this top-up. You sent more than it asked for.",
       "extra": "We credited this top-up. You paid for it again.",
       "unknown": "We can't see yet how much arrived.",
-      "refunded": "NOWPayments reports this payment as refunded.",
+      "refunded": "NOWPayments sent this payment back to you after we added it.",
       "refunded_unpaid": "NOWPayments reports this payment as refunded.",
-      "full": "Your payment arrived, but it wasn't added automatically."
+      "full": "Your payment arrived, but it wasn't added automatically.",
+      "taken_back": "NOWPayments sent this payment back to you. We took the money from your available cash."
     },
     "next": {
       "partial": "We're checking it. Then we add what arrived to your available cash. Don't send the rest.",
@@ -767,8 +779,9 @@
       "extra": "We're checking the second payment. Then we add it to your available cash.",
       "full": "We're checking it. Then we add what arrived to your available cash.",
       "unknown": "We're checking it with NOWPayments. Don't pay again for this top-up.",
-      "refunded": "Your wallet is paused while we check it. You don't need to do anything now.",
-      "refunded_unpaid": "We didn't add it to your wallet. If the money hasn't come back to you, message us."
+      "refunded": "We'll take the money from your available cash. You don't need to do anything.",
+      "refunded_unpaid": "We didn't add it to your wallet. If the money hasn't come back to you, message us.",
+      "refunded_short": "Your available cash doesn't cover it yet."
     },
     "credited": {
       "partial": "You sent less than this top-up asked for. We added what arrived.",
@@ -782,7 +795,9 @@
       "overpaid": "{{amount}} extra received",
       "extra": "{{amount}} received again",
       "late": "{{amount}} received",
-      "full": "{{amount}} received"
+      "full": "{{amount}} received",
+      "refunded": "{{amount}} to take back",
+      "taken_back": "{{amount}} taken back"
     },
     "amountAdded": {
       "partial": "{{amount}} added",
@@ -792,5 +807,86 @@
       "extra": "{{amount}} extra added"
     },
     "message": "Message PLAYORA"
+  },
+  "takeBack": {
+    "why": {
+      "one": "NOWPayments refunded a top-up payment after it was credited.",
+      "two": "NOWPayments refunded two top-up payments after they were credited.",
+      "several": "NOWPayments refunded several top-up payments after they were credited."
+    },
+    "toTakeBack": "To take back",
+    "cashAfter": "Available cash after",
+    "missing": "Missing",
+    "pausedOn": "Paused on",
+    "onlyCash": "The money comes out of available cash only. Spending credit and cash held for withdrawals stay as they are.",
+    "notEnough": "Not enough available cash",
+    "comeBack": "The wallet stays paused. The customer sees what is missing and can still top up. When available cash covers {{value}}, come back here to take it back and resume the wallet.",
+    "comeBackStays": "The wallet stays paused. The customer can still top up. When available cash covers {{value}}, come back here to take it back.",
+    "another": "Another refunded top-up is open: <money>{{value}}</money> for <topup/>.",
+    "resumesBoth": "The wallet resumes when both are taken back.",
+    "resumesAll": "The wallet resumes when all are taken back.",
+    "otherPause": "Taking the money back does not resume the wallet: Finance still reviews another top-up.",
+    "takeAndResume": "Take back {{value}} and resume wallet",
+    "take": "Take back {{value}}",
+    "question": "Take back {{value}} from {{name}}?",
+    "about": {
+      "resumes": "This can't be undone. The money comes out of {{name}}'s available cash, and the wallet resumes right away. {{name}} sees it in the wallet history.",
+      "open": "This can't be undone. The money comes out of {{name}}'s available cash. The wallet stays paused, because another refunded top-up is still open. {{name}} sees it in the wallet history.",
+      "paused": "This can't be undone. The money comes out of {{name}}'s available cash. The wallet stays paused for Finance review. {{name}} sees it in the wallet history."
+    },
+    "reason": "Why you take it back",
+    "iChecked": "I checked at NOWPayments that this payment was refunded",
+    "confirmResume": "Take back and resume",
+    "confirm": "Take back",
+    "taking": "Taking back…",
+    "cashGone": "There isn't enough available cash any more. Nothing was taken.",
+    "already": "Someone else already took this money back. Nothing was taken again.",
+    "changed": "Something changed since you opened this window. Nothing was taken. Close it and check the wallet again.",
+    "done": {
+      "resumed": "<money>{{value}}</money> taken back from available cash on <date/>. Spending and withdrawals resumed.",
+      "open": "<money>{{value}}</money> taken back from available cash on <date/>. The wallet stays paused, because another refunded top-up is still open.",
+      "paused": "<money>{{value}}</money> taken back from available cash on <date/>. The wallet stays paused for Finance review."
+    },
+    "by": "Taken back by {{name}}"
+  },
+  "pausedWithdrawal": {
+    "dontSend": "Don't send this money. The wallet is paused.",
+    "why": "NOWPayments refunded a top-up after it was credited. {{value}} still has to be taken back.",
+    "whySeveral": "NOWPayments refunded several top-ups after they were credited. {{value}} still has to be taken back.",
+    "release": "Not sent? Release the hold. Then the refund can be taken back from the wallet.",
+    "releaseStays": "Not sent? Release the hold. The wallet stays paused.",
+    "onlyOwner": "Already sent? Only the owner can record it. Give the owner the transaction hash and the time it was sent.",
+    "record": "Record a transfer that was already sent",
+    "recordAbout": "Only if the money has already left. PLAYORA may have lost it, so a written reason is needed. The wallet stays paused.",
+    "recordSent": "Record sent transfer",
+    "recordOnlyIfLeft": "Don't send this money now. Record it only if it has already left.",
+    "reason": "Why you record it",
+    "completing": "Completing records your external transfer and consumes the {{amount}} hold. The wallet stays paused.",
+    "confirmFailed": "Confirm only if no funds were sent. {{amount}} goes back to available cash, but the wallet stays paused.",
+    "nothingRecorded": "Nothing was recorded.",
+    "addReason": "The wallet was paused while the form was open. Don't send this money now. If it has already left, add your reason and confirm again.",
+    "giveOwner": "The wallet was paused while the form was open. If you already sent the money, give the owner this transaction hash and the time it was sent.",
+    "copyHash": "Copy transaction hash",
+    "hashCopied": "Transaction hash copied.",
+    "hashCopyFailed": "Copy unavailable. Select the hash instead.",
+    "sentAt": "Sent <time/>",
+    "recordedPaused": "Recorded by the owner while the wallet was paused",
+    "staysPaused": "The wallet stays paused.",
+    "left": "{{value}} still has to be taken back.",
+    "leftOther": "It is still paused for Finance review."
+  },
+  "pausedRefund": {
+    "title": "Spending and withdrawals are paused.",
+    "titleShort": "Spending and withdrawals are paused. You need {{missing}} more in available cash.",
+    "enough": {
+      "one": "NOWPayments sent the money for one of your top-ups back to you after we added it. We'll take {{first}} from your available cash. Then you can spend and withdraw again.",
+      "two": "NOWPayments sent the money for two of your top-ups back to you after we added it. We'll take {{first}} and {{second}} from your available cash. After both, you can spend and withdraw again.",
+      "several": "NOWPayments sent the money for several of your top-ups back to you after we added it. We'll take {{total}} in total from your available cash. After that, you can spend and withdraw again."
+    },
+    "short": {
+      "one": "NOWPayments sent the money for one of your top-ups back to you after we added it. We need to take {{first}} from your available cash. Once you've topped up enough, our team takes it and you can spend and withdraw again.",
+      "two": "NOWPayments sent the money for two of your top-ups back to you after we added it. We need to take {{first}} and {{second}} from your available cash. Once you've topped up enough, our team takes it and you can spend and withdraw again.",
+      "several": "NOWPayments sent the money for several of your top-ups back to you after we added it. We need to take {{total}} in total from your available cash. Once you've topped up enough, our team takes it and you can spend and withdraw again."
+    }
   }
 }

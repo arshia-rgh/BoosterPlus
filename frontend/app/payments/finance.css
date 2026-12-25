@@ -377,8 +377,13 @@
       white-space: normal;
     }
   }
-  .finance-panel > p {
+  .finance-panel > p,
+  .finance-form > p {
     margin: 0;
+  }
+  /* The icon stays beside the words in a narrow panel. */
+  .finance-panel > .ui-note .ui-note-body {
+    flex-basis: 10rem;
   }
   .credit-funding :is(h3, h4) {
     margin: 0;
@@ -531,6 +536,34 @@
     margin: 0;
     max-inline-size: 62ch;
     overflow-wrap: anywhere;
+  }
+  /* A button that names an amount and a result takes two lines on a phone. */
+  .finance-wrap-action {
+    white-space: normal;
+  }
+  /* The hash and time to hand over stand below the refusal's words. */
+  .finance-refused-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-5);
+    margin-block: var(--space-2);
+    color: var(--text);
+  }
+  /* The button's words, not its empty edge, line up when it wraps. */
+  .finance-refused-line .btn {
+    margin-inline-start: calc(var(--space-3) * -1);
+  }
+  .finance-note-action {
+    display: block;
+    margin-block-start: var(--space-2);
+  }
+  .finance-form-title {
+    padding: 0;
+    margin-block-end: var(--space-4);
+    color: var(--text);
+    font-size: var(--fs-small);
+    font-weight: 600;
   }
   @media (width >= 1280px) {
     .finance-review-facts {

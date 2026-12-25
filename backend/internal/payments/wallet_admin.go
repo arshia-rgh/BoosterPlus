@@ -21,6 +21,8 @@ type AdminWallet struct {
 	Grants      []WalletGrant      `json:"grants"`
 	Activity    WalletActivity     `json:"activity"`
 	Withdrawals []WalletWithdrawal `json:"withdrawals"`
+	// Refunds are the refunded top-up payments a paused wallet still owes.
+	Refunds []WalletRefund `json:"refunds"`
 }
 
 func walletPerson(ctx context.Context, db walletledger.DB, user string) (out WalletPerson, err error) {
@@ -42,6 +44,9 @@ func (s *Store) InspectWallet(ctx context.Context, p *identity.Principal, user s
 			return e
 		}
 		if out.Balance, e = walletBalance(ctx, tx, user); e != nil {
+			return e
+		}
+		if out.Refunds, e = pausedRefunds(ctx, tx, user, out.Balance); e != nil {
 			return e
 		}
 		if out.Grants, e = walletGrants(ctx, tx, user); e != nil {
@@ -68,7 +73,7 @@ type AdminTopup struct {
 	WalletTopup
 	UserID string       `json:"user_id"`
 	Person WalletPerson `json:"person"`
-	// CreditedMinor is the cash this top-up has put in the wallet so far.
+	// CreditedMinor is the cash from this top-up that was not taken back.
 	CreditedMinor string         `json:"credited_minor"`
 	Payments      []TopupPayment `json:"payments"`
 }
@@ -116,8 +121,9 @@ func (s *Store) Deposits(ctx context.Context, p *identity.Principal, user, state
 		switch state {
 		case "review":
 			query += " AND (t.state='review' OR " + walletledger.TopupMoneyWaiting + ")"
-		case "settled":
-			query += " AND t.state='settled' AND NOT " + walletledger.TopupMoneyWaiting
+		case "settled", "taken_back":
+			query += " AND t.state=? AND NOT " + walletledger.TopupMoneyWaiting
+			args = append(args, state)
 		default:
 			query += " AND t.state=?"
 			args = append(args, state)

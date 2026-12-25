@@ -36,6 +36,9 @@ type movement struct {
 	at                           time.Time
 	metadata                     Metadata
 	sources                      []Source
+	// whilePaused marks the two staff actions allowed to take money out of a
+	// paused wallet (card #17): TakeBack and CompletePausedHold.
+	whilePaused bool
 }
 
 // ReadBalance reads the canonical balances; it never reconstructs them from a page.
@@ -109,7 +112,7 @@ func postMovement(ctx context.Context, tx *ent.Tx, m movement) (string, error) {
 	if !errors.Is(err, sql.ErrNoRows) {
 		return "", err
 	}
-	if balance.Frozen && (m.cash < 0 || m.promo < 0) {
+	if balance.Frozen && !m.whilePaused && (m.cash < 0 || m.promo < 0 || m.cash+m.held < 0) {
 		return "", ErrFrozen
 	}
 	cash, e1 := changedBalance(balance.Cash, m.cash)

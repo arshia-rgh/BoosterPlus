@@ -44,6 +44,8 @@ func problem(w http.ResponseWriter, err error) error {
 		status, code = http.StatusConflict, "topup_payment_credited"
 	case errors.Is(err, ErrTopupChanged):
 		status, code = http.StatusConflict, "topup_payment_changed"
+	case errors.Is(err, ErrRefundTaken):
+		status, code = http.StatusConflict, "refund_taken_back"
 	case errors.Is(err, walletledger.ErrInsufficient):
 		status, code = http.StatusConflict, "wallet_insufficient"
 	case errors.Is(err, walletledger.ErrFrozen):

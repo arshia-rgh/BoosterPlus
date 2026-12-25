@@ -40,7 +40,7 @@ import { Note } from "../ui/note";
 import WalletActivity from "./activity";
 import { SpendingCreditSummary } from "./summary";
 import SelectedGrant from "./grant-receipt";
-import { TopupNotice, TopupNoticeAmount } from "./topup-notice";
+import { PausedNote, TopupNotice, TopupNoticeAmount } from "./topup-notice";
 import { PreparationDialog } from "../payments/preparation-dialog";
 import { WorkspaceDialog } from "../ui/detail-dialog";
 import { moneyText, walletReceiptHref } from "./presentation";
@@ -545,26 +545,7 @@ export default function WalletPage() {
             topupVariant={!data && !!wallet.error ? "secondary" : "primary"}
           />
         </div>
-        {data?.frozen && (
-          <Note
-            tone="warning"
-            action={
-              <Link
-                className="btn"
-                data-variant="secondary"
-                data-size="sm"
-                to="/support"
-              >
-                {t("topupNotice.message", { defaultValue: "Message PLAYORA" })}
-              </Link>
-            }
-          >
-            {t("canvas.paused", {
-              defaultValue:
-                "Spending and withdrawals are paused while our team reviews a payment.",
-            })}
-          </Note>
-        )}
+        {data?.frozen && <PausedNote refunds={data.refunds} />}
         {fundingOff && (
           <Note tone="info">
             {t("canvas.topupsOff", {
