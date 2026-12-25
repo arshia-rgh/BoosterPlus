@@ -217,7 +217,7 @@
     "endsAt": "Окончание",
     "fixedMinorUnitAmount": "Фиксированная сумма в минимальных денежных единицах",
     "globalUsageLimit": "Общий лимит использований",
-    "iSOTimestampWithExplicitTimezoneForExample": "Дата и время ISO с явным часовым поясом, например 2026-09-10T00:00:00Z.",
+    "iSOTimestampWithExplicitTimezoneForExample": "Дата и время ISO с явным часовым поясом, например <example>{{example}}</example>.",
     "keepEditing": "Продолжить редактирование",
     "leaveEmptyForNoAdditionalCapAt": "Оставьте пустым, чтобы не задавать дополнительный предел. К оплате остаётся минимум одна минимальная денежная единица.",
     "leaveThisPageAndDiscardUnsavedCoupon": "Покинуть страницу и отменить несохранённые изменения купона?",

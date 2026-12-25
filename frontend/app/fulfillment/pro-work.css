@@ -77,6 +77,10 @@
     gap: var(--space-6);
     min-inline-size: 0;
   }
+  /* The phone note (admin staff calendar) takes the page gap alone (#1050). */
+  .work-page > .admin-small-screen {
+    margin-block-end: 0;
+  }
   .work-grid {
     display: grid;
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
@@ -340,15 +344,19 @@
     .work-table table {
       min-inline-size: 720px;
     }
-    /* Column widths are hints under automatic layout; fixed makes them hold. */
-    .work-queue table {
-      table-layout: fixed;
+    /* Automatic layout: the widths below are kept where they can be, but a
+       status or mode pill, one line from 1280 px (DESIGN §6.6), widens its
+       column instead of running out of its tint (#1050). The order column
+       gives up the shared 10rem minimum so Service keeps that room. */
+    .work-queue :is(th, td)[data-primary] {
+      min-inline-size: 0;
     }
-    /* Held widths: words wrap inside their cell instead of spilling out
-       (#567 review); an amount stays on one line. */
+    /* Words wrap inside their cell instead of spilling out (#567 review),
+       whole: `anywhere` would let automatic layout squeeze a column to
+       single letters (#1050). An amount stays on one line. */
     .work-queue :where(td) {
       white-space: normal;
-      overflow-wrap: anywhere;
+      overflow-wrap: break-word;
     }
     /* The pay notes beside the amount wrap; the amount itself stays whole. */
     .work-queue :where(td) > :not(.money) {
@@ -619,6 +627,17 @@
     .work-pair,
     .work-focus-tiles {
       grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+/* The order reference stays whole: split, it reads as two values (#1050).
+   The shared table lets a primary link wrap anywhere for long names, from a
+   sheet that loads after this one, so this one rule takes the later layer. */
+@layer overrides {
+  @media (min-width: 1280px) {
+    .work-queue .work-ref {
+      white-space: nowrap;
     }
   }
 }

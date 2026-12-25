@@ -217,7 +217,7 @@
     "endsAt": "Ends at",
     "fixedMinorUnitAmount": "Fixed minor-unit amount",
     "globalUsageLimit": "Global usage limit",
-    "iSOTimestampWithExplicitTimezoneForExample": "ISO timestamp with explicit timezone, for example 2026-09-10T00:00:00Z.",
+    "iSOTimestampWithExplicitTimezoneForExample": "ISO timestamp with explicit timezone, for example <example>{{example}}</example>.",
     "keepEditing": "Keep editing",
     "leaveEmptyForNoAdditionalCapAt": "Leave empty for no additional cap. At least one minor unit remains payable.",
     "leaveThisPageAndDiscardUnsavedCoupon": "Leave this page and discard unsaved coupon changes?",

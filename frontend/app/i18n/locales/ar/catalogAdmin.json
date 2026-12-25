@@ -217,7 +217,7 @@
     "endsAt": "تنتهي في",
     "fixedMinorUnitAmount": "مبلغ ثابت بالوحدات الصغرى",
     "globalUsageLimit": "حد الاستخدام الإجمالي",
-    "iSOTimestampWithExplicitTimezoneForExample": "طابع زمني ISO بمنطقة زمنية صريحة، مثل 2026-09-10T00:00:00Z.",
+    "iSOTimestampWithExplicitTimezoneForExample": "طابع زمني ISO بمنطقة زمنية صريحة، مثل <example>{{example}}</example>.",
     "keepEditing": "متابعة التحرير",
     "leaveEmptyForNoAdditionalCapAt": "اتركه فارغًا لعدم إضافة حد أقصى. تبقى وحدة صغرى واحدة على الأقل مستحقة الدفع.",
     "leaveThisPageAndDiscardUnsavedCoupon": "مغادرة هذه الصفحة وتجاهل تغييرات القسيمة غير المحفوظة؟",

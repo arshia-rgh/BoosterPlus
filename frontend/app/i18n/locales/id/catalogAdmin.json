@@ -217,7 +217,7 @@
     "endsAt": "Berakhir pada",
     "fixedMinorUnitAmount": "Jumlah tetap dalam unit minor",
     "globalUsageLimit": "Batas penggunaan global",
-    "iSOTimestampWithExplicitTimezoneForExample": "Stempel waktu ISO dengan zona waktu eksplisit, misalnya 2026-09-10T00:00:00Z.",
+    "iSOTimestampWithExplicitTimezoneForExample": "Stempel waktu ISO dengan zona waktu eksplisit, misalnya <example>{{example}}</example>.",
     "keepEditing": "Lanjutkan mengedit",
     "leaveEmptyForNoAdditionalCapAt": "Kosongkan agar tidak ada batas tambahan. Setidaknya satu unit minor tetap harus dibayar.",
     "leaveThisPageAndDiscardUnsavedCoupon": "Keluar dari halaman ini dan buang perubahan kupon yang belum disimpan?",
