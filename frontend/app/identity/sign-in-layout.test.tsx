@@ -29,7 +29,7 @@ afterEach(() => {
 const stage = (container: HTMLElement) =>
   container.querySelector(".sign-in-brand");
 
-it("opens the customer card first, with the picture and wordmark stage hidden from assistive technology", async () => {
+it("opens the way back and then the customer card, with the picture and wordmark stage hidden from assistive technology", async () => {
   const { container } = render(
     <Frame>
       <SignInLayout enabled portal="customer">
@@ -43,10 +43,13 @@ it("opens the customer card first, with the picture and wordmark stage hidden fr
   await vi.waitFor(() => {
     expect(container.querySelectorAll(".sign-in-art picture")).toHaveLength(6);
   });
-  const [art, brand, form] = Array.from(layout?.children ?? []);
-  expect(layout?.children).toHaveLength(3);
-  // The art and the plate come first in the DOM but are hidden, so the card
-  // is the first thing assistive technology reaches.
+  const [art, back, brand, form] = Array.from(layout?.children ?? []);
+  expect(layout?.children).toHaveLength(4);
+  // The way back is the first thing assistive technology reaches, then the
+  // card: the art and the plate are hidden.
+  expect(back).toContainElement(
+    screen.getByRole("link", { name: "Back to PLAYORA" }),
+  );
   expect(art).toHaveClass("sign-in-art");
   expect(art).toHaveAttribute("aria-hidden", "true");
   expect(art?.querySelectorAll("picture")).toHaveLength(6);

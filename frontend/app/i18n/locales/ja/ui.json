@@ -318,5 +318,6 @@
   },
   "stepList": {
     "goBack": "{{label}}（戻る）"
-  }
+  },
+  "wayBack": "PLAYORAに戻る"
 }

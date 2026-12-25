@@ -319,5 +319,6 @@
   },
   "stepList": {
     "goBack": "{{label}} (go back)"
-  }
+  },
+  "wayBack": "Back to PLAYORA"
 }

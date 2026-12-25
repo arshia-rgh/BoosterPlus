@@ -320,5 +320,6 @@
   },
   "stepList": {
     "goBack": "{{label}} (revenir)"
-  }
+  },
+  "wayBack": "Retour à PLAYORA"
 }

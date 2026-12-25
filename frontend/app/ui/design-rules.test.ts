@@ -40,7 +40,11 @@ it.each(files)("%s follows the design rules", (path) => {
   // configurator's 8/4 split starts there, BT-03 round 2).
   for (const width of media)
     expect(
-      [480, 768, 1024, 1200, 1280, 1440],
+      [
+        ...[480, 768, 1024, 1200, 1280, 1440],
+        // The sign-in stage beside its card, and nowhere else (#1126).
+        ...(path.endsWith("identity/sign-in-gate.css") ? [1120] : []),
+      ],
       `media ${String(width)}px`,
     ).toContain(width);
   expect(css, "max-width media query").not.toMatch(/@media[^{]*max-width/);
