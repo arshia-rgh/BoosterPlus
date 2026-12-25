@@ -1,5 +1,6 @@
 import { publicAPIHeaders } from "../portal/routing.server";
 import { publicPageSchema } from "./model";
+import { shopQuery } from "./query";
 import type { ResourceSeed } from "../orders/resource";
 import type { z } from "../validation";
 
@@ -11,7 +12,7 @@ export async function loadShopPage(
   slug: string | undefined,
 ): Promise<ShopSeed | null> {
   if (!slug || !/^[a-z][a-z0-9-]{0,79}$/.test(slug)) return null;
-  const path = `/games/${slug}/shop?${new URL(request.url).searchParams.toString()}`;
+  const path = `/games/${slug}/shop?${shopQuery(new URL(request.url).searchParams).toString()}`;
   try {
     const response = await fetch(
       new URL(

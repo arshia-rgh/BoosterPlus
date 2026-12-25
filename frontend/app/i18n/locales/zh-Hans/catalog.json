@@ -612,6 +612,7 @@
     "cancel": "取消",
     "group": "套餐分组",
     "hours": "{{minimum}}–{{maximum}} 小时",
+    "off": "减 {{percent}}",
     "note": "价格在结账时确认。套餐内容固定；其他需求请选择定制代练。"
   },
   "package": {

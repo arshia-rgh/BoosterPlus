@@ -891,11 +891,6 @@
       flex-direction: column;
     }
   }
-  .home-offer-media .badge {
-    position: absolute;
-    inset-block-start: var(--space-3);
-    inset-inline-start: var(--space-3);
-  }
   .home-offer-body {
     display: flex;
     flex: 1;

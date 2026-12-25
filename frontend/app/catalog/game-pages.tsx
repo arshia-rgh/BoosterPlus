@@ -560,7 +560,7 @@ export function BoostingPage() {
                     </span>
                     {off > 0 && (
                       <span className="game-pill" data-tone="act">
-                        {t("hub.off", {
+                        {t("boosting.off", {
                           defaultValue: "{{percent}} off",
                           percent: percentLabel(off, locale),
                         })}

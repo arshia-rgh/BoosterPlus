@@ -2,7 +2,7 @@ import { useI18n } from "../i18n/provider";
 import { Trans } from "react-i18next";
 import { DiscountedPrice } from "../ui/price";
 import { isPlaceholderGame } from "./placeholder";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import "./featured-row.css";
 import { Link } from "../portal-router";
 import { useResource, type ResourceSeed } from "../orders/resource";
@@ -17,6 +17,7 @@ import {
 } from "./public-discovery";
 import { endLabel, relativeEnd, useFeaturedClock } from "./featured-time";
 import { FeaturedAccounts } from "./featured-accounts";
+import { FeaturedShop } from "./featured-shop";
 import { FeaturedPlate } from "./featured-plate";
 import { publicTime } from "./public-metrics";
 
@@ -62,8 +63,15 @@ function AvailableGameDiscovery({
     discoveryViewSchema,
     discoverySeed,
   );
+  // A re-read can drop the offers before the new ones are here. The Shop
+  // keeps the last good answer meanwhile, and if the read fails, so no card
+  // vanishes (#1044). Not Accounts: its cards read their prices again only
+  // because the offers go and come back.
+  const [last, setLast] = useState<DiscoveryView | null>(null);
+  if (resource.data && resource.data !== last) setLast(resource.data);
+  const latest = resource.data ?? (selected === "shop" ? last : null);
   // The shell and offers must describe the same immutable release.
-  const data = resource.data?.release_id === release.id ? resource.data : null;
+  const data = latest?.release_id === release.id ? latest : null;
   const now = useFeaturedClock(
     data?.promotions.flatMap(
       (item) => item.ends_at ?? item.discount?.ends_at ?? [],
@@ -77,7 +85,7 @@ function AvailableGameDiscovery({
     !item.ends_at &&
     !!item.discount?.ends_at &&
     Date.parse(item.discount.ends_at) <= now;
-  const refreshPrice = data?.promotions.some(expiredPrice) ?? false;
+  const refreshPrice = !!resource.data && !!data?.promotions.some(expiredPrice);
   const reload = resource.reload;
   useEffect(() => {
     if (refreshPrice) reload();
@@ -110,6 +118,15 @@ function AvailableGameDiscovery({
       >
         {children}
       </FeaturedAccounts>
+    );
+  // So does the Shop page (card #1044).
+  if (selected === "shop")
+    return (
+      <FeaturedShop
+        value={shown ? { offers, now, expiredPrice, exactEnd } : null}
+      >
+        {children}
+      </FeaturedShop>
     );
   return (
     <>
