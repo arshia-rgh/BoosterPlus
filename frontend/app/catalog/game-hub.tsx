@@ -111,7 +111,7 @@ export function HubServices({
       </div>
       {offered.length ? (
         <ul className="game-services">
-          {offered.map((item, index) => {
+          {offered.map((item) => {
             const words = copy[item.service];
             const count =
               item.state === "active" && item.service !== "news"
@@ -131,8 +131,6 @@ export function HubServices({
                       sizes="(min-width: 1024px) 260px, 42vw"
                       width={480}
                       height={240}
-                      // The first row is above the fold on desktop.
-                      eager={index < 2}
                     />
                   )}
                 </span>

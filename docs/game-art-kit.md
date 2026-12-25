@@ -52,12 +52,37 @@ masters stay in `docs/brand/`.
 |---|---|---|
 | Thumbnail, 16:9 | `public/artwork/game-thumbs/<name>-thumb-160x90` and `-320x180`, `.avif` and `.webp` | 10,000 and 25,000 |
 | Hub banner, 21:9 | `app/catalog/banners/<name>-banner-640`, `-960`, `-1920`, `.avif` and `.webp` | 60,000, 90,000, 180,000 |
+| Phone cut of the hub banner, 720 × 823 | `app/catalog/banners/<name>-banner-phone`, `.avif` and `.webp` | 60,000 |
+| Hub cut for phones, 744 × 480 | `app/catalog/banners/<name>-banner-hub`, `.avif` and `.webp` | 60,000 |
 
 - The record says which exports exist (`thumbnail` and `banner`). Absent
   exports are simply not shown.
 - **Share card (1200 × 630): none.** The share image is brand-only (#456,
   card 01); no game art goes into it.
 - Heights from a ratio may round by one pixel (1920 × 823 halves to 412).
+- **Phone cuts (card #1118).** A phone sees only a slice of a header picture, so
+  it loads that slice: the full height, cut at the picture's own x position, so
+  the same `object-position` shows the same frame. If a picture or its position
+  changes, cut it again; `tests/e2e/game-art-kit.spec.ts` compares each cut with
+  its slice.
+  - `phone`, for the homepage hero up to 480 px wide, which shows at most 658 of
+    the 1920 banner's pixels. Left edges: Mobile Legends 480, Dota 2 600, League
+    of Legends 684, VALORANT 660, Wild Rift 720, World of Warcraft 600.
+  - `hub`, for the hub's band up to 440 px wide, scaled to 480 px high. The band
+    frames every picture at 70 %, World of Warcraft at 50 %. The cut is 1.55 wide
+    to high because the band is at most 1.49 there (440 px, no lead); a flatter
+    band needs a wider cut, or it shows the picture larger. Mobile Legends' cut
+    comes from its band picture, `mlbb-granger-legend`, which isn't graded.
+  - AVIF libavif 1.4.2 `-s 2 -d 8`, as small as the shade over it hides, and
+    under the O7 ceiling. `phone`: Mobile Legends q 58 and VALORANT q 64 at
+    `-y 420`; Dota 2 q 52, League of Legends q 50, Wild Rift q 54 and World of
+    Warcraft q 68 at `-y 444`, World of Warcraft with 78 channel values first
+    capped at 158. `hub`: Mobile Legends q 52, Dota 2 q 61, VALORANT q 64 and
+    Wild Rift q 52 at `-y 420`; League of Legends q 52 and World of Warcraft q 76
+    at `-y 444`, World of Warcraft with 23 channel values capped at 154.
+  - WebP Chromium: `phone` 0.86 (Dota 2 with 3 channel values capped at 162 and
+    World of Warcraft with 78 at 158); `hub` 0.80, League of Legends and VALORANT
+    0.84, World of Warcraft 0.90 with 731 channel values capped at 146.
 - **Thumbnails.** Every game's thumbnail, Mobile Legends' included since card
   #476, is a plain 16:9 crop of its landscape master around the focal point,
   with no emblem.

@@ -587,3 +587,37 @@ it("marks the staff's English description as English in the hub lead (B2)", () =
   expect(lead).toHaveAttribute("lang", "en");
   expect(lead.closest(".game-lead")).toHaveAttribute("dir", "auto");
 });
+
+it.each(["hub", "shop"] as const)(
+  "asks for a phone-sized band picture on phones: %s (#1118)",
+  (section) => {
+    const router = createMemoryRouter([
+      {
+        path: "/",
+        element: (
+          <GameBand
+            release={{ ...release, slug: "dota-2", art_approved: true }}
+            section={section}
+            title="Dota 2"
+          />
+        ),
+      },
+    ]);
+    const { container } = render(<RouterProvider router={router} />);
+    const all = [...container.querySelectorAll(".game-band-art source")];
+    const cuts = all.splice(0, section === "hub" ? 2 : 0);
+    for (const cut of cuts) {
+      expect(cut).toHaveAttribute("media", "(max-width: 440px)");
+      expect(cut.getAttribute("srcset")).toMatch(/dota-banner-hub/);
+    }
+    expect(all).toHaveLength(2);
+    for (const source of all) {
+      expect(source).not.toHaveAttribute("media");
+      expect(source).toHaveAttribute(
+        "sizes",
+        "(max-width: 480px) 240px, 100vw",
+      );
+      expect(source.getAttribute("srcset")).toMatch(/ 960w, \S+ 1920w$/);
+    }
+  },
+);

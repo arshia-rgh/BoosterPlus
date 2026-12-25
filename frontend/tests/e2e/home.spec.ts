@@ -762,7 +762,7 @@ test("homepage respects transfer and layout-shift budgets under production CSP",
       ).length,
       // Card #559: the portal banner is the homepage's one large picture.
       image: resources
-        .filter((item) => /-banner-1920[-.]/.test(item.name))
+        .filter((item) => /-banner-(1920|phone)[-.]/.test(item.name))
         .map((item) => ({
           path: new URL(item.name).pathname,
           bytes: item.encodedBodySize,

@@ -117,11 +117,103 @@ function exportsOf(art: KitRecord) {
         Math.round((width * 9) / 21),
         art.bannerMaster,
       );
+  // The slice of the 1920 banner a phone shows in the homepage hero (#1118).
+  if (art.banner)
+    both(
+      (type) => at(`app/catalog/banners/${art.name}-banner-phone.${type}`),
+      720,
+      823,
+      art.bannerMaster,
+    );
+  // The slice a phone shows in the hub's band (#1118). Mobile Legends' band
+  // has a canvas picture, which isn't graded; the test below checks its slice.
+  if (art.banner && art.name !== "mlbb")
+    both(
+      (type) => at(`app/catalog/banners/${art.name}-banner-hub.${type}`),
+      744,
+      480,
+      art.bannerMaster,
+    );
   return files;
 }
 
 test.beforeEach(({}, info) => {
   test.skip(info.project.name !== "desktop", "file checks run once");
+});
+
+test("each phone cut is the slice its page frames (#1118)", async ({
+  page,
+}) => {
+  const home = readFileSync(at("app/home/home.css"), "utf8");
+  const band = readFileSync(at("app/catalog/game-band.css"), "utf8");
+  for (const [slug, art] of Object.entries(records)) {
+    if (!art.banner) continue;
+    const frame = (css: string, rule: string) =>
+      new RegExp(`${rule}[^{}]*\\{\\s*object-position: (\\d+)%`).exec(css)?.[1];
+    const cuts = [
+      {
+        whole: `app/catalog/banners/${art.name}-banner-1920.webp`,
+        cut: "phone",
+        width: 720,
+        height: 823,
+        x: frame(home, `\\.home-portal-art\\[data-picture="${slug}"\\]`),
+      },
+      {
+        // Mobile Legends' band has its own picture (page-pictures.ts).
+        whole:
+          art.name === "mlbb"
+            ? "app/catalog/pictures/mlbb-granger-legend-1920.webp"
+            : `app/catalog/banners/${art.name}-banner-1920.webp`,
+        cut: "hub",
+        width: 744,
+        height: 480,
+        // World of Warcraft has no rule: the picture is centred.
+        x: frame(band, `\\[data-game="${slug}"\\]`) ?? "50",
+      },
+    ];
+    for (const { whole, cut, width, height, x } of cuts) {
+      expect(x, `${slug} has a frame`).toBeDefined();
+      const data = (path: string) =>
+        `data:image/${path.split(".").at(-1) ?? ""};base64,${readFileSync(at(path)).toString("base64")}`;
+      const files = ["webp", "avif"].map((type) =>
+        data(`app/catalog/banners/${art.name}-banner-${cut}.${type}`),
+      );
+      const differences = await page.evaluate(
+        async ({ whole, files, width, height, x }) => {
+          const pixels = async (src: string) => {
+            const image = new Image();
+            image.src = src;
+            await image.decode();
+            if (
+              src !== whole &&
+              (image.width !== width || image.height !== height)
+            )
+              throw new Error(`${String(image.width)}x${String(image.height)}`);
+            const context = new OffscreenCanvas(width, height).getContext("2d");
+            if (!context) throw new Error("No 2D context");
+            context.imageSmoothingQuality = "high";
+            const drawn = (image.width * height) / image.height;
+            const left = ((drawn - width) * x) / 100;
+            context.drawImage(image, -left, 0, drawn, height);
+            return context.getImageData(0, 0, width, height).data;
+          };
+          const a = await pixels(whole);
+          const found: number[] = [];
+          for (const file of files) {
+            const b = await pixels(file);
+            let sum = 0;
+            for (let i = 0; i < a.length; i++)
+              sum += Math.abs((a[i] ?? 0) - (b[i] ?? 0));
+            found.push(sum / a.length);
+          }
+          return found;
+        },
+        { whole: data(whole), files, width, height, x: Number(x) },
+      );
+      for (const difference of differences)
+        expect(difference, `${slug}'s ${cut} cut is its slice`).toBeLessThan(3);
+    }
+  }
 });
 
 test("every game art record is complete, sized, unscaled and graded", async ({
