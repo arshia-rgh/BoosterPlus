@@ -31,6 +31,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/servicecase"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/submissionevent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/user"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/orders"
 )
 
 func exportRecord(v any, fields []string) (map[string]any, error) {
@@ -220,9 +221,22 @@ func exportOrderEvent(ctx context.Context, tx *ent.Tx, userID, after string) ([]
 	if after != "" {
 		q.Where(orderevent.IDGT(after))
 	}
-	rows, e := q.Select(fields...).All(ctx)
+	rows, e := q.Select(append(fields, orderevent.FieldActorRole)...).All(ctx)
 	if e != nil {
 		return nil, e
+	}
+	// The customer sees what the order page shows, never internal steps.
+	ids := make([]string, 0, len(rows))
+	for _, v := range rows {
+		ids = append(ids, v.OrderID)
+	}
+	owned, e := tx.Order.Query().Where(order.IDIn(ids...), order.UserIDEQ(userID)).Select(order.FieldID, order.FieldKind).All(ctx)
+	if e != nil {
+		return nil, e
+	}
+	kinds := make(map[string]order.Kind, len(owned))
+	for _, o := range owned {
+		kinds[o.ID] = o.Kind
 	}
 	out := []map[string]any{}
 	for _, v := range rows {
@@ -230,6 +244,7 @@ func exportOrderEvent(ctx context.Context, tx *ent.Tx, userID, after string) ([]
 		if readErr != nil {
 			return nil, readErr
 		}
+		record["action"], record["message"], _ = orders.CustomerEvent(kinds[v.OrderID], v.Action, v.Message, v.ActorRole)
 		out = append(out, record)
 	}
 	return out, nil

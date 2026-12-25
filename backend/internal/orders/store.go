@@ -513,26 +513,35 @@ func (s *Store) Events(ctx context.Context, p *identity.Principal, id string, ad
 	}
 	result := make([]Event, 0, len(rows))
 	for _, row := range rows {
-		message := row.Message
-		action, role := row.Action, row.ActorRole
-		if !admin && purchase.Kind == order.KindShop {
-			switch row.Action {
-			case "approve_completion":
-				message, role = "Your delivery is complete.", "system"
-			case "supplier_staff_claim_manual", "shop_delivery_claim", "shop_delivery_take_over", "shop_delivery_submit", "shop_delivery_resume", "shop_delivery_return":
-				action, message, role = "shop_delivery_processing", "Your delivery is processing. You don’t need to pay or order again.", "system"
-			}
-		}
-		if !admin && row.ActorRole == "system" && row.Action == "supplier_delivery_review" {
-			// Older releases wrote terminal supplier wording into the immutable
-			// audit event. Preserve that staff evidence while presenting the
-			// current pending-review meaning to the customer.
-			message = "Your payment is confirmed. Our team is reviewing a delivery delay. You do not need to pay or order again."
+		action, message, role := row.Action, row.Message, row.ActorRole
+		if !admin {
+			action, message, role = CustomerEvent(purchase.Kind, row.Action, row.Message, row.ActorRole)
 		}
 		change := changes[row.ID]
 		result = append(result, Event{ID: row.ID, Version: row.Version, Action: action, Message: message, ActorRole: role, ActorKind: orderstate.Kind(role), ActorLabel: orderstate.Label(role, aliases[row.ActorID], admin), FromState: change.From, ToState: change.To, CreatedAt: row.CreatedAt})
 	}
 	return result, nil
+}
+
+// CustomerEvent is what a customer is shown for a stored order event, on the
+// order page and in the privacy export alike (card #1080). Staff see the
+// stored event unchanged.
+func CustomerEvent(kind order.Kind, action, message, role string) (string, string, string) {
+	if kind == order.KindShop {
+		switch action {
+		case "approve_completion":
+			message, role = "Your delivery is complete.", "system"
+		case "supplier_staff_claim_manual", "shop_delivery_claim", "shop_delivery_take_over", "shop_delivery_submit", "shop_delivery_resume", "shop_delivery_return":
+			action, message, role = "shop_delivery_processing", "Your delivery is processing. You don’t need to pay or order again.", "system"
+		}
+	}
+	if role == "system" && action == "supplier_delivery_review" {
+		// Older releases wrote terminal supplier wording into the immutable
+		// audit event. Preserve that staff evidence while presenting the
+		// current pending-review meaning to the customer.
+		message = "Your payment is confirmed. Our team is reviewing a delivery delay. You do not need to pay or order again."
+	}
+	return action, message, role
 }
 
 func actorAliases(ctx context.Context, client *ent.Client, rows []*ent.OrderEvent) (map[string]string, error) {
