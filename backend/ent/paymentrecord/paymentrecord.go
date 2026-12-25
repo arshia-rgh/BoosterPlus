@@ -31,6 +31,10 @@ const (
 	FieldIssue = "issue"
 	// FieldData holds the string denoting the data field in the database.
 	FieldData = "data"
+	// FieldFirstPaidAt holds the string denoting the first_paid_at field in the database.
+	FieldFirstPaidAt = "first_paid_at"
+	// FieldRefundedAt holds the string denoting the refunded_at field in the database.
+	FieldRefundedAt = "refunded_at"
 	// FieldCheckedAt holds the string denoting the checked_at field in the database.
 	FieldCheckedAt = "checked_at"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
@@ -52,6 +56,8 @@ var Columns = []string{
 	FieldState,
 	FieldIssue,
 	FieldData,
+	FieldFirstPaidAt,
+	FieldRefundedAt,
 	FieldCheckedAt,
 	FieldCreatedAt,
 }
@@ -150,6 +156,16 @@ func ByState(opts ...sql.OrderTermOption) OrderOption {
 // ByIssue orders the results by the issue field.
 func ByIssue(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldIssue, opts...).ToFunc()
+}
+
+// ByFirstPaidAt orders the results by the first_paid_at field.
+func ByFirstPaidAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFirstPaidAt, opts...).ToFunc()
+}
+
+// ByRefundedAt orders the results by the refunded_at field.
+func ByRefundedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRefundedAt, opts...).ToFunc()
 }
 
 // ByCheckedAt orders the results by the checked_at field.

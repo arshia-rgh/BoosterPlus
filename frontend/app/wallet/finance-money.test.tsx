@@ -27,6 +27,8 @@ const topup = {
     display_name: "Maya",
     email: "",
   },
+  credited_minor: "0",
+  payments: [],
 };
 function serve(data: unknown) {
   vi.mocked(useResource).mockReturnValue({

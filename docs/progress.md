@@ -14,6 +14,14 @@
 - **Checks:** TiDB integration tests for orders paid fully, partly and not with credit (administrator refused, owner paid once), the final pay after a refund, a zero final pay, an outdated approval, the same amount set again after another refund (credit and cash orders) and an old converted payout, plus the existing payout tests; Vitest for the finance pages; pictures at 390, 768 and 1440 px in English and Arabic with made-up data.
 - **Not covered:** a native speaker's review of the new strings in the six other languages; Safari, real devices, screen readers; signed-in live journeys.
 
+## Card #17 part 1: staff credit money a top-up did not match (25 December 2026, not released)
+
+- **Changed:** on Wallet deposits the owner and Finance administrators credit what arrived as cash when a top-up is partly paid, late, overpaid or paid by an extra payment. The server works out the USD value from the payment's own quote, rounded down; each payment is credited once (migration 71). The customer's top-up row says what happened and what comes next.
+- **Checks:** engineer (4 rounds), security (2) and two designer reviews (4 and 2) passed; database tests for credits, wallet, payments, privacy and operations; the wallet browser spec.
+- **Before a release:** count the rows of `payment_observations`; migration 71 reads that table once in full.
+- **Not in this part:** resuming a paused wallet, customer notifications, and closing a review with nothing to credit (#1143).
+- **Not covered:** the real NOWPayments service, Safari, real devices, screen readers, and a native speaker's review of `wallet:paymentReview.*`, `wallet:topupNotice.*` and the two `identity:errors.topup_payment_*` texts in all six languages.
+
 ## Card #1050 staff and booster pages: signs, dates and overflow (25 December 2026, not released)
 
 - **Changed:** the seller request difference uses the finance pages' signed form in all seven languages; the coupon example date is one left-to-right line; the discount editor keeps Starts and Ends apart and draws its count tiles two by two; status pills stay inside on the supplier and booster lists; the staff calendar shows a read-only profile and the phone note below 768. The Russian price-preview label is "Скидка ограничена". At 1440 the Russian table still scrolls by 7 to 9 px inside its card, as a labelled keyboard stop (coordinator decision, "Done when" amended). #765 closes with it.

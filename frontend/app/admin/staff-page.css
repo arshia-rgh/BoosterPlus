@@ -899,6 +899,9 @@
     .staff-t th[data-w="19"] {
       inline-size: 19%;
     }
+    .staff-t th[data-w="17"] {
+      inline-size: 17%;
+    }
     .staff-t th[data-w="22"] {
       inline-size: 22%;
     }

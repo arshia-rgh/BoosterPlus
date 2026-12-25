@@ -234,6 +234,9 @@ func (s *Store) walletViewPortal(ctx context.Context, p *identity.Principal, top
 		}
 		out.Topups = append(out.Topups, selected...)
 	}
+	if err = addTopupNotices(ctx, tx, out.Topups); err != nil {
+		return out, err
+	}
 	if withdrawalID != "" && len(out.Withdrawals) == 50 && !slices.ContainsFunc(out.Withdrawals, func(v WalletWithdrawal) bool { return v.ID == withdrawalID }) {
 		selected, e := walletRows(ctx, tx, withdrawalColumns+" WHERE user_id=? AND id=?", []any{user, withdrawalID}, scanWithdrawal)
 		if e != nil {

@@ -59,7 +59,7 @@ func walletOverview(ctx context.Context, tx *ent.Tx, out *Overview) error {
 	}
 	out.Cards = append(out.Cards, Card{"booster_earnings_pending", "Agreed booster earnings awaiting release", earnings, "Assignments with an accepted net amount awaiting a separate staff release; work or settlement review may still be required.", "/admin/finance?view=booster-earnings&state=unreleased"})
 	var exceptions int
-	if err = walletledger.One(ctx, tx, "SELECT COUNT(*) FROM wallet_topups WHERE state IN ('uncertain','review','terms_review')", nil, &exceptions); err != nil {
+	if err = walletledger.One(ctx, tx, "SELECT COUNT(*) FROM wallet_topups t WHERE t.state IN ('uncertain','review','terms_review') OR "+walletledger.TopupMoneyWaiting, nil, &exceptions); err != nil {
 		return err
 	}
 	out.Cards = append(out.Cards, Card{"wallet_topup_exceptions", "Wallet deposits requiring review", exceptions, "Deposits with uncertain creation or payment/settings evidence requiring staff review.", "/admin/finance?view=deposits"})

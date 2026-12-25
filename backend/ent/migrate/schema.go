@@ -1836,6 +1836,8 @@ var (
 		{Name: "state", Type: field.TypeString, Size: 32, Default: "unknown"},
 		{Name: "issue", Type: field.TypeString, Size: 48, Default: ""},
 		{Name: "data", Type: field.TypeJSON},
+		{Name: "first_paid_at", Type: field.TypeTime, Nullable: true},
+		{Name: "refunded_at", Type: field.TypeTime, Nullable: true},
 		{Name: "checked_at", Type: field.TypeTime},
 		{Name: "created_at", Type: field.TypeTime},
 	}
@@ -1853,12 +1855,12 @@ var (
 			{
 				Name:    "payment_reconcile_due",
 				Unique:  false,
-				Columns: []*schema.Column{PaymentRecordsColumns[1], PaymentRecordsColumns[11], PaymentRecordsColumns[0]},
+				Columns: []*schema.Column{PaymentRecordsColumns[1], PaymentRecordsColumns[13], PaymentRecordsColumns[0]},
 			},
 			{
 				Name:    "payment_attempt_evidence",
 				Unique:  false,
-				Columns: []*schema.Column{PaymentRecordsColumns[1], PaymentRecordsColumns[3], PaymentRecordsColumns[11], PaymentRecordsColumns[0]},
+				Columns: []*schema.Column{PaymentRecordsColumns[1], PaymentRecordsColumns[3], PaymentRecordsColumns[13], PaymentRecordsColumns[0]},
 			},
 		},
 	}

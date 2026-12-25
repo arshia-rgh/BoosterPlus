@@ -109,6 +109,16 @@ func Issue(v string) predicate.PaymentRecord {
 	return predicate.PaymentRecord(sql.FieldEQ(FieldIssue, v))
 }
 
+// FirstPaidAt applies equality check predicate on the "first_paid_at" field. It's identical to FirstPaidAtEQ.
+func FirstPaidAt(v time.Time) predicate.PaymentRecord {
+	return predicate.PaymentRecord(sql.FieldEQ(FieldFirstPaidAt, v))
+}
+
+// RefundedAt applies equality check predicate on the "refunded_at" field. It's identical to RefundedAtEQ.
+func RefundedAt(v time.Time) predicate.PaymentRecord {
+	return predicate.PaymentRecord(sql.FieldEQ(FieldRefundedAt, v))
+}
+
 // CheckedAt applies equality check predicate on the "checked_at" field. It's identical to CheckedAtEQ.
 func CheckedAt(v time.Time) predicate.PaymentRecord {
 	return predicate.PaymentRecord(sql.FieldEQ(FieldCheckedAt, v))
@@ -662,6 +672,106 @@ func IssueEqualFold(v string) predicate.PaymentRecord {
 // IssueContainsFold applies the ContainsFold predicate on the "issue" field.
 func IssueContainsFold(v string) predicate.PaymentRecord {
 	return predicate.PaymentRecord(sql.FieldContainsFold(FieldIssue, v))
+}
+
+// FirstPaidAtEQ applies the EQ predicate on the "first_paid_at" field.
+func FirstPaidAtEQ(v time.Time) predicate.PaymentRecord {
+	return predicate.PaymentRecord(sql.FieldEQ(FieldFirstPaidAt, v))
+}
+
+// FirstPaidAtNEQ applies the NEQ predicate on the "first_paid_at" field.
+func FirstPaidAtNEQ(v time.Time) predicate.PaymentRecord {
+	return predicate.PaymentRecord(sql.FieldNEQ(FieldFirstPaidAt, v))
+}
+
+// FirstPaidAtIn applies the In predicate on the "first_paid_at" field.
+func FirstPaidAtIn(vs ...time.Time) predicate.PaymentRecord {
+	return predicate.PaymentRecord(sql.FieldIn(FieldFirstPaidAt, vs...))
+}
+
+// FirstPaidAtNotIn applies the NotIn predicate on the "first_paid_at" field.
+func FirstPaidAtNotIn(vs ...time.Time) predicate.PaymentRecord {
+	return predicate.PaymentRecord(sql.FieldNotIn(FieldFirstPaidAt, vs...))
+}
+
+// FirstPaidAtGT applies the GT predicate on the "first_paid_at" field.
+func FirstPaidAtGT(v time.Time) predicate.PaymentRecord {
+	return predicate.PaymentRecord(sql.FieldGT(FieldFirstPaidAt, v))
+}
+
+// FirstPaidAtGTE applies the GTE predicate on the "first_paid_at" field.
+func FirstPaidAtGTE(v time.Time) predicate.PaymentRecord {
+	return predicate.PaymentRecord(sql.FieldGTE(FieldFirstPaidAt, v))
+}
+
+// FirstPaidAtLT applies the LT predicate on the "first_paid_at" field.
+func FirstPaidAtLT(v time.Time) predicate.PaymentRecord {
+	return predicate.PaymentRecord(sql.FieldLT(FieldFirstPaidAt, v))
+}
+
+// FirstPaidAtLTE applies the LTE predicate on the "first_paid_at" field.
+func FirstPaidAtLTE(v time.Time) predicate.PaymentRecord {
+	return predicate.PaymentRecord(sql.FieldLTE(FieldFirstPaidAt, v))
+}
+
+// FirstPaidAtIsNil applies the IsNil predicate on the "first_paid_at" field.
+func FirstPaidAtIsNil() predicate.PaymentRecord {
+	return predicate.PaymentRecord(sql.FieldIsNull(FieldFirstPaidAt))
+}
+
+// FirstPaidAtNotNil applies the NotNil predicate on the "first_paid_at" field.
+func FirstPaidAtNotNil() predicate.PaymentRecord {
+	return predicate.PaymentRecord(sql.FieldNotNull(FieldFirstPaidAt))
+}
+
+// RefundedAtEQ applies the EQ predicate on the "refunded_at" field.
+func RefundedAtEQ(v time.Time) predicate.PaymentRecord {
+	return predicate.PaymentRecord(sql.FieldEQ(FieldRefundedAt, v))
+}
+
+// RefundedAtNEQ applies the NEQ predicate on the "refunded_at" field.
+func RefundedAtNEQ(v time.Time) predicate.PaymentRecord {
+	return predicate.PaymentRecord(sql.FieldNEQ(FieldRefundedAt, v))
+}
+
+// RefundedAtIn applies the In predicate on the "refunded_at" field.
+func RefundedAtIn(vs ...time.Time) predicate.PaymentRecord {
+	return predicate.PaymentRecord(sql.FieldIn(FieldRefundedAt, vs...))
+}
+
+// RefundedAtNotIn applies the NotIn predicate on the "refunded_at" field.
+func RefundedAtNotIn(vs ...time.Time) predicate.PaymentRecord {
+	return predicate.PaymentRecord(sql.FieldNotIn(FieldRefundedAt, vs...))
+}
+
+// RefundedAtGT applies the GT predicate on the "refunded_at" field.
+func RefundedAtGT(v time.Time) predicate.PaymentRecord {
+	return predicate.PaymentRecord(sql.FieldGT(FieldRefundedAt, v))
+}
+
+// RefundedAtGTE applies the GTE predicate on the "refunded_at" field.
+func RefundedAtGTE(v time.Time) predicate.PaymentRecord {
+	return predicate.PaymentRecord(sql.FieldGTE(FieldRefundedAt, v))
+}
+
+// RefundedAtLT applies the LT predicate on the "refunded_at" field.
+func RefundedAtLT(v time.Time) predicate.PaymentRecord {
+	return predicate.PaymentRecord(sql.FieldLT(FieldRefundedAt, v))
+}
+
+// RefundedAtLTE applies the LTE predicate on the "refunded_at" field.
+func RefundedAtLTE(v time.Time) predicate.PaymentRecord {
+	return predicate.PaymentRecord(sql.FieldLTE(FieldRefundedAt, v))
+}
+
+// RefundedAtIsNil applies the IsNil predicate on the "refunded_at" field.
+func RefundedAtIsNil() predicate.PaymentRecord {
+	return predicate.PaymentRecord(sql.FieldIsNull(FieldRefundedAt))
+}
+
+// RefundedAtNotNil applies the NotNil predicate on the "refunded_at" field.
+func RefundedAtNotNil() predicate.PaymentRecord {
+	return predicate.PaymentRecord(sql.FieldNotNull(FieldRefundedAt))
 }
 
 // CheckedAtEQ applies the EQ predicate on the "checked_at" field.

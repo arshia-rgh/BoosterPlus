@@ -7416,6 +7416,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/finance/deposits/{topup}/payments/{record}/credit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Credit what one reviewed payment brought in, once, as wallet cash */
+    post: operations["postApiV1AdminFinanceDepositsTopupPaymentsRecordCredit"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/finance/deposits": {
     parameters: {
       query?: never;
@@ -12574,6 +12591,7 @@ export interface components {
       actor_staff?: boolean;
     };
     WalletTopup: {
+      notice?: components["schemas"]["TopupNotice"];
       id: string;
       request_key: string;
       amount_minor: string;
@@ -12761,6 +12779,8 @@ export interface components {
       withdrawals: components["schemas"]["WalletWithdrawal"][];
     };
     AdminTopup: {
+      credited_minor: string;
+      payments: components["schemas"]["TopupPayment"][];
       policy_id: string;
       id: string;
       settings_version: number;
@@ -12774,6 +12794,63 @@ export interface components {
       created_at: string;
       user_id: string;
       person: components["schemas"]["WalletPerson"];
+    };
+    TopupNotice: {
+      /** @enum {string} */
+      kind:
+        | "partial"
+        | "late"
+        | "overpaid"
+        | "extra_partial"
+        | "extra_full"
+        | "full"
+        | "unknown"
+        | "refunded"
+        | "refunded_unpaid";
+      amount_minor: string;
+      credited: boolean;
+    };
+    TopupPaymentCredit: {
+      amount_minor: string;
+      staff: string;
+      reason: string;
+      /** Format: date-time */
+      created_at: string;
+    };
+    TopupPayment: {
+      record_id: string;
+      payment_id: string;
+      /** @enum {string} */
+      kind:
+        | "partial"
+        | "late"
+        | "overpaid"
+        | "extra_partial"
+        | "extra_full"
+        | "full"
+        | "unknown"
+        | "refunded"
+        | "refunded_unpaid"
+        | "too_small";
+      status: string;
+      received: string;
+      expected: string;
+      currency: string;
+      network: string;
+      value_minor: string;
+      creditable: boolean;
+      /** Format: date-time */
+      arrived_at: string | null;
+      /** Format: date-time */
+      checked_at: string;
+      unanswered: boolean;
+      credit: components["schemas"]["TopupPaymentCredit"] | null;
+    };
+    TopupCreditInput: {
+      request_key: string;
+      amount_minor: string;
+      reason: string;
+      checked: boolean;
     };
     WalletDeposits: {
       topups: components["schemas"]["AdminTopup"][];
@@ -34115,6 +34192,44 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["WalletActivity"];
+        };
+      };
+      /** @description Authentication, authorization or validation rejected */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentProblem"];
+        };
+      };
+    };
+  };
+  postApiV1AdminFinanceDepositsTopupPaymentsRecordCredit: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        topup: string;
+        record: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TopupCreditInput"];
+      };
+    };
+    responses: {
+      /** @description Authorized private result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalletDeposits"];
         };
       };
       /** @description Authentication, authorization or validation rejected */

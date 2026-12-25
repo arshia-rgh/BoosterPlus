@@ -79,6 +79,13 @@ func (s *Store) Reconcile(ctx context.Context, id string) error {
 		if e != nil {
 			return e
 		}
+		// Kept once: the history grows with every read, and a refund stays one.
+		if paid, bad := observed.ActuallyPaid.Rational(); row.FirstPaidAt == nil && bad == nil && paid.Sign() > 0 {
+			update.SetFirstPaidAt(s.instant())
+		}
+		if row.RefundedAt == nil && observed.Status == "refunded" {
+			update.SetRefundedAt(s.instant())
+		}
 		state, issue, attemptID, e := s.observe(ctx, tx, row, observation, observed)
 		if e != nil {
 			return e

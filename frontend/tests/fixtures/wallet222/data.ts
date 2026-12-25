@@ -138,6 +138,23 @@ export const topup = {
   checkout_url: "",
   created_at: date,
 };
+/** What staff decide on for a partly paid top-up (card #17). */
+export const partialPayment = {
+  record_id: "record-17",
+  payment_id: "5000001111",
+  kind: "partial",
+  status: "partially_paid",
+  received: "12.4",
+  expected: "20",
+  currency: "usdtbsc",
+  network: "bsc",
+  value_minor: "1240",
+  creditable: true,
+  arrived_at: date,
+  unanswered: false,
+  checked_at: date,
+  credit: null,
+};
 export const withdrawal = {
   id: ids.withdrawal,
   user_id: ids.customer,
@@ -168,7 +185,15 @@ export const wallet = {
   entries: [],
   activity_next: "",
   grants: [activeGrant],
-  topups: [topup],
+  topups: [
+    topup,
+    {
+      ...topup,
+      id: "22200000-0000-4000-8000-000000000017",
+      state: "review",
+      notice: { kind: "partial", amount_minor: "1240", credited: false },
+    },
+  ],
   withdrawals: [withdrawal],
 };
 export const accepted = {

@@ -491,4 +491,56 @@
       align-items: stretch;
     }
   }
+
+  /* Payment to review (card #17): the opened payments of one top-up. */
+  .finance-review {
+    scroll-margin-block-start: var(--space-6);
+  }
+  .finance-review-status {
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+  .finance-review-payment {
+    display: grid;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+  .finance-review-payment + .finance-review-payment {
+    padding-block-start: var(--space-6);
+    border-block-start: 1px solid var(--line);
+  }
+  .finance-review-arrived {
+    display: block;
+  }
+  .finance-review-record {
+    gap: var(--space-1);
+  }
+  /* A one-line notice sits level with the middle of its action. */
+  @media (width >= 768px) {
+    :where(.finance-review) .ui-note > .ui-note-body + :is(a, button) {
+      margin-block: calc((var(--fs-control) * 1.5 - var(--control-h-sm)) / 2);
+    }
+  }
+  .finance-review-credit {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-3);
+  }
+  .finance-review-credit > p,
+  .finance-review-record > p {
+    margin: 0;
+    max-inline-size: 62ch;
+    overflow-wrap: anywhere;
+  }
+  @media (width >= 1280px) {
+    .finance-review-facts {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  /* Phone cards keep their values on the end edge (board 390). */
+  @media (width < 768px) {
+    .finance-review-status {
+      align-items: flex-end;
+    }
+  }
 }

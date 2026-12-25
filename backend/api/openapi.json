@@ -32198,6 +32198,75 @@
         ]
       }
     },
+    "/api/v1/admin/finance/deposits/{topup}/payments/{record}/credit": {
+      "post": {
+        "operationId": "postApiV1AdminFinanceDepositsTopupPaymentsRecordCredit",
+        "summary": "Credit what one reviewed payment brought in, once, as wallet cash",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized private result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletDeposits"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, authorization or validation rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TopupCreditInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "topup",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "record",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/admin/finance/deposits": {
       "get": {
         "operationId": "getApiV1AdminFinanceDeposits",
@@ -50345,6 +50414,9 @@
           "policy_id"
         ],
         "properties": {
+          "notice": {
+            "$ref": "#/components/schemas/TopupNotice"
+          },
           "id": {
             "type": "string"
           },
@@ -51054,6 +51126,8 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
+          "credited_minor",
+          "payments",
           "policy_id",
           "id",
           "settings_version",
@@ -51068,6 +51142,15 @@
           "person"
         ],
         "properties": {
+          "credited_minor": {
+            "type": "string"
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopupPayment"
+            }
+          },
           "policy_id": {
             "type": "string"
           },
@@ -51104,6 +51187,159 @@
           },
           "person": {
             "$ref": "#/components/schemas/WalletPerson"
+          }
+        }
+      },
+      "TopupNotice": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "amount_minor", "credited"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "partial",
+              "late",
+              "overpaid",
+              "extra_partial",
+              "extra_full",
+              "full",
+              "unknown",
+              "refunded",
+              "refunded_unpaid"
+            ]
+          },
+          "amount_minor": {
+            "type": "string"
+          },
+          "credited": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TopupPaymentCredit": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["amount_minor", "staff", "reason", "created_at"],
+        "properties": {
+          "amount_minor": {
+            "type": "string"
+          },
+          "staff": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TopupPayment": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "record_id",
+          "payment_id",
+          "kind",
+          "status",
+          "received",
+          "expected",
+          "currency",
+          "network",
+          "value_minor",
+          "creditable",
+          "arrived_at",
+          "checked_at",
+          "unanswered",
+          "credit"
+        ],
+        "properties": {
+          "record_id": {
+            "type": "string"
+          },
+          "payment_id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "partial",
+              "late",
+              "overpaid",
+              "extra_partial",
+              "extra_full",
+              "full",
+              "unknown",
+              "refunded",
+              "refunded_unpaid",
+              "too_small"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "received": {
+            "type": "string"
+          },
+          "expected": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "network": {
+            "type": "string"
+          },
+          "value_minor": {
+            "type": "string"
+          },
+          "creditable": {
+            "type": "boolean"
+          },
+          "arrived_at": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "unanswered": {
+            "type": "boolean"
+          },
+          "credit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopupPaymentCredit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "TopupCreditInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["request_key", "amount_minor", "reason", "checked"],
+        "properties": {
+          "request_key": {
+            "type": "string"
+          },
+          "amount_minor": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 2000
+          },
+          "checked": {
+            "type": "boolean"
           }
         }
       },

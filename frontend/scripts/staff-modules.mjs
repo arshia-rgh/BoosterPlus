@@ -34,6 +34,7 @@ export const staffModules = [
   "app/wallet/finance.{ts,tsx}",
   "app/wallet/person.{ts,tsx}",
   "app/wallet/finance-withdrawals.{ts,tsx}",
+  "app/wallet/payment-review.{ts,tsx}",
   "app/wallet/staff-history.{ts,tsx}",
   "app/resale/inventory.{ts,tsx}",
   "app/resale/ownership.{ts,tsx}",
