@@ -257,7 +257,7 @@ function OfferCard({
       <div className="home-offer-media">
         {plate}
         {badge && (
-          <span className="badge" data-kind="discount">
+          <span className="badge" data-kind="discount" data-on="picture">
             {badge}
           </span>
         )}

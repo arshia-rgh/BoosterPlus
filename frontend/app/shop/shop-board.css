@@ -253,6 +253,25 @@
     justify-content: flex-end;
   }
 
+  /* ---- Shop highlights (card #1044): the same cards, always square ---- */
+  .shop-highlights {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    padding-block-start: var(--space-16);
+  }
+  .shop-highlights .shop-tile-media {
+    aspect-ratio: 1;
+  }
+  /* Words in the price's place, not money (§3.5). */
+  .shop-highlights [data-updating] > span {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+    font-weight: 400;
+    /* As high as the price that replaces them, so the card keeps its height. */
+    line-height: 1.55rem;
+  }
+
   /* ---- Shop product -------------------------------------------------- */
   .shop-detail {
     padding-block-start: var(--space-8);

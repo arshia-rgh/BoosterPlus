@@ -556,11 +556,6 @@
       flex-direction: column;
     }
   }
-  .game-offer-media .badge {
-    position: absolute;
-    inset-block-start: var(--space-3);
-    inset-inline-start: var(--space-3);
-  }
   .game-offer-body {
     display: flex;
     flex: 1;

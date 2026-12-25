@@ -92,6 +92,26 @@ it("defaults to ascending diamonds and applies a sort change with the filters, c
     );
   });
 });
+it("offers no code delivery, and an old link to it opens the shop without that filter (#1044)", async () => {
+  mount("?method=code&after=old&region=Global");
+  const method = await screen.findByLabelText("Delivery method");
+  expect(method).toHaveValue("");
+  expect(
+    [...method.querySelectorAll("option")].map((option) => option.value),
+  ).toEqual(["", "id", "account", "manual"]);
+  expect(screen.getByLabelText("Region")).toHaveValue("Global");
+  const lists = vi
+    .mocked(useResource)
+    .mock.calls.map(([path]) => path)
+    .filter((path) => path.includes("/shop?"));
+  expect(new Set(lists)).toEqual(
+    new Set(["/games/fixture/shop?region=Global"]),
+  );
+  expect(screen.getByRole("link", { name: "Next products" })).toHaveAttribute(
+    "href",
+    "/games/fixture/shop?region=Global&after=page-two",
+  );
+});
 it.each(["diamonds_desc", "price_asc", "price_desc"])(
   "restores %s from the URL and returns to the default sort",
   async (sort) => {

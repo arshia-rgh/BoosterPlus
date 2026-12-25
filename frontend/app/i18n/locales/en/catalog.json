@@ -612,6 +612,7 @@
     "cancel": "Cancel",
     "group": "Package group",
     "hours": "{{minimum}}–{{maximum}} hours",
+    "off": "{{percent}} off",
     "note": "Prices are confirmed at checkout. Packages are fixed in scope; choose a custom boost for anything else."
   },
   "package": {

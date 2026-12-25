@@ -22,6 +22,19 @@
     font-variant-numeric: tabular-nums;
     unicode-bidi: isolate;
   }
+  /* On an item's picture: the same tint on a solid ground, so any artwork
+     stays behind it, and it wraps inside the card (§6.6, card #1044). */
+  .badge[data-on="picture"] {
+    position: absolute;
+    inset-block-start: var(--space-3);
+    inset-inline-start: var(--space-3);
+    max-inline-size: calc(100% - 2 * var(--space-3));
+    border-radius: var(--radius-lg);
+    background: linear-gradient(var(--action-bg), var(--action-bg))
+      var(--surface-sunken);
+    text-align: center;
+    white-space: normal;
+  }
   /* The bare "−20%" beside a price keeps its sign first in Arabic too;
      OfferTag sentences keep their own direction. */
   .badge.ui-price-off {

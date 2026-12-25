@@ -612,6 +612,7 @@
     "cancel": "Batal",
     "group": "Grup paket",
     "hours": "{{minimum}}–{{maximum}} jam",
+    "off": "Diskon {{percent}}",
     "note": "Harga dikonfirmasi saat checkout. Isi paket sudah tetap; pilih boost kustom untuk kebutuhan lain."
   },
   "package": {

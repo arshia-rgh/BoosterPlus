@@ -7,6 +7,7 @@ import { ConsentCheckbox } from "../ui/consent-checkbox";
 import { consentMissing } from "../orders/consent-issue";
 import { termsPage } from "../orders/consent-terms";
 import { ShopDetailIntro, ShopRegionNote } from "./detail-intro";
+import { shopQuery } from "./query";
 import { ShopNextSteps, ShopReviewTable, ShopSteps } from "./shop-steps";
 import { ShopTerms } from "./shop-terms";
 import { maskedRecipient } from "./recipient-summary";
@@ -18,6 +19,7 @@ import { SupplierPurchase } from "./supplier-purchase";
 import { instantDeliveryLabel, productDeliveryLabel } from "./delivery-method";
 import { Loading } from "../ui/loading";
 import { ShopItemArt } from "./artwork";
+import { ShopHighlights } from "./highlights";
 import { RegionBadge } from "./region-badge";
 import { TitleText } from "../ui/title-text";
 import {
@@ -128,7 +130,10 @@ export function GameShop({ detail = false }: { detail?: boolean }) {
       initial={release.initialProduct}
     />
   ) : (
-    <ShopBrowse slug={release.slug} initialShop={release.initialShop} />
+    <>
+      <ShopBrowse slug={release.slug} initialShop={release.initialShop} />
+      <ShopHighlights slug={release.slug} game={release.configuration.name} />
+    </>
   );
 }
 const shopFiltersSchema = z.object({
@@ -165,7 +170,8 @@ function ShopBrowse({
   initialShop?: Promise<ShopSeed | null> | ShopSeed | null | undefined;
 }) {
   const { t, locale } = useI18n("shop");
-  const [params, setParams] = useSearchParams();
+  const [search, setParams] = useSearchParams();
+  const params = shopQuery(search);
   const navigation = useNavigation();
   const facets = useResource(`/games/${slug}/shop/filters`, shopFiltersSchema);
   const values = Object.fromEntries(
@@ -326,7 +332,6 @@ function ShopBrowse({
             ["", t("public.anyDelivery", { defaultValue: "Any delivery" })],
             ["id", instantDeliveryLabel("id", t)],
             ["account", instantDeliveryLabel("account", t)],
-            ["code", instantDeliveryLabel("code", t)],
             [
               "manual",
               t("public.staffDelivery", {
@@ -525,7 +530,7 @@ function ShopResults({
   clear: () => void;
 }) {
   const { t, locale } = useI18n("shop");
-  const [params] = useSearchParams();
+  const params = shopQuery(useSearchParams()[0]);
   const resource = useResource(
     `/games/${slug}/shop?${params.toString()}`,
     publicPageSchema,
