@@ -96,6 +96,18 @@ export const walletSettings = z.object({
   // The owner's last save (#570); null until the first save after migration 66.
   updated_at: z.iso.datetime({ offset: true }).nullable().default(null),
 });
+export const topupKind = z.enum([
+  "partial",
+  "late",
+  "overpaid",
+  "extra_partial",
+  "extra_full",
+  "full",
+  "unknown",
+  "refunded",
+  "refunded_unpaid",
+  "too_small",
+]);
 export const topupSchema = z.object({
   policy_id: z.string(),
   settings_version: z.number().int(),
@@ -107,7 +119,50 @@ export const topupSchema = z.object({
   state: z.string(),
   checkout_url: z.string().refine(safeCheckout).optional(),
   created_at: z.string(),
+  notice: z
+    .object({
+      kind: topupKind,
+      amount_minor: z.union([minor, z.literal("")]),
+      credited: z.boolean(),
+    })
+    .optional(),
 });
+const topupPaymentSchema = z.object({
+  record_id: z.string(),
+  payment_id: z.string(),
+  kind: topupKind,
+  status: z.string(),
+  received: z.string(),
+  expected: z.string(),
+  currency: z.string(),
+  network: z.string(),
+  value_minor: z.union([minor, z.literal("")]),
+  creditable: z.boolean(),
+  arrived_at: z.string().nullable(),
+  checked_at: z.string(),
+  unanswered: z.boolean(),
+  credit: z
+    .object({
+      amount_minor: minor,
+      staff: z.string(),
+      reason: z.string(),
+      created_at: z.string(),
+    })
+    .nullable(),
+});
+export const depositsSchema = z.object({
+  topups: z.array(
+    topupSchema.omit({ checkout_url: true, notice: true }).extend({
+      user_id: z.string(),
+      person: walletPersonSchema,
+      credited_minor: minor.default("0"),
+      payments: z.array(topupPaymentSchema).default([]),
+    }),
+  ),
+  next: z.string(),
+});
+export type TopupPayment = z.infer<typeof topupPaymentSchema>;
+export type Deposit = z.infer<typeof depositsSchema>["topups"][number];
 export const withdrawalSchema = z.object({
   person: walletPersonSchema.optional(),
   request_key: z.string(),

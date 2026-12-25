@@ -24,6 +24,8 @@ func (PaymentRecord) Fields() []ent.Field {
 		field.String("state").MaxLen(32).Default("unknown"),
 		field.String("issue").MaxLen(48).Default(""),
 		field.JSON("data", map[string]any{}),
+		field.Time("first_paid_at").Optional().Nillable(),
+		field.Time("refunded_at").Optional().Nillable(),
 		field.Time("checked_at"),
 		field.Time("created_at").Immutable(),
 	}

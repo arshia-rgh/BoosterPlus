@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletledger"
 )
 
 func walletWrite[I, O any](fn func(context.Context, *identity.Principal, I) (O, error)) func(*http.Request, *identity.Principal) (any, error) {
@@ -82,7 +83,14 @@ func (s *Store) registerWallet(mux *http.ServeMux) {
 		}},
 		"GET /api/v1/admin/finance/deposits": {"admin", func(r *http.Request, p *identity.Principal) (any, error) {
 			q := r.URL.Query()
-			return s.walletDeposits(r.Context(), p, q.Get("user_id"), q.Get("state"), q.Get("after"), q.Get("topup"))
+			return s.Deposits(r.Context(), p, q.Get("user_id"), q.Get("state"), q.Get("after"), q.Get("topup"))
+		}},
+		"POST /api/v1/admin/finance/deposits/{topup}/payments/{record}/credit": {"admin", func(r *http.Request, p *identity.Principal) (any, error) {
+			var input TopupCreditInput
+			if err := read(r, &input); err != nil {
+				return nil, err
+			}
+			return s.CreditTopupPayment(r.Context(), p, r.PathValue("topup"), r.PathValue("record"), input)
 		}},
 		"GET /api/v1/admin/finance/wallet-settings": {"owner", func(r *http.Request, _ *identity.Principal) (any, error) {
 			return walletSettings(r.Context(), s.client)
@@ -96,7 +104,7 @@ func (s *Store) registerWallet(mux *http.ServeMux) {
 				State      string    `json:"state"`
 				CreatedAt  time.Time `json:"created_at"`
 			}
-			rows, e := walletRows(r.Context(), s.client, "SELECT id,user_id,request_key,amount_minor,state,created_at FROM wallet_topups WHERE state IN ('uncertain','review','terms_review') ORDER BY created_at ASC,id LIMIT 100", nil, func(row scanner) (exception, error) {
+			rows, e := walletRows(r.Context(), s.client, "SELECT t.id,t.user_id,t.request_key,t.amount_minor,IF(t.state IN ('uncertain','terms_review'),t.state,'review'),t.created_at FROM wallet_topups t WHERE t.state IN ('uncertain','review','terms_review') OR "+walletledger.TopupMoneyWaiting+" ORDER BY t.created_at ASC,t.id LIMIT 100", nil, func(row scanner) (exception, error) {
 				var x exception
 				err := row.Scan(&x.ID, &x.UserID, &x.RequestKey, &x.Amount, &x.State, &x.CreatedAt)
 				return x, err

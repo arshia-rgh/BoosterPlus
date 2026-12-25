@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"errors"
+	"strconv"
 	"strings"
 	"time"
 
@@ -67,6 +68,9 @@ type AdminTopup struct {
 	WalletTopup
 	UserID string       `json:"user_id"`
 	Person WalletPerson `json:"person"`
+	// CreditedMinor is the cash this top-up has put in the wallet so far.
+	CreditedMinor string         `json:"credited_minor"`
+	Payments      []TopupPayment `json:"payments"`
 }
 
 // WalletDeposits includes all funding states, separately from order payments.
@@ -81,7 +85,8 @@ func scanAdminTopup(row scanner) (out AdminTopup, err error) {
 	return out, err
 }
 
-func (s *Store) walletDeposits(ctx context.Context, p *identity.Principal, user, state, after, selected string) (out WalletDeposits, err error) {
+// Deposits lists wallet top-ups for staff, or only the selected one.
+func (s *Store) Deposits(ctx context.Context, p *identity.Principal, user, state, after, selected string) (out WalletDeposits, err error) {
 	out.Topups = []AdminTopup{}
 	if err = identity.Require(p, "admin"); err != nil {
 		return out, err
@@ -107,8 +112,16 @@ func (s *Store) walletDeposits(ctx context.Context, p *identity.Principal, user,
 		if !codePattern.MatchString(state) {
 			return out, ErrInvalid
 		}
-		query += " AND t.state=?"
-		args = append(args, state)
+		// Money waiting for staff belongs to "review", also on a credited top-up.
+		switch state {
+		case "review":
+			query += " AND (t.state='review' OR " + walletledger.TopupMoneyWaiting + ")"
+		case "settled":
+			query += " AND t.state='settled' AND NOT " + walletledger.TopupMoneyWaiting
+		default:
+			query += " AND t.state=?"
+			args = append(args, state)
+		}
 	}
 	if after != "" {
 		at, id, e := cursorAfter(after)
@@ -127,7 +140,17 @@ func (s *Store) walletDeposits(ctx context.Context, p *identity.Principal, user,
 		out.Next = base64.RawURLEncoding.EncodeToString([]byte(last.CreatedAt.Format(time.RFC3339Nano) + "|" + last.ID))
 		out.Topups = out.Topups[:50]
 	}
-	return out, nil
+	ids := make([]string, len(out.Topups))
+	for i, v := range out.Topups {
+		ids[i] = v.ID
+	}
+	reviews, err := topupReviews(ctx, s.client, ids)
+	for i := range out.Topups {
+		review := reviews[out.Topups[i].ID]
+		out.Topups[i].CreditedMinor = strconv.FormatInt(review.credited, 10)
+		out.Topups[i].Payments = append([]TopupPayment{}, review.payments...)
+	}
+	return out, err
 }
 
 func (s *Store) ownActivity(ctx context.Context, p *identity.Principal, capability, after, entry string) (WalletActivity, error) {

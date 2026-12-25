@@ -145,6 +145,46 @@ func (_u *PaymentRecordUpdate) SetData(v map[string]interface{}) *PaymentRecordU
 	return _u
 }
 
+// SetFirstPaidAt sets the "first_paid_at" field.
+func (_u *PaymentRecordUpdate) SetFirstPaidAt(v time.Time) *PaymentRecordUpdate {
+	_u.mutation.SetFirstPaidAt(v)
+	return _u
+}
+
+// SetNillableFirstPaidAt sets the "first_paid_at" field if the given value is not nil.
+func (_u *PaymentRecordUpdate) SetNillableFirstPaidAt(v *time.Time) *PaymentRecordUpdate {
+	if v != nil {
+		_u.SetFirstPaidAt(*v)
+	}
+	return _u
+}
+
+// ClearFirstPaidAt clears the value of the "first_paid_at" field.
+func (_u *PaymentRecordUpdate) ClearFirstPaidAt() *PaymentRecordUpdate {
+	_u.mutation.ClearFirstPaidAt()
+	return _u
+}
+
+// SetRefundedAt sets the "refunded_at" field.
+func (_u *PaymentRecordUpdate) SetRefundedAt(v time.Time) *PaymentRecordUpdate {
+	_u.mutation.SetRefundedAt(v)
+	return _u
+}
+
+// SetNillableRefundedAt sets the "refunded_at" field if the given value is not nil.
+func (_u *PaymentRecordUpdate) SetNillableRefundedAt(v *time.Time) *PaymentRecordUpdate {
+	if v != nil {
+		_u.SetRefundedAt(*v)
+	}
+	return _u
+}
+
+// ClearRefundedAt clears the value of the "refunded_at" field.
+func (_u *PaymentRecordUpdate) ClearRefundedAt() *PaymentRecordUpdate {
+	_u.mutation.ClearRefundedAt()
+	return _u
+}
+
 // SetCheckedAt sets the "checked_at" field.
 func (_u *PaymentRecordUpdate) SetCheckedAt(v time.Time) *PaymentRecordUpdate {
 	_u.mutation.SetCheckedAt(v)
@@ -262,6 +302,18 @@ func (_u *PaymentRecordUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if value, ok := _u.mutation.Data(); ok {
 		_spec.SetField(paymentrecord.FieldData, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.FirstPaidAt(); ok {
+		_spec.SetField(paymentrecord.FieldFirstPaidAt, field.TypeTime, value)
+	}
+	if _u.mutation.FirstPaidAtCleared() {
+		_spec.ClearField(paymentrecord.FieldFirstPaidAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.RefundedAt(); ok {
+		_spec.SetField(paymentrecord.FieldRefundedAt, field.TypeTime, value)
+	}
+	if _u.mutation.RefundedAtCleared() {
+		_spec.ClearField(paymentrecord.FieldRefundedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.CheckedAt(); ok {
 		_spec.SetField(paymentrecord.FieldCheckedAt, field.TypeTime, value)
@@ -400,6 +452,46 @@ func (_u *PaymentRecordUpdateOne) SetNillableIssue(v *string) *PaymentRecordUpda
 // SetData sets the "data" field.
 func (_u *PaymentRecordUpdateOne) SetData(v map[string]interface{}) *PaymentRecordUpdateOne {
 	_u.mutation.SetData(v)
+	return _u
+}
+
+// SetFirstPaidAt sets the "first_paid_at" field.
+func (_u *PaymentRecordUpdateOne) SetFirstPaidAt(v time.Time) *PaymentRecordUpdateOne {
+	_u.mutation.SetFirstPaidAt(v)
+	return _u
+}
+
+// SetNillableFirstPaidAt sets the "first_paid_at" field if the given value is not nil.
+func (_u *PaymentRecordUpdateOne) SetNillableFirstPaidAt(v *time.Time) *PaymentRecordUpdateOne {
+	if v != nil {
+		_u.SetFirstPaidAt(*v)
+	}
+	return _u
+}
+
+// ClearFirstPaidAt clears the value of the "first_paid_at" field.
+func (_u *PaymentRecordUpdateOne) ClearFirstPaidAt() *PaymentRecordUpdateOne {
+	_u.mutation.ClearFirstPaidAt()
+	return _u
+}
+
+// SetRefundedAt sets the "refunded_at" field.
+func (_u *PaymentRecordUpdateOne) SetRefundedAt(v time.Time) *PaymentRecordUpdateOne {
+	_u.mutation.SetRefundedAt(v)
+	return _u
+}
+
+// SetNillableRefundedAt sets the "refunded_at" field if the given value is not nil.
+func (_u *PaymentRecordUpdateOne) SetNillableRefundedAt(v *time.Time) *PaymentRecordUpdateOne {
+	if v != nil {
+		_u.SetRefundedAt(*v)
+	}
+	return _u
+}
+
+// ClearRefundedAt clears the value of the "refunded_at" field.
+func (_u *PaymentRecordUpdateOne) ClearRefundedAt() *PaymentRecordUpdateOne {
+	_u.mutation.ClearRefundedAt()
 	return _u
 }
 
@@ -550,6 +642,18 @@ func (_u *PaymentRecordUpdateOne) sqlSave(ctx context.Context) (_node *PaymentRe
 	}
 	if value, ok := _u.mutation.Data(); ok {
 		_spec.SetField(paymentrecord.FieldData, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.FirstPaidAt(); ok {
+		_spec.SetField(paymentrecord.FieldFirstPaidAt, field.TypeTime, value)
+	}
+	if _u.mutation.FirstPaidAtCleared() {
+		_spec.ClearField(paymentrecord.FieldFirstPaidAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.RefundedAt(); ok {
+		_spec.SetField(paymentrecord.FieldRefundedAt, field.TypeTime, value)
+	}
+	if _u.mutation.RefundedAtCleared() {
+		_spec.ClearField(paymentrecord.FieldRefundedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.CheckedAt(); ok {
 		_spec.SetField(paymentrecord.FieldCheckedAt, field.TypeTime, value)

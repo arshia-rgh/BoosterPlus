@@ -117,12 +117,15 @@ func (s *Store) fenced(ctx context.Context, fn func(*ent.Tx) error) error {
 	return tx.Commit()
 }
 func (s *Store) audit(ctx context.Context, tx *ent.Tx, p *identity.Principal, action, id string) error {
+	return s.auditWith(ctx, tx, p, action, id, map[string]string{})
+}
+func (s *Store) auditWith(ctx context.Context, tx *ent.Tx, p *identity.Principal, action, id string, metadata map[string]string) error {
 	actor, reference := "", "system"
 	if p != nil {
 		actor = p.User.ID
 		reference = p.User.ID
 	}
-	_, err := tx.AuthAudit.Create().SetID(rand.Text()).SetActorID(actor).SetActorReference(reference).SetAction("payments." + action).SetTargetID(id).SetMetadata(map[string]string{}).SetCreatedAt(s.instant()).Save(ctx)
+	_, err := tx.AuthAudit.Create().SetID(rand.Text()).SetActorID(actor).SetActorReference(reference).SetAction("payments." + action).SetTargetID(id).SetMetadata(metadata).SetCreatedAt(s.instant()).Save(ctx)
 	return err
 }
 
