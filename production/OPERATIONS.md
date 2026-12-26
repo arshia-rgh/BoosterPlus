@@ -232,6 +232,8 @@ Each rehearsal must use isolated test credentials/data, cover failed/partial rot
 
 ## Independent-host watchdog installation
 
+The check chosen for PLAYORA is the one in the owner's Cloudflare account (card #1155): `OUTSIDE_CHECK.md`. It needs no second host. The watchdog below was never installed and stays available for a host of our own.
+
 `deploy/watchdog.py` is implemented for the separate backup/monitor host. It probes the real HTTPS customer entry without keeping content/cookies and reads a fresh allowlisted primary heartbeat through a restricted SSH identity. It rejects redirects/non-HTML/error responses, stale/future/malformed heartbeat data and SSH failures. Its probe latency is a black-box sample, **not** an application-request p95 or load-test result. It sends deduplicated firing/recovery alerts through the independently configured receiver; actual delivery remains a deployment test.
 
 1. Create a dedicated unprivileged account on the independent host, a private state directory `/var/lib/playora-watchdog` and a private `watchdog.env` following the example. Confirm physical host independence explicitly. No NOWPayments, application, database or mail-submission secrets belong there.
