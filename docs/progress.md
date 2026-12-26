@@ -1,5 +1,12 @@
 # Implementation progress
 
+## Card #1152 Telegram bot 1: connection, owner-only access, alert delivery (26 December 2026, not released)
+
+- **Changed:** `backend/internal/telegram`, a bot in the worker that answers one private chat (`/start`, `/help`, `/test`, `/mute`, `/unmute`) and sends alerts queued in the event's own transaction. Alerts have their own loop and retry for about three hours; the other jobs keep their lanes and their five attempts. A failed alert shows as "Telegram alert" on the admin's Jobs page and can be retried there. Off without `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. Migration `000072`: `telegram_settings` and an index on `wallet_entries` for #1154. Runbook and a helper that stores the token privately: `docs/telegram-bot.md`.
+- **Checks:** unit tests and TiDB integration tests against a fake Telegram server; see the rounds on #1152.
+- **Before a release:** switch the bot on only together with the alerts of #1153, because `/start` promises them; the index build of migration `000072` needs time; the owner creates the bot and runs the helper on the server.
+- **Not covered:** the real Telegram, a real token, whether the server can reach `api.telegram.org` (first step of the runbook; `TELEGRAM_API_URL` allows a relay); a native speaker's review of `operations:copy.telegramAlert` in the six other languages.
+
 ## CREDIT263 wallet credits and refunds, delivered (26 December 2026)
 
 - **Request:** the owner's approval of the preparation of `1e3a0e86` and "Activate now", both typed in the release session (AGENTS.md CREDIT263).

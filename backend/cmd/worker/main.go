@@ -28,6 +28,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/payments/nowpayments"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/shop"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/supply"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/telegram"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/vault"
 )
 
@@ -58,6 +59,7 @@ func work(ctx context.Context, logger *slog.Logger) (result error) {
 	if err != nil {
 		return err
 	}
+	telegram.Enable(cfg.Telegram != nil, logger) // Before the loops below, whose events may queue alerts.
 	db, err := database.Open(ctx, cfg.DatabaseDSN, cfg.Environment)
 	if err != nil {
 		return err
@@ -180,6 +182,10 @@ func work(ctx context.Context, logger *slog.Logger) (result error) {
 	handlers["availability.changed"] = alerts.ChangedHandler()
 	handlers["availability.fanout"] = alerts.FanoutHandler()
 	handlers["availability.email"] = alerts.EmailHandler(sender)
+	bot := telegram.New(cfg.Telegram, db, func(path string) (string, error) { return auth.PortalLink(identity.PortalAdmin, path) }, logger)
+	botDone := make(chan struct{})
+	go func() { defer close(botDone); bot.Run(maintenance) }()
+	defer func() { stopMaintenance(); <-botDone }()
 	return jobs.Run(ctx, jobs.New(db), handlers, logger)
 }
 

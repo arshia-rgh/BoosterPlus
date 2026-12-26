@@ -17,6 +17,7 @@ it("distinguishes supported financial work without changing unknown-task handlin
     "Refund and payout evidence reconciliation",
   ]);
   expect(new Set(labels).size).toBe(4);
+  expect(kindLabel("telegram.alert")).toBe("Telegram alert");
   expect(kindLabel("unrecognized.private-payload")).toBe(
     "Unsupported background task",
   );

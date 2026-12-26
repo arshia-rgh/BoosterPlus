@@ -157,6 +157,7 @@
     "matchingAvailabilityAlerts": "匹配的名额提醒",
     "availabilityEmail": "名额提醒邮件",
     "supplierPriceCheck": "检查供应商价格",
+    "telegramAlert": "Telegram 提醒",
     "unsupportedBackgroundTask": "不支持的后台任务",
     "running": "运行中",
     "needsAttention": "需要注意",

@@ -41,7 +41,7 @@ class DeploymentPolicy(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         load(directory/"manifest")
             write(directory/"manifest", manifest)
-            for key,value in (("APP_ENV","development"),("PROXY_SHARED_KEY","wrong"),("AUTH_KEY","must-not-be-in-frontend"),("TERMS_VERSION","development-preview-v1"),("ACCOUNT_TERMS_TEXT",""),("PUBLIC_ORIGIN","https://wrong.operator.org"),("ADMIN_PUBLIC_ORIGIN","https://boost.operator.org"),("BOOSTER_PUBLIC_ORIGIN","")):
+            for key,value in (("APP_ENV","development"),("PROXY_SHARED_KEY","wrong"),("AUTH_KEY","must-not-be-in-frontend"),("TELEGRAM_BOT_TOKEN","must-not-be-in-frontend"),("TERMS_VERSION","development-preview-v1"),("ACCOUNT_TERMS_TEXT",""),("PUBLIC_ORIGIN","https://wrong.operator.org"),("ADMIN_PUBLIC_ORIGIN","https://boost.operator.org"),("BOOSTER_PUBLIC_ORIGIN","")):
                 with self.subTest(key=key):
                     write(directory/"frontend", dict(frontend, **{key:value}))
                     with self.assertRaises(ValueError):

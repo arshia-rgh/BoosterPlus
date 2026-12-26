@@ -12,7 +12,7 @@ func TestPoolSizeFollowsDatabaseMaxOpenConns(t *testing.T) {
 			t.Errorf("poolSize(%d) = %d, want %d", configured, got, want)
 		}
 	}
-	if minimum := 3*len(jobs.Lanes) + 9; jobs.PoolSize < minimum {
-		t.Fatalf("default pool %d is below %d (three per lane plus nine maintenance loops)", jobs.PoolSize, minimum)
+	if minimum := 3*len(jobs.Lanes) + 13; jobs.PoolSize < minimum {
+		t.Fatalf("default pool %d is below %d (three per lane, nine maintenance loops, and the bot's delivery, commands and two tasks)", jobs.PoolSize, minimum)
 	}
 }

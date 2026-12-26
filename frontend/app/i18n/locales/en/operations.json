@@ -157,6 +157,7 @@
     "matchingAvailabilityAlerts": "Matching availability alerts",
     "availabilityEmail": "Availability email",
     "supplierPriceCheck": "Supplier price check",
+    "telegramAlert": "Telegram alert",
     "unsupportedBackgroundTask": "Unsupported background task",
     "running": "Running",
     "needsAttention": "Needs attention",

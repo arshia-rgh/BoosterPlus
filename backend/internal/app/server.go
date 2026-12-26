@@ -40,6 +40,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/sitecontent"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/submissions"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/supply"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/telegram"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/wanted"
 )
 
@@ -62,6 +63,7 @@ func Server(ctx context.Context, cfg config.Config, logger *slog.Logger) (result
 	if providerErr != nil {
 		return providerErr
 	}
+	telegram.Enable(cfg.Telegram != nil, logger)
 	client := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.MySQL, db)))
 	auth, authErr := identity.New(client, cfg.Identity, nil, provider)
 	if authErr != nil {

@@ -1,0 +1,92 @@
+# The owner's Telegram bot
+
+One private chat between the owner and a bot. The site sends alerts there, and the owner can ask it things. It is off until `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` both exist. It can read and send; it cannot change money, orders, accounts or settings. Only muting alerts changes something.
+
+Card #1152 is the base (this page). #1153 adds the business alerts, #1154 the numbers. #267 (the server's own monitor) and #1155 (the check from outside) send to the same chat without the application, so they still work when the site is down.
+
+## First: can the server reach Telegram? (the release manager)
+
+Nobody has checked this yet, and some networks block Telegram. Do it before the owner creates the bot. It needs no token. Both commands only read; run them on the server.
+
+1. From the server itself. Any three-digit answer except `000` is good (Telegram normally sends `302`):
+
+   ```bash
+   curl -sS -m 10 -o /dev/null -w '%{http_code}\n' https://api.telegram.org/
+   ```
+
+2. From inside the worker's network. The worker's image has no shell, so the gateway image that is already on the server is borrowed for one command:
+
+   ```bash
+   W=$(docker ps -q -f label=com.docker.compose.service=worker) && G=$(docker inspect -f '{{.Config.Image}}' $(docker ps -q -f label=com.docker.compose.service=gateway)) && docker run --rm --pull never --read-only --cap-drop ALL --network "container:$W" --entrypoint wget "$G" -S -T 10 -O /dev/null https://api.telegram.org/
+   ```
+
+   A line that starts with `HTTP/` is good. A timeout, "bad address" or "connection refused" is not. If `W` or `G` names more than one container (a second stack on the server), take the one of the live project.
+
+This proves the name lookup and the route. `/test` in the last step proves the worker itself, Telegram's certificate included.
+
+**If either fails, stop here and tell the owner.** The site is not affected. The bot can go through a relay: a server of ours that passes requests on to `api.telegram.org`. Its address goes into `TELEGRAM_API_URL` (https only, no user name or password in it). Whoever runs the relay can read the token and every message, so never use a public one. The token is part of the request address: the relay must not write request addresses to any log and must not redirect. Repeat both checks with the relay's address.
+
+## Switch it on (the owner, about five minutes)
+
+The bot token is a password: whoever has it can read what people write to the bot and send messages as the bot. Never paste it into a chat, a card or a message to an agent. Nobody but you needs to see it.
+
+1. In Telegram, open a chat with **@BotFather** (it has the blue check mark). Send `/newbot`, choose a name and a user name ending in `bot`. BotFather answers with the token.
+2. Still in BotFather, send `/setjoingroups`, choose the bot and choose **Disable**, so nobody can add it to a group.
+3. Open the chat with your new bot and press **Start**. It does not answer yet.
+4. On your computer, open a terminal, sign in to the server and run the helper. The release manager has put it there (see below) and tells you when:
+
+   ```bash
+   ssh -t playora python3 /srv/playora/telegram_setup.py /srv/playora/telegram.env
+   ```
+
+   With a relay, its address is one more word at the end of the command. Paste the token when it asks. Nothing appears while you paste. The helper then shows a short code: send it to your bot in Telegram and press Enter. The code proves that the chat is yours, so it does not matter if somebody else found the bot. The helper stores the token and the chat in a file that only the server's operator account can read, and shows neither.
+5. Delete BotFather's message with the token.
+6. Tell the release manager that `/srv/playora/telegram.env` is ready. The settings start working with a release or a restart that you approve.
+7. When it is on, send `/test`. The bot answers "Test alert: it works".
+
+## For the release manager
+
+- Switch the bot on only with a release that also has the alerts of #1153. `/start` promises them.
+- Before step 4, copy `production/deploy/telegram_setup.py` from the released commit to `/srv/playora/telegram_setup.py` and compare its SHA-256 with the commit's. A release does not bring it. It is one file, needs only Python, and contacts only Telegram, or the relay it is given. Remove it when the bot is on.
+- Never print, copy or open the file in a session. Join it to the new release's protected backend file without showing it, then check only that both names are there once:
+
+  ```bash
+  cat /srv/playora/telegram.env >> "$NEW_BACKEND_ENV" && grep -c -E '^TELEGRAM_(BOT_TOKEN|CHAT_ID)=.' "$NEW_BACKEND_ENV"
+  ```
+
+  The answer must be `2`. A file that already has the names (empty ones from `backend.example`, or an older pair) must lose those lines first; the configuration check refuses duplicates.
+- When the bot answers `/test`, delete `/srv/playora/telegram.env`, so that the token is not lying on the server twice. If the monitor (#267) takes its settings from it, do that first.
+- The API and the worker read the same file and both need the settings: the API queues most alerts, the worker sends them. Restart both together, and when you turn the bot on, stop the old worker before the new API starts: a worker without the settings clears waiting alerts. One setting without the other stops both processes at start.
+- There is no incoming address and no webhook. Never set a webhook for this bot: Telegram then refuses to hand the worker any message.
+- Migration `000072` builds an index on `wallet_entries`. Plan for it (index builds were slow in CREDIT263).
+- Turning it on sends nothing about old events. Turning it off: empty both settings and restart. Alerts that were still waiting are dropped within a minute.
+
+## Change or revoke the token
+
+If the token may have been seen by anyone: in BotFather send `/revoke` and choose the bot. The old token stops at once and the site's bot goes silent; the site itself is not affected. Delete `/srv/playora/telegram.env` if it is still there and repeat steps 4 to 7 with the new token. The helper also removes a webhook that a thief of the old token may have set. If the server's monitor (#267) or the outside check (#1155) uses the same bot, it needs the new token too.
+
+Run the helper only with a token that the live worker does not use yet. Both would read the same messages, and the worker could take the code first.
+
+## How it behaves
+
+- **One chat.** Messages from anyone else, from groups, and button presses from anyone else are ignored without an answer or a log line.
+- **Alerts** are stored in the same database transaction as the event, as a `telegram.alert` job. A rolled-back event sends nothing. The same event is stored once.
+- **Never in the way.** Sending and reading run in loops of their own in the worker, not in a job lane. A send has 10 seconds.
+- **Telegram down or limiting:** 20 tries over about three hours, with growing waits of at most 17 minutes, and not before the time Telegram asks for (at most an hour; a restart of the worker forgets it). After that the job is failed. It shows as "Telegram alert" on the admin's Jobs page, where it can be retried, and the server's monitor reports failed jobs until none is left. While Telegram asks for more than two minutes of silence, the monitor may also report late jobs.
+- **Clear many failed alerts** once Telegram works again. This sends them all, more than three together as one message. Run it on the server and repeat it until it prints nothing (it looks at the 100 oldest failed jobs of every kind; if those are all of other kinds, deal with them first):
+
+  ```bash
+  A=$(docker ps -q -f label=com.docker.compose.service=api) && docker exec "$A" /app/boosterplus jobs failed | awk '$2 == "telegram.alert" {print $1}' | while read -r id; do docker exec "$A" /app/boosterplus jobs retry "$id" </dev/null && echo "$id"; done
+  ```
+
+- **One bad alert** (Telegram refuses its text or button) is retried alone and never holds back the others.
+- **Copies:** if a send times out after Telegram took it, the alert is sent again, so a rare second copy is possible. Summaries (`Once`) prefer the opposite: they are never sent twice, and one may be lost.
+- **Many at once:** more than three waiting alerts become one message. Urgent ones form their own.
+- **Muted** (`/mute`) or switched-off kinds are dropped, not kept for later. "Problem" alerts are never muted.
+- **Command menu:** the worker fills it at start, for the owner's chat only. It lists the commands that exist; nothing has to be set in BotFather.
+- **During a release** two workers may ask Telegram for messages at the same moment. Telegram answers one with 409; it waits five seconds and tries again. The log shows `telegram call failed` with the method and code only.
+- **Text** is English, times are Tehran time.
+
+## Add an alert or a command
+
+`backend/internal/telegram` has everything: `Queue` inside the event's transaction, `Bot.Alert` and `Bot.Command` in one `Register` function called from `backend/cmd/worker/main.go`, `Bot.Every` for repeated work. `Queue` data holds references and amounts, never personal data. A malformed or too large alert is skipped with a log line and never fails the event, so the test of every place that queues one uses its longest id and checks that `telegram.Skipped()` did not grow. `Render` has 5 seconds. Tests use `telegramtest`, a fake Telegram server; no test may contact the real one.

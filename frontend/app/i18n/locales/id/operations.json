@@ -157,6 +157,7 @@
     "matchingAvailabilityAlerts": "Pencocokan notifikasi ketersediaan",
     "availabilityEmail": "Email ketersediaan",
     "supplierPriceCheck": "Pemeriksaan harga pemasok",
+    "telegramAlert": "Peringatan Telegram",
     "unsupportedBackgroundTask": "Tugas latar belakang tidak didukung",
     "running": "Berjalan",
     "needsAttention": "Perlu perhatian",

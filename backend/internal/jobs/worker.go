@@ -23,7 +23,7 @@ var Lanes = [][]string{{"identity.email", "activity.email"}, nil, nil, nil}
 // PoolSize is the worker's database pool when DATABASE_MAX_OPEN_CONNS is unset:
 // per lane a claim or handler connection, a nested read and a heartbeat, plus
 // one for each maintenance loop the worker starts.
-const PoolSize = 24
+const PoolSize = 26
 
 // Run processes jobs on every lane until cancellation, renewing leases while
 // handlers run. A lane that fails stops the others; Run returns only after

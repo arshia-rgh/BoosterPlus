@@ -11,6 +11,7 @@ import (
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/jobs"
 )
 
 // ErrInvalid contains no user input, job payload or internal failure detail.
@@ -99,7 +100,7 @@ type RetryInput struct {
 
 func supportedKind(kind string) bool {
 	switch kind {
-	case "news.publish", "payments.payout", "payments.seller_obligation", "payments.refund", "payments.outgoing_reconcile", "payments.invoice", "payments.wallet_invoice", "payments.reconcile", "system.ping", "identity.email", "activity.email", "media.scan", "media.video", "availability.changed", "availability.fanout", "availability.email", "supplier.price_sync":
+	case "news.publish", "payments.payout", "payments.seller_obligation", "payments.refund", "payments.outgoing_reconcile", "payments.invoice", "payments.wallet_invoice", "payments.reconcile", "system.ping", "identity.email", "activity.email", "media.scan", "media.video", "availability.changed", "availability.fanout", "availability.email", "supplier.price_sync", jobs.TelegramAlert:
 		return true
 	default:
 		return false

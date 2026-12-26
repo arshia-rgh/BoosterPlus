@@ -159,6 +159,7 @@
     "matchingAvailabilityAlerts": "Сопоставление уведомлений о доступности",
     "availabilityEmail": "Письмо о доступности",
     "supplierPriceCheck": "Проверка цен поставщика",
+    "telegramAlert": "Оповещение в Telegram",
     "unsupportedBackgroundTask": "Неподдерживаемая фоновая задача",
     "running": "Выполняется",
     "needsAttention": "Требует внимания",
