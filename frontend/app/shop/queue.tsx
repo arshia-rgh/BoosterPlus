@@ -349,8 +349,8 @@ export default function ShopQueue() {
   );
 }
 
-// A staff decision outranks internal supplier states; supplier problems read
-// as one "Needs attention" label until staff resolve them.
+// A staff decision outranks internal supplier states; supplier problems and
+// late deliveries read as one "Needs attention" label until staff resolve them.
 function deliveryLabel(
   row: {
     shop_resolution?: string | undefined;

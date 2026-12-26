@@ -19,7 +19,6 @@ import (
 const (
 	chatWait        = 15 * time.Minute
 	unconfirmedWait = 30 * time.Minute
-	instantDelivery = 30 * time.Minute
 )
 
 // found is a waiting thing that no single write marks, because time passed or
@@ -116,14 +115,9 @@ func (s *sweeper) deliveries(ctx context.Context) ([]found, error) {
 // late lists paid shop orders past their longest promised time. An order that
 // was already reported as failed or unclear is not reported again.
 func (s *sweeper) late(ctx context.Context) ([]found, error) {
-	ids, err := s.ids(ctx, `SELECT o.id FROM orders o
- JOIN order_contracts c ON c.id=o.current_contract
- JOIN payment_allocations a ON a.contract_id=c.id
- WHERE o.kind='shop' AND o.state IN ('queued','in_progress')
- AND a.created_at<=TIMESTAMPADD(MINUTE,-IF(CAST(JSON_UNQUOTE(JSON_EXTRACT(c.data,'$.delivery_max_hours')) AS SIGNED)=0,?,60*CAST(JSON_UNQUOTE(JSON_EXTRACT(c.data,'$.delivery_max_hours')) AS SIGNED)),?)
- AND NOT EXISTS(SELECT 1 FROM shop_deliveries d WHERE d.order_id=o.id AND d.state IN ('submitted','completed','failed'))
+	ids, err := s.ids(ctx, "SELECT o.id"+supply.Late+`
  AND NOT EXISTS(SELECT 1 FROM jobs j WHERE j.idempotency_key IN (CONCAT('tg:`+ownerevents.Delivery+`:failed:',o.id),CONCAT('tg:`+ownerevents.Delivery+`:unclear:',o.id)))
- ORDER BY a.created_at DESC,o.id DESC LIMIT 200`, int(instantDelivery/time.Minute), s.now())
+ ORDER BY a.created_at DESC,o.id DESC LIMIT 200`, supply.LateArgs(s.now())...)
 	return references(ownerevents.DeliveryLate, "late:", ids, "", err)
 }
 

@@ -20,6 +20,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/user"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/communication"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/supply"
 )
 
 // listContext batches accepted prices and unread existence for at most 50 owned
@@ -29,8 +30,12 @@ func (s *Store) listContext(ctx context.Context, p *identity.Principal, admin bo
 		return nil
 	}
 	ids, contracts := make([]string, 0, len(rows)), make([]string, 0, len(rows))
+	var shop []string
 	for _, row := range rows {
 		ids = append(ids, row.ID)
+		if row.Kind == order.KindShop {
+			shop = append(shop, row.ID)
+		}
 		if row.CurrentContract != "" {
 			contracts = append(contracts, row.CurrentContract)
 		}
@@ -81,6 +86,15 @@ func (s *Store) listContext(ctx context.Context, p *identity.Principal, admin bo
 				delete(assignments, delivery.OrderID)
 			}
 		}
+		if len(shop) > 0 {
+			needStaff, needErr := supply.NeedStaff(ctx, s.client, s.now(), shop...)
+			if needErr != nil {
+				return needErr
+			}
+			for _, id := range needStaff {
+				attention[id] = true
+			}
+		}
 	}
 	prices := map[string]*ent.OrderContract{}
 	if len(contracts) > 0 {
@@ -100,13 +114,7 @@ func (s *Store) listContext(ctx context.Context, p *identity.Principal, admin bo
 	if err != nil {
 		return err
 	}
-	shopIDs := []string{}
-	for _, row := range rows {
-		if row.Kind == order.KindShop {
-			shopIDs = append(shopIDs, row.ID)
-		}
-	}
-	refunds, err := shopRefundOutcomes(ctx, s.client, shopIDs)
+	refunds, err := shopRefundOutcomes(ctx, s.client, shop)
 	if err != nil {
 		return err
 	}

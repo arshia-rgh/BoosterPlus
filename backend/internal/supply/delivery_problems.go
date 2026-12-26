@@ -2,6 +2,10 @@ package supply
 
 import (
 	"context"
+	"errors"
+	"maps"
+	"slices"
+	"strings"
 	"time"
 
 	entsql "entgo.io/ent/dialect/sql"
@@ -36,11 +40,92 @@ func notTaken(orders *entsql.Selector) {
 // as needing attention, latest first. It only reads. An order that staff already
 // deliver, or that a payment or case holds, is not listed.
 func DeliveryProblems(ctx context.Context, client *ent.Client, now time.Time) ([]DeliveryProblem, error) {
-	// The columns leave out the order's snapshots, which are large.
-	orders, err := client.Order.Query().Where(order.KindEQ(order.KindShop), order.StateIn(order.StateQueued, order.StateInProgress, order.StateOnHold), notTaken).
-		Order(ent.Desc(order.FieldStateChangedAt), ent.Desc(order.FieldID)).Limit(200).Select(order.FieldID, order.FieldState).All(ctx)
-	if err != nil || len(orders) == 0 {
+	orders, err := undelivered(client).Order(ent.Desc(order.FieldStateChangedAt), ent.Desc(order.FieldID)).Limit(200).Select(order.FieldID, order.FieldState).All(ctx)
+	if err != nil {
 		return nil, err
+	}
+	return problems(ctx, client, orders, now)
+}
+
+// undelivered selects the orders that can have a delivery problem. Read only
+// their ID and state: the snapshots are large.
+func undelivered(client *ent.Client) *ent.OrderQuery {
+	return client.Order.Query().Where(order.KindEQ(order.KindShop), order.StateIn(order.StateQueued, order.StateInProgress, order.StateOnHold), notTaken)
+}
+
+// Late selects paid shop orders past their longest promised time, as o.id. Its
+// arguments are LateArgs.
+const Late = ` FROM orders o
+ JOIN order_contracts c ON c.id=o.current_contract
+ JOIN payment_allocations a ON a.contract_id=c.id
+ WHERE o.kind='shop' AND o.state IN ('queued','in_progress')
+ AND a.created_at<=TIMESTAMPADD(MINUTE,-IF(CAST(JSON_UNQUOTE(JSON_EXTRACT(c.data,'$.delivery_max_hours')) AS SIGNED)=0,?,60*CAST(JSON_UNQUOTE(JSON_EXTRACT(c.data,'$.delivery_max_hours')) AS SIGNED)),?)
+ AND NOT EXISTS(SELECT 1 FROM shop_deliveries d WHERE d.order_id=o.id AND d.state IN ('submitted','completed','failed'))`
+
+// instantDelivery is how long an instant delivery may take.
+const instantDelivery = 30 * time.Minute
+
+// LateArgs are the arguments of Late.
+func LateArgs(now time.Time) []any { return []any{int(instantDelivery / time.Minute), now} }
+
+// NeedStaff returns every order whose delivery needs a person: what
+// DeliveryProblems and Late find, each order once. The overview, the owner's
+// bot and the staff list use it, so they agree with the alerts. With orders, it
+// looks at these only.
+//
+// shortcut: about 0.2 s for 1,000 open orders, while the overview holds the
+// security lock. Count before that transaction when thousands are open.
+func NeedStaff(ctx context.Context, client *ent.Client, now time.Time, orders ...string) (_ []string, err error) {
+	query, args := "SELECT o.id"+Late, LateArgs(now)
+	if len(orders) > 0 {
+		query += " AND o.id IN (?" + strings.Repeat(",?", len(orders)-1) + ")"
+		for _, id := range orders {
+			args = append(args, id)
+		}
+	}
+	rows, err := client.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { err = errors.Join(err, rows.Close()) }()
+	found := map[string]bool{}
+	for rows.Next() {
+		var id string
+		if err = rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		found[id] = true
+	}
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+	const batch = 1000
+	for after := ""; ; {
+		query := undelivered(client).Where(order.IDGT(after))
+		if len(orders) > 0 {
+			query.Where(order.IDIn(orders...))
+		}
+		page, err := query.Order(ent.Asc(order.FieldID)).Limit(batch).Select(order.FieldID, order.FieldState).All(ctx)
+		if err != nil {
+			return nil, err
+		}
+		list, err := problems(ctx, client, page, now)
+		if err != nil {
+			return nil, err
+		}
+		for _, problem := range list {
+			found[problem.OrderID] = true
+		}
+		if len(page) < batch {
+			return slices.Sorted(maps.Keys(found)), nil
+		}
+		after = page[batch-1].ID
+	}
+}
+
+func problems(ctx context.Context, client *ent.Client, orders []*ent.Order, now time.Time) ([]DeliveryProblem, error) {
+	if len(orders) == 0 {
+		return nil, nil
 	}
 	ids := make([]string, 0, len(orders))
 	for _, row := range orders {

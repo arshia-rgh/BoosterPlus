@@ -24,6 +24,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopdelivery"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/user"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/supply"
 )
 
 // Overview returns defined workflow counts and bounded action samples under current staff authority.
@@ -106,6 +107,10 @@ func overviewCounts(ctx context.Context, tx *ent.Tx, now time.Time, owner bool, 
 			selector.Where(entsql.Not(entsql.Exists(entsql.Select(work.C(shopdelivery.FieldID)).From(work).Where(entsql.And(entsql.ColumnsEQ(work.C(shopdelivery.FieldOrderID), selector.C(order.FieldID)), entsql.EQ(work.C(shopdelivery.FieldState), "failed"))))))
 		}).Count},
 		{"completion", "Completion reviews", "Assigned work submitted for administrator completion review.", "/admin/orders", tx.Fulfillment.Query().Where(fulfillment.CompletionPendingEQ(true)).Count},
+		{"deliveries", "Shop deliveries needing attention", "Failed or unclear shop deliveries that nobody has claimed, and late deliveries.", "/admin/shop/orders?queue=attention", func(ctx context.Context) (int, error) {
+			list, err := supply.NeedStaff(ctx, tx.Client(), now)
+			return len(list), err
+		}},
 		{"intake", "Account submissions to review", "Submitted private account intake awaiting a staff decision.", "/admin/submissions", tx.AccountSubmission.Query().Where(accountsubmission.StateEQ(accountsubmission.StateSubmitted)).Count},
 		{"terms", "Account reviews awaiting terms", "Reviewed submissions with no finalized resale agreement.", "/admin/submissions", tx.AccountSubmission.Query().Where(accountsubmission.StateEQ(accountsubmission.StateApprovedPendingTerms)).Count},
 		{"reviews", "Purchase reviews to moderate", "Customer feedback pending its publication-policy decision.", "/admin/reviews", tx.Review.Query().Where(review.StateEQ(review.StatePending)).Count},

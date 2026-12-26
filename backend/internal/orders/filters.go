@@ -26,7 +26,8 @@ type Filters struct {
 	Dir  string
 }
 
-func applyFilters(q *ent.OrderQuery, admin bool, f Filters) error {
+// applyFilters gets the orders of supply.NeedStaff for the "attention" filter.
+func applyFilters(q *ent.OrderQuery, admin bool, f Filters, needStaff []string) error {
 	if !admin && f != (Filters{}) {
 		return ErrConflict
 	}
@@ -80,6 +81,7 @@ func applyFilters(q *ent.OrderQuery, admin bool, f Filters) error {
 		if f.Delivery == "attention" {
 			// Supplier obligations needing a staff decision: every non-success
 			// outcome, held routing and taken-over deliveries not yet resolved.
+			// With every order the overview counts, so its tile opens them all.
 			q.Where(order.KindEQ(order.KindShop), func(s *sql.Selector) {
 				provider, plan, done := sql.Table("supplier_purchases"), sql.Table("supplier_routing_plans"), sql.Table("shop_deliveries")
 				problems := sql.Select(provider.C("order_id")).From(provider).Where(sql.Or(sql.In(provider.C("state"), "held", "partial", "cancelled", "failed", "retryable", "unresolved"), sql.NEQ(provider.C("issue"), "")))
@@ -88,7 +90,15 @@ func applyFilters(q *ent.OrderQuery, admin bool, f Filters) error {
 				resolved := sql.Select(done.C("order_id")).From(done).Where(sql.In(done.C("state"), "completed", "failed"))
 				late := sql.Select(provider.C("order_id")).From(provider).Where(sql.EQ(provider.C("issue"), "after_staff_resolution"))
 				open := sql.And(sql.Or(sql.In(s.C(order.FieldID), problems), sql.In(s.C(order.FieldID), held), sql.In(s.C(order.FieldID), taken)), sql.NotIn(s.C(order.FieldID), resolved))
-				s.Where(sql.Or(open, sql.In(s.C(order.FieldID), late)))
+				listed := sql.Or(open, sql.In(s.C(order.FieldID), late))
+				if len(needStaff) > 0 {
+					ids := make([]any, len(needStaff))
+					for i, id := range needStaff {
+						ids[i] = id
+					}
+					listed = sql.Or(listed, sql.In(s.C(order.FieldID), ids...))
+				}
+				s.Where(listed)
 			})
 		} else {
 			q.Where(order.KindEQ(order.KindShop), func(s *sql.Selector) {

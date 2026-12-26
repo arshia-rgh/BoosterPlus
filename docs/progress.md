@@ -1,5 +1,13 @@
 # Implementation progress
 
+## Card #1162 Deliveries that need a person: overview and bot (26 December 2026, not released)
+
+- **Changed:** the admin overview always shows "Shop deliveries needing attention", and the bot's `/todo` and summaries count the same orders. One rule (`backend/internal/supply/delivery_problems.go`) serves the alerts, the count and the staff list; the count reads every open shop order and does not depend on what was already reported. Shop deliveries, tab "Needs attention", also lists every counted order. `/health` opens Refunds when a payout has an unknown result. No migration, no route.
+- **Checks:** 120 affected integration tests passed, none skipped; the 62 of them that the last code change could affect passed again on the final code. All 5,659 frontend unit tests, typecheck, lint, format and localization checks passed; an earlier full run had one timeout under load in the authenticator test (#1171). Two designers and an engineer passed it.
+- **Not verified:** `TestOrderIntakeMediaPrivateDraftAndAtomicSubmission` failed here because it needs the private storage service and the virus scanner. Not run: `TestArtworkHTTPPortalCSRFAndLimits` (virus scanner), the known red #1164 and #1166, the other integration tests, the browser suite, and Safari, real devices and screen readers.
+- **Time:** the whole overview takes under 0.1 s with 100 open shop orders, 0.25 s with 1,000 and 1.3 s with 5,000 (local TiDB, no competing requests). It holds the security lock meanwhile, so the count must leave the transaction before thousands are open. The tab "Needs attention" is slow with very many delivered orders, as before (#1170).
+- **Not covered:** deliveries that wait for approval are still counted nowhere (#1165); a late order shows no reason in the tab (#1168); a failed delivery with an open case counts twice (#1169); a native speaker's review of `operations:copy.shopDeliveriesNeedingAttention` and `operations:copy.failedOrUnclearShopDeliveriesThatNobodyHasClaimedAndLateDeliveries` in the six other languages; the real Telegram.
+
 ## Card #1153 Telegram bot 2: business alerts (26 December 2026, not released)
 
 - **Changed:** 15 kinds of alert about payments, orders, customers and waiting work, and `/alerts` to switch each one. Most are queued inside the event's own transaction (`backend/internal/ownerevents`); deliveries, pay approvals, waiting chats and unconfirmed payment requests are found by a read-only check once a minute (`backend/internal/businessalerts`). See `docs/telegram-bot.md`.
