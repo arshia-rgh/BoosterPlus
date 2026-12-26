@@ -24,6 +24,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/media"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/news"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/notifications"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/ownernumbers"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/payments"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/payments/nowpayments"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/shop"
@@ -183,6 +184,7 @@ func work(ctx context.Context, logger *slog.Logger) (result error) {
 	handlers["availability.fanout"] = alerts.FanoutHandler()
 	handlers["availability.email"] = alerts.EmailHandler(sender)
 	bot := telegram.New(cfg.Telegram, db, func(path string) (string, error) { return auth.PortalLink(identity.PortalAdmin, path) }, logger)
+	ownernumbers.Register(bot, db, client, finance, nil)
 	botDone := make(chan struct{})
 	go func() { defer close(botDone); bot.Run(maintenance) }()
 	defer func() { stopMaintenance(); <-botDone }()

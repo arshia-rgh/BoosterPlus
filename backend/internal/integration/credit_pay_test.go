@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -71,6 +72,7 @@ func assertOwnerTurn(t *testing.T, f *fulfillmentFixture, want int) {
 	if err != nil || len(list.Earnings) != want || list.Next != "" {
 		t.Fatal("wrong owner's turn list", want, list, err)
 	}
+	assertBoosterOwnerPay(t, f)
 }
 
 func TestBoosterPayForCreditOrderNeedsOwner(t *testing.T) {
@@ -289,6 +291,7 @@ func TestSellerProceedsForCreditOrderNeedOwner(t *testing.T) {
 			if _, err = f.resale.ChangeDelivery(ctx, f.base.buyer, purchase.Order.ID, "acknowledge", false, resale.DeliveryChange{Version: delivery.Version, Instructions: "I received and tested the complete ownership handoff.", Accept: true}); err != nil {
 				t.Fatal(err)
 			}
+			assertSellerOwnerPay(t, f, walletledger.OwnerPay{})
 			f.base.auth.clock.Add(int64(169 * time.Hour / time.Second))
 			now = time.Unix(f.base.auth.clock.Load(), 0)
 			for _, p := range []*identity.Principal{f.base.admin, f.base.other} {
@@ -316,6 +319,7 @@ func TestSellerProceedsForCreditOrderNeedOwner(t *testing.T) {
 			}
 			if test.legacy {
 				net = "1050"
+				assertSellerOwnerPay(t, f, walletledger.OwnerPay{})
 				quoted, e := f.store.ProposeConversion(ctx, admin, read(admin, true).ID, payments.ConversionProposal{Version: read(admin, true).Version, AmountMinor: net, Terms: "Offer exactly USD 10.50 for the original agreed asset obligation."})
 				if e != nil {
 					t.Fatal(e)
@@ -335,7 +339,13 @@ func TestSellerProceedsForCreditOrderNeedOwner(t *testing.T) {
 				}
 				return wallet.AvailableMinor
 			}
+			cents, err := strconv.ParseInt(net, 10, 64)
+			if err != nil {
+				t.Fatal(err)
+			}
+			waiting := walletledger.OwnerPay{Count: 1, Minor: cents}
 			if test.credit == "0" {
+				assertSellerOwnerPay(t, f, walletledger.OwnerPay{})
 				if view.CreditFunding != nil {
 					t.Fatal("a cash sale shows credit", view.CreditFunding)
 				}
@@ -350,6 +360,7 @@ func TestSellerProceedsForCreditOrderNeedOwner(t *testing.T) {
 			if _, err = f.store.ApproveSellerPayout(ctx, admin, view.ID, input); !errors.Is(err, identity.ErrForbidden) || sellerCash() != "0" {
 				t.Fatal("an administrator turned granted credit into cash", err)
 			}
+			assertSellerOwnerPay(t, f, waiting)
 			assertNoCreditShown(t, read(seller, false), reason)
 			owner := as(identity.RoleOwner)
 			// Every change of the amount raises the record's version.
@@ -364,6 +375,7 @@ func TestSellerProceedsForCreditOrderNeedOwner(t *testing.T) {
 			if err != nil || sellerCash() != net || paid.CreditFunding == nil || paid.CreditFunding.Approval == nil || paid.CreditFunding.Approval.Reason != reason {
 				t.Fatal("the owner's approval did not pay the seller", paid, err)
 			}
+			assertSellerOwnerPay(t, f, walletledger.OwnerPay{})
 			if _, err = f.store.ApproveSellerPayout(ctx, owner, view.ID, input); err == nil || sellerCash() != net {
 				t.Fatal("a repeated approval paid twice", err)
 			}

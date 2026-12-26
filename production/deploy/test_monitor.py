@@ -547,6 +547,14 @@ class Collection(unittest.TestCase):
         self.assertEqual(aggregate(line.encode(), 1798243210)["malformed_lines"], 0)
         self.assertEqual(aggregate(line.encode(), 1798243210)["server_errors"], 0)
 
+    def test_owner_bot_judges_every_limit_as_this_monitor(self):
+        # /health must not answer "Everything is running" while an alert is open.
+        source = (Path(__file__).parents[2] / "backend/internal/ownernumbers/messages.go").read_text()
+        block = source.split("var limits = map[string]int64{", 1)[1].split("}", 1)[0]
+        bot = {name: int(limit) for name, limit in re.findall(r'"(\w+)":\s*(\d+)', block)}
+        # The monitor is silent about these; the bot reports each payment itself.
+        self.assertEqual(bot, {name: limit for name, limit in THRESHOLDS.items() if name not in monitor.SILENT})
+
 
 if __name__ == "__main__":
     unittest.main()
