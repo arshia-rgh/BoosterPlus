@@ -4,6 +4,7 @@
 
 - **Changed:** 15 kinds of alert about payments, orders, customers and waiting work, and `/alerts` to switch each one. Most are queued inside the event's own transaction (`backend/internal/ownerevents`); deliveries, pay approvals, waiting chats and unconfirmed payment requests are found by a read-only check once a minute (`backend/internal/businessalerts`). See `docs/telegram-bot.md`.
 - **Checks:** every integration test that uses the application now also checks its alerts at the end: one for each event that happened, none for a repeated or rolled-back one, and no personal data in any text. Kinds whose records a test writes straight into the database are left out there (`seeded`). See the rounds on #1153.
+- **Integration tests:** 701 of 719 passed, 3 failed, 15 did not run. Failed: `TestConversationListsBatchUnreadAndPreserveAudienceParity` (also on `main`, #1164), `TestPublicGameReadServesEveryCapabilityState` (also on `main`, #1166) and `TestArtworkHTTPPortalCSRFAndLimits` (needs the virus scanner, so it gives no result on this Mac). Not run: 13 more tests of artwork, private files, order and account sale uploads and coordination that need the virus scanner, `TestBrowserEnvironment` (needs the browser setup) and `TestLoadSeed` (needs the load-test setup). The list is in the pull request.
 - **Not covered:** the real Telegram; `/start` promises these alerts, so the bot may be switched on only with this card.
 
 ## Card #1154 Telegram bot 3: numbers and summaries (26 December 2026, not released)
