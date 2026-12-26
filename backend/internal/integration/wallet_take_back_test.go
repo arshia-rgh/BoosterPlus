@@ -292,6 +292,7 @@ func TestTakeBackTwoRefundedTopups(t *testing.T) {
 // pause for contradicted invoice terms outlives the take-back.
 func TestTakeBackKeepsOtherCreditAndOtherPause(t *testing.T) {
 	f := paymentDB(t)
+	f.base.auth.alerts.seeded = []string{"payment_review"}
 	policy := publishWalletPolicy(t, f)
 	top := f.topup(t, policy, "1")
 	f.reconcile(t, topupMoney(top, "1", "730", "finished", "20"))
@@ -328,6 +329,7 @@ func TestTakeBackKeepsOtherCreditAndOtherPause(t *testing.T) {
 // its credit still counts: once that is taken back, nothing is left to review.
 func TestTakeBackResumesWalletOfContradictedTopup(t *testing.T) {
 	f := paymentDB(t)
+	f.base.auth.alerts.seeded = []string{"payment_review"}
 	policy := publishWalletPolicy(t, f)
 	top := f.topup(t, policy, "1")
 	payment := topupMoney(top, "1", "740", "finished", "20")
@@ -434,6 +436,7 @@ func TestTakeBackLeavesOrderFundingUnchanged(t *testing.T) {
 // keeps the wallet paused.
 func TestCustomerSeesWhichRefundCashDoesNotCover(t *testing.T) {
 	f := paymentDB(t)
+	f.base.auth.alerts.seeded = []string{"payment_review"}
 	policy := publishWalletPolicy(t, f)
 	first, second := f.topup(t, policy, "1"), f.topup(t, policy, "2")
 	paid := topupMoney(first, "1", "750", "finished", "20")

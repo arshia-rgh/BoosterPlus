@@ -23,6 +23,7 @@ import (
 // names are the ones the whole snapshot gives.
 func TestOrderListTitlesReadOnlySnapshotPaths(t *testing.T) {
 	f := orderDB(t)
+	f.auth.alerts.seeded = []string{"order", "quote"}
 	ctx, db := t.Context(), f.auth.db
 	release := `{"configuration":{"services":[{"key":"other","name":"Classic wins"},{"key":"boost","name":"Custom rank boost","pricing":{"large":"part"}}],` +
 		`"packages":[{"key":"pack","name":"Legend to Mythic","service":"other","variants":[{"key":"standard","name":"Wrong service"}]},` +

@@ -294,6 +294,28 @@ func OwnerPay(ctx context.Context, tx *ent.Tx) (out walletledger.OwnerPay, err e
 	return out, nil
 }
 
+// PayWaiting lists the pay that EarningsList shows as the owner's turn, latest
+// approved work first. It only reads and takes no lock. Work that cannot be read
+// is an error beside the rest of the list.
+func (s *Store) PayWaiting(ctx context.Context) ([]EarningsView, error) {
+	ids, err := payListIDs(ctx, s.client, payList+ownerTurn+" ORDER BY a.work_approved_at DESC,a.id DESC LIMIT 100", nil)
+	if err != nil {
+		return nil, err
+	}
+	out := []EarningsView{}
+	for _, id := range ids {
+		assignment, e := payAssignmentByID(ctx, s.client, id)
+		if e == nil {
+			var view EarningsView
+			if view, e = earningsProjection(ctx, s.client, assignment, true, false); view.ReleaseEligible && e == nil {
+				out = append(out, view)
+			}
+		}
+		err = errors.Join(err, e)
+	}
+	return out, err
+}
+
 // EarningsList separates pro-owned agreements from the staff release queue.
 func (s *Store) EarningsList(ctx context.Context, p *identity.Principal, admin bool, state, userID, orderID, after string) (EarningsPage, error) {
 	cursor, err := parseEarningsCursor(after)

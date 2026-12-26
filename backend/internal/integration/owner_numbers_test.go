@@ -34,6 +34,7 @@ func numbersDB(t *testing.T, now time.Time) *numbersBot {
 	t.Helper()
 	b := &numbersBot{figureSeed: figureSeed{orderDB(t)}, server: telegramtest.New(t), logs: &lockedLog{}}
 	b.clock.Store(now.UnixNano())
+	executeSQL(t, b.auth.db, "DELETE FROM jobs WHERE kind='telegram.alert'") // The fixture's own sign-ups.
 	telegram.Enable(true, slog.New(slog.NewJSONHandler(b.logs, nil)))
 	t.Cleanup(func() { telegram.Enable(false, nil) })
 	return b

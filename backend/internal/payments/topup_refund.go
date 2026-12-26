@@ -49,9 +49,9 @@ type WalletPause struct {
 	AmountMinor string `json:"amount_minor"`
 }
 
-// refundedAmount is the cash that payment "r" put in the wallet for top-up "t":
+// RefundedAmount is the cash that payment "r" put in the wallet for top-up "t":
 // the automatic credit, the staff credit "c", or both for an overpaid payment.
-const refundedAmount = "(IF(t.credited_payment_id=r.payment_id AND (c.record_id IS NULL OR c.kind='overpaid'),t.amount_minor,0)+COALESCE(c.amount_minor,0))"
+const RefundedAmount = "(IF(t.credited_payment_id=r.payment_id AND (c.record_id IS NULL OR c.kind='overpaid'),t.amount_minor,0)+COALESCE(c.amount_minor,0))"
 
 // openRefunds lists what has to be taken back from these wallets, oldest first.
 func openRefunds(ctx context.Context, db walletledger.DB, users []string) ([]WalletRefund, error) {
@@ -59,7 +59,7 @@ func openRefunds(ctx context.Context, db walletledger.DB, users []string) ([]Wal
 		return nil, nil
 	}
 	in, args := placeholders(users)
-	return walletRows(ctx, db, "SELECT t.user_id,r.id,t.id,"+refundedAmount+" FROM wallet_topups t JOIN payment_records r ON r.account=t.merchant_account AND r.attempt_id=t.id LEFT JOIN wallet_topup_credits c ON c.record_id=r.id LEFT JOIN wallet_entries e ON e.kind='"+walletledger.KindTakeBack+"' AND e.reference_id=r.id WHERE t.user_id IN "+in+" AND r.refunded_at IS NOT NULL AND e.id IS NULL AND (t.credited_payment_id=r.payment_id OR c.record_id IS NOT NULL) ORDER BY r.refunded_at,r.id", args, func(row scanner) (x WalletRefund, err error) {
+	return walletRows(ctx, db, "SELECT t.user_id,r.id,t.id,"+RefundedAmount+" FROM wallet_topups t JOIN payment_records r ON r.account=t.merchant_account AND r.attempt_id=t.id LEFT JOIN wallet_topup_credits c ON c.record_id=r.id LEFT JOIN wallet_entries e ON e.kind='"+walletledger.KindTakeBack+"' AND e.reference_id=r.id WHERE t.user_id IN "+in+" AND r.refunded_at IS NOT NULL AND e.id IS NULL AND (t.credited_payment_id=r.payment_id OR c.record_id IS NOT NULL) ORDER BY r.refunded_at,r.id", args, func(row scanner) (x WalletRefund, err error) {
 		err = row.Scan(&x.user, &x.RecordID, &x.TopupID, &x.amount)
 		x.AmountMinor = strconv.FormatInt(x.amount, 10)
 		return x, err

@@ -12,6 +12,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/orders"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/ownerevents"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 )
 
@@ -146,6 +147,9 @@ func (s *Store) ReserveRouting(ctx context.Context, p *identity.Principal, slug,
 			return e
 		}
 		if e = s.deliveryAudit(ctx, tx, current, "supplier_reserved", record.ID, 1); e != nil {
+			return e
+		}
+		if e = ownerevents.Ordered(ctx, tx, record); e != nil {
 			return e
 		}
 		out, e = s.deliveryView(ctx, tx, record, false)

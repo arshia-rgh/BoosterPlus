@@ -73,6 +73,7 @@ func assertOwnerTurn(t *testing.T, f *fulfillmentFixture, want int) {
 		t.Fatal("wrong owner's turn list", want, list, err)
 	}
 	assertBoosterOwnerPay(t, f)
+	f.auth.alerts.waiting(t, "pay", want)
 }
 
 func TestBoosterPayForCreditOrderNeedsOwner(t *testing.T) {
@@ -255,7 +256,7 @@ func TestSellerProceedsForCreditOrderNeedOwner(t *testing.T) {
 		name, credit, cash string
 		legacy             bool
 	}{
-		{"fully", "1234", "0", false}, {"partly", "400", "834", false}, {"cash", "0", "1234", false}, {"converted old payout", "400", "834", true},
+		{"fully", "1234", "0", false}, {"partly", "400", "834", false}, {"cash", "0", "1234", false}, {"converted old payout", "400", "834", true}, {"reduced after a refund", "400", "834", false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			ctx := t.Context()
@@ -317,9 +318,27 @@ func TestSellerProceedsForCreditOrderNeedOwner(t *testing.T) {
 				}
 				return rows[0]
 			}
+			settlement := ""
+			if test.name == "reduced after a refund" {
+				net = "500"
+				if _, err = f.base.auth.client.MoneyTransfer.Create().SetKind("refund").SetRequestHash(uuid.NewString()).SetOrderID(purchase.Order.ID).SetReceiptID("").SetCaseID("").SetUserID(f.base.buyer.User.ID).SetAccount("wallet").SetCurrency("USD").SetNetwork("wallet").SetAmount("1.00").SetTerms("Synthetic refund").SetRecipient(map[string]any{}).SetState("confirmed").SetCreatedAt(now).SetUpdatedAt(now).Save(ctx); err != nil {
+					t.Fatal(err)
+				}
+				f.base.auth.alerts.waiting(t, "pay", 0) // Staff must review the amount first.
+				review, e := f.store.SellerSettlement(ctx, admin, read(admin, true).ID)
+				if e != nil {
+					t.Fatal(e)
+				}
+				review, e = f.store.DecideSellerSettlement(ctx, admin, review.TransferID, payments.SellerSettlementInput{RequestKey: uuid.NewString(), ReviewToken: review.ReviewToken, Decision: "reduce", PayableMinor: net, Reason: "Synthetic reviewed reduction.", Basis: "Synthetic seller agreement.", Evidence: "Synthetic support evidence.", SellerResponse: "Synthetic seller consent."})
+				if e != nil {
+					t.Fatal(e)
+				}
+				settlement = review.DecisionID
+			}
 			if test.legacy {
 				net = "1050"
 				assertSellerOwnerPay(t, f, walletledger.OwnerPay{})
+				f.base.auth.alerts.waiting(t, "pay", 0) // The seller has not accepted a USD amount.
 				quoted, e := f.store.ProposeConversion(ctx, admin, read(admin, true).ID, payments.ConversionProposal{Version: read(admin, true).Version, AmountMinor: net, Terms: "Offer exactly USD 10.50 for the original agreed asset obligation."})
 				if e != nil {
 					t.Fatal(e)
@@ -331,6 +350,9 @@ func TestSellerProceedsForCreditOrderNeedOwner(t *testing.T) {
 			const reason = "Owner checked the synthetic seller proceeds"
 			view := read(admin, true)
 			input := payments.TransferChange{Version: view.Version, Reason: reason}
+			if settlement != "" {
+				input.SettlementID, input.PayableMinor = settlement, net
+			}
 			sellerCash := func() string {
 				t.Helper()
 				wallet, e := f.store.Wallet(ctx, seller)
@@ -362,6 +384,10 @@ func TestSellerProceedsForCreditOrderNeedOwner(t *testing.T) {
 			}
 			assertSellerOwnerPay(t, f, waiting)
 			assertNoCreditShown(t, read(seller, false), reason)
+			alert := f.base.auth.alerts.waiting(t, "pay", 1)[0]
+			if alert.Title != "Needs you: approve pay, USD "+net[:len(net)-2]+"."+net[len(net)-2:] || alert.Lines[0] != "Seller pay, Synthetic game, account" {
+				t.Fatalf("%+v", alert)
+			}
 			owner := as(identity.RoleOwner)
 			// Every change of the amount raises the record's version.
 			if _, err = f.base.auth.client.MoneyTransfer.UpdateOneID(view.ID).AddVersion(1).Save(ctx); err != nil {
@@ -376,6 +402,7 @@ func TestSellerProceedsForCreditOrderNeedOwner(t *testing.T) {
 				t.Fatal("the owner's approval did not pay the seller", paid, err)
 			}
 			assertSellerOwnerPay(t, f, walletledger.OwnerPay{})
+			f.base.auth.alerts.waiting(t, "pay", 0)
 			if _, err = f.store.ApproveSellerPayout(ctx, owner, view.ID, input); err == nil || sellerCash() != net {
 				t.Fatal("a repeated approval paid twice", err)
 			}

@@ -13,6 +13,7 @@ import (
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/ownerevents"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/payments/nowpayments"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletledger"
 )
@@ -406,6 +407,9 @@ func (s *Store) CreditTopupPayment(ctx context.Context, p *identity.Principal, t
 			return e
 		}
 		if _, e = tx.PaymentRecord.UpdateOneID(recordID).SetState("settled").SetIssue("").Save(ctx); e != nil {
+			return e
+		}
+		if e = ownerevents.ToppedUpByStaff(ctx, tx, topup, recordID); e != nil {
 			return e
 		}
 		return s.auditWith(ctx, tx, current, "wallet_topup_credited", topup, map[string]string{"record_id": recordID, "amount_minor": amount, "kind": kind})

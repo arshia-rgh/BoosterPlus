@@ -16,6 +16,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/paymentreceipt"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/servicecase"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/ownerevents"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/resale"
 )
 
@@ -186,6 +187,9 @@ func (s *Store) OpenCase(ctx context.Context, p *identity.Principal, id string, 
 			return e
 		}
 		if e = s.caseEvent(ctx, tx, current, record, "opened", input.Note, input.MessageID, ""); e != nil {
+			return e
+		}
+		if e = ownerevents.CaseOpened(ctx, tx, record.ID, admin); e != nil {
 			return e
 		}
 		state := row.State

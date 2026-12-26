@@ -14,6 +14,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/servicecase"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/availabilityevents"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/notifications"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/ownerevents"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/payments/nowpayments"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/resaleevents"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/shopevents"
@@ -183,6 +184,9 @@ func (s *Store) allocateOrder(ctx context.Context, tx *ent.Tx, row *ent.Order, c
 		return "", err
 	}
 	if err = shopevents.ScheduleSupplier(ctx, tx, row); err != nil {
+		return "", err
+	}
+	if err = ownerevents.OrderPaid(ctx, tx, row.ID); err != nil {
 		return "", err
 	}
 	return "", s.audit(ctx, tx, nil, "allocated", receipt.ID)

@@ -2,7 +2,6 @@ package payments
 
 import (
 	"context"
-	"errors"
 
 	entsql "entgo.io/ent/dialect/sql"
 
@@ -22,6 +21,10 @@ func ReadCustomerFunds(ctx context.Context, tx *ent.Tx) (out CustomerFunds, err 
 	return out, err
 }
 
+// approvable is a seller payout in a state that an approval accepts. sellerPay
+// decides the rest; creditFundedSale only leaves out sales without spending credit.
+var approvable = moneytransfer.And(moneytransfer.KindEQ("seller_payout"), moneytransfer.StateIn("recipient_pending", "verified"), moneytransfer.CurrentAttemptEQ(""))
+
 func creditFundedSale(selector *entsql.Selector) {
 	selector.Where(entsql.ExprP("EXISTS(SELECT 1 FROM account_listings l JOIN account_reservations r ON r.active_listing_id=l.id AND r.state='paid' JOIN wallet_entries w ON w.kind='purchase' AND w.reference_id=r.order_id AND w.promo_delta<>0 WHERE l.state='sold' AND l.offer_id=" + selector.C(moneytransfer.FieldSellerOfferID) + ")"))
 }
@@ -31,9 +34,7 @@ func creditFundedSale(selector *entsql.Selector) {
 // already limited to the owner, never from a route.
 func (s *Store) SellerOwnerPay(ctx context.Context, tx *ent.Tx) (out walletledger.OwnerPay, err error) {
 	const most = 1000
-	// The states are those an approval accepts. sellerCredit and sellerEligible
-	// decide the rest; the query only leaves out sales without spending credit.
-	rows, err := tx.MoneyTransfer.Query().Where(moneytransfer.KindEQ("seller_payout"), moneytransfer.StateIn("recipient_pending", "verified"), moneytransfer.CurrentAttemptEQ(""), creditFundedSale).Order(ent.Asc(moneytransfer.FieldID)).Limit(most + 1).All(ctx)
+	rows, err := tx.MoneyTransfer.Query().Where(approvable, creditFundedSale).Order(ent.Asc(moneytransfer.FieldID)).Limit(most + 1).All(ctx)
 	if err != nil {
 		return out, err
 	}
@@ -41,27 +42,14 @@ func (s *Store) SellerOwnerPay(ctx context.Context, tx *ent.Tx) (out walletledge
 		if i == most {
 			return out, ErrConflict
 		}
-		credit, e := sellerCredit(ctx, tx.Client(), row)
+		pay, e := s.sellerPay(ctx, tx, row)
 		if e != nil {
 			return out, e
 		}
-		if credit == nil {
+		if pay == nil {
 			continue
 		}
-		if _, e = s.sellerEligible(ctx, tx, row); errors.Is(e, ErrConflict) || ent.IsNotFound(e) {
-			continue
-		} else if e != nil {
-			return out, e
-		}
-		// An old payout has no review until its USD offer is accepted.
-		review, e := sellerSettlementReview(ctx, tx.Client(), row)
-		if e != nil {
-			return out, e
-		}
-		if review == nil || review.PayableMinor == "0" {
-			continue
-		}
-		if more, e := out.Add(review.PayableMinor); e != nil || !more {
+		if more, e := out.Add(pay.AmountMinor); e != nil || !more {
 			return out, e
 		}
 	}

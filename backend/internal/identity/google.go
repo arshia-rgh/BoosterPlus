@@ -14,6 +14,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/authflow"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/authidentity"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/user"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/ownerevents"
 )
 
 // GoogleIdentity is a verified provider assertion, never an unverified browser payload.
@@ -381,6 +382,9 @@ func (s *Service) firstGoogleAccount(ctx context.Context, tx *ent.Tx, assertion 
 		}
 		if account == nil {
 			account, err = tx.User.Create().SetPortal(string(portal)).SetEmail(assertion.Email).SetEmailVerifiedAt(s.now()).SetTermsVersion(flow.TermsVersion).SetTermsAcceptedAt(s.now()).Save(ctx)
+			if err == nil {
+				err = ownerevents.SignedUp(ctx, tx, account.ID, "google")
+			}
 		} else {
 			migrated, migrationErr := pendingMigratedCustomer(ctx, tx, account)
 			if migrationErr != nil {

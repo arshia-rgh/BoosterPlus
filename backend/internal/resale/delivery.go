@@ -13,6 +13,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/chataccess"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/notifications"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/ownerevents"
 )
 
 // DeliveryView exposes accepted public terms and handoff lifecycle, never seller or staff identity.
@@ -216,6 +217,11 @@ func (s *Store) ChangeDelivery(ctx context.Context, p *identity.Principal, id, a
 		}
 		if e = s.audit(ctx, tx, current, "account_"+action, id); e != nil {
 			return e
+		}
+		if action == "acknowledge" {
+			if e = ownerevents.OrderCompleted(ctx, tx, id); e != nil {
+				return e
+			}
 		}
 		if admin {
 			if e = notifications.Enqueue(ctx, tx, row.UserID, id, event.ID, "order_customer", s.instant()); e != nil {

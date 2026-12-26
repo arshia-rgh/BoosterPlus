@@ -171,6 +171,7 @@ func TestClarityMessagesReportSidesWithoutStaffIdentity(t *testing.T) {
 
 func TestClaritySignInFormsBindTheBoosterAndExplainAbsence(t *testing.T) {
 	f := fulfillmentDB(t)
+	f.auth.alerts.seeded = []string{"case"}
 	ctx := t.Context()
 	store := chatForms(t, f.orderFixture)
 	purposes := func(options conversations.FormOptions) (keys []string) {
@@ -429,6 +430,7 @@ func TestClarityBookingErrorsAreSpecific(t *testing.T) {
 
 func TestClarityStatusChangesAndLatestUpdate(t *testing.T) {
 	f := fulfillmentDB(t)
+	f.auth.alerts.seeded = []string{"completed"}
 	ctx := t.Context()
 	store := chatForms(t, f.orderFixture)
 	if _, err := f.auth.client.User.UpdateOneID(f.admin.User.ID).SetStaffAlias(claritySecretAlias).Save(ctx); err != nil {

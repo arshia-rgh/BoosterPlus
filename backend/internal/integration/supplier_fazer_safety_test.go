@@ -112,6 +112,7 @@ func TestSupplierFazerClaimedAttemptNeverResubmits(t *testing.T) {
 
 func TestSupplierFazerTerminalContradictionSurvivesCaseHold(t *testing.T) {
 	f, native := nativeFazerSetup(t)
+	f.base.auth.alerts.seeded = []string{"case"}
 	purchase := selectedNative(t, f)
 	ctx, client := t.Context(), f.base.auth.client
 	if err := f.worker.Dispatch(ctx, purchase.ID); err != nil {

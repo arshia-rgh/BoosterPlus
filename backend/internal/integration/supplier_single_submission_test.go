@@ -82,6 +82,20 @@ func TestSupplierSingleSubmissionEveryFailureKeepsCustomerProcessing(t *testing.
 			if err != nil || !view.Attention.Needed || !view.Attention.CreateClaimed || view.Attention.CustomerStatus != "processing" || view.Attention.Explanation == "" {
 				t.Fatal("staff exception missing", err, view.Attention)
 			}
+			// The owner may be told to deliver by hand only where nothing was bought.
+			alert := f.base.auth.alerts.waiting(t, "delivery", 1)[0]
+			title, first := "Needs you: delivery failed, USD 12.34", "Check with the supplier before you deliver by hand."
+			switch scenario {
+			case "funding", "region":
+				first = "Synthetic shop game, fixture"
+			case "completed_short", "cancelled":
+				title = "Needs you: delivery unclear, USD 12.34"
+			case "unknown", "rejected_5xx":
+				title, first = "Needs you: delivery unclear, USD 12.34", "Do not deliver by hand yet. The supplier may still deliver."
+			}
+			if alert.Title != title || alert.Lines[0] != first {
+				t.Fatalf("%+v, want %q, %q", alert, title, first)
+			}
 			if count, countErr := f.base.auth.client.PaymentAllocation.Query().Count(ctx); countErr != nil || count != 1 {
 				t.Fatal("customer was charged again", count, countErr)
 			}

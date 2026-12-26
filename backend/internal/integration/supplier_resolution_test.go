@@ -136,6 +136,7 @@ func TestSupplierResolutionTerminalFailureWaitsForStaff(t *testing.T) {
 func TestSupplierResolutionManualClaimPermanentlyFencesConcurrentDispatch(t *testing.T) {
 	checkout := nexusCheckoutFixture(t, false)
 	f := checkout.payment
+	f.base.auth.alerts.seeded = []string{"case"}
 	ctx := t.Context()
 	detail, err := checkout.shop.ReserveSupplier(ctx, f.base.buyer, f.base.game.Slug, checkout.product.ID, checkout.acceptance(checkout.quote(t)))
 	if err != nil {

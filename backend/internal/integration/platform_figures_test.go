@@ -149,6 +149,7 @@ func TestPlatformFiguresCatalogScopeAndBindings(t *testing.T) {
 func TestPlatformFiguresActivityThresholds(t *testing.T) {
 	ctx := t.Context()
 	f := orderDB(t)
+	f.auth.alerts.seeded = []string{"completed", "case"}
 	now := time.Now().UTC().Truncate(time.Second)
 	content := sitecontent.New(f.auth.client, f.auth.service, func() time.Time { return now })
 	home := sitecontent.Home{Headline: "Fixture", Accent: "Catalog", Description: "Isolated public figures.", StartRank: "A", EndRank: "B", SceneDescription: "Approved fixture.", Artwork: "ascension", FAQs: []sitecontent.FAQ{}, Featured: []sitecontent.Featured{}, Metrics: &publicmetrics.Policy{WindowDays: 30, MinimumSample: 5, MaximumAgeSecs: 120}}
