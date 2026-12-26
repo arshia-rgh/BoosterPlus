@@ -1,5 +1,11 @@
 # Implementation progress
 
+## Card #1153 Telegram bot 2: business alerts (26 December 2026, not released)
+
+- **Changed:** 15 kinds of alert about payments, orders, customers and waiting work, and `/alerts` to switch each one. Most are queued inside the event's own transaction (`backend/internal/ownerevents`); deliveries, pay approvals, waiting chats and unconfirmed payment requests are found by a read-only check once a minute (`backend/internal/businessalerts`). See `docs/telegram-bot.md`.
+- **Checks:** every integration test that uses the application now also checks its alerts at the end: one for each event that happened, none for a repeated or rolled-back one, and no personal data in any text. Kinds whose records a test writes straight into the database are left out there (`seeded`). See the rounds on #1153.
+- **Not covered:** the real Telegram; `/start` promises these alerts, so the bot may be switched on only with this card.
+
 ## Card #1154 Telegram bot 3: numbers and summaries (26 December 2026, not released)
 
 - **Changed:** `/stats`, `/todo`, `/money` and `/health` in the owner's bot, a summary every day at 09:00 Tehran and one for the week on Saturday (`backend/internal/ownernumbers`). The admin's overview, reports and finance pages and the bot count with the same code or are compared by a test. No migration, no route, no change to what staff see. See "The numbers" in `docs/telegram-bot.md`.

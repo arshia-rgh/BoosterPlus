@@ -15,6 +15,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/paymentattempt"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/jobs"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/ownerevents"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/payments/nowpayments"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletledger"
 )
@@ -169,7 +170,9 @@ func (s *Store) WalletInvoiceHandler() jobs.Handler {
 						return e
 					}
 				}
-				_, e = tx.ExecContext(ctx, "UPDATE wallet_topups SET state='terms_review',checkout_url='' WHERE id=?", ref.ID)
+				if _, e = tx.ExecContext(ctx, "UPDATE wallet_topups SET state='terms_review',checkout_url='' WHERE id=?", ref.ID); e == nil {
+					e = ownerevents.PaymentReview(ctx, tx, ref.ID, "", "terms")
+				}
 				return e
 			}
 			if remoteErr != nil {
@@ -183,7 +186,9 @@ func (s *Store) WalletInvoiceHandler() jobs.Handler {
 				return checkErr
 			}
 			if used {
-				_, e = tx.ExecContext(ctx, "UPDATE wallet_topups SET state='terms_review',checkout_url='' WHERE id=?", ref.ID)
+				if _, e = tx.ExecContext(ctx, "UPDATE wallet_topups SET state='terms_review',checkout_url='' WHERE id=?", ref.ID); e == nil {
+					e = ownerevents.PaymentReview(ctx, tx, ref.ID, "", "terms")
+				}
 				return e
 			}
 			if row.invoice != "" && row.invoice != invoice.ID {
@@ -312,7 +317,9 @@ func (s *Store) observeTopup(ctx context.Context, tx *ent.Tx, record *ent.Paymen
 		if err = walletledger.Credit(ctx, tx, row.user, "topup", id, row.amount, s.instant()); err != nil {
 			return "", "", "", err
 		}
-		_, err = tx.ExecContext(ctx, "UPDATE wallet_topups SET state='settled',credited_payment_id=?,checkout_url='' WHERE id=?", p.ID, id)
+		if _, err = tx.ExecContext(ctx, "UPDATE wallet_topups SET state='settled',credited_payment_id=?,checkout_url='' WHERE id=?", p.ID, id); err == nil {
+			err = ownerevents.ToppedUp(ctx, tx, id)
+		}
 		return "settled", issue, id, err
 	}
 	if state == "awaiting_payment" && (row.state == "review" || row.state == "confirming") {

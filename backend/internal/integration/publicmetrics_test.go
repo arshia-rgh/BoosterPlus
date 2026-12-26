@@ -49,6 +49,7 @@ func metricOrder(t *testing.T, f *orderFixture, state order.State, gameID string
 
 func TestPublicMetricsEligibilityBoundariesSuppressionAndFailure(t *testing.T) {
 	f := orderDB(t)
+	f.auth.alerts.seeded = []string{"completed", "case"}
 	ctx := t.Context()
 	now := time.Now().UTC()
 	policy := publicmetrics.Policy{WindowDays: 30, MinimumSample: 5, MaximumAgeSecs: 300}

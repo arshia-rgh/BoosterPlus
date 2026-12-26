@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/ownerevents"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletrefund"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
@@ -201,6 +202,11 @@ func (s *Store) ChangeDelivery(ctx context.Context, p *identity.Principal, id, a
 		}
 		if e = s.deliveryAudit(ctx, tx, current, action, id, work.Version); e != nil {
 			return e
+		}
+		if action == "approve" {
+			if e = ownerevents.OrderCompleted(ctx, tx, id); e != nil {
+				return e
+			}
 		}
 		out, e = s.deliveryView(ctx, tx, row, true)
 		return e

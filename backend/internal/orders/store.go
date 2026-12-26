@@ -25,6 +25,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/notifications"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/orderstate"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/ownerevents"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/resaleevents"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/shopevents"
 )
@@ -447,6 +448,9 @@ func (s *Store) Create(ctx context.Context, p *identity.Principal, input CreateI
 			}
 		}
 		if readErr = event(ctx, tx, current, row, "created", "Order created.", now); readErr != nil {
+			return readErr
+		}
+		if readErr = ownerevents.Ordered(ctx, tx, row); readErr != nil {
 			return readErr
 		}
 		result, readErr = view(ctx, tx.Client(), row)

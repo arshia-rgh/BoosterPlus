@@ -181,6 +181,7 @@ func reported(t *testing.T, f *orderFixture, from, to time.Time) reports.Figures
 
 func TestOwnerFiguresEqualStaffReportsAcrossTehranMidnight(t *testing.T) {
 	f := figureSeed{orderDB(t)}
+	f.auth.alerts.seeded = []string{"completed"}
 	tehran, err := time.LoadLocation("Asia/Tehran")
 	if err != nil {
 		t.Fatal(err)
@@ -282,7 +283,7 @@ func TestOwnerCountsEqualOverview(t *testing.T) {
 	ctx := t.Context()
 	f.create(t, "custom")
 	for i, user := range []string{f.buyer.User.ID, f.other.User.ID} {
-		if _, err := f.auth.client.ExecContext(ctx, "INSERT INTO wallet_withdrawals(id,user_id,request_key,amount_minor,settings_version,currency,network,address,memo,state,created_at) VALUES (?,?,?,?,1,'usdtbsc','bsc','synthetic','',?,?)", uuid.NewString(), user, uuid.NewString(), 4500+i, []string{"pending", "processing"}[i], f.now()); err != nil {
+		if _, err := f.auth.client.ExecContext(ctx, "INSERT INTO wallet_withdrawals(id,user_id,request_key,amount_minor,settings_version,currency,network,address,memo,state,created_at) VALUES (?,?,?,?,1,'usdtbsc','bsc','synthetic-address','',?,?)", uuid.NewString(), user, uuid.NewString(), 4500+i, []string{"pending", "processing"}[i], f.now()); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -315,6 +316,7 @@ func TestOwnerCountsEqualOverview(t *testing.T) {
 
 func TestCustomerFundsExcludeCreditAndOtherPortals(t *testing.T) {
 	f := figureSeed{orderDB(t)}
+	f.auth.alerts.seeded = []string{"customer"}
 	ctx, now := t.Context(), f.now()
 	f.topup(t, "1000", now)
 	f.grant(t, "400", now)

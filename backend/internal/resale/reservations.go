@@ -16,6 +16,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/orders"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/ownerevents"
 )
 
 // ReserveInput binds explicit buyer acceptance to the current listing release and price.
@@ -198,6 +199,9 @@ func (s *Store) Reserve(ctx context.Context, p *identity.Principal, id string, i
 			return e
 		}
 		if e = s.audit(ctx, tx, current, "account_reserved", purchase.ID); e != nil {
+			return e
+		}
+		if e = ownerevents.Ordered(ctx, tx, purchase); e != nil {
 			return e
 		}
 		orderID = purchase.ID

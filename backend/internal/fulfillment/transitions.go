@@ -12,6 +12,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/availabilityevents"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/ownerevents"
 )
 
 func handoffValidation(row *ent.Order, work *ent.Fulfillment) (catalog.Validation, error) {
@@ -186,6 +187,11 @@ func (s *Store) Transition(ctx context.Context, p *identity.Principal, id, audie
 		}
 		if e = audit(ctx, tx, current, row, action, input.Note, now); e != nil {
 			return e
+		}
+		if action == "approve_completion" {
+			if e = ownerevents.OrderCompleted(ctx, tx, row.ID); e != nil {
+				return e
+			}
 		}
 		result, e = s.detail(ctx, tx.Client(), row, work, audience)
 		return e

@@ -13,6 +13,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierroutingplan"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/notifications"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/ownerevents"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletrefund"
 )
@@ -334,6 +335,11 @@ func (s *Purchaser) Resolve(ctx context.Context, auth *identity.Service, p *iden
 		}
 		if input.Action != "claim_manual" {
 			if err = notifications.Enqueue(ctx, tx, changed.UserID, id, event.ID, "order_customer", s.now()); err != nil {
+				return err
+			}
+		}
+		if input.Action == "complete" {
+			if err = ownerevents.OrderCompleted(ctx, tx, id); err != nil {
 				return err
 			}
 		}

@@ -156,6 +156,9 @@ func TestGoogleSubjectIsIndependentInEveryAccountNamespace(t *testing.T) {
 	if count, err := f.client.User.Query().Where(user.EmailEQ(provider.assertion.Email)).Count(t.Context()); err != nil || count != 3 {
 		t.Fatal("same mailbox namespace uniqueness wrong", count, err)
 	}
+	if got := f.alerts.messages(t.Context(), t)["customer"]; len(got) != 1 || got[0].Lines[0] != "Signed up with Google." {
+		t.Fatalf("only the customer account is a new customer: %+v", got)
+	}
 }
 
 func TestOwnerPreparationRequiresOwnAdminVerificationAndMFA(t *testing.T) {
@@ -243,6 +246,7 @@ func TestNamespacePrivacyReplayPreservesSiblingStaffAndChallenges(t *testing.T) 
 func TestMigratedCustomerGoogleActivationIsExplicitAndBounded(t *testing.T) {
 	provider := &googleStub{}
 	f := authDB(t, provider)
+	f.alerts.seeded = []string{"customer"}
 	for _, scenario := range []string{"valid", "mapping mismatch", "missing mapping", "wrong realm", "suspended", "deleted", "verified email", "existing factor", "existing Google link"} {
 		t.Run(scenario, func(t *testing.T) {
 			ctx := t.Context()

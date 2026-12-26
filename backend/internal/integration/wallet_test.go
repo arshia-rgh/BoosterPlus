@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -275,12 +276,20 @@ func TestWalletUncertainInvoiceRecoveredFromAuthenticatedRead(t *testing.T) {
 	if err != nil || len(view.Topups) != 1 || view.Topups[0].State != "uncertain" || view.Topups[0].CheckoutURL != "" {
 		t.Fatal("uncertain top-up after create", view, err)
 	}
+	alerts := f.base.auth.alerts
+	alerts.ahead = 29 * time.Minute
+	alerts.waiting(t, "payment_review", 0)
+	alerts.ahead = 31 * time.Minute
+	if got := alerts.waiting(t, "payment_review", 1)[0]; got.Title != "Needs you: payment review, USD 12.34" || got.Lines[0] != "The payment provider did not confirm that it created this payment request." {
+		t.Fatalf("%+v", got)
+	}
 	p := nowpayments.Payment{ID: "911", InvoiceID: "1", AttemptID: top.ID, Status: "waiting", PriceAmount: "12.34", PriceCurrency: "usd", PayAmount: "13", ActuallyPaid: "0", PayCurrency: "usdtbsc", Network: "bsc"}
 	f.reconcile(t, p)
 	view, err = f.store.Wallet(ctx, f.base.buyer)
 	if err != nil || view.Topups[0].State != "awaiting_payment" || view.Topups[0].CheckoutURL != "https://nowpayments.io/payment/?iid=1" {
 		t.Fatal("read-only recovery", view, err)
 	}
+	alerts.waiting(t, "payment_review", 0)
 	if err = f.store.WalletInvoiceHandler()(ctx, job); err != nil || f.provider.calls != 1 {
 		t.Fatal("uncertain invoice replayed", err)
 	}

@@ -14,6 +14,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/paymentallocation"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/paymentattempt"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/paymentreceipt"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/ownerevents"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/payments/nowpayments"
 )
 
@@ -98,11 +99,52 @@ func (s *Store) Reconcile(ctx context.Context, id string) error {
 				attemptID = row.AttemptID
 			}
 		}
-		_, e = update.SetData(data).SetState(state).SetIssue(issue).SetAttemptID(attemptID).Save(ctx)
-		return e
+		if _, e = update.SetData(data).SetState(state).SetIssue(issue).SetAttemptID(attemptID).Save(ctx); e != nil {
+			return e
+		}
+		return reportPayment(ctx, tx, row, observed, state, issue, attemptID)
 	})
 	return errors.Join(remoteErr, metadataErr, saveErr)
 }
+
+// reportPayment tells the owner about a refund or a payment that staff must
+// look at. Payments are read again and again, so only a change counts: turning
+// the bot on must not report the old ones.
+func reportPayment(ctx context.Context, tx *ent.Tx, before *ent.PaymentRecord, p nowpayments.Payment, state, issue, attemptID string) error {
+	refunded := p.Status == "refunded"
+	if refunded && before.RefundedAt == nil {
+		return ownerevents.PaymentRefunded(ctx, tx, attemptID, before.ID)
+	}
+	if refunded || before.RefundedAt != nil || issue == "" || state != "exception" && issue != "overpaid" {
+		return nil
+	}
+	if before.State == state && before.Issue == issue {
+		return nil
+	}
+	if before.State == state && before.Issue == "provider_unavailable" {
+		// The failed read replaced the earlier issue; the payment itself tells.
+		earlier, err := decode[nowpayments.Payment](before.Data)
+		if err == nil && earlier.Status == p.Status && earlier.ActuallyPaid == p.ActuallyPaid {
+			return nil
+		}
+	}
+	if issue == "funds_review" {
+		credit, err := topupCreditFor(ctx, tx, before.ID)
+		if err != nil {
+			return err
+		}
+		switch {
+		case credit != nil:
+			issue = "grown"
+		case p.Status == "expired":
+			issue = "late"
+		case p.Status == "failed" || p.Status == "cancelled" || p.Status == "canceled":
+			issue = "provider_failed"
+		}
+	}
+	return ownerevents.PaymentReview(ctx, tx, attemptID, before.ID, issue)
+}
+
 func (s *Store) receipt(ctx context.Context, tx *ent.Tx, record *ent.PaymentRecord, observation *ent.PaymentObservation, attempt *ent.PaymentAttempt, p nowpayments.Payment) (*ent.PaymentReceipt, error) {
 	amount, err := p.ActuallyPaid.Rational()
 	if err != nil {

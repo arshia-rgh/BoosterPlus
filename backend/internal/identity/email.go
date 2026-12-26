@@ -15,6 +15,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/emailtemplate"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/i18n"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/jobs"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/ownerevents"
 )
 
 const (
@@ -275,6 +276,9 @@ func (s *Service) VerifyEmail(ctx context.Context, id, code, browser, ip string,
 					return nil
 				}
 				account, accountErr = tx.User.Create().SetPortal(string(portal)).SetEmail(challenge.Email).SetEmailVerifiedAt(s.now()).SetTermsVersion(challenge.TermsVersion).SetTermsAcceptedAt(s.now()).Save(ctx)
+				if accountErr == nil {
+					accountErr = ownerevents.SignedUp(ctx, tx, account.ID, "email")
+				}
 			} else if accountErr == nil && account.EmailVerifiedAt == nil {
 				account, accountErr = tx.User.UpdateOne(account).SetEmailVerifiedAt(s.now()).Save(ctx)
 			}

@@ -10,6 +10,7 @@ import (
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/ownerevents"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletledger"
 )
 
@@ -119,6 +120,9 @@ func (s *Store) requestWithdrawal(ctx context.Context, p *identity.Principal, in
 		}
 		_, e = tx.ExecContext(ctx, "INSERT INTO wallet_withdrawals(id,user_id,request_key,amount_minor,settings_version,currency,network,address,memo,state,created_at) VALUES (?,?,?,?,?,?,?,?,?,'pending',?)", out.ID, user, input.RequestKey, out.AmountMinor, cfg.Version, out.Currency, out.Network, out.Address, out.Memo, at)
 		if e != nil {
+			return e
+		}
+		if e = ownerevents.WithdrawalRequested(ctx, tx, out.ID); e != nil {
 			return e
 		}
 		return s.audit(ctx, tx, current, "wallet_withdrawal_requested", out.ID)

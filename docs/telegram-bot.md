@@ -2,7 +2,7 @@
 
 One private chat between the owner and a bot. The site sends alerts there, and the owner can ask it things. It is off until `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` both exist. It can read and send; it cannot change money, orders, accounts or settings. Only muting alerts changes something.
 
-Card #1152 is the base (this page). #1153 adds the business alerts, #1154 the numbers. #267 (the server's own monitor) and #1155 (the check from outside) send to the same chat without the application, so they still work when the site is down.
+Card #1152 is the base. #1153 added the business alerts, #1154 the numbers. #267 (the server's own monitor) and #1155 (the check from outside) send to the same chat without the application, so they still work when the site is down.
 
 ## First: can the server reach Telegram? (the release manager)
 
@@ -86,6 +86,30 @@ Run the helper only with a token that the live worker does not use yet. Both wou
 - **Command menu:** the worker fills it at start, for the owner's chat only. It lists the commands that exist; nothing has to be set in BotFather.
 - **During a release** two workers may ask Telegram for messages at the same moment. Telegram answers one with 409; it waits five seconds and tries again. The log shows `telegram call failed` with the method and code only.
 - **Text** is English, times are Tehran time.
+
+## The business alerts (card #1153)
+
+`/alerts` lists them with a button for each. All are on at the start. The messages hold amounts, catalog names, short references and a link to the admin page, never a name, an email address, a game ID, chat text, a wallet address or a provider's payment ID.
+
+Queued with the event (`backend/internal/ownerevents`, called inside its transaction): top-ups, new customers, new orders, paid and completed orders, quote requests, payment reviews, refunds by the payment provider, withdrawals, accounts for sale, cases. An alert stores ids only. Its facts are read when it is sent (`backend/internal/businessalerts`), so something that was dealt with in the meantime is not reported.
+
+Found by a check in the worker, once a minute, because time passed or many places can cause it. It only reads, and takes no lock a payment needs:
+
+| Alert | When |
+| --- | --- |
+| Failed deliveries | The supplier did not deliver. "Delivery unclear": the outcome is unknown for 5 minutes, or the proof does not match; do not deliver by hand before the supplier confirms. Not after staff took over, and not for a status check that failed after the supplier accepted the order. |
+| Late deliveries | A paid shop order is past its longest promised time; instant delivery is reported after 30 minutes, with the time since it was paid. Also when staff took it over and left it. One for each order, none after a failed or unclear one. |
+| Pay approvals | Booster or seller pay that only the owner can approve and that is due, with the amount that an approval pays now. |
+| Chats waiting | A customer's message without an answer for 15 minutes. One for each wait. |
+| Payment reviews | Also a payment request that the provider has not confirmed for 30 minutes. |
+
+While alerts are muted, or a kind is off, its alerts are dropped for good, as everywhere. An order that was reported as failed or unclear in that time gets no late alert afterwards either. The admin's order list shows it.
+
+What already waits at the first check, or after the check was away for more than a day, is remembered and not reported. The admin's lists show it.
+
+"Staff test." stands before an alert from a customer account whose verified email is also that of an active admin account.
+
+Not reported: an order whose supplier charged more than allowed (it is reported when it is late), new evidence from a supplier after staff resolved the order (#1160), appeals, and changed or declined quotes.
 
 ## The numbers (card #1154)
 

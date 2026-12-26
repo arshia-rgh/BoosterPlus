@@ -16,6 +16,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/jobs"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/notifications"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/ownerevents"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/vault"
 )
@@ -62,6 +63,11 @@ func (s *Purchaser) projectDelivery(ctx context.Context, tx *ent.Tx, purchase *e
 	entry, err := tx.OrderEvent.Create().SetOrderID(row.ID).SetVersion(row.Version).SetAction(action).SetMessage(message).SetActorRole("system").SetActorID("").SetCreatedAt(s.now()).Save(ctx)
 	if err != nil {
 		return err
+	}
+	if next == order.StateCompleted {
+		if err = ownerevents.OrderCompleted(ctx, tx, row.ID); err != nil {
+			return err
+		}
 	}
 	if !notify {
 		return nil

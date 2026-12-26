@@ -16,6 +16,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/orders"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/ownerevents"
 )
 
 // ReserveInput explicitly accepts one published variant and its delivery destination.
@@ -193,6 +194,9 @@ func (s *Store) Reserve(ctx context.Context, p *identity.Principal, slug, id str
 			return e
 		}
 		if e = s.deliveryAudit(ctx, tx, current, "reserved", record.ID, 1); e != nil {
+			return e
+		}
+		if e = ownerevents.Ordered(ctx, tx, record); e != nil {
 			return e
 		}
 		out, e = s.deliveryView(ctx, tx, record, false)

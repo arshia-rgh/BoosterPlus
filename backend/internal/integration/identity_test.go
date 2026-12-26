@@ -36,6 +36,7 @@ type authFixture struct {
 	clock   atomic.Int64
 	browser string
 	cfg     identity.Config
+	alerts  *ownerAlerts
 }
 
 func authDB(t *testing.T, provider identity.GoogleProvider) *authFixture {
@@ -52,6 +53,7 @@ func authDB(t *testing.T, provider identity.GoogleProvider) *authFixture {
 	if err != nil {
 		t.Fatal(err)
 	}
+	f.watch(t)
 	return f
 }
 

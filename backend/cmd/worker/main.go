@@ -15,6 +15,7 @@ import (
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/availability"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/businessalerts"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/config"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/database"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
@@ -184,7 +185,9 @@ func work(ctx context.Context, logger *slog.Logger) (result error) {
 	handlers["availability.fanout"] = alerts.FanoutHandler()
 	handlers["availability.email"] = alerts.EmailHandler(sender)
 	bot := telegram.New(cfg.Telegram, db, func(path string) (string, error) { return auth.PortalLink(identity.PortalAdmin, path) }, logger)
+	businessalerts.Register(bot, client, execution, finance, logger, nil)
 	ownernumbers.Register(bot, db, client, finance, nil)
+	bot.Switches() // After every other command, so that /help lists it behind them.
 	botDone := make(chan struct{})
 	go func() { defer close(botDone); bot.Run(maintenance) }()
 	defer func() { stopMaintenance(); <-botDone }()

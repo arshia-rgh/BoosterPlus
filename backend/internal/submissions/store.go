@@ -17,6 +17,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/media"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/notifications"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/ownerevents"
 )
 
 func validVersion(version int) bool { return version >= 1 && version < 2147483646 }
@@ -225,6 +226,7 @@ func (s *Store) Transition(ctx context.Context, p *identity.Principal, id string
 			return ErrConflict
 		}
 		now := s.now().UTC()
+		again := row.State == accountsubmission.StateNeedsInformation
 		row, e = tx.AccountSubmission.UpdateOneID(id).AddVersion(1).SetState(next).SetCurrentNote(note).SetUpdatedAt(now).Save(ctx)
 		if e != nil {
 			return e
@@ -234,6 +236,11 @@ func (s *Store) Transition(ctx context.Context, p *identity.Principal, id string
 		}
 		if e = s.event(ctx, tx, current, row, action, note, now); e != nil {
 			return e
+		}
+		if action == "submit" {
+			if e = ownerevents.AccountSubmitted(ctx, tx, row.ID, row.Version, again); e != nil {
+				return e
+			}
 		}
 		result, e = view(ctx, tx.Client(), row, admin)
 		return e
