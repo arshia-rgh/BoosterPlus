@@ -1,6 +1,6 @@
 # Outside check
 
-A small program in the owner's Cloudflare account that opens the site from outside every minute and writes to the owner's Telegram chat when it is down. It exists because a server that is down cannot report itself. The code is in `outside-check/`; it runs on Cloudflare's free plan and uses no package.
+A small program in the owner's Cloudflare account that opens the site from outside every minute and writes to the owner's Telegram chat, private or a group, when it is down. It exists because a server that is down cannot report itself. The code is in `outside-check/`; it runs on Cloudflare's free plan and uses no package.
 
 | It watches | Message after |
 | --- | --- |
@@ -50,6 +50,8 @@ You need Node.js 22.19 or newer, the Cloudflare account, and the bot token and c
    ```bash
    npx wrangler@4.177.0 secret put TELEGRAM_CHAT_ID
    ```
+
+   For a group this is its negative number, the minus sign included. The check only sends, so it does not need `TELEGRAM_OWNER_ID`. Everybody in the group reads its messages.
 
 5. Give the server's monitor the address (`OUTSIDE_CHECK_URL`) and the key (`OUTSIDE_CHECK_KEY`). This is part of a release and needs its own approval. The silent-monitor message can only come after the first sign of life has arrived.
 
@@ -106,6 +108,7 @@ npx wrangler@4.177.0 deploy
 ## Change the token or the key
 
 - **Bot token:** make a new one in Telegram's BotFather, which ends the old one, then run `secret put TELEGRAM_BOT_TOKEN` again. Change it on the server too: the bot and the monitor use the same one. Messages wait until the new token is entered.
+- **Chat:** run `secret put TELEGRAM_CHAT_ID` with the new number. The log line "The Telegram group has a new number" asks for the same (`docs/telegram-bot.md`, "In a group"); until then the messages still arrive.
 - **Key:** run `secret put OUTSIDE_CHECK_KEY` with a new value and change `OUTSIDE_CHECK_KEY` on the server within 4 minutes, or a silent-monitor message arrives. The next sign of life ends it.
 
 ## Remove it

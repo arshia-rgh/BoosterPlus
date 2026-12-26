@@ -24,14 +24,16 @@ const (
 )
 
 type chat struct {
-	ID   int64  `json:"id"`
-	Type string `json:"type"`
+	ID int64 `json:"id"`
 }
 type incoming struct {
 	ID   int64  `json:"message_id"`
 	Chat chat   `json:"chat"`
 	From chat   `json:"from"`
 	Text string `json:"text"`
+	// SenderChat is set for an anonymous administrator or a channel; From is then made up.
+	SenderChat *chat `json:"sender_chat"`
+	MovedTo    int64 `json:"migrate_to_chat_id"`
 }
 type update struct {
 	ID       int64     `json:"update_id"`
@@ -60,16 +62,23 @@ func (b *Bot) poll(ctx context.Context, offset *int64) time.Duration {
 	return 0
 }
 
-// answer replies to the owner's private chat. Everyone else gets no answer and
-// leaves no trace in the log.
+// answer replies to the owner in the configured chat. Everyone else and every
+// other chat gets no answer and leaves no trace in the log.
 func (b *Bot) answer(ctx context.Context, u update) {
-	owner := b.cfg.ChatID
+	owner, chat := b.cfg.OwnerID, b.chat.Load()
 	switch {
-	case u.Message != nil && u.Message.Chat.ID == owner && u.Message.Chat.Type == "private" && u.Message.From.ID == owner:
+	case u.Message != nil && u.Message.Chat.ID == chat && u.Message.MovedTo != 0:
+		b.moved(ctx, u.Message.MovedTo)
+	case u.Message != nil && u.Message.Chat.ID == chat && u.Message.From.ID == owner && u.Message.SenderChat == nil:
+		// In a group the owner also talks to people.
+		// shortcut: a command for another bot is answered too, if this one is an administrator; compare the name after "@" when the group gets a second bot.
+		if chat < 0 && !strings.HasPrefix(u.Message.Text, "/") {
+			return
+		}
 		if reply := b.run(ctx, u.Message.Text); reply.Title != "" {
 			b.logFailure(ctx, b.send(ctx, reply))
 		}
-	case u.Callback != nil && u.Callback.From.ID == owner && u.Callback.Message != nil && u.Callback.Message.Chat.ID == owner:
+	case u.Callback != nil && u.Callback.From.ID == owner && u.Callback.Message != nil && u.Callback.Message.Chat.ID == chat:
 		data, keep := strings.CutPrefix(u.Callback.Data, "+")
 		reply := b.run(ctx, data)
 		b.logFailure(ctx, b.client.call(ctx, sendLimit, "answerCallbackQuery", map[string]string{"callback_query_id": u.Callback.ID}, nil))
@@ -155,7 +164,8 @@ func (b *Bot) listed() (commands []Command) {
 	return commands
 }
 
-// menu fills the command menu beside the text field, in the owner's chat only.
+// menu fills the command menu beside the text field, for the owner only, and
+// returns when to do it again.
 func (b *Bot) menu(ctx context.Context) time.Duration {
 	type entry struct {
 		Command     string `json:"command"`
@@ -165,7 +175,13 @@ func (b *Bot) menu(ctx context.Context) time.Duration {
 	for _, c := range b.listed() {
 		entries = append(entries, entry{c.Name, c.Help})
 	}
-	if err := b.client.call(ctx, sendLimit, "setMyCommands", map[string]any{"commands": entries, "scope": map[string]any{"type": "chat", "chat_id": b.cfg.ChatID}}, nil); err != nil {
+	if err := b.chatCall(ctx, "setMyCommands", func(chat int64) any {
+		scope := map[string]any{"type": "chat", "chat_id": chat}
+		if chat < 0 {
+			scope["type"], scope["user_id"] = "chat_member", b.cfg.OwnerID
+		}
+		return map[string]any{"commands": entries, "scope": scope}
+	}); err != nil {
 		b.logFailure(ctx, err)
 		return max(time.Minute, retryAfter(err))
 	}

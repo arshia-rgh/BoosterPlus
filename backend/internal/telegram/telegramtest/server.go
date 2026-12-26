@@ -15,8 +15,12 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/telegram"
 )
 
-// Owner is the made-up private chat of the configured owner.
-const Owner = int64(700000001)
+// Owner is the made-up number of the configured owner and of their private chat.
+// Group is a group they are in.
+const (
+	Owner = int64(700000001)
+	Group = int64(-700000002)
+)
 
 // Token is made up and only this fake server accepts it.
 var Token = "100000001:" + strings.Repeat("Synthetic-", 4)
@@ -37,13 +41,15 @@ type Sent struct {
 	} `json:"reply_markup"`
 }
 
-// MenuEntry is one command in the menu of the owner's chat.
+// MenuEntry is one command in the owner's menu.
 type MenuEntry struct{ Command, Description string }
 
 // Server records what the bot sends and hands it what people write.
 type Server struct {
 	http    *httptest.Server
 	mu      sync.Mutex
+	setting int64 // the chat in the bot's settings
+	chat    int64 // its number now
 	updates []map[string]any
 	offset  int
 	sent    []Sent
@@ -63,7 +69,7 @@ const (
 // New starts a server that stops with the test.
 func New(t testing.TB) *Server {
 	t.Helper()
-	s := &Server{calls: map[string]int{}, fail: map[string]failure{}}
+	s := &Server{setting: Owner, chat: Owner, calls: map[string]int{}, fail: map[string]failure{}}
 	s.http = httptest.NewServer(http.HandlerFunc(s.serve))
 	t.Cleanup(s.http.Close)
 	return s
@@ -71,7 +77,24 @@ func New(t testing.TB) *Server {
 
 // Config points a bot at this server.
 func (s *Server) Config() *telegram.Config {
-	return &telegram.Config{Token: Token, ChatID: Owner, API: s.http.URL}
+	return &telegram.Config{Token: Token, ChatID: s.setting, OwnerID: Owner, API: s.http.URL}
+}
+
+// UseGroup makes the configured chat a group. Call it before Config.
+func (s *Server) UseGroup() { s.setting, s.chat = Group, Group }
+
+// Move gives the group a new number, as when it becomes a supergroup.
+func (s *Server) Move(to int64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.chat = to
+}
+
+// Chat is the number the bot's messages must carry now.
+func (s *Server) Chat() int64 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.chat
 }
 
 // Fail makes a method answer with a status until it is called with 0.
@@ -86,15 +109,21 @@ func (s *Server) Say(person int64, text string) { s.SayIn(person, "private", per
 
 // SayIn sends the bot a text from any chat.
 func (s *Server) SayIn(chat int64, kind string, person int64, text string) {
-	s.update("message", map[string]any{"message_id": 1, "chat": map[string]any{"id": chat, "type": kind}, "from": map[string]any{"id": person}, "text": text})
+	s.Update("message", map[string]any{"message_id": 1, "chat": map[string]any{"id": chat, "type": kind}, "from": map[string]any{"id": person}, "text": text})
 }
 
-// Press presses a button on a message in the owner's chat.
+// Press presses a button on a message in the configured chat.
 func (s *Server) Press(person, message int64, data string) {
-	s.update("callback_query", map[string]any{"id": "press", "from": map[string]any{"id": person}, "data": data, "message": map[string]any{"message_id": message, "chat": map[string]any{"id": Owner, "type": "private"}}})
+	s.PressIn(s.Chat(), person, message, data)
 }
 
-func (s *Server) update(field string, value any) {
+// PressIn presses a button on a message in any chat.
+func (s *Server) PressIn(chat, person, message int64, data string) {
+	s.Update("callback_query", map[string]any{"id": "press", "from": map[string]any{"id": person}, "data": data, "message": map[string]any{"message_id": message, "chat": map[string]any{"id": chat}}})
+}
+
+// Update hands the bot any other update.
+func (s *Server) Update(field string, value any) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.updates = append(s.updates, map[string]any{"update_id": len(s.updates) + 1, field: value})
@@ -147,6 +176,10 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		answer(w, broken.status, map[string]any{"ok": false, "error_code": broken.status, "parameters": map[string]any{"retry_after": broken.retryAfter}})
 		return
 	}
+	if refusal := s.elsewhere(method, body); refusal != nil {
+		answer(w, http.StatusBadRequest, refusal)
+		return
+	}
 	var result any = true
 	switch method {
 	case "getUpdates":
@@ -163,10 +196,16 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			Commands []MenuEntry `json:"commands"`
 			Scope    struct {
 				Type   string `json:"type"`
-				ChatID int64  `json:"chat_id"`
+				UserID int64  `json:"user_id"`
 			} `json:"scope"`
 		}
-		if json.Unmarshal(body, &in) != nil || in.Scope.Type != "chat" || in.Scope.ChatID != Owner {
+		bad := json.Unmarshal(body, &in) != nil
+		if s.setting == Owner {
+			bad = bad || in.Scope.Type != "chat"
+		} else {
+			bad = bad || in.Scope.Type != "chat_member" || in.Scope.UserID != Owner
+		}
+		if bad {
 			answer(w, http.StatusBadRequest, map[string]any{"ok": false})
 			return
 		}
@@ -185,6 +224,27 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	answer(w, http.StatusOK, map[string]any{"ok": true, "result": result})
+}
+
+// elsewhere refuses a request for another chat, and names the new number of a
+// group that moved.
+func (s *Server) elsewhere(method string, body []byte) map[string]any {
+	var in struct {
+		ChatID int64 `json:"chat_id"`
+		Scope  struct {
+			ChatID int64 `json:"chat_id"`
+		} `json:"scope"`
+	}
+	if method != "sendMessage" && method != "editMessageText" && method != "setMyCommands" || json.Unmarshal(body, &in) != nil {
+		return nil // Its own case reads the body again.
+	}
+	chat := in.ChatID + in.Scope.ChatID // only one is set
+	if now := s.Chat(); chat == now {
+		return nil
+	} else if chat == s.setting {
+		return map[string]any{"ok": false, "error_code": http.StatusBadRequest, "description": "Bad Request: group chat was upgraded to a supergroup chat", "parameters": map[string]any{"migrate_to_chat_id": now}}
+	}
+	return map[string]any{"ok": false, "error_code": http.StatusBadRequest, "description": "Bad Request: chat not found"}
 }
 
 // accept records a message, or refuses it the way Telegram does.
