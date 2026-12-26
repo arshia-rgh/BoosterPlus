@@ -28,6 +28,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/ownerevents"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/resaleevents"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/shopevents"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/supply"
 )
 
 // Store shares Ent and identity's transactional authority. The optional clock is
@@ -185,7 +186,14 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, admin bool, cur
 	var listing Filters
 	if len(filters) == 1 {
 		listing = filters[0]
-		if e := applyFilters(q, admin, listing); e != nil {
+		var needStaff []string
+		if admin && listing.Delivery == "attention" {
+			var e error
+			if needStaff, e = supply.NeedStaff(ctx, s.client, s.now()); e != nil {
+				return result, e
+			}
+		}
+		if e := applyFilters(q, admin, listing, needStaff); e != nil {
 			return result, e
 		}
 	}

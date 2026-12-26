@@ -124,7 +124,7 @@ func TestOwnerNumbersInTelegram(t *testing.T) {
 		t.Fatalf("a tap on yesterday: %s %s", edited.Method, got)
 	}
 	b.ask(t, "/stats 7d", "Last 7 days\n20 to 26 December, compared with the 7 days before.\n\nNew customers: ")
-	b.ask(t, "/todo", "Waiting for you: 2\nRequests to review: 1\nCustomer withdrawals: 1\n\nDeliveries that need you are not counted here.")
+	b.ask(t, "/todo", "Waiting for you: 2\nRequests to review: 1\nCustomer withdrawals: 1")
 	b.ask(t, "/money", "Customers hold USD 2,664.83\n   USD 0.00 of it is held for withdrawals\nNot counted above: USD 4.00 unused spending credit. It is not money received.\n\nWithdrawals waiting\n   Customers: 1, USD 45.00, oldest 59 min\n   Boosters: 0\n\nPay waiting for your approval\n   Boosters: 0\n   Sellers: 0")
 	b.ask(t, "/health", "Everything is running\nJobs waiting: 0\nFailed jobs: 0\nStuck jobs: 0\nEmails, file scans and payment checks: on time")
 	b.ask(t, "/help", "Commands\n/stats: numbers for today or a longer period\n/todo: what is waiting for you now\n/money: customer wallets, withdrawals and pay\n/health: shows if everything is running\n")

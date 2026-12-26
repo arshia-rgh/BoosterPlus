@@ -22,6 +22,7 @@ import { Button } from "../ui/primitives";
 const boardQueues = [
   "requests",
   "completion",
+  "deliveries",
   "unassigned",
   "financial_exceptions",
   "withdrawals",

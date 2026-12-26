@@ -72,7 +72,9 @@ Refunds: 1 (was 0)
 Completed orders: 4 (was 4)
 `
 
-func text(m telegram.Message) string { return m.Title + "\n" + strings.Join(m.Lines, "\n") }
+func text(m telegram.Message) string {
+	return strings.Join(append([]string{m.Title}, m.Lines...), "\n")
+}
 
 func same(t *testing.T, name string, m telegram.Message, want string) {
 	t.Helper()
@@ -120,7 +122,7 @@ Completed orders: 0 (was 0)
 }
 
 func cards(counts map[string]int) (out []operations.Card) {
-	labels := map[string]string{"requests": "Requests to review", "financial_exceptions": "Payments requiring review", "withdrawals_customer": "Customer withdrawals", "withdrawals_booster": "Booster withdrawals", "intake": "Account submissions to review", "support": "Unresolved support conversations"}
+	labels := map[string]string{"requests": "Requests to review", "completion": "Completion reviews", "deliveries": "Shop deliveries needing attention", "financial_exceptions": "Payments requiring review", "withdrawals_customer": "Customer withdrawals", "withdrawals_booster": "Booster withdrawals", "intake": "Account submissions to review", "support": "Unresolved support conversations"}
 	for _, key := range append(slices.Clone(waitingKeys), "unassigned", "customer") {
 		out = append(out, operations.Card{Key: key, Label: labels[key], Count: counts[key]})
 	}
@@ -129,7 +131,7 @@ func cards(counts map[string]int) (out []operations.Card) {
 
 func TestApprovedSummariesAndTodo(t *testing.T) {
 	t.Parallel()
-	waiting := cards(map[string]int{"requests": 1, "financial_exceptions": 1, "withdrawals_customer": 1, "withdrawals_booster": 2, "intake": 1, "support": 1, "unassigned": 1, "customer": 50})
+	waiting := cards(map[string]int{"requests": 1, "completion": 1, "deliveries": 2, "financial_exceptions": 1, "withdrawals_customer": 1, "withdrawals_booster": 2, "intake": 1, "support": 1, "unassigned": 1, "customer": 50})
 	must := func(m telegram.Message, err error) telegram.Message {
 		t.Helper()
 		if err != nil {
@@ -137,17 +139,17 @@ func TestApprovedSummariesAndTodo(t *testing.T) {
 		}
 		return m
 	}
-	same(t, "todo", must(todoMessage(waiting)), "Waiting for you: 7\nRequests to review: 1\nPayments requiring review: 1\nCustomer withdrawals: 1\nBooster withdrawals: 2\nAccount submissions to review: 1\nUnresolved support conversations: 1\n   1 of them unassigned\n\nDeliveries that need you are not counted here.")
-	same(t, "nothing to do", must(todoMessage(cards(nil))), "Nothing is waiting in the overview\nDeliveries that need you are not counted here.")
+	same(t, "todo", must(todoMessage(waiting)), "Waiting for you: 10\nRequests to review: 1\nCompletion reviews: 1\nShop deliveries needing attention: 2\nPayments requiring review: 1\nCustomer withdrawals: 1\nBooster withdrawals: 2\nAccount submissions to review: 1\nUnresolved support conversations: 1\n   1 of them unassigned")
+	same(t, "nothing to do", must(todoMessage(cards(nil))), "Nothing is waiting in the overview")
 	early := must(todoMessage(cards(map[string]int{"booster_earnings_pending": 2, "outgoing": 1})))
-	if strings.Join(early.Lines, "|") != ": 2|   Work or settlement review may still be open.|: 1|   Some may not be due yet.||Deliveries that need you are not counted here." {
+	if strings.Join(early.Lines, "|") != ": 2|   Work or settlement review may still be open.|: 1|   Some may not be due yet." {
 		t.Errorf("counts that hold more than what is due: %q", early.Lines)
 	}
 	if _, err := todoMessage(waiting[1:]); err == nil {
 		t.Error("a missing count was read as none")
 	}
 	yesterday, week := wholeDay(at("2026-12-25 00:00")), wholeWeek(at("2026-12-25 00:00"))
-	same(t, "daily", must(summaryMessage(yesterday, drawnIs, drawnWas, waiting)), "Yesterday: 6 paid orders, USD 222.22\n25 December, compared with 24 December.\n"+drawnFigures+"\nWaiting for you now: 7\n\n"+foot)
+	same(t, "daily", must(summaryMessage(yesterday, drawnIs, drawnWas, waiting)), "Yesterday: 6 paid orders, USD 222.22\n25 December, compared with 24 December.\n"+drawnFigures+"\nWaiting for you now: 10\n\n"+foot)
 	for want, f := range map[string]reports.Figures{
 		"Last week: 40 paid orders, USD 1,234.56": {Paid: reports.Sum{Count: 40, Cash: 123456}},
 		"Last week: 1 paid order, USD 0.05":       {Paid: reports.Sum{Count: 1, Cash: 5}},
@@ -195,6 +197,13 @@ func TestApprovedHealth(t *testing.T) {
 			t.Fatal(err)
 		}
 		same(t, "health", m, want)
+		link := telegram.Link{Label: "Open jobs", Path: "/admin/jobs"}
+		if strings.Contains(want, "Payouts with an unknown result") {
+			link = telegram.Link{Label: "Open refunds", Path: "/admin/finance/cases"}
+		}
+		if *m.Link != link {
+			t.Errorf("health opens %+v, want %+v", *m.Link, link)
+		}
 	}
 	show(nil, "Everything is running\nJobs waiting: 3, oldest 12 s\nFailed jobs: 0\nStuck jobs: 0\nEmails, file scans and payment checks: on time")
 	show(map[string]int64{"notification_mail_oldest_seconds": 500, "jobs_failed": 2}, "Something needs a look\nEmails: 8 min late\nFailed jobs: 2\n\nJobs waiting: 3, oldest 12 s\nStuck jobs: 0\nFile scans and payment checks: on time")

@@ -5,6 +5,7 @@ package integration
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -113,7 +114,9 @@ func TestOwnerAlertForDeliveryProblems(t *testing.T) {
 	}
 	alerts.ahead = 4 * time.Minute
 	alerts.waiting(t, "delivery", 0)
+	f.needStaff(t)
 	alerts.ahead = 6 * time.Minute
+	f.needStaff(t, id)
 	got := alerts.waiting(t, "delivery", 1)[0]
 	if got.Title != "Needs you: delivery unclear, USD 12.34" || got.Lines[0] != "Do not deliver by hand yet. The supplier may still deliver." || got.Link.Path != "/admin/orders/"+id+"?section=fulfillment" {
 		t.Fatalf("%+v", got)
@@ -121,6 +124,7 @@ func TestOwnerAlertForDeliveryProblems(t *testing.T) {
 	// Reported once: being late as well is no second alert.
 	alerts.ahead = 10 * 24 * time.Hour
 	alerts.waiting(t, "delivery_late", 0)
+	f.needStaff(t, id) // Counted once, also after it was reported.
 	// The supplier's refusal asks for the opposite, so it is told too.
 	provider.result.Status, provider.result.Reason = "failed", "PRODUCT_ALREADY_BOUGHT"
 	provider.rows = []suppliers.Order{provider.result}
@@ -136,6 +140,12 @@ func TestOwnerAlertForDeliveryProblems(t *testing.T) {
 		t.Fatal(err)
 	}
 	alerts.waiting(t, "delivery", 0)
+	f.needStaff(t, id) // Late, although nobody is told twice.
+	alerts.ahead = 6 * time.Minute
+	f.needStaff(t)
+	if listed := f.attention(t, "attention"); !slices.Equal(listed, []string{id}) {
+		t.Fatal("work that staff took over left the list", listed)
+	}
 }
 
 // The whole payment went back, so the owner must see both credits it caused.
@@ -212,6 +222,7 @@ func TestOwnerAlertAfterFailedStatusCheck(t *testing.T) {
 	alerts.ahead = 10 * 24 * time.Hour
 	alerts.waiting(t, "delivery", 0)
 	alerts.waiting(t, "delivery_late", 1)
+	f.needStaff(t, id)
 	// Staff who took it over and left it are late too; a delivered one is not.
 	now := alerts.clock()
 	work, err := f.base.auth.client.ShopDelivery.Create().SetOrderID(id).SetAssignedID(f.base.admin.User.ID).SetState("processing").SetNote("Taken over").SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
@@ -219,10 +230,12 @@ func TestOwnerAlertAfterFailedStatusCheck(t *testing.T) {
 		t.Fatal(err)
 	}
 	alerts.waiting(t, "delivery_late", 1)
+	f.needStaff(t, id)
 	if err = work.Update().SetState("submitted").Exec(ctx); err != nil {
 		t.Fatal(err)
 	}
 	alerts.waiting(t, "delivery_late", 0)
+	f.needStaff(t)
 }
 
 func TestOwnerAlertForClosedCase(t *testing.T) {
@@ -261,7 +274,9 @@ func TestOwnerAlertForLateDelivery(t *testing.T) {
 			due := max(30*time.Minute, time.Duration(hours)*time.Hour)
 			alerts.ahead = due - time.Minute
 			alerts.waiting(t, "delivery_late", 0)
+			f.needStaff(t)
 			alerts.ahead = due + time.Minute
+			f.needStaff(t, id)
 			got := alerts.waiting(t, "delivery_late", 1)[0]
 			title := "Needs you: delivery is 1 min late"
 			if hours == 0 {

@@ -103,7 +103,7 @@ Found by a check in the worker, once a minute, because time passed or many place
 | Chats waiting | A customer's message without an answer for 15 minutes. One for each wait. |
 | Payment reviews | Also a payment request that the provider has not confirmed for 30 minutes. |
 
-While alerts are muted, or a kind is off, its alerts are dropped for good, as everywhere. An order that was reported as failed or unclear in that time gets no late alert afterwards either. The admin's order list shows it.
+While alerts are muted, or a kind is off, its alerts are dropped for good, as everywhere. An order that was reported as failed or unclear in that time gets no late alert afterwards either. `/todo` and the admin's overview count it, and Shop deliveries, tab "Needs attention", lists it.
 
 What already waits at the first check, or after the check was away for more than a day, is remembered and not reported. The admin's lists show it.
 
@@ -119,8 +119,8 @@ Not reported: an order whose supplier charged more than allowed (it is reported 
 - **Paid orders** are confirmed payments, in the period in which they were paid. A later refund does not remove one; it counts under refunds on the day the money went back. Cash and granted spending credit are shown apart. **Top-ups** are money that arrived in wallets, without granted credit. Do not add the two: orders are paid from wallets.
 - **Staff who also have a customer account are counted** like every other customer, as in the admin.
 - **An old order paid in EUR or GBP** (possible before 22 October 2026) is in no USD amount and gets a line of its own.
-- **`/todo`** adds up those counts of the admin's overview that need staff, with the same names and numbers. As there, a few hold records that are not due yet: agreed booster pay for work in progress, seller payouts before their date, and chats in which the customer has to answer. Failed and late deliveries are not among them; the message says so until #1162 adds them.
-- **`/health`** judges the same values by the same limits as the server's monitor (`production/deploy/monitor.py`); a test in `production/deploy/test_monitor.py` compares them. Payment reviews are in `/todo`. Not shown: the site's version (#245), the last backup (#267 reports it) and visits (#143).
+- **`/todo`** adds up those counts of the admin's overview that need staff, with the same names and numbers. As there, a few hold records that are not due yet: agreed booster pay for work in progress, seller payouts before their date, and chats in which the customer has to answer. Shop deliveries needing attention are those that the business alerts find as failed, unclear or late, each order once, also after the alert was sent or dropped. Deliveries that wait for approval are not among them (#1165).
+- **`/health`** judges the same values by the same limits as the server's monitor (`production/deploy/monitor.py`); a test in `production/deploy/test_monitor.py` compares them. Payment reviews are in `/todo`. With payouts of an unknown result, its button opens Refunds instead of Jobs. Not shown: the site's version (#245), the last backup (#267 reports it) and visits (#143).
 - **Summaries:** every day at 09:00 for the day before, on Saturday also for the week before. The queue keeps one for each day, so a restart sends no second one. If the worker is down at 09:00, it is sent later the same day; after midnight that day has none. On the day the bot is switched on after 09:00, yesterday's summary comes at once, on a Saturday the week's too. While alerts are muted, no summary is sent, also not later.
 - **Many waiting pays:** the amount is added up for at most 50; above that the line says `50+`. With more than 1,000 candidates `/money` answers that the numbers did not load.
 

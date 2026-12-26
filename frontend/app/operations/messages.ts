@@ -157,6 +157,16 @@ export function operationMessage(
         }),
       ],
       [
+        "Failed or unclear shop deliveries that nobody has claimed, and late deliveries.",
+        t(
+          "operations:copy.failedOrUnclearShopDeliveriesThatNobodyHasClaimedAndLateDeliveries",
+          {
+            defaultValue:
+              "Failed or unclear shop deliveries that nobody has claimed, and late deliveries.",
+          },
+        ),
+      ],
+      [
         "Files awaiting purge",
         t("operations:copy.filesAwaitingPurge", {
           defaultValue: "Files awaiting purge",
@@ -319,6 +329,12 @@ export function operationMessage(
         "Session proposals to review",
         t("operations:copy.sessionProposalsToReview", {
           defaultValue: "Session proposals to review",
+        }),
+      ],
+      [
+        "Shop deliveries needing attention",
+        t("operations:copy.shopDeliveriesNeedingAttention", {
+          defaultValue: "Shop deliveries needing attention",
         }),
       ],
       [

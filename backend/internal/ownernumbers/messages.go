@@ -146,7 +146,7 @@ func foreignLines(is, was []reports.Foreign) (lines []string) {
 // waitingKeys are the overview's counts that wait for a person, in the order of
 // the message, unchanged so that the bot and the overview agree. Some hold rows
 // that are not due yet, such as agreed pay for work in progress.
-var waitingKeys = []string{"requests", "completion", "cases", "financial_exceptions", "wallet_topup_exceptions", "withdrawals_customer", "withdrawals_booster", "booster_earnings_pending", "outgoing", "intake", "terms", "support", "proposals", "reviews", "privacy"}
+var waitingKeys = []string{"requests", "completion", "deliveries", "cases", "financial_exceptions", "wallet_topup_exceptions", "withdrawals_customer", "withdrawals_booster", "booster_earnings_pending", "outgoing", "intake", "terms", "support", "proposals", "reviews", "privacy"}
 
 // waitingLines fails on a missing count, so that a renamed one is never read as none.
 func waitingLines(cards []operations.Card) (lines []string, total int, err error) {
@@ -176,16 +176,12 @@ func waitingLines(cards []operations.Card) (lines []string, total int, err error
 	return lines, total, nil
 }
 
-// todoMessage says what the overview does not count until card #1162 adds it.
 func todoMessage(cards []operations.Card) (telegram.Message, error) {
 	lines, total, err := waitingLines(cards)
 	m := telegram.Message{Title: "Nothing is waiting in the overview", Link: &telegram.Link{Label: "Open overview", Path: "/admin"}}
 	if total > 0 {
-		m.Title = "Waiting for you: " + strconv.Itoa(total)
-		m.Lines = lines
-		m.Lines = append(m.Lines, "")
+		m.Title, m.Lines = "Waiting for you: "+strconv.Itoa(total), lines
 	}
-	m.Lines = append(m.Lines, "Deliveries that need you are not counted here.")
 	return m, err
 }
 
@@ -329,6 +325,9 @@ func healthMessage(values map[string]int64) (telegram.Message, error) {
 		if fine != nil {
 			m.Lines = append(append(m.Lines, ""), fine...)
 		}
+	}
+	if values["outgoing_uncertain"] > limits["outgoing_uncertain"] {
+		m.Link = &telegram.Link{Label: "Open refunds", Path: "/admin/finance/cases"}
 	}
 	return m, missing
 }

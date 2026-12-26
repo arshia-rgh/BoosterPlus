@@ -161,6 +161,45 @@ it("keeps withdrawal queues visible as compact figures and hides other zero queu
   expect(screen.queryByRole("button", { name: /Queues with no/ })).toBeNull();
 });
 
+it("always draws the shop deliveries that need a person after completion reviews (card #1162)", () => {
+  const card = (key: string, label: string) => ({
+    key,
+    label,
+    count: 0,
+    detail:
+      "Failed or unclear shop deliveries that nobody has claimed, and late deliveries.",
+    href:
+      key === "deliveries"
+        ? "/admin/shop/orders?queue=attention"
+        : "/admin/orders",
+  });
+  overview.cards.push(
+    card("completion", "Completion reviews"),
+    card("deliveries", "Shop deliveries needing attention"),
+    card("unassigned", "Unassigned support conversations"),
+  );
+  const view = render(
+    <MemoryRouter>
+      <OperationsOverview />
+    </MemoryRouter>,
+  );
+  overview.cards.splice(-3);
+  expect(
+    [...view.container.querySelectorAll(".staff-tile-label")]
+      .slice(0, 3)
+      .map((node) => node.textContent),
+  ).toEqual([
+    "Completion reviews",
+    "Shop deliveries needing attention",
+    "Unassigned support conversations",
+  ]);
+  expect(
+    screen.getByRole("link", {
+      name: /^Shop deliveries needing attention\s*0\s*Failed or unclear/,
+    }),
+  ).toHaveAttribute("href", "/admin/shop/orders?queue=attention");
+});
+
 it("lists the oldest submitted orders to review with their customer and product (card #573)", () => {
   paths.length = 0;
   render(
