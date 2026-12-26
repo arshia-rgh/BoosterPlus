@@ -1,0 +1,16 @@
+{
+  // Runbook: production/OUTSIDE_CHECK.md. Secrets are entered by the owner and never written here.
+  "name": "playora-outside-check",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-15",
+  "workers_dev": true,
+  "preview_urls": false,
+  "triggers": { "crons": ["* * * * *"] },
+  "durable_objects": { "bindings": [{ "name": "CHECK", "class_name": "OutsideCheck" }] },
+  "exports": { "OutsideCheck": { "type": "durable-object", "storage": "sqlite" } },
+  "observability": {
+    // Our own error lines only. Traces stay off: they record outgoing addresses, and Telegram's holds the token.
+    "logs": { "enabled": true, "invocation_logs": false },
+    "traces": { "enabled": false }
+  }
+}

@@ -46,7 +46,7 @@ config-test:
 	python3 -u deploy/config_test.py
 runtime-config-test:
 	python3 -u deploy/config_test.py --runtime
-preparation-check: webmail-template-test media-transfer-check
+preparation-check: webmail-template-test outside-check-test media-transfer-check
 	python3 -m unittest discover -s deploy -p 'test_*.py'
 	PYTHONPYCACHEPREFIX=$(CURDIR)/.cache/python python3 -m compileall -q deploy
 	$(MAKE) config-test
@@ -58,7 +58,7 @@ media-transfer-check:
 	cd media-transfer && ../../.tools/govulncheck -db "$(GOVULNCHECK_DATABASE)" ./...
 	cd media-transfer && go test -race -count=1 ./...
 	cd media-transfer && go build -trimpath -o ../.cache/media-transfer .
-pre-commit: webmail-template-test
+pre-commit: webmail-template-test outside-check-test
 	python3 -m unittest discover -s deploy -p 'test_*.py'
 	$(MAKE) docker-build
 	python3 ../scripts/scan-image.py boosterplus-gateway:local
@@ -84,6 +84,10 @@ initial-launch-check:
 .PHONY: webmail-template-test
 webmail-template-test:
 	node webmail/test_template.cjs
+
+.PHONY: outside-check-test
+outside-check-test:
+	node --test --test-timeout=20000 outside-check/outside-check.test.mjs
 
 .PHONY: webmail-browser-test
 # Requires the explicitly prepared isolated .test mailbox; never target live mail.
