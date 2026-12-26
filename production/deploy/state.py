@@ -7,6 +7,11 @@ from pathlib import Path
 import re
 import stat
 import tempfile
+import time
+
+
+class Busy(ValueError):
+    """Another operation holds the lock."""
 
 
 def directory(path):
@@ -21,7 +26,8 @@ def directory(path):
 
 
 @contextmanager
-def locked(path, project):
+def locked(path, project, wait=0):
+    """wait: seconds to keep trying before giving up; by default the second one fails at once."""
     root = directory(path)
     if not re.fullmatch(r"boosterplus-[a-z0-9-]{1,48}", project):
         raise ValueError("Invalid operation project")
@@ -30,10 +36,15 @@ def locked(path, project):
         info = os.fstat(descriptor)
         if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_mode & 0o077 or info.st_uid != os.getuid():
             raise ValueError("Unsafe deployment lock file")
-        try:
-            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            raise ValueError("Another deployment/backup operation holds the project lock") from None
+        deadline = time.monotonic() + wait
+        while True:
+            try:
+                fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    raise Busy("Another deployment/backup operation holds the project lock") from None
+            time.sleep(1)
         yield root
     finally:
         os.close(descriptor)  # Kernel releases the lock after crashes as well.

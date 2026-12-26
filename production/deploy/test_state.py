@@ -1,8 +1,9 @@
 import json
 from pathlib import Path
 import tempfile
+import threading
 import unittest
-from state import locked, pending, write
+from state import Busy, locked, pending, write
 
 
 class OperationsState(unittest.TestCase):
@@ -17,6 +18,17 @@ class OperationsState(unittest.TestCase):
                     raise RuntimeError("interruption")
             with locked(name, "boosterplus-fixture"):
                 pass
+
+    def test_waiting_for_the_lock_is_bounded(self):
+        with tempfile.TemporaryDirectory() as name:
+            holder = locked(name, "boosterplus-fixture")
+            holder.__enter__()
+            with self.assertRaises(Busy), locked(name, "boosterplus-fixture", wait=1):
+                self.fail("Entered while the lock was held")
+            release = threading.Timer(.5, holder.__exit__, (None, None, None))
+            release.start()
+            with locked(name, "boosterplus-fixture", wait=30):
+                self.assertTrue(release.finished.is_set())
 
     def test_receipts_preserve_interrupted_release(self):
         with tempfile.TemporaryDirectory() as name:

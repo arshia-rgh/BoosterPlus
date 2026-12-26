@@ -6,15 +6,16 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 User=playora
-WorkingDirectory=/opt/playora/production
+WorkingDirectory=/srv/playora/monitor/production
 EnvironmentFile=/etc/playora/operations.env
 ExecStart=/usr/bin/python3 deploy/manage.py monitor-notify
-TimeoutStartSec=180
+# Every probe has its own limit, about 270 seconds if all of them hang at once.
+TimeoutStartSec=300
 UMask=0077
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=read-only
-ReadWritePaths=/srv/playora/installation/operations /opt/playora/production/.cache
+ReadWritePaths=/srv/playora/installation/operations /srv/playora/monitor/production/.cache
 # Docker membership is administrative privilege; this is a trusted operator,
 # not an application container. Never mount the socket into web services.

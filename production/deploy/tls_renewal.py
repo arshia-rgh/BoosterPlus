@@ -31,7 +31,7 @@ def until(check, seconds, message):
 
 @contextmanager
 def locked(manifest):
-    """The project lock that releases, backups and the monitor also hold."""
+    """The project lock that releases and backups also hold."""
     project = manifest["DEPLOY_PROJECT"]
     with state.locked(Path(manifest["DATA_DIRECTORY"]) / "operations", project) as root:
         if state.pending(root, project):

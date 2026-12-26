@@ -4,8 +4,7 @@ Description=Check PLAYORA operational state each minute
 [Timer]
 OnBootSec=3min
 OnUnitInactiveSec=60s
-RandomizedDelaySec=5s
-Persistent=true
+AccuracySec=5s
 Unit=playora-monitor.service
 
 [Install]

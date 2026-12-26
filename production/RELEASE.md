@@ -24,6 +24,8 @@ Use a registry credential limited to image reads on the server. Log in using an 
 
 Take and verify an off-host backup of the current release first. Its consistent recovery point must be at most15minutes old. Select the new signed bundle and run `make release`. The operation locks out competing releases/backups, pulls and checks the candidate before interruption, stops traffic/writes, applies explicit forward SQL, verifies history/schema, starts the app, performs HTTPS smoke and starts the worker. Expect a bounded maintenance outage; callbacks must recover through retries/reconciliation.
 
+Once the server monitor and the outside check are switched on, every release kit calls `monitor-quiet` right before it starts and ignores a failure of that call ([OPERATIONS.md](OPERATIONS.md), "Alerts in Telegram", step 7).
+
 Successful releases write a private durable `operations/<project>-current.json`; subsequent normal commands use its exact image digests, even if the initial manifest still names older images. Preserve receipts and all signed bundles independently. No command automatically runs SQL down migrations or destroys volumes.
 
 For an application rollback, select a previously signed bundle and run `make rollback`. The **actual database schema must exactly match the target binary**. After a schema-changing release, use a forward fix; do not start an incompatible old binary. Restoring an older backup is a separately controlled disaster-recovery operation, not an image rollback.

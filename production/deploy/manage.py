@@ -264,7 +264,7 @@ def validate(manifest, staging=False):
 def main():
     action = sys.argv[1] if len(sys.argv) > 1 else "help"
     if action == "help":
-        print("host-check data-prepare mail-prepare media-config media-backup backup-scheduled backup-retention pitr-start pitr-status pitr-snapshot artifact-sign artifact-verify validate config-check preflight pull up status logs smoke migrate-status migrate-plan migrate-up release release-resume rollback rollback-resume backup-init backup backup-verify backup-recover restore-drill restore-point-drill monitor monitor-notify monitor-status dashboard data-tls-renew mail-tls-reload; load-test, qualification-init and qualification-check are separate Make targets. staging-test and pre-commit use disposable resources. See production/OWNER_REQUIREMENTS.md and LAUNCH_EXECUTION.md for qualification boundaries.")
+        print("host-check data-prepare mail-prepare media-config media-backup backup-scheduled backup-retention pitr-start pitr-status pitr-snapshot artifact-sign artifact-verify validate config-check preflight pull up status logs smoke migrate-status migrate-plan migrate-up release release-resume rollback rollback-resume backup-init backup backup-verify backup-recover restore-drill restore-point-drill monitor monitor-notify monitor-status monitor-test monitor-quiet dashboard data-tls-renew mail-tls-reload; load-test, qualification-init and qualification-check are separate Make targets. staging-test and pre-commit use disposable resources. See production/OWNER_REQUIREMENTS.md and LAUNCH_EXECUTION.md for qualification boundaries.")
         return
     if action == "host-check":
         from host import inspect
@@ -335,7 +335,7 @@ def main():
         from dashboard import write
         write(manifest, os.environ["DASHBOARD_FILE"])
         return
-    if action in ("monitor", "monitor-notify", "monitor-status"):
+    if action in ("monitor", "monitor-notify", "monitor-status", "monitor-test", "monitor-quiet"):
         from monitor import main as monitor
         monitor(manifest, action)
         return
