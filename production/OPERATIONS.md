@@ -73,7 +73,7 @@ For a later version, stop the timer (step 11), move `production` aside (`mv prod
 
 ### 4. Settings
 
-The owner enters the token once, with the helper of #1152, which must be on `main` first (`docs/telegram-bot.md`, "Switch it on"). It shows neither the token nor the chat, and leaves them in `/srv/playora/telegram.env`. This command takes them from there without showing them, and keeps the outside check's settings if there are any:
+The owner enters the token once, with the helper of #1152, which must be on `main` first (`docs/telegram-bot.md`, "Switch it on"). It shows neither the token nor the chat, and leaves them in `/srv/playora/telegram.env`. The chat can be a group; the monitor only sends, so it does not need the group's `TELEGRAM_OWNER_ID` and this command leaves it out. This command takes them from there without showing them, and keeps the outside check's settings if there are any:
 
 ```bash
 ssh playora 'sudo sh -c "umask 077; cd /srv/playora/monitor/config && { grep -E \"^TELEGRAM_(BOT_TOKEN|CHAT_ID|API_URL)=.\" /srv/playora/telegram.env && { grep -sE \"^OUTSIDE_CHECK_\" telegram.env || true; }; } > telegram.new && chown playora:playora telegram.new && mv telegram.new telegram.env && wc -l telegram.env"'
@@ -115,7 +115,7 @@ It prints the numbers and `"alerts"`. "Operational alerts are firing" only means
 ssh playora 'cd /srv/playora/monitor/production && sudo -u playora env DEPLOY_ENV=/srv/playora-recovery/backup-20261101/config/deployment.env ALERT_ENV_FILE=/srv/playora/monitor/config/telegram.env python3 deploy/manage.py monitor-test'
 ```
 
-The owner receives two messages, "Test alert: it works" and "Solved after 1 min: test alert". The owner confirms both in the session. "HTTP 401" is a wrong token; "HTTP 400" or "HTTP 403" is a wrong chat id, or the owner has not pressed Start in the bot.
+The owner receives two messages, "Test alert: it works" and "Solved after 1 min: test alert". The owner confirms both in the session. "HTTP 401" is a wrong token; "HTTP 400" or "HTTP 403" is a wrong chat id, or the owner has not pressed Start in the bot, or the bot is not in the group.
 
 ### 7. Switch on
 

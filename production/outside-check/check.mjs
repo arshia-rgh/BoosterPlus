@@ -253,6 +253,7 @@ function say(state, ...lines) {
 
 /** Sends what is waiting, oldest first; stops at the first failure and tries again next minute. */
 export async function deliver(state, env, fetcher) {
+  let chat = env.TELEGRAM_CHAT_ID;
   while (state.outbox?.length) {
     if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
     let status = "no answer";
@@ -263,15 +264,22 @@ export async function deliver(state, env, fetcher) {
         redirect: "manual",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          chat_id: env.TELEGRAM_CHAT_ID,
+          chat_id: chat,
           text,
           entities: [{ type: "bold", offset: 0, length: text.indexOf("\n") }], // the title
           link_preview_options: { is_disabled: true },
         }),
         signal: AbortSignal.timeout(TIMEOUT),
       });
-      await response.body?.cancel().catch(() => {});
       status = response.status;
+      const moved = status !== 200 && (await response.json()).parameters?.migrate_to_chat_id;
+      // Telegram gave the group a new number when it made it a supergroup.
+      if (moved < 0 && chat === env.TELEGRAM_CHAT_ID && chat.startsWith("-")) {
+        console.error("The Telegram group has a new number: change TELEGRAM_CHAT_ID");
+        chat = moved;
+        continue;
+      }
+      await response.body?.cancel().catch(() => {});
     } catch {
       // The error may carry the address, and the address holds the token.
     }

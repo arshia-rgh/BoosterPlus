@@ -34,8 +34,11 @@ NOWPAYMENTS_IPN_SECRET=
 NOWPAYMENTS_EMAIL=
 NOWPAYMENTS_PASSWORD=
 
-# The owner's Telegram bot (docs/telegram-bot.md). Both or neither; empty is off.
+# The owner's Telegram bot (docs/telegram-bot.md). Token and chat: both or neither; empty is off.
 TELEGRAM_BOT_TOKEN=
 TELEGRAM_CHAT_ID=
+# The owner's own Telegram number. Required when the chat is a group (a negative
+# number); empty for a private chat.
+TELEGRAM_OWNER_ID=
 # Only for a relay we run: https, no credentials. Empty is https://api.telegram.org.
 TELEGRAM_API_URL=

@@ -49,7 +49,7 @@ type outgoing struct {
 }
 
 func (b *Bot) format(m Message) (outgoing, error) {
-	out := outgoing{ChatID: b.cfg.ChatID, ParseMode: "HTML"}
+	out := outgoing{ChatID: b.chat.Load(), ParseMode: "HTML"}
 	out.Preview.Disabled = true
 	var text strings.Builder
 	text.WriteString("<b>" + html.EscapeString(m.Title) + "</b>")
@@ -88,7 +88,30 @@ func (b *Bot) send(ctx context.Context, m Message) error {
 	if err != nil {
 		return err
 	}
-	return b.client.call(ctx, sendLimit, "sendMessage", out, nil)
+	return b.chatCall(ctx, "sendMessage", func(chat int64) any { out.ChatID = chat; return out })
+}
+
+// chatCall calls a method for the chat, and once more when Telegram answers
+// that the group has a new number. Every worker learns that again, because the
+// settings keep the old one until somebody changes them.
+func (b *Bot) chatCall(ctx context.Context, method string, in func(chat int64) any) error {
+	err := b.client.call(ctx, sendLimit, method, in(b.chat.Load()), nil)
+	var failed *callError
+	if errors.As(err, &failed) && b.moved(ctx, failed.movedTo) {
+		return b.client.call(ctx, sendLimit, method, in(b.chat.Load()), nil)
+	}
+	return err
+}
+
+// moved follows a group to its new number and reports whether there is one.
+func (b *Bot) moved(ctx context.Context, to int64) bool {
+	if to >= 0 || b.cfg.ChatID > 0 {
+		return false
+	}
+	if b.chat.Swap(to) != to {
+		b.logger.WarnContext(ctx, "telegram group has a new number: change TELEGRAM_CHAT_ID")
+	}
+	return true
 }
 
 type due struct {
@@ -151,6 +174,9 @@ func (b *Bot) deliver(parent context.Context) time.Duration {
 	}
 	if failure != nil {
 		return max(5*time.Second, retryAfter(failure))
+	}
+	if b.chat.Load() < 0 {
+		return 3 * time.Second // Telegram allows 20 messages a minute in a group; this also collects more into one message.
 	}
 	return time.Second // Telegram allows about one message a second in a chat.
 }

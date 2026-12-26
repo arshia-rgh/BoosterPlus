@@ -1,5 +1,11 @@
 # Implementation progress
 
+## Card #1173 Telegram bot in a group (26 December 2026, not released)
+
+- **Request:** the owner: "I want it to send to a group". The coordinator decided under the owner's delegation of 24 December 2026 that only the owner asks and mutes there.
+- **Changed:** `TELEGRAM_CHAT_ID` may be a group's negative number; `TELEGRAM_OWNER_ID` is then required by the API and the worker. Commands and buttons work for the owner only, in that chat only. The bot, the server's monitor and the outside check follow a group to its new number when Telegram makes it a supergroup, and log that the setting must change. The setup helper takes the code from a private chat or a group. A private chat works as before with the two old settings.
+- **Not covered:** the real Telegram: a real group, a real change to a supergroup, the menu in a group, an anonymous administrator's button press (its documentation does not describe it).
+
 ## Card #1162 Deliveries that need a person: overview and bot (26 December 2026, not released)
 
 - **Changed:** the admin overview always shows "Shop deliveries needing attention", and the bot's `/todo` and summaries count the same orders. One rule (`backend/internal/supply/delivery_problems.go`) serves the alerts, the count and the staff list; the count reads every open shop order and does not depend on what was already reported. Shop deliveries, tab "Needs attention", also lists every counted order. `/health` opens Refunds when a payout has an unknown result. No migration, no route.

@@ -100,7 +100,7 @@ func Load(getenv func(string) string) (Config, error) {
 		return Config{}, intervalErr
 	}
 	cfg.PriceSync = interval
-	bot, botErr := telegram.NewConfig(getenv("TELEGRAM_BOT_TOKEN"), getenv("TELEGRAM_CHAT_ID"), getenv("TELEGRAM_API_URL"))
+	bot, botErr := telegram.NewConfig(getenv("TELEGRAM_BOT_TOKEN"), getenv("TELEGRAM_CHAT_ID"), getenv("TELEGRAM_OWNER_ID"), getenv("TELEGRAM_API_URL"))
 	if botErr != nil {
 		return Config{}, botErr
 	}

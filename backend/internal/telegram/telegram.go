@@ -1,5 +1,5 @@
-// Package telegram is the owner's private Telegram bot: alerts queued with the
-// event they report, and commands answered to one chat only.
+// Package telegram is the owner's Telegram bot: alerts queued with the event
+// they report and sent to one chat, and commands answered to the owner only.
 package telegram
 
 import (
@@ -166,6 +166,7 @@ type task struct {
 type Bot struct {
 	cfg      *Config
 	client   *client
+	chat     atomic.Int64 // cfg.ChatID, until Telegram gives the group a new number
 	db       *sql.DB
 	store    *jobs.Store
 	link     func(path string) (string, error)
@@ -182,6 +183,7 @@ func New(cfg *Config, db *sql.DB, link func(path string) (string, error), logger
 	b := &Bot{cfg: cfg, db: db, store: jobs.New(db), link: link, logger: logger}
 	if cfg != nil {
 		b.client = newClient(*cfg)
+		b.chat.Store(cfg.ChatID)
 	}
 	b.registerBuiltin()
 	return b
@@ -242,10 +244,17 @@ func (b *Bot) Run(ctx context.Context) {
 	}
 	var loops sync.WaitGroup
 	loops.Go(func() { b.repeat(ctx, "alerts", b.deliver) })
-	loops.Go(func() { b.repeat(ctx, "menu", b.menu) })
 	loops.Go(func() {
-		var offset int64
-		b.repeat(ctx, "commands", func(ctx context.Context) time.Duration { return b.poll(ctx, &offset) })
+		var offset, menuChat int64
+		var menuAgain time.Time
+		b.repeat(ctx, "commands", func(ctx context.Context) time.Duration {
+			// Before the first poll, because Telegram answers it with a group's new
+			// number: a command that waits there would be ignored without that.
+			if chat := b.chat.Load(); chat != menuChat || time.Now().After(menuAgain) {
+				menuChat, menuAgain = chat, time.Now().Add(b.menu(ctx))
+			}
+			return b.poll(ctx, &offset)
+		})
 	})
 	for _, t := range b.tasks {
 		loops.Go(func() {

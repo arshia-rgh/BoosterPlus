@@ -345,6 +345,32 @@ test("a message waits until Telegram takes it, and the token reaches no log", as
   assert.deepEqual(logged, ["Telegram did not take a message: no answer", "Telegram did not take a message: 429"]);
 });
 
+test("a group that became a supergroup still gets every message", async (context) => {
+  const logged = [];
+  context.mock.method(console, "error", (...parts) => logged.push(parts.join(" ")));
+  const chats = [];
+  const telegram = (parameters, status = 400) => async (_, { body }) => {
+    const { chat_id: chat } = JSON.parse(body);
+    chats.push(chat);
+    return chat === -10042 ? new Response("{}") : new Response(JSON.stringify({ parameters }), { status });
+  };
+  // Telegram does not document the status of this refusal.
+  const moved = telegram({ migrate_to_chat_id: -10042 }, 403);
+  const state = { outbox: ["first\nfact", "second\nfact"] };
+  await deliver(state, { TELEGRAM_BOT_TOKEN: "made-up-token", TELEGRAM_CHAT_ID: "-42" }, moved);
+  assert.deepEqual([state.outbox, chats], [[], ["-42", -10042, -10042]]);
+  // A second new number, none, and a private chat: refused as before, once a minute.
+  for (const [chat, answer] of [["-42", telegram({ migrate_to_chat_id: -5 })], ["-42", telegram()], ["42", moved]]) {
+    chats.length = 0;
+    const waiting = { outbox: ["first\nfact"] };
+    await deliver(waiting, { TELEGRAM_BOT_TOKEN: "made-up-token", TELEGRAM_CHAT_ID: chat }, answer);
+    assert.equal(waiting.outbox.length, 1);
+    assert.ok(chats.length <= 2);
+  }
+  assert.equal(logged.filter((line) => /^Telegram did not take a message: 40[03]$/.test(line)).length, 3);
+  assert.ok(!logged.join().includes("42"));
+});
+
 test("the certificate reader reads the end date a real TLS server presents", async () => {
   const folder = mkdtempSync(join(tmpdir(), "outside-check-"));
   const servers = [];

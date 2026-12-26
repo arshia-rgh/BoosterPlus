@@ -32,19 +32,38 @@ func (b *buffer) String() string {
 
 func TestNewConfig(t *testing.T) {
 	t.Parallel()
-	if cfg, err := telegram.NewConfig("", "", ""); cfg != nil || err != nil {
-		t.Fatal("no settings must mean no bot", err)
-	}
-	if cfg, err := telegram.NewConfig(telegramtest.Token, "700000001", ""); err != nil || cfg.ChatID != telegramtest.Owner || cfg.API != "" {
-		t.Fatal(err)
-	}
-	for _, bad := range [][2]string{{telegramtest.Token, ""}, {"", "700000001"}, {"not-a-token", "700000001"}, {telegramtest.Token, "-100200300"}, {telegramtest.Token, "0"}, {telegramtest.Token, "someone"}, {telegramtest.Token + "/x", "700000001"}} {
-		cfg, err := telegram.NewConfig(bad[0], bad[1], "")
-		if err == nil || cfg != nil {
-			t.Error("accepted a bad pair")
+	// An owner's number that was left behind must not stop the site.
+	for _, owner := range []string{"", "700000001"} {
+		if cfg, err := telegram.NewConfig("", "", owner, ""); cfg != nil || err != nil {
+			t.Fatal("no token and no chat must mean no bot", err)
 		}
-		if err != nil && (bad[0] != "" && strings.Contains(err.Error(), bad[0]) || len(bad[1]) > 1 && strings.Contains(err.Error(), bad[1])) {
-			t.Error("the error repeats a setting")
+	}
+	for _, good := range []struct {
+		chat, owner string
+		id          int64
+	}{{"700000001", "", telegramtest.Owner}, {"700000001", "700000001", telegramtest.Owner}, {"-100200300", "700000001", -100200300}} {
+		if cfg, err := telegram.NewConfig(telegramtest.Token, good.chat, good.owner, ""); err != nil || cfg.ChatID != good.id || cfg.OwnerID != telegramtest.Owner || cfg.API != "" {
+			t.Error(good.chat, good.owner, err)
+		}
+	}
+	token := telegramtest.Token
+	for _, bad := range []struct{ token, chat, owner, names string }{
+		{token, "", "", "TELEGRAM_CHAT_ID"}, {"", "700000001", "", "TELEGRAM_CHAT_ID"},
+		{"not-a-token", "700000001", "", "TELEGRAM_CHAT_ID"}, {token + "/x", "700000001", "", "TELEGRAM_CHAT_ID"},
+		{token, "0", "700000001", "TELEGRAM_CHAT_ID"}, {token, "someone", "", "TELEGRAM_CHAT_ID"},
+		// A group without its owner, and an owner who could never be the one that asks.
+		{token, "-100200300", "", "TELEGRAM_OWNER_ID"}, {token, "-100200300", "-100200300", "TELEGRAM_OWNER_ID"}, {token, "-100200300", "0", "TELEGRAM_OWNER_ID"},
+		{token, "-100200300", "someone", "TELEGRAM_OWNER_ID"}, {token, "700000001", "700000009", "TELEGRAM_OWNER_ID"}, {token, "700000001", "someone", "TELEGRAM_OWNER_ID"},
+	} {
+		cfg, err := telegram.NewConfig(bad.token, bad.chat, bad.owner, "")
+		if err == nil || cfg != nil || !strings.Contains(err.Error(), bad.names) {
+			t.Errorf("chat %q, owner %q: %v", bad.chat, bad.owner, err)
+			continue
+		}
+		for _, value := range []string{bad.token, bad.chat, bad.owner} {
+			if len(value) > 1 && strings.Contains(err.Error(), value) {
+				t.Error("the error repeats a setting:", err)
+			}
 		}
 	}
 }
@@ -52,12 +71,12 @@ func TestNewConfig(t *testing.T) {
 func TestTelegramAddress(t *testing.T) {
 	t.Parallel()
 	for api, want := range map[string]string{"https://relay.example/": "https://relay.example", "https://relay.example:8443/tg": "https://relay.example:8443/tg"} {
-		if cfg, err := telegram.NewConfig(telegramtest.Token, "700000001", api); err != nil || cfg.API != want {
+		if cfg, err := telegram.NewConfig(telegramtest.Token, "700000001", "", api); err != nil || cfg.API != want {
 			t.Error(api, err)
 		}
 	}
 	for _, api := range []string{"http://relay.example", "https://user:hidden@relay.example", "https://hidden@relay.example", "https://", "https://:443", "relay.example", "https://relay.example?hidden=1", "https://relay.example#hidden", "https://relay.example?", "https://relay .example/hidden"} {
-		cfg, err := telegram.NewConfig(telegramtest.Token, "700000001", api)
+		cfg, err := telegram.NewConfig(telegramtest.Token, "700000001", "", api)
 		if err == nil || cfg != nil || strings.Contains(err.Error(), "hidden") || strings.Contains(err.Error(), telegramtest.Token) {
 			t.Error("address:", api, err)
 		}
@@ -124,6 +143,96 @@ func TestOnlyTheOwnerIsAnswered(t *testing.T) {
 	}
 	if text := logs.String(); strings.Contains(text, "private-") || strings.Contains(text, telegramtest.Token) || !strings.Contains(text, "telegram command failed") {
 		t.Error("log:", text)
+	}
+}
+
+// In a group only the owner is answered, only there and only to a command:
+// not other members, not an anonymous administrator, not another chat.
+func TestOnlyTheOwnerIsAnsweredInAGroup(t *testing.T) {
+	t.Parallel()
+	server, logs := telegramtest.New(t), &buffer{}
+	server.UseGroup()
+	bot := telegram.New(server.Config(), nil, nil, slog.New(slog.NewJSONHandler(logs, nil)))
+	bot.Command(telegram.Command{Name: "echo", Handle: func(_ context.Context, args string) (telegram.Message, error) {
+		return telegram.Message{Title: "Echo " + args}, nil
+	}})
+	const member = int64(912345678)
+	server.SayIn(telegramtest.Group, "group", member, "/echo private-member")
+	server.Press(member, 9, "echo private-press")
+	server.SayIn(telegramtest.Group-1, "group", telegramtest.Owner, "/echo private-other-group")
+	server.PressIn(telegramtest.Group-1, telegramtest.Owner, 9, "echo private-other-press")
+	server.Say(telegramtest.Owner, "/echo private-chat")
+	server.PressIn(telegramtest.Owner, telegramtest.Owner, 9, "echo private-chat-press")
+	// Telegram gives these a made-up sender. The second would be ignored even with the owner's number.
+	for _, from := range []int64{1087968824, telegramtest.Owner} {
+		server.Update("message", map[string]any{"message_id": 1, "chat": map[string]any{"id": telegramtest.Group}, "from": map[string]any{"id": from}, "sender_chat": map[string]any{"id": telegramtest.Group}, "text": "/echo private-anonymous"})
+	}
+	// The owner talks to people here too, and Telegram reports who was added.
+	server.SayIn(telegramtest.Group, "group", telegramtest.Owner, "private-chatter")
+	server.SayIn(telegramtest.Group, "group", telegramtest.Owner, "")
+	server.SayIn(telegramtest.Group, "group", telegramtest.Owner, "/echo@playora_bot one")
+	server.Press(telegramtest.Owner, 9, "echo two")
+	server.SayIn(telegramtest.Group, "group", telegramtest.Owner, "/nothing")
+	runBot(t, bot, func() bool { return len(server.Sent()) >= 3 && server.Menu() != nil })
+	got := server.Sent()
+	want := []string{"<b>Echo one</b>", "<b>Echo two</b>", "<b>I do not know that command</b>\n/help shows all of them."}
+	if len(got) != len(want) || server.Calls("answerCallbackQuery") != 1 {
+		t.Fatalf("sent %+v", got)
+	}
+	for i, message := range got {
+		if message.Text != want[i] || message.ChatID != telegramtest.Group {
+			t.Errorf("%d: %+v, want %q", i, message, want[i])
+		}
+	}
+	if got[1].Method != "editMessageText" || got[1].MessageID != 9 {
+		t.Errorf("a button must edit its message: %+v", got[1])
+	}
+	if text := logs.String(); strings.Contains(text, "private-") || strings.Contains(text, "912345678") || strings.Contains(text, "telegram call failed") {
+		t.Error("log:", text)
+	}
+}
+
+// A group that becomes a supergroup gets a new number. The bot follows it when
+// Telegram says so in the group, and after a restart with the old setting it
+// learns it before it reads what waits there. The menu goes along.
+func TestTheBotFollowsItsGroup(t *testing.T) {
+	t.Parallel()
+	const supergroup = int64(-1000000000003)
+	for name, running := range map[string]bool{"while it runs": true, "before a restart": false} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			server, logs := telegramtest.New(t), &buffer{}
+			server.UseGroup()
+			bot := telegram.New(server.Config(), nil, nil, slog.New(slog.NewJSONHandler(logs, nil)))
+			move := func() {
+				server.Move(supergroup)
+				if running {
+					server.Update("message", map[string]any{"message_id": 1, "chat": map[string]any{"id": telegramtest.Group}, "from": map[string]any{"id": 5}, "migrate_to_chat_id": supergroup})
+				}
+				server.SayIn(supergroup, "supergroup", telegramtest.Owner, "/new")
+				server.SayIn(telegramtest.Group, "group", telegramtest.Owner, "/old")
+			}
+			menus := 3 // Refused, accepted, and once more because the number changed meanwhile.
+			if running {
+				menus = 2 // The old number's and the new one's.
+			} else {
+				move()
+			}
+			moved := !running
+			runBot(t, bot, func() bool {
+				if !moved && server.Menu() != nil {
+					moved = true
+					move()
+				}
+				return len(server.Sent()) > 0 && server.Calls("setMyCommands") >= menus
+			})
+			if got := server.Sent(); len(got) != 1 || got[0].ChatID != supergroup || server.Calls("setMyCommands") != menus {
+				t.Fatalf("sent %+v, %d menus, log %s", got, server.Calls("setMyCommands"), logs)
+			}
+			if text := logs.String(); strings.Count(text, "change TELEGRAM_CHAT_ID") != 1 || strings.Contains(text, "1000000000003") || strings.Contains(text, "telegram call failed") {
+				t.Error("log:", text)
+			}
+		})
 	}
 }
 

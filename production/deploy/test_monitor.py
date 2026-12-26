@@ -111,6 +111,7 @@ class Telegram:
     """Stands in for the network: keeps every request, answers with a status or an error."""
     def __init__(self, *answers):
         self.answers, self.requests, self.checked_at = list(answers), [], int(time.time() * 1000)
+        self.refusal = {}
 
     def open(self, request, timeout):
         self.requests.append(request)
@@ -118,7 +119,7 @@ class Telegram:
         if isinstance(answer, Exception):
             raise answer
         if answer >= 300:
-            raise urllib.error.HTTPError(request.full_url, answer, "refused", {}, io.BytesIO(b"{}"))
+            raise urllib.error.HTTPError(request.full_url, answer, "refused", {}, io.BytesIO(json.dumps(self.refusal).encode()))
         response = io.BytesIO(json.dumps({"checked_at": self.checked_at}).encode())
         response.status = answer
         return response
@@ -334,7 +335,7 @@ class Delivery(unittest.TestCase):
             self.assertNotIn(TOKEN, str(caught.exception))
             self.assertIsNone(caught.exception.__context__)
 
-    def test_only_a_private_chat_and_a_complete_configuration(self):
+    def test_only_a_complete_configuration(self):
         private = {"TELEGRAM_BOT_TOKEN": TOKEN, "TELEGRAM_CHAT_ID": "42"}
         for relay in ("https://relay.example.net", "https://relay.example.net:8443/telegram/"):
             self.configure(TELEGRAM_API_URL=relay, **private)
@@ -342,7 +343,7 @@ class Delivery(unittest.TestCase):
             deliver(self.config, {"text": "x"}, network)
             self.assertEqual(network.requests[0].full_url, relay.rstrip("/") + "/bot" + TOKEN + "/sendMessage")
         for values in (*(dict(private, TELEGRAM_API_URL=url) for url in ("http://relay.example.net", "https://a:b@relay.example.net", "https://relay.example.net/?x=", "https://relay.example.net/#")),
-                       {"TELEGRAM_BOT_TOKEN": TOKEN}, {"TELEGRAM_CHAT_ID": "42"}, {"TELEGRAM_BOT_TOKEN": TOKEN, "TELEGRAM_CHAT_ID": "-10042"},
+                       {"TELEGRAM_BOT_TOKEN": TOKEN}, {"TELEGRAM_CHAT_ID": "42"}, {"TELEGRAM_BOT_TOKEN": TOKEN, "TELEGRAM_CHAT_ID": "-0"}, {"TELEGRAM_BOT_TOKEN": TOKEN, "TELEGRAM_CHAT_ID": "@group"},
                        {"TELEGRAM_BOT_TOKEN": TOKEN + "/x", "TELEGRAM_CHAT_ID": "42"}, {}):
             self.configure(**values)
             network = Telegram()
@@ -350,6 +351,27 @@ class Delivery(unittest.TestCase):
                 deliver(self.config, {"text": "x"}, network)
             self.assertNotIn(TOKEN, str(caught.exception))
             self.assertEqual(network.requests, [])
+
+    def test_a_group_and_its_new_number(self):
+        self.configure(TELEGRAM_BOT_TOKEN=TOKEN, TELEGRAM_CHAT_ID="-42", TELEGRAM_OWNER_ID="7")
+        network = Telegram()
+        deliver(self.config, {"text": "x"}, network)
+        self.assertEqual([json.loads(request.data)["chat_id"] for request in network.requests], [-42])
+        network = Telegram(400)
+        network.refusal = {"parameters": {"migrate_to_chat_id": -10042}}
+        with patch("sys.stderr", new_callable=io.StringIO) as told:
+            deliver(self.config, {"text": "x"}, network)
+        self.assertEqual([json.loads(request.data)["chat_id"] for request in network.requests], [-42, -10042])
+        self.assertIn("change TELEGRAM_CHAT_ID", told.getvalue())
+        self.assertNotIn("42", told.getvalue())
+        # Anything else stays a refusal, and a private chat never becomes another one.
+        for chat, refusal in (("-42", {}), ("-42", []), ("-42", {"parameters": {"migrate_to_chat_id": 5}}), ("-42", {"parameters": {"migrate_to_chat_id": "-5"}}), ("42", {"parameters": {"migrate_to_chat_id": -5}})):
+            self.configure(TELEGRAM_BOT_TOKEN=TOKEN, TELEGRAM_CHAT_ID=chat)
+            network = Telegram(400)
+            network.refusal = refusal
+            with self.assertRaisesRegex(RuntimeError, "HTTP 400"):
+                deliver(self.config, {"text": "x"}, network)
+            self.assertEqual(len(network.requests), 1)
 
     def test_webhook_still_works(self):
         self.configure(ALERT_WEBHOOK_URL="https://alerts.example.net/x", ALERT_WEBHOOK_TOKEN="fixture")

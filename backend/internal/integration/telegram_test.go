@@ -133,7 +133,7 @@ func (f *telegramFixture) sentAfter(t *testing.T, before int, limit time.Duratio
 	t.Helper()
 	waitFor(t, limit, "messages "+strings.Join(texts, " | "), func() bool { return len(f.server.Sent()) >= before+len(texts) })
 	for i, text := range texts {
-		if got := f.server.Sent()[before+i]; !strings.HasPrefix(got.Text, text) || got.ChatID != telegramtest.Owner {
+		if got := f.server.Sent()[before+i]; !strings.HasPrefix(got.Text, text) || got.ChatID != f.server.Chat() {
 			t.Fatalf("message %d = %q, want %q", i, got.Text, text)
 		}
 	}
@@ -256,6 +256,49 @@ func TestTelegramCommands(t *testing.T) {
 	}
 	if strings.Count(logs, "\n") != 2 || !strings.Contains(logs, `"command":"mute"`) || !strings.Contains(logs, `"command":"unmute"`) {
 		t.Fatal("only the two failed commands leave a line:", logs)
+	}
+}
+
+// In a group: alerts, commands and buttons of the owner, not of a member; and
+// all of it goes on, with nothing lost, when the group gets a new number.
+func TestTelegramGroup(t *testing.T) {
+	f := telegramBase(t)
+	f.server.UseGroup()
+	stop := f.start(t)
+	f.queue(t, true, "test.plain", "one=First")
+	f.sentAfter(t, 0, 10*time.Second, "<b>First</b>")
+	first := time.Now()
+	f.queue(t, true, "test.plain", "next=Next")
+	f.sentAfter(t, 1, 15*time.Second, "<b>Next</b>")
+	if pause := time.Since(first); pause < 2*time.Second {
+		t.Fatal("a group takes 20 messages a minute; the next came after", pause)
+	}
+	const member = int64(912345678)
+	f.server.SayIn(telegramtest.Group, "group", member, "/mute 2h")
+	f.server.Press(member, 7, "mute 1h")
+	f.server.SayIn(telegramtest.Group, "group", telegramtest.Owner, "/test@playora_bot")
+	f.sentAfter(t, 2, 15*time.Second, "<b>Test alert: it works</b>")
+	f.server.Press(telegramtest.Owner, 7, "mute 1h")
+	f.sentAfter(t, 3, 10*time.Second, "<b>Alerts are muted until ")
+	f.server.Press(telegramtest.Owner, 7, "unmute")
+	f.sentAfter(t, 4, 10*time.Second, "<b>Unmuted: ")
+	const supergroup = int64(-1000000000003)
+	f.server.Move(supergroup)
+	f.queue(t, true, "test.once", "two=Second")
+	f.sentAfter(t, 5, 15*time.Second, "<b>Second</b>")
+	f.server.SayIn(supergroup, "supergroup", telegramtest.Owner, "/unmute")
+	f.sentAfter(t, 6, 10*time.Second, "<b>Alerts were not muted</b>")
+	stop()
+	// A restart with the old setting learns it again.
+	stop = f.start(t)
+	f.queue(t, true, "test.plain", "three=Third")
+	f.sentAfter(t, 7, 15*time.Second, "<b>Third</b>")
+	stop()
+	if got := len(f.server.Sent()); got != 8 || f.count(t, "SELECT COUNT(*) FROM jobs WHERE state<>'complete' OR attempts<>1") != 0 {
+		t.Fatalf("sent %d messages; every alert must be sent once, at its first try", got)
+	}
+	if logs := f.logs.String(); strings.Contains(logs, "912345678") || strings.Contains(logs, "telegram call failed") || strings.Count(logs, "change TELEGRAM_CHAT_ID") != 2 {
+		t.Fatal(logs)
 	}
 }
 

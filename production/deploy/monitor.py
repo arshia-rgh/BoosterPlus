@@ -1,4 +1,5 @@
 """Private operator snapshot and stateful, credential-free alert payloads."""
+import contextlib
 from datetime import datetime, timezone
 import hashlib
 import hmac
@@ -117,7 +118,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def post(url, body, headers, opener=None):
-    """Returns the answer. Errors name neither the URL (Telegram's holds the bot token) nor the answer."""
+    """Returns the answer. Errors name neither the URL (Telegram's holds the bot token) nor the answer; a refusal's body is in their `body`."""
     client = opener or urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(context=ssl.create_default_context()))
     # Cloudflare refuses Python's own user agent.
     request = urllib.request.Request(url, data=body, method="POST", headers={"Content-Type": "application/json", "User-Agent": "PLAYORA-monitor/1", **headers})
@@ -126,19 +127,33 @@ def post(url, body, headers, opener=None):
         raise TimeoutError("too slow")  # Python 3.9 can't handle one without arguments
     before = signal.signal(signal.SIGALRM, expired)
     signal.setitimer(signal.ITIMER_REAL, ANSWER, 1)  # repeats: connecting takes one as a dead address and goes on
+    refusal = b""
     try:
         with client.open(request, timeout=10) as response:
             answer = response.status
             if 200 <= answer < 300:
                 return response.read(65536)
     except urllib.error.HTTPError as error:
-        answer = error.code  # its body is never read
+        answer = error.code
+        with contextlib.suppress(OSError, ValueError, http.client.HTTPException):
+            refusal = error.read(65536)  # only moved() looks at it
     except (OSError, ValueError, http.client.HTTPException):
         answer = None
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0)
         signal.signal(signal.SIGALRM, before)
-    raise RuntimeError("The alert destination " + ("did not answer" if answer is None else "refused with HTTP " + str(int(answer))))
+    failure = RuntimeError("The alert destination " + ("did not answer" if answer is None else "refused with HTTP " + str(int(answer))))
+    failure.body = refusal
+    raise failure
+
+
+def moved(answer):
+    """The group's new number, when Telegram refused because it made the group a supergroup."""
+    try:
+        chat = json.loads(answer)["parameters"]["migrate_to_chat_id"]
+    except (ValueError, KeyError, TypeError):
+        return None
+    return chat if type(chat) is int and chat < 0 else None
 
 
 def https(url):
@@ -152,14 +167,23 @@ def deliver(config_file, event, opener=None):
     settings = read_env(config_file)
     token, chat = settings.get("TELEGRAM_BOT_TOKEN", ""), settings.get("TELEGRAM_CHAT_ID", "")
     if token or chat:
-        # A positive id is a private chat; groups and channels are negative.
-        if not re.fullmatch(r"[0-9]{5,20}:[A-Za-z0-9_-]{30,100}", token) or not re.fullmatch(r"[1-9][0-9]{0,18}", chat):
-            raise ValueError("Configure the bot token and the owner's private chat id together")
+        # A group's number is negative. The monitor only sends, so it needs no TELEGRAM_OWNER_ID.
+        if not re.fullmatch(r"[0-9]{5,20}:[A-Za-z0-9_-]{30,100}", token) or not re.fullmatch(r"-?[1-9][0-9]{0,18}", chat):
+            raise ValueError("Configure the bot token and the chat id together")
         api = settings.get("TELEGRAM_API_URL") or "https://api.telegram.org"
         if not re.fullmatch(r"https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._/-]*)?", api):
             raise ValueError("TELEGRAM_API_URL must be an https address without credentials, or empty")
         body = {"chat_id": int(chat), "text": event["text"], "parse_mode": "HTML", "link_preview_options": {"is_disabled": True}}
-        return post(api.rstrip("/") + "/bot" + token + "/sendMessage", json.dumps(body).encode(), {}, opener)
+        url = api.rstrip("/") + "/bot" + token + "/sendMessage"
+        try:
+            return post(url, json.dumps(body).encode(), {}, opener)
+        except RuntimeError as error:
+            refused = error
+        body["chat_id"] = moved(refused.body) if body["chat_id"] < 0 else None
+        if body["chat_id"] is None:
+            raise refused
+        print("The Telegram group has a new number. Alerts still arrive; change TELEGRAM_CHAT_ID.", file=sys.stderr)
+        return post(url, json.dumps(body).encode(), {}, opener)
     url = https(settings.get("ALERT_WEBHOOK_URL", ""))
     token = settings.get("ALERT_WEBHOOK_TOKEN", "")
     if not token or any(c in token for c in "\r\n"):
