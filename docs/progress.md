@@ -1,5 +1,11 @@
 # Implementation progress
 
+## Card #1154 Telegram bot 3: numbers and summaries (26 December 2026, not released)
+
+- **Changed:** `/stats`, `/todo`, `/money` and `/health` in the owner's bot, a summary every day at 09:00 Tehran and one for the week on Saturday (`backend/internal/ownernumbers`). The admin's overview, reports and finance pages and the bot count with the same code or are compared by a test. No migration, no route, no change to what staff see. See "The numbers" in `docs/telegram-bot.md`.
+- **Checks:** unit tests of every approved text; TiDB integration tests that compare the numbers with the staff reports across a Tehran midnight and run the commands and summaries against a fake Telegram server; see the rounds on #1154.
+- **Not covered:** the real Telegram; many waiting seller payments at once were not timed.
+
 ## Card #1152 Telegram bot 1: connection, owner-only access, alert delivery (26 December 2026, not released)
 
 - **Changed:** `backend/internal/telegram`, a bot in the worker that answers one private chat (`/start`, `/help`, `/test`, `/mute`, `/unmute`) and sends alerts queued in the event's own transaction. Alerts have their own loop and retry for about three hours; the other jobs keep their lanes and their five attempts. A failed alert shows as "Telegram alert" on the admin's Jobs page and can be retried there. Off without `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. Migration `000072`: `telegram_settings` and an index on `wallet_entries` for #1154. Runbook and a helper that stores the token privately: `docs/telegram-bot.md`.

@@ -59,7 +59,7 @@ The bot token is a password: whoever has it can read what people write to the bo
 - The API and the worker read the same file and both need the settings: the API queues most alerts, the worker sends them. Restart both together, and when you turn the bot on, stop the old worker before the new API starts: a worker without the settings clears waiting alerts. One setting without the other stops both processes at start.
 - There is no incoming address and no webhook. Never set a webhook for this bot: Telegram then refuses to hand the worker any message.
 - Migration `000072` builds an index on `wallet_entries`. Plan for it (index builds were slow in CREDIT263).
-- Turning it on sends nothing about old events. Turning it off: empty both settings and restart. Alerts that were still waiting are dropped within a minute.
+- Turning it on sends nothing about old events, except yesterday's summary when it is after 09:00 Tehran. Turning it off: empty both settings and restart. Alerts that were still waiting are dropped within a minute.
 
 ## Change or revoke the token
 
@@ -86,6 +86,19 @@ Run the helper only with a token that the live worker does not use yet. Both wou
 - **Command menu:** the worker fills it at start, for the owner's chat only. It lists the commands that exist; nothing has to be set in BotFather.
 - **During a release** two workers may ask Telegram for messages at the same moment. Telegram answers one with 409; it waits five seconds and tries again. The log shows `telegram call failed` with the method and code only.
 - **Text** is English, times are Tehran time.
+
+## The numbers (card #1154)
+
+`/stats`, `/todo`, `/money` and `/health` answer with counts and amounts only, never a person. `backend/internal/ownernumbers` writes the messages; the counting is the code behind the admin's overview, reports and finance pages, so both show the same.
+
+- **Days are Tehran days.** A period that is not over is compared with the one before up to the same time.
+- **Paid orders** are confirmed payments, in the period in which they were paid. A later refund does not remove one; it counts under refunds on the day the money went back. Cash and granted spending credit are shown apart. **Top-ups** are money that arrived in wallets, without granted credit. Do not add the two: orders are paid from wallets.
+- **Staff who also have a customer account are counted** like every other customer, as in the admin.
+- **An old order paid in EUR or GBP** (possible before 22 October 2026) is in no USD amount and gets a line of its own.
+- **`/todo`** adds up those counts of the admin's overview that need staff, with the same names and numbers. As there, a few hold records that are not due yet: agreed booster pay for work in progress, seller payouts before their date, and chats in which the customer has to answer. Failed and late deliveries are not among them; the message says so until #1162 adds them.
+- **`/health`** judges the same values by the same limits as the server's monitor (`production/deploy/monitor.py`); a test in `production/deploy/test_monitor.py` compares them. Payment reviews are in `/todo`. Not shown: the site's version (#245), the last backup (#267 reports it) and visits (#143).
+- **Summaries:** every day at 09:00 for the day before, on Saturday also for the week before. The queue keeps one for each day, so a restart sends no second one. If the worker is down at 09:00, it is sent later the same day; after midnight that day has none. On the day the bot is switched on after 09:00, yesterday's summary comes at once, on a Saturday the week's too. While alerts are muted, no summary is sent, also not later.
+- **Many waiting pays:** the amount is added up for at most 50; above that the line says `50+`. With more than 1,000 candidates `/money` answers that the numbers did not load.
 
 ## Add an alert or a command
 

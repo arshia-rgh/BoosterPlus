@@ -259,6 +259,41 @@ func parseEarningsCursor(value string) (earningsCursor, error) {
 	return cursor, nil
 }
 
+const (
+	payList   = "SELECT a.id FROM booster_pay_assignments a JOIN booster_pay_agreements g ON g.id=a.current_agreement_id LEFT JOIN booster_pay_releases r ON r.assignment_id=a.id WHERE 1=1"
+	ownerTurn = " AND r.assignment_id IS NULL AND a.work_approved_at IS NOT NULL AND g.state='accepted' AND g.net_minor>0 AND EXISTS(SELECT 1 FROM wallet_entries w WHERE w.kind='purchase' AND w.reference_id=a.order_id AND w.promo_delta<>0)"
+)
+
+// OwnerPay adds up what EarningsList shows as the owner's turn. It checks no
+// one's access: call it only for a reader that is already limited to the owner.
+func OwnerPay(ctx context.Context, tx *ent.Tx) (out walletledger.OwnerPay, err error) {
+	const most = 1000
+	ids, err := payListIDs(ctx, tx.Client(), payList+ownerTurn+" ORDER BY a.created_at,a.id LIMIT ?", []any{most + 1})
+	if err != nil {
+		return out, err
+	}
+	for i, id := range ids {
+		if i == most {
+			return out, ErrConflict
+		}
+		assignment, e := payAssignmentByID(ctx, tx, id)
+		if e != nil {
+			return out, e
+		}
+		v, e := earningsProjection(ctx, tx.Client(), assignment, false, false)
+		if e != nil {
+			return out, e
+		}
+		if !v.ReleaseEligible {
+			continue
+		}
+		if more, e := out.Add(v.Agreement.NetMinor); e != nil || !more {
+			return out, e
+		}
+	}
+	return out, nil
+}
+
 // EarningsList separates pro-owned agreements from the staff release queue.
 func (s *Store) EarningsList(ctx context.Context, p *identity.Principal, admin bool, state, userID, orderID, after string) (EarningsPage, error) {
 	cursor, err := parseEarningsCursor(after)
@@ -275,7 +310,7 @@ func (s *Store) EarningsList(ctx context.Context, p *identity.Principal, admin b
 		capability = "admin"
 	}
 	err = s.auth.AuthorizedTransaction(ctx, p, capability, false, func(tx *ent.Tx, current *identity.Principal) error {
-		query := "SELECT a.id FROM booster_pay_assignments a JOIN booster_pay_agreements g ON g.id=a.current_agreement_id LEFT JOIN booster_pay_releases r ON r.assignment_id=a.id WHERE 1=1"
+		query := payList
 		args := []any{}
 		if orderID != "" {
 			if _, e := tx.Order.Get(ctx, orderID); e != nil {
@@ -304,7 +339,7 @@ func (s *Store) EarningsList(ctx context.Context, p *identity.Principal, admin b
 		case "owner":
 			// Finished credit-paid work waiting for the owner. The projection below
 			// decides the rest, so a page may hold fewer rows than it read.
-			query += " AND r.assignment_id IS NULL AND a.work_approved_at IS NOT NULL AND g.state='accepted' AND g.net_minor>0 AND EXISTS(SELECT 1 FROM wallet_entries w WHERE w.kind='purchase' AND w.reference_id=a.order_id AND w.promo_delta<>0)"
+			query += ownerTurn
 		case "proposed":
 			query += " AND g.state='proposed' AND r.assignment_id IS NULL"
 		case "accepted", "declined", "cancelled":
