@@ -57,5 +57,17 @@ func TestConfiguration(t *testing.T) {
 				t.Errorf("pool size %q: got %d, %v", raw, sized.DatabaseMaxConns, sizeErr)
 			}
 		}
+		values["DATABASE_MAX_OPEN_CONNS"] = ""
+		if cfg.Telegram != nil {
+			t.Error("no Telegram settings must mean no bot")
+		}
+		token := "100000001:" + strings.Repeat("Synthetic-", 4)
+		for chat, ok := range map[string]bool{"700000001": true, "": false, "-100": false} {
+			values["TELEGRAM_BOT_TOKEN"], values["TELEGRAM_CHAT_ID"] = token, chat
+			bot, botErr := config.Load(func(key string) string { return values[key] })
+			if (botErr == nil) != ok || ok && bot.Telegram == nil || botErr != nil && strings.Contains(botErr.Error(), token) {
+				t.Errorf("chat %q: %v", chat, botErr != nil)
+			}
+		}
 	}
 }

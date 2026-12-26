@@ -157,6 +157,7 @@
     "matchingAvailabilityAlerts": "在庫通知の照合",
     "availabilityEmail": "在庫通知メール",
     "supplierPriceCheck": "仕入先価格の確認",
+    "telegramAlert": "Telegram 通知",
     "unsupportedBackgroundTask": "未対応のバックグラウンドタスク",
     "running": "実行中",
     "needsAttention": "要確認",

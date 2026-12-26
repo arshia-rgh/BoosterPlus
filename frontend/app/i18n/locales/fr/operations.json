@@ -158,6 +158,7 @@
     "matchingAvailabilityAlerts": "Correspondance des alertes de disponibilité",
     "availabilityEmail": "E-mail de disponibilité",
     "supplierPriceCheck": "Vérification des prix fournisseur",
+    "telegramAlert": "Alerte Telegram",
     "unsupportedBackgroundTask": "Tâche en arrière-plan non prise en charge",
     "running": "En cours",
     "needsAttention": "À vérifier",

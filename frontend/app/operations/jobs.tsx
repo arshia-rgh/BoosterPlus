@@ -238,6 +238,7 @@ const kinds = [
   "availability.fanout",
   "availability.email",
   "supplier.price_sync",
+  "telegram.alert",
 ];
 /** Jobs (canvas AdmJobs): filters, the task table and one task open. */
 export default function BackgroundJobs() {

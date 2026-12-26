@@ -124,6 +124,10 @@ export function kindLabel(
       return t("operations:copy.supplierPriceCheck", {
         defaultValue: "Supplier price check",
       });
+    case "telegram.alert":
+      return t("operations:copy.telegramAlert", {
+        defaultValue: "Telegram alert",
+      });
     default:
       return t("operations:copy.unsupportedBackgroundTask", {
         defaultValue: "Unsupported background task",

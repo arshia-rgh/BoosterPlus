@@ -12,6 +12,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/privacyjournal"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/telegram"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/vault"
 )
 
@@ -32,6 +33,7 @@ type Config struct {
 	Suppliers        []suppliers.Config
 	FazerCatalog     *fazercards.Config
 	PriceSync        time.Duration
+	Telegram         *telegram.Config
 }
 
 // Load rejects unknown environments and malformed listener addresses.
@@ -98,5 +100,10 @@ func Load(getenv func(string) string) (Config, error) {
 		return Config{}, intervalErr
 	}
 	cfg.PriceSync = interval
+	bot, botErr := telegram.NewConfig(getenv("TELEGRAM_BOT_TOKEN"), getenv("TELEGRAM_CHAT_ID"), getenv("TELEGRAM_API_URL"))
+	if botErr != nil {
+		return Config{}, botErr
+	}
+	cfg.Telegram = bot
 	return cfg, nil
 }

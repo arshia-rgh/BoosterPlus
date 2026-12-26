@@ -17,11 +17,25 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 )
 
+// TelegramAlert jobs are claimed only by name, by the bot's own loop, so a slow
+// Telegram never holds a lane. They retry for about three hours, not 30 seconds.
+const TelegramAlert = "telegram.alert"
+
+func maxAttempts(kind string) int {
+	if kind == TelegramAlert {
+		return 20
+	}
+	return 5
+}
+
 // ErrLeaseLost prevents an expired/reassigned worker from acknowledging a job.
 var ErrLeaseLost = errors.New("job lease no longer belongs to this worker")
 
 // ErrConflict prevents reusing an idempotency key for a different job.
 var ErrConflict = errors.New("job idempotency key has a different request")
+
+// ErrInvalid refuses a malformed or too large job before the database is asked.
+var ErrInvalid = errors.New("invalid job request")
 
 var jobKindPattern = regexp.MustCompile(`^[a-z][a-z0-9_.]{0,63}$`)
 
@@ -63,7 +77,7 @@ type executor interface {
 
 func enqueue(ctx context.Context, tx executor, kind, key string, payload json.RawMessage) (_ string, resultErr error) {
 	if tx == nil || !jobKindPattern.MatchString(kind) || len(key) == 0 || len(key) > 160 || len(payload) > 16<<10 {
-		return "", errors.New("invalid job request")
+		return "", ErrInvalid
 	}
 	var value any
 	decoder := json.NewDecoder(bytes.NewReader(payload))
@@ -81,11 +95,13 @@ func enqueue(ctx context.Context, tx executor, kind, key string, payload json.Ra
 	}
 	digest := fmt.Sprintf("%x", sha256.Sum256(append([]byte(kind+"\n"), canonical...)))
 	id := rand.Text()
-	_, err = tx.ExecContext(ctx, `INSERT INTO jobs (id,kind,idempotency_key,payload,request_hash,available_at,created_at) VALUES (?,?,?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6)) ON DUPLICATE KEY UPDATE id=id`, id, kind, key, string(canonical), digest)
+	_, err = tx.ExecContext(ctx, `INSERT INTO jobs (id,kind,idempotency_key,payload,request_hash,max_attempts,available_at,created_at) VALUES (?,?,?,?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6)) ON DUPLICATE KEY UPDATE id=id`, id, kind, key, string(canonical), digest, maxAttempts(kind))
 	if err != nil {
 		return "", fmt.Errorf("enqueue job: %w", err)
 	}
-	rows, queryErr := tx.QueryContext(ctx, "SELECT id,request_hash FROM jobs WHERE idempotency_key=?", key)
+	// The insert locked this row. A plain read could miss it when another
+	// transaction stored the key after this one's snapshot.
+	rows, queryErr := tx.QueryContext(ctx, "SELECT id,request_hash FROM jobs WHERE idempotency_key=? FOR UPDATE", key)
 	if queryErr != nil {
 		return "", fmt.Errorf("read job idempotency: %w", queryErr)
 	}
@@ -104,7 +120,8 @@ func enqueue(ctx context.Context, tx executor, kind, key string, payload json.Ra
 }
 
 // Claim returns a leased job, or nil when no due job can be claimed. With
-// kinds it claims only those kinds, preferring them in the order given.
+// kinds it claims only those kinds, preferring them in the order given;
+// without, any kind but TelegramAlert.
 func (s *Store) Claim(ctx context.Context, kinds ...string) (*Job, error) {
 	if err := s.retireExhausted(ctx); err != nil {
 		return nil, err
@@ -127,8 +144,11 @@ func (s *Store) Claim(ctx context.Context, kinds ...string) (*Job, error) {
 
 func (s *Store) candidates(ctx context.Context, kinds []string) (_ []string, resultErr error) {
 	query, order := `SELECT id FROM jobs WHERE attempts<max_attempts AND ((state='pending' AND available_at<=UTC_TIMESTAMP(6)) OR (state='running' AND lease_until<UTC_TIMESTAMP(6)))`, ` ORDER BY available_at,id LIMIT 16`
-	args := make([]any, 0, 2*len(kinds))
-	if len(kinds) > 0 {
+	args := make([]any, 0, 2*len(kinds)+1)
+	if len(kinds) == 0 {
+		query += " AND kind<>?"
+		args = append(args, TelegramAlert)
+	} else {
 		marks := strings.TrimSuffix(strings.Repeat("?,", len(kinds)), ",")
 		query += " AND kind IN (" + marks + ")"
 		order = " ORDER BY FIELD(kind," + marks + "),available_at,id LIMIT 16"

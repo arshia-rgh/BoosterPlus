@@ -38,4 +38,7 @@ func TestOperationalInputBoundaries(t *testing.T) {
 	if !supportedKind("payments.refund") || !supportedKind("payments.outgoing_reconcile") {
 		t.Fatal("registered refund worker jobs missing from operations")
 	}
+	if !supportedKind("telegram.alert") {
+		t.Fatal("a failed alert must be retryable, or its alarm never ends")
+	}
 }

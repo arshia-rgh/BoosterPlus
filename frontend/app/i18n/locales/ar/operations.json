@@ -161,6 +161,7 @@
     "matchingAvailabilityAlerts": "مطابقة تنبيهات التوفر",
     "availabilityEmail": "بريد التوفر",
     "supplierPriceCheck": "فحص أسعار المورّد",
+    "telegramAlert": "تنبيه Telegram",
     "unsupportedBackgroundTask": "مهمة خلفية غير مدعومة",
     "running": "قيد التشغيل",
     "needsAttention": "يحتاج إلى انتباه",
