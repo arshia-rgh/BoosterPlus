@@ -3,13 +3,15 @@ import io
 import json
 from pathlib import Path
 import tempfile
+import threading
 import time
 import unittest
 from unittest.mock import patch
 import urllib.error
 
 from backup_access import BackupAccessError, NoRedirect, classify, preflight, probe
-from backup_job import alerts, capture, capture_locked, job_lock, run_job
+from alert_text import TEHRAN
+from backup_job import alerts, capture, capture_locked, due, job_lock, run_job
 import state
 
 
@@ -112,7 +114,7 @@ class ScheduledBackup(unittest.TestCase):
             self.assertFalse(report['cleanup_enabled'])
 
     def test_success_clears_warning_only_after_complete_capture(self):
-        new = dict(self.previous, snapshot='c' * 64, uploaded_at=5)
+        new = dict(self.previous, snapshot='c' * 64, uploaded_at=time.time())
         with patch('backup_job.preflight'), patch('backup_job.capture', return_value=new):
             result = run_job(self.manifest)
         self.assertEqual(result['last_success'], new)
@@ -135,8 +137,75 @@ class ScheduledBackup(unittest.TestCase):
     def test_running_job_is_stale_only_after_the_unit_time_limit(self):
         for age, expected in ((4000, []), (6700, ['backup_job_failed'])):
             state.write(self.ops, self.name, {'project': self.project, 'state': 'running', 'codes': [],
+                                              'last_success': dict(self.previous, uploaded_at=time.time() - age),
                                               'started_at': time.time() - age})
             self.assertEqual(alerts(self.manifest), expected)
+
+    def test_age_is_judged_by_the_schedule_in_tehran(self):
+        def at(day, hour, minute=0):
+            return datetime(2026, 12, day, hour, minute, tzinfo=TEHRAN).timestamp()
+        self.assertEqual(due(at(24, 4, 59)), at(23, 15))
+        self.assertEqual(due(at(24, 5)), at(24, 3))
+        self.assertEqual(due(at(24, 16, 59)), at(24, 3))
+        self.assertEqual(due(at(24, 17)), at(24, 15))
+        self.assertEqual(due(at(24, 0, 30)), at(23, 15))
+        report = {'project': self.project, 'state': 'uploaded', 'codes': [], 'last_success': dict(self.previous, uploaded_at=at(24, 3, 55))}
+        state.write(self.ops, self.name, report)
+        for now, expected in ((at(24, 4), []), (at(24, 15, 30), []), (at(24, 16, 59), []), (at(24, 17, 1), ['backup_overdue'])):
+            self.assertEqual(alerts(self.manifest, now), expected)
+        # A failed run already says why, also while the next one is still working.
+        state.write(self.ops, self.name, dict(report, state='failed', codes=['backup_storage_unavailable']))
+        self.assertEqual(alerts(self.manifest, at(25, 12)), ['backup_storage_unavailable'])
+        (self.ops / self.name).unlink()
+        self.assertEqual(alerts(self.manifest), ['backup_unavailable'])
+        self.assertEqual(alerts(dict(self.manifest, PITR_ENABLED='false')), [])
+
+    def test_a_failure_stays_open_until_a_run_succeeds(self):
+        state.write(self.ops, self.name, {'project': self.project, 'state': 'failed', 'codes': ['backup_job_failed'], 'last_success': self.previous})
+        during = []
+        def work(manifest):
+            during.append(alerts(self.manifest))
+            return dict(self.previous, uploaded_at=time.time())
+        with patch('backup_job.preflight'):
+            run_job(self.manifest, perform=work)
+        self.assertEqual(during, [['backup_job_failed']])
+        self.assertEqual(alerts(self.manifest), [])
+
+    def test_a_killed_run_stays_reported_while_the_next_one_runs(self):
+        state.write(self.ops, self.name, {'project': self.project, 'state': 'running', 'codes': [], 'started_at': time.time() - 7000, 'last_success': self.previous})
+        during = []
+        def perform(_):
+            during.extend(alerts(self.manifest))
+            return dict(self.previous, uploaded_at=time.time())
+        run_job(self.manifest, perform=perform, check=lambda _: None)
+        self.assertEqual(during, ['backup_job_failed'])
+        self.assertEqual(alerts(self.manifest), [])
+
+    def test_waits_for_other_work_and_then_says_so(self):
+        self.manifest['BACKUP_JOB_RELEASE_COMMIT'] = 'b' * 40
+        done = dict(self.previous, uploaded_at=time.time())
+        with patch('pitr.validate'), patch('backup_job.preflight'), patch('backup_job.current', return_value={'release': {'commit': 'b' * 40}}), \
+                patch('backup_job.images', return_value=self.manifest), patch('backup_job.capture_locked', return_value=done) as work:
+            holder = state.locked(self.ops, self.project)
+            holder.__enter__()
+            with patch('backup_job.LOCK_WAIT', 0), patch('sys.stderr', new_callable=io.StringIO), self.assertRaises(RuntimeError):
+                run_job(self.manifest)
+            work.assert_not_called()
+            self.assertEqual(alerts(self.manifest), ['backup_lock_busy'])
+            threading.Timer(.5, holder.__exit__, (None, None, None)).start()
+            self.assertEqual(run_job(self.manifest)['last_success'], done)
+
+    def test_job_tells_telegram_by_itself_and_never_retries_the_backup(self):
+        config = self.root / 'telegram.env'
+        config.write_text('TELEGRAM_BOT_TOKEN=12345678:' + 'A' * 35 + '\nTELEGRAM_CHAT_ID=42\n')
+        config.chmod(0o600)
+        self.manifest['BACKUP_JOB_ALERT_ENV_FILE'] = str(config)
+        with patch('backup_job.preflight'), patch('backup_job.capture', side_effect=RuntimeError('private-value')) as work, \
+                patch('monitor.post') as post, patch('sys.stderr', new_callable=io.StringIO), self.assertRaises(RuntimeError):
+            run_job(self.manifest)
+        work.assert_called_once()
+        post.assert_called_once()
+        self.assertIn('The backup failed.', json.loads(post.call_args.args[1])['text'])
 
     def test_pitr_disabled_never_uses_cold_backup(self):
         with patch('backup_job.preflight'), patch('backup_job.capture') as work:
@@ -156,7 +225,7 @@ class ScheduledBackup(unittest.TestCase):
         self.manifest['BACKUP_JOB_ALERT_ENV_FILE'] = 'fixture'
         with patch('backup_job.preflight'), patch('backup_job.capture', return_value=self.previous), patch('backup_job.read_env'), patch('backup_job.deliver', side_effect=OSError('private-value')):
             # A prior firing alert ensures this successful run sends resolution.
-            state.write(self.ops, self.project + '-backup-job-alert.json', {'alerts': ['backup_credentials_invalid'], 'sent_at': 1})
+            state.write(self.ops, self.project + '-backup-job-alert.json', {'open': {'backup_credentials_invalid': {'since': 1, 'last': 1, 'told': 1, 'count': 0}}})
             with self.assertRaises(RuntimeError):
                 run_job(self.manifest)
         self.assertEqual(alerts(self.manifest), ['backup_alert_delivery_failed'])
